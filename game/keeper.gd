@@ -1,6 +1,7 @@
 extends Node3D
 ## The first two husks teach charge and ranged attacks. Shell and kite
 ## variations ask the player to break a guard or commit after a wingbeat.
+const Guardian = preload("res://game/guardian.gd")
 const WarningPath = preload("res://game/warning.gd")
 const SHELL = 4
 const KITE = 5
@@ -70,6 +71,7 @@ var feet = []
 var motion = 0.0
 var previous = Vector3.ZERO
 var shadow
+var guardian = null
 
 func is_husk():
 	return kind!=2 and kind!=3
@@ -182,6 +184,9 @@ func build(world,index,type,element,p):
 			var v = Vector3.RIGHT.rotated(Vector3.UP,j*TAU/9)
 			kit.part(crown,"needle",v*.43+Vector3.UP*.16,Vector3(.23,.68,.25),GOLD)
 		kit.part(crown,"hoop",Vector3.DOWN*.07,Vector3.ONE*.99,GOLD)
+	if not is_husk():
+		guardian = Guardian.new()
+		guardian.bind(self)
 	kit.pack(body,eyes+[halo,pulse])
 	for wing in fins: kit.pack(wing)
 	if crown:
@@ -239,17 +244,7 @@ func take_hit(damage,el,dir):
 		tell.hide()
 		trace.hide()
 		return
-	if kind==2 and hp<=maximum*(.76-.25*phase) and phase<3:
-		phase += 1
-		set_element([2,0,3,1][phase])
-		game.battle.refrain.ring(position)
-		game.shout("The keeper shifts    •    Use "+Map.ELEMENTS[weak],2.4)
-		game.sound.cue("chime",.78)
-		game.burst(position,Map.COLORS[affinity],28,3.0)
-		state = "rest"
-		timer = 1.15
-		tell.hide()
-		trace.hide()
+	if guardian: guardian.shift_if_due()
 
 func push(v):
 	var q = position+v
@@ -305,6 +300,7 @@ func animate(dt):
 	halo.rotation.z += dt
 	halo.scale = Vector3.ONE*(1.79+flash*3.1)
 	pulse.visible = flash==0
+	if guardian: guardian.pose(dt)
 
 func step(dt,others):
 	animate(dt)
@@ -345,7 +341,7 @@ func step(dt,others):
 				push(move)
 			return
 		state = "rest"
-		timer = .4+fmod(elapsed,.7)
+		timer = 1.19 if guardian else .4+fmod(elapsed,.7)
 	if state=="tell":
 		# Reproject the warning if Wind displaced its caster during the tell.
 		if trace.visible and Map.flat(trace.start-position).length_squared()>.04:
@@ -409,7 +405,7 @@ func step(dt,others):
 		prepare(dir,distance)
 
 func next_windup():
-	if kind==2: return .91-phase*.06
+	if guardian: return guardian.windup()
 	if kind==SHELL: return .97
 	if kind==KITE: return .86
 	return .73
@@ -421,7 +417,7 @@ func prepare(dir,distance):
 		var predicted = Map.flat(game.player.position-position)+game.speed.limit_length(6)*.32
 		if predicted.length()>.1: dir = predicted.normalized()
 	attack = [0,1,0,2,0,1][kind]
-	if kind==2: attack = [1,0,2,1,2][attack_index%5]
+	if guardian: attack = guardian.choose()
 	charge_dir = dir if distance>.01 else Vector3.BACK
 	rotation.y = atan2(charge_dir.x,charge_dir.z)
 	aim_angles = []
@@ -429,6 +425,12 @@ func prepare(dir,distance):
 	if attack==0:
 		attack_length = 8.4 if kind==2 else (6.2 if kind==SHELL else 5.5)
 		trace.lane(stage,attack_length,radius+.46,[0.0],true)
+	elif guardian and attack==guardian.FAN:
+		aim_angles = [-.56,-.28,0.0,.28,.56]
+		trace.lane(stage,11,.141,aim_angles,false)
+	elif guardian and attack==guardian.WHEEL:
+		for j in 12: aim_angles.append(j*TAU/12)
+		trace.lane(stage,11,.145,aim_angles,false)
 	elif attack==1:
 		var count = 1 if kind==1 else (3 if kind==KITE else 5+phase*2)
 		for j in count:
@@ -440,38 +442,22 @@ func prepare(dir,distance):
 	tell.show()
 	tell.scale = Vector3.ONE*(1+radius*.82)
 	if is_husk(): game.sound.cue_at("warn",position,[1.08,1.26,1,1,.76,1.45][kind],-13)
-	if kind==2: game.sound.cue("warn",1.0+phase*.08)
+	if guardian: game.sound.cue_at("warn",position,.85+phase*.08,-9)
 
 func strike():
 	release = .29
 	tell.hide()
 	trace.hide()
-	if kind==3:
-		var spells=game.battle.refrain
-		match stage:
-			1:
-				var player_pos=game.player.position
-				var right=charge_dir.cross(Vector3.UP)
-				for i in [-1,0,1]: spells.rain_at(player_pos+right*i*2.68,absf(i)*.28)
-			2: spells.fan(position,charge_dir)
-			3: spells.ring(position)
-		state="rest"
-		timer=1.46
-		game.sound.cue_at("downbeat",position,1.12,-9)
-		return
+	if guardian and guardian.strike(): return
 	if attack==0:
 		state = "charge"
 		timer = .56 if kind==2 else (.62 if kind==SHELL else .5)
 		return
-	var rays = aim_angles.duplicate()
-	if attack==2:
-		var count = 14+phase*2
-		for j in count: rays.append(j*TAU/count)
-	for angle in rays:
+	for angle in aim_angles:
 		game.hostile_shot(position,charge_dir.rotated(Vector3.UP,angle),kind==2)
 		var shot = game.battle.shots.back()
 		shot.loft = maxf(body.position.y-.83,0.0)
 		shot.node.position.y += shot.loft
 		shot.owner = self
 	state = "rest"
-	timer = .88-phase*.106 if kind==2 else 1.93
+	timer = 1.05-phase*.08 if guardian else 1.93

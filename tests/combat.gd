@@ -381,6 +381,7 @@ func run():
 	g.start(false)
 	check(g.mastery.equipped(g,0)==-1 and g.mastery.dye==0,"reset mastery")
 	check(garden.tier==0 and not garden.blooms[0].visible,"flowers reset")
+	guardian_checks()
 	resonance_checks()
 	audio_checks()
 	threat_checks()
@@ -410,6 +411,97 @@ func run():
 	await process_frame
 	print(checks," combat checks, ",failures," failures")
 	quit(1 if failures else 0)
+
+func guardian_checks():
+	var b = g.battle
+	var hazards = b.refrain
+	g.start(false)
+	for index in range(1,5):
+		b.clear()
+		g.chapter = index
+		g.stage = index
+		g.opened = index
+		g.verse = 0 if index==4 else g.Map.SCORES[index].size()
+		g.guarding = index!=4
+		g.update_runes()
+		for j in 45: g.island.tick(1.0/60,index)
+		for rune in g.island.runes:
+			if rune.stage==index:
+				check(rune.root.scale.y<.22 and rune.block[2]<.73,"sentry lowers shrine and camera bounds")
+		if index<4: b.guard(index)
+		else: b.wave(index)
+		var foe = b.enemies[0]
+		var director = foe.guardian
+		var base = g.Map.CENTERS[index]
+		foe.position = base
+		g.player.position = base+Vector3.BACK*7
+		check(director.phase_count==(4 if index==4 else 2),"regional phase count")
+		for phase in director.phase_count:
+			if phase:
+				g.hostile_shot(foe.position,Vector3.BACK,false)
+				var goal = floori(foe.maximum*(1.0-float(phase)/director.phase_count))
+				foe.take_hit(ceili((foe.hp-goal)*.5),foe.weak,Vector3.ZERO)
+				check(foe.phase==phase and foe.attack_index==0,"advance once and reset pattern")
+				check(b.shots.back().left==0 and not foe.tell.visible,"phase change retires incoming attacks")
+				if index==4: check(foe.affinity==director.WARD[phase],"keeper affinity follows the verse")
+			var sequence = director.PAGES[index][phase]
+			for attack in sequence:
+				hazards.reset()
+				foe.prepare(Vector3.BACK,7)
+				check(foe.attack==attack and foe.tell.visible and foe.windup>.55,"telegraph "+str(attack))
+				var amount = b.shots.size()
+				foe.strike()
+				var valid = false
+				match attack:
+					0: valid = foe.state=="charge"
+					1,2: valid = b.shots.size()-amount==foe.trace.count
+					3: valid = hazards.rain.size()==3
+					4: valid = hazards.volleys.size()>=2
+					5: valid = hazards.rings.size()==1
+					6: valid = hazards.walls.size()==1
+					7: valid = hazards.rings.size()==2 and hazards.rings[1].age<-.9
+					8: valid = hazards.rain.size()==5
+				check(valid and not foe.tell.visible and not foe.trace.visible,"release "+str(attack))
+		hazards.reset()
+		foe.prepare(Vector3.BACK,7)
+		director.interrupt((foe.weak+1)%4,false)
+		check(foe.state=="tell","wrong element cannot break a boss tell")
+		director.interrupt(foe.weak,false)
+		check(foe.state=="rest" and foe.stagger>0 and director.opening>0,"charged weakness interrupt")
+		foe.prepare(Vector3.BACK,7)
+		director.interrupt(foe.weak,true)
+		check(foe.state=="tell","boss interrupt has recovery")
+		if index==2:
+			for test in 3:
+				g.health = 5
+				g.invincible = 0
+				g.dash = 0
+				g.perfect_window = 0.0
+				g.player.position = base+Vector3.BACK*7
+				var wall = hazards.score_wall(foe,Vector3.BACK,-1.0)
+				if test==0: g.player.position += wall.cross_axis*wall.gap
+				for j in 126:
+					if test==2 and j==106:
+						g.dodge_origin = g.player.position
+						g.perfect_window = .11
+						g.player.position += wall.cross_axis*wall.gap
+					hazards.tick(1.0/60)
+				if test==0: check(g.health==5 and not wall.spent,"golden staff gap is safe")
+				if test==1: check(g.health==4 and wall.spent,"solid part of staff hits exactly once")
+				if test==2: check(g.health==5 and b.challenger==foe and wall.spent,"vacated lane earns a counter")
+				hazards.reset()
+		g.perfect_window = 0
+		g.health = 5
+		g.invincible = 0
+		g.player.position = base+Vector3.BACK*2
+		g.spirit.position.y = .68
+		hazards.ring(base,0,foe)
+		for j in 30: hazards.tick(1.0/60)
+		g.spirit.position.y = 0
+		check(g.health==5,"jump clears travelling ring")
+		b.clear()
+		check(hazards.walls.is_empty() and hazards.rain.is_empty() and hazards.rings.is_empty() and hazards.volleys.is_empty(),"checkpoint clears all hazards")
+	g.start(false)
 
 func resonance_checks():
 	var b = g.battle

@@ -79,6 +79,7 @@ func run():
 	region(4,false)
 	tick(60)
 	await capture("keeper")
+	await bosses()
 	await enemies()
 	await spells()
 	region(0,true)
@@ -123,6 +124,44 @@ func run():
 	await process_frame
 	print(captures," rendered views, ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func bosses():
+	for island in range(1,4):
+		region(island,true)
+		game.guarding = true
+		game.quiet = false
+		game.verse = Map.SCORES[island].size()
+		game.update_runes()
+		game.battle.guard(island)
+		for k in 44: game.island.tick(1.0/60,game.opened)
+		var foe = game.battle.enemies[0]
+		var base = Map.CENTERS[island]
+		foe.position = base+Vector3.FORWARD*2
+		foe.state = "rest"
+		foe.timer = 12
+		game.player.position = base+Vector3.BACK*5
+		foe.rotation.y = 0
+		foe.reset_physics_interpolation()
+		for j in 114: foe.animate(1.0/60)
+		game.camera.position = foe.position+Vector3(1.2,2.47,5.55)
+		game.camera.look_at(foe.position+Vector3.UP*2.04)
+		game.camera.reset_physics_interpolation()
+		await capture("sentry%d"%island,false)
+		foe.take_hit(ceili(foe.maximum*.26),foe.weak,Vector3.ZERO)
+		for j in 63: foe.animate(1.0/60)
+		foe.prepare(Vector3.BACK,7)
+		for j in ceili(60*foe.windup): foe.step(1.0/60,[foe])
+		var spells = game.battle.refrain
+		for j in [0,46,73,74][island]:
+			spells.tick(1.0/60)
+			foe.animate(1.0/60)
+			game.battle.animate(1.0/60)
+		game.camera.position = game.player.position+Vector3(0,5.85,6.58)
+		game.camera.look_at(base+Vector3(0,0,1.6))
+		game.camera.reset_physics_interpolation()
+		game.player.reset_physics_interpolation()
+		game.message_time = 0
+		await capture("second%d"%island)
 
 func spells():
 	for el in 4:

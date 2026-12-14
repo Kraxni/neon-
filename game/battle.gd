@@ -270,7 +270,8 @@ func strike(foe,s):
 	if s.finisher:
 		if s.power>=2.0:
 			foe.break_guard()
-			foe.interrupt()
+			if foe.guardian: foe.guardian.interrupt(el,s.riposte)
+			else: foe.interrupt()
 		var impact = foe.position+Vector3.UP*foe.body.position.y
 		if s.primary:
 			var center = impact-Vector3.UP*.33
@@ -492,7 +493,7 @@ func mark_hit(foe,el):
 			for s in shots:
 				if s.enemy and s.node.position.distance_to(foe.position)<6: s.left=0
 		12:
-			if foe.kind!=2: foe.stun=1.36
+			if foe.is_husk(): foe.stun=1.36
 		5,9:
 			for other in enemies:
 				if other==foe or other.position.distance_to(foe.position)>=4.75: continue

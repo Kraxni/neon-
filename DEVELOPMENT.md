@@ -72,6 +72,14 @@ Land a different third element within 2.45 seconds of a reaction for a full chor
 
 The focused tests cover all 24 chord orders, expiry, energy, effect bounds and reset. All 197 checks passed. The 39-view renderer added eight flight and impact views and checked game audio again.
 
+## Four verses at the Belfry
+
+The [Copper Diver](docs/diver.png), [Petal Weaver](docs/weaver.png) and [Cloud Drummer](docs/drummer.png) each introduce one threat and change their pattern at half health. The [Hollow Keeper](docs/keeper.png) combines them in four verses. Charged weaknesses and counters can interrupt a warning. A short recovery prevents repeated stun. The shrine models lower during sentry fights so they no longer block the center lane.
+
+Ripples, falling shards and the moving musical wall use the same ground mesh as the arena. Each wall has an opening between gold lanterns. Tests verify the opening, a hit outside it, a counter from the vacated lane, jump clearance, each attack pattern and cleanup on phase changes and retry.
+
+301 focused checks, 159 campaign checks and the 4,684-tick physical-input journey passed. A 45-view review caught an overlapping objective icon. The corrected sentry captures show each attack instruction in full. Godot MCP started the main scene without diagnostics.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.

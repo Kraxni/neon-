@@ -16,6 +16,12 @@ Watch the bar beneath a husk's health and the direction of its red warning. Dodg
 
 The Copperback guards its front. Break its shell with the indicated element, a charged hit or a counter. You can also circle it or wait for the end of its charge. The Needlewing moves sideways, then commits to the three red paths. Move into a gap and cast while it recovers.
 
+## Sentries and the Keeper
+
+Each sentry changes its pattern at half health. Move out of the Copper Diver’s circles, cross between the Petal Weaver’s lanterns and jump over both beats of the Cloud Drummer’s pulse. A charged hit matching the displayed weakness or a perfect-dodge counter can interrupt a windup. The boss resists another interruption for a few seconds.
+
+The Hollow Keeper combines those patterns across four verses. Follow the weakness under the health bar and watch for the pulse when the element changes.
+
 ## Play on Windows
 
 For the packaged build, extract the entire Windows ZIP, keep `Elementa.pck` beside `Elementa.exe` and open the executable.

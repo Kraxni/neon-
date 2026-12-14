@@ -227,6 +227,7 @@ func stats():
 		if game.opened<5: task = "Cross to "+Map.PLACES[game.opened]
 		elif game.seed_count()<20: task = "Find the remaining sunseeds"
 		elif game.gifts!=14: task = "Trace the constellations"
+		elif game.garden.tier<4: task = "Restore Pip’s garden"
 		else: task = "All secrets found"
 	elif game.chapter==4:
 		task = "Play the final melody" if game.quiet else "Free the last note"
@@ -324,7 +325,7 @@ func objective():
 		mark(Map.CENTERS[4]+Vector3(0,2.5,-8),game.needed())
 	elif game.target!=null:
 		mark(game.target.pos+Vector3.UP*3.4,game.needed())
-	elif not boss and game.battle.aim==null and not game.battle.enemies.is_empty():
+	elif not boss and not game.guarding and game.battle.aim==null and not game.battle.enemies.is_empty():
 		mark(game.battle.enemies[0].position+Vector3.UP*3.2,-1)
 	if game.close_enough() and (not boss or game.quiet):
 		var name_el = Map.ELEMENTS[game.needed()]
@@ -360,12 +361,30 @@ func combat():
 	cadence()
 	for enemy in game.battle.enemies:
 		var p = enemy.position+Vector3.UP*([2.11,2.55,4.4,4.21,2.28,3.11][enemy.kind])
-		var is_boss = enemy.kind==2
+		var is_boss = enemy.guardian!=null
 		var weak = Color(Map.COLORS[enemy.weak])
 		if is_boss:
-			band(Vector2(640,59),440,85,GLASS,28)
-			words("The Hollow Keeper",Vector2(640,46),22,PAPER,true,display)
-			words("Weak to "+Map.ELEMENTS[enemy.weak],Vector2(640,90),16,weak)
+			if game.camera.is_position_behind(enemy.position) or not game.camera.is_position_in_frustum(enemy.position+Vector3.UP):
+				mark(enemy.position+Vector3.UP*1.22,enemy.weak,enemy.state in ["tell","charge"])
+			var actor = enemy.guardian
+			var fade = 1.0-smoothstep(1.08,1.7,actor.intro)
+			var width = 458+36.0*sin(PI*fade)
+			band(Vector2(640,60),width+3,95,Color("a47646"),28)
+			band(Vector2(640,60),width,92,GLASS,28)
+			words(actor.name_tag,Vector2(640,46),22,PAPER,true,display)
+			emblem(Vector2(514,89),12,enemy.weak,weak)
+			words("Use "+Map.ELEMENTS[enemy.weak],Vector2(532,94),16,weak,false)
+			for beat in actor.phase_count:
+				var q = Vector2(708+beat*23,88)
+				diamond(q,8,Color("56607f") if beat!=enemy.phase else GOLD)
+				diamond(q,5,GOLD if beat<=enemy.phase else NIGHT)
+			var hint = ""
+			if actor.opening>0: hint = "Guard broken"
+			elif actor.show_call>0: hint = actor.caption
+			elif actor.shift>0 and enemy.kind==2: hint = "Jump the pulse"
+			if hint!="":
+				band(Vector2(640,128),bold.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+62,34,NIGHT,15)
+				words(hint,Vector2(640,134),18,GOLD)
 		elif game.camera.is_position_behind(p) or not game.camera.is_position_in_frustum(p):
 			var danger = enemy.state in ["tell","charge"]
 			if enemy==game.battle.aim or danger: mark(p,enemy.weak,danger)
@@ -375,6 +394,10 @@ func combat():
 		var a = xy-Vector2(length*.5,0)
 		draw_rect(Rect2(a-Vector2(3,6),Vector2(length+6,12)),NIGHT)
 		draw_rect(Rect2(a-Vector2(0,3),Vector2(length*float(enemy.hp)/enemy.maximum,6)),Color("ff596b"))
+		if is_boss:
+			var phases = enemy.guardian.phase_count
+			for j in range(1,phases):
+				draw_rect(Rect2(a+Vector2(j*length/float(phases)-1.5,-4),Vector2(3,8)),NIGHT)
 		if enemy.state=="tell":
 			var progress = clampf(1-enemy.timer/enemy.windup,0,1)
 			var start = a+Vector2(0,8)

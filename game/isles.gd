@@ -250,7 +250,9 @@ func gate(i):
 	barriers.append(seal)
 
 func chime(p,i,j):
-	blocks.append([p,.48,[1.42,2.15,2.0,2.76][i]])
+	var height = [1.42,2.15,2.0,2.76][i]
+	var block = [p,.48,height]
+	blocks.append(block)
 	disk(p,2.44,.13,ROCK)
 	disk(p+Vector3.UP*.12,2.14,.13,BRASS)
 	disk(p+Vector3.UP*.22,1.96,.14,"326c71")
@@ -284,7 +286,8 @@ func chime(p,i,j):
 	kit.part(flame,"bud",Vector3.ZERO,Vector3(.54,.89,.54),"ff9438",1)
 	kit.part(flame,"drop",Vector3.UP*.31,Vector3(.46,1,.46),GOLD,1)
 	flame.visible = false
-	runes.append({"stage":i,"slot":j,"ring":ring,"object":obj,"light":flame,"pos":p})
+	runes.append({"stage":i,"slot":j,"ring":ring,"object":obj,"light":flame,"pos":p,
+		"root":n,"block":block,"height":height,"lowered":false})
 
 func belfry(c):
 	for s in [21,19.5,17,12.5,11,4]:
@@ -323,6 +326,12 @@ func tick(dt,open):
 	time += dt
 	for i in barriers.size():
 		barriers[i].position.y = move_toward(barriers[i].position.y, Map.CENTERS[i].y-(5 if i<open else 0),dt*4)
+	for rune in runes:
+		var amount = .17 if rune.lowered else 1.0
+		if absf(rune.root.scale.y-amount)<.0001: continue
+		var height = move_toward(rune.root.scale.y,amount,dt*2.18)
+		rune.root.scale = Vector3.ONE*height
+		rune.block[2] = rune.height*height+.15
 	for obj in sails:
 		obj.rotate_z(dt*1.25)
 	for obj in lights:

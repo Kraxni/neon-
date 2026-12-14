@@ -294,7 +294,8 @@ func update_runes():
 		if active: tint=Map.COLORS[needed()]
 		rune.ring.material_override = kit.material(tint,1)
 		rune.ring.scale = Vector3.ONE*(2.52 if active else 1.7)
-		if i==2 and done: rune.object.scale = Vector3.ONE*1.47
+		if i==2: rune.object.scale = Vector3.ONE*(1.47 if done else 1.0)
+		rune.lowered = guarding and i==chapter
 
 func needed():
 	if chapter==4: return melody[mini(played,melody.size()-1)]
@@ -357,6 +358,7 @@ func cleared():
 		sound.cue("win",.75)
 		shout("The bell is free. Play the five notes.",3.5)
 	else: check_gate()
+	update_runes()
 	save_game()
 
 func check_gate():
@@ -432,16 +434,19 @@ func hit_effect(p,damage,el,strong,victim=0):
 func test_hit(center,radius,height=INF,ring_radius=0.0,source=null):
 	var delta = player.position-center
 	var contact = absf(Map.flat(delta).length()-ring_radius)<radius and absf(delta.y)<height
-	if perfect_window>0 and mode=="play":
-		var old = dodge_origin-center
-		if contact or (absf(Map.flat(old).length()-ring_radius)<radius and absf(old.y)<height):
-			perfect_window = 0.0
-			battle.opportunity(source)
-			hit_pause = .055
-			sound.cue("answer",1.0,-8)
-			battle.pulse(dodge_origin+Vector3.UP*.25,Map.GOLD,3.8)
-			burst(player.position+Vector3.UP,Map.GOLD,16,2.7)
-			return true
+	var old = dodge_origin-center
+	var previous_contact = absf(Map.flat(old).length()-ring_radius)<radius and absf(old.y)<height
+	return test_zone(contact,previous_contact,source)
+
+func test_zone(contact,previous_contact,source=null):
+	if perfect_window>0 and mode=="play" and (contact or previous_contact):
+		perfect_window = 0.0
+		battle.opportunity(source)
+		hit_pause = .055
+		sound.cue("answer",1.0,-8)
+		battle.pulse(dodge_origin+Vector3.UP*.25,Map.GOLD,3.8)
+		burst(player.position+Vector3.UP,Map.GOLD,16,2.7)
+		return true
 	if contact: hurt_player()
 	return contact
 

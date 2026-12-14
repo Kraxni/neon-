@@ -18,6 +18,7 @@ const BLOSSOMS = [
 	["fff2c0","ffad5e","f26e64"],["ffe4bf","fba37f","fff5e9"],
 	["ffd9ef","ffc3dc","f087be"],["fff5cf","c5c7ff","fffde4"],["f69092","d18bf3","8ce1d5"]]
 var kit
+var surfaces = []
 var rng = RandomNumberGenerator.new()
 
 func build(land,i):
@@ -29,6 +30,7 @@ func build(land,i):
 	land.add_child(floor_mesh)
 	floor_mesh.position = c
 	floor_mesh.mesh = hill_mesh(i,r)
+	surfaces.append(floor_mesh.mesh)
 	floor_mesh.material_override = kit.material(TURF[i],2)
 	floor_mesh.visibility_range_end = 89
 	if i==0: stream(land)
