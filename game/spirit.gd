@@ -1,0 +1,133 @@
+extends Node3D
+## Local +Z points through the mask. All gait and cloth motion uses local joints.
+const Map = preload("res://game/chart.gd")
+const INK = "202043"
+const IVORY = "f9e1bf"
+const GOLD = "ffbc4b"
+var kit
+var body
+var head
+var trim := []
+var eyes := []
+var ears := []
+var arms := []
+var legs := []
+var tails := []
+var spark
+var wings := []
+var cloak
+var elapsed = 0.0
+var gait = 0.0
+var cast = 0.0
+var hurt = 0.0
+var face = PI
+var facing = Vector3.FORWARD
+var footfall = false
+
+func part(parent,mesh,x,y,z,w,h,d,tint,lit=0,rz=0.0):
+	return kit.part(parent,mesh,Vector3(x,y,z),Vector3(w,h,d),tint,lit,Vector3(0,0,rz))
+
+func silk(parent,mesh,x,y,z,w,h,d,rz=0.0):
+	var n = part(parent,mesh,x,y,z,w,h,d,Map.COLORS[0],0,rz)
+	trim.append(n)
+	return n
+
+func build(atelier):
+	kit = atelier
+	body = kit.node(self)
+	head = kit.node(body,Vector3.UP*1.2)
+	cloak = part(body,"bell",0,.52,0,.72,.6,.64,"314579")
+	part(body,"bell",0,.25,0,.748,.07,.67,GOLD)
+	part(body,"orb",0,.78,0,.81,.3,.71,"75294d")
+	silk(body,"orb",0,.84,0,.86,.29,.79)
+	# Brass star clasp and the matching embroidered compass on the back.
+	for side in [-1,1]:
+		part(body,"box",0,.62,side*.326,.2,.2,.045,GOLD,0,PI/4)
+		part(body,"box",0,.62,side*.354,.104,.104,.03,"fff9b3",1,PI/4)
+	part(head,"orb",0,0,-.025,.99,.91,.92,IVORY)
+	# A brass eclipse and three painted beads run down the back of the hood.
+	part(head,"hoop",0,.05,-.459,.279,.38,.279,"b76b3e").rotation.x=PI/2
+	part(head,"box",0,.05,-.49,.097,.097,.031,"462d45",0,PI/4)
+	for j in 3:
+		part(head,"orb",0,-.128-.051*j,-.47+.021*j,.039,.04,.029,"a95534")
+	part(head,"orb",0,-.04,.163,.938,.792,.718,"874431")
+	part(head,"orb",0,-.04,.19,.92,.766,.716,INK)
+	part(head,"box",0,.27,.452,.112,.112,.049,GOLD,0,PI/4)
+	for side in [-1,1]:
+		var eye = part(head,"orb",side*.168,.005,.522,.094,.213,.065,"fffadb",1)
+		eyes.append(eye)
+		part(head,"orb",side*.263,-.092,.485,.095,.033,.039,"ff9b73",1)
+		var ear = kit.node(head,Vector3(side*.28,.25,0))
+		part(ear,"drop",0,.25,0,.268,.663,.236,IVORY)
+		silk(ear,"drop",0,.272,.068,.152,.51,.13)
+		part(ear,"disc",0,.155,0,.255,.063,.25,GOLD)
+		ears.append(ear)
+		# Little swept tufts by the cheek.
+		part(head,"drop",side*.441,-.115,.02,.137,.315,.16,IVORY,0,-side*1.73)
+		var arm = kit.node(body,Vector3(side*.293,.705,.035))
+		part(arm,"orb",side*.051,-.158,.018,.216,.35,.22,"294073")
+		part(arm,"disc",side*.053,-.218,.024,.225,.069,.219,GOLD)
+		part(arm,"orb",side*.052,-.292,.028,.201,.205,.205,INK)
+		arms.append(arm)
+		var leg = kit.node(self,Vector3(side*.155,.32,0))
+		part(leg,"orb",0,-.13,0,.18,.34,.18,INK)
+		part(leg,"orb",0,-.226,.043,.216,.178,.33,"17203c")
+		legs.append(leg)
+		var tail = kit.node(body,Vector3(side*.101,.825,-.32))
+		var chain = []
+		for i in 6:
+			var joint = kit.node(tail)
+			silk(joint,"box",0,0,-.086,.169-i*.014,.048,.185)
+			if i==4: part(joint,"box",0,0,-.09,.124,.064,.052,IVORY)
+			chain.append(joint)
+			tail = kit.node(joint,Vector3.FORWARD*.158)
+		tails.append(chain)
+	# The travelling companion carries the current note.
+	spark = kit.node(self)
+	part(spark,"orb",0,0,0,.206,.238,.202,"fffed9",1)
+	for side in [-1,1]:
+		var pivot = kit.node(spark)
+		silk(pivot,"bud",side*.149,.06,0,.275,.116,.09,side*.59)
+		wings.append(pivot)
+	rotation.y = face
+
+func attune(element):
+	for n in trim:
+		n.material_override = kit.material(Map.COLORS[element],0)
+
+func animate(dt,move,air,burst):
+	elapsed += dt
+	cast = maxf(0,cast-dt)
+	hurt = maxf(0,hurt-dt)
+	var running = minf(move.length()/5.7,1)
+	if running>.1 and cast<.06:
+		facing = move.normalized()
+	face = lerp_angle(face,atan2(facing.x,facing.z),1-exp(-dt*21))
+	rotation.y = face
+	var old = gait
+	gait += dt*14*running
+	footfall = int(gait/PI)!=int(old/PI) and air < .07
+	var sway = sin(elapsed*3.9)
+	var stride = sin(gait)*running
+	var airborne = clampf(air*3,0,1)
+	body.position.y = .026*sway+.059*abs(stride)
+	body.rotation.x = running*.16+burst*.48-cast*.9-hurt*.95
+	body.rotation.z = -.052*stride
+	head.rotation.y = .094*sin(elapsed*1.7)*(1-running)
+	head.rotation.x = -.046*sway-.11*running
+	cloak.scale.z = .64+running*.15
+	for j in 2:
+		var sign_x = j*2-1
+		eyes[j].scale.y = .026 if fmod(elapsed,4.1)<.11 else .213
+		arms[j].rotation.x = sign_x*stride*.8+burst*1.2-cast*6.9
+		arms[j].rotation.z = sign_x*(.22+airborne*1.08)
+		legs[j].rotation.x = sign_x*(stride*.86+airborne*.5)+burst*.4
+		ears[j].rotation.z = -sign_x*(.49+.093*sway+.1*stride)
+		ears[j].rotation.x = -.29-.5*running+.1*cos(gait)
+		for k in 6:
+			var joint = tails[j][k]
+			joint.rotation.x = (.66*running-.59 if k==0 else 0.0)+.16*sin(elapsed*7-k*.76+j)
+			joint.rotation.y = (-sign_x*.24 if k==0 else 0.0)+.09*sin(elapsed*4+j+k*.54)
+		wings[j].rotation.z = sign_x*.68*sin(elapsed*24)
+	spark.position = Vector3(.84+.1*sin(elapsed*2.3),1.41+.125*sway,-.34)
+	visible = hurt<.04 or int(hurt*30)%2==0

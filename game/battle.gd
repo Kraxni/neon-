@@ -1,0 +1,193 @@
+extends Node3D
+const Map = preload("res://game/chart.gd")
+const Keeper = preload("res://game/keeper.gd")
+const WAVES = [
+	[[2,-1,0,2],[-3,-5,0,2]],
+	[[-3,1,0,0],[5,-4,1,2],[0,-6,0,0]],
+	[[4,-1,0,3],[-4,-4,1,0],[-5,4,0,3],[6,-6,1,2]],
+	[[-5,3,1,1],[5,4,0,2],[3,-3,0,0],[-4,-6,1,1],[0,-7,0,1]],
+	[[0,-2,2,2]]]
+const SHOTS = [
+	# speed, lifetime, power, cooldown
+	[17.0,.68,16,.32],[14.0,.72,7,.48],[12.0,.89,23,.76],[21.0,.65,12,.24]
+]
+var game
+var kit
+var enemies = []
+var shots = []
+var effects = []
+var numbers = []
+var aim = null
+var cooldown = 0.0
+var serial = 0
+var life_sap = 0
+
+func setup(world):
+	game = world
+	kit = world.kit
+
+func clear():
+	for foe in enemies: foe.queue_free()
+	for shot in shots: shot.node.queue_free()
+	for fx in effects: fx.node.queue_free()
+	enemies.clear()
+	shots.clear()
+	effects.clear()
+	numbers.clear()
+	cooldown = 0
+	life_sap = 0
+	aim = null
+
+func wave(i):
+	for entry in WAVES[i]:
+		var foe = Keeper.new()
+		add_child(foe)
+		foe.build(game,i,entry[2],entry[3],Map.CENTERS[i]+Vector3(entry[0],0,entry[1]))
+		enemies.append(foe)
+
+func acquire():
+	var best = INF
+	aim = null
+	for foe in enemies:
+		var gap = Map.flat(foe.position-game.player.position)
+		var dist = gap.length()
+		if dist>9.2+foe.radius: continue
+		var score = dist-.55*gap.normalized().dot(game.spirit.facing)
+		if score<best:
+			best = score
+			aim = foe
+
+func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
+	serial += 1
+	var n = kit.node(self,p)
+	var tint = "ff3457" if enemy else Map.COLORS[element]
+	var s = .48 if enemy else [.37,.28,.5,.32][element]
+	var core = kit.part(n,"orb",Vector3.ZERO,Vector3(s,s,s*1.28),tint,1)
+	kit.part(n,"orb",Vector3(0,0,s*.38),Vector3.ONE*s*.76,"fffbbd",1)
+	kit.part(n,"drop",Vector3.FORWARD*s*.89,Vector3(s*.92,s*2,s*.92),tint,1,Vector3(-PI/2,0,0))
+	if enemy:
+		kit.part(n,"hoop",Vector3.ZERO,Vector3.ONE*.65,"941e5c",0,Vector3(.9,0,.4))
+	elif element==3:
+		kit.part(n,"line",Vector3.ZERO,Vector3(1.8,.6,.76),tint,1)
+	elif element==2:
+		for side in [-1,1]:
+			kit.part(n,"bud",Vector3(side*.32,0,0),Vector3(.44,.15,.21),"67c46f",0,Vector3(0,side*.5,0))
+	var life = 2.6 if enemy else SHOTS[element][1]
+	shots.append({"node":n,"core":core,"direction":dir,"speed":speed if enemy else SHOTS[element][0],
+		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[]})
+
+func shoot():
+	if cooldown>0: return
+	var el = game.element
+	var start = game.player.position+Vector3.UP*(1.06+game.spirit.position.y*.63)
+	var dir = game.spirit.facing
+	if aim:
+		dir = Map.flat(aim.position-start).normalized()
+		if dir==Vector3.ZERO: dir = game.spirit.facing
+		game.spirit.facing = dir
+	game.spirit.cast = .24
+	game.sound.cue(Map.ELEMENTS[el].to_lower(),randf_range(.95,1.07),-12)
+	cooldown = SHOTS[el][3]
+	for i in (3 if el==1 else 1):
+		var angle = (i-1)*.23 if el==1 else 0
+		var ray = dir.rotated(Vector3.UP,angle)
+		bolt(start+ray*.33,ray,el,false,0.0,aim if angle==0 else null)
+	burst(start+dir*.63,Map.COLORS[el],4,.58)
+
+func strike(foe,s):
+	var el = s.element
+	s.hits.append(foe)
+	foe.take_hit(SHOTS[el][2],el,Map.flat(s.direction).normalized())
+	if el==2:
+		life_sap += 1
+		if life_sap%4==0: game.heal()
+	if el==0:
+		pulse(s.node.position,Map.COLORS[el],2.8)
+		for other in enemies:
+			if other!=foe and other.position.distance_to(foe.position)<2.45:
+				other.take_hit(7,el,s.direction)
+	if el!=3: s.left = 0.0
+
+func advance(dt,s):
+	s.left -= dt
+	var n = s.node
+	if is_instance_valid(s.target) and s.target.hp>0:
+		var v = s.target.position+Vector3.UP*s.target.body.position.y-n.position
+		s.direction = s.direction.lerp(v.normalized(),minf(1.0,dt*13)).normalized()
+	n.position += s.direction*s.speed*dt
+	n.rotation.y = atan2(s.direction.x,s.direction.z)
+	s.trail -= dt
+	if s.trail<0:
+		s.trail = .035
+		mote(n.position,"ff5355" if s.enemy else Map.COLORS[s.element],Vector3.UP*.35,.13,.21)
+	if s.enemy:
+		var delta = game.player.position+Vector3.UP*(.86+game.spirit.position.y)-n.position
+		if Map.flat(delta).length()<.61 and absf(delta.y)<.86:
+			game.hurt_player()
+			s.left = 0
+	else:
+		for foe in enemies:
+			if foe.hp<=0 or foe in s.hits: continue
+			var gap = Map.flat(n.position-foe.position).length()
+			if gap<foe.radius+(.68 if s.element==3 else .23):
+				strike(foe,s)
+				if s.left<=0: break
+
+func tick(dt,shooting):
+	cooldown -= dt
+	for foe in enemies: foe.step(dt,enemies)
+	acquire()
+	if shooting: shoot()
+	for i in range(shots.size()-1,-1,-1):
+		var s = shots[i]
+		advance(dt,s)
+		if s.left<=0:
+			s.node.queue_free()
+			shots.remove_at(i)
+	for i in range(enemies.size()-1,-1,-1):
+		var foe = enemies[i]
+		if foe.hp>0: continue
+		burst(foe.position+Vector3.UP,"ffd26f",21,2.7)
+		pulse(foe.position+Vector3.UP*.2,"fff5b0",3.6)
+		foe.queue_free()
+		if aim==foe: aim=null
+		enemies.remove_at(i)
+		game.sound.cue("chime",1.46,-13)
+		if enemies.is_empty():
+			for s in shots: s.left=0
+			game.cleared()
+	animate(dt)
+
+func animate(dt):
+	for i in range(effects.size()-1,-1,-1):
+		var fx = effects[i]
+		fx.age += dt
+		var t = fx.age/fx.life
+		if t>=1:
+			fx.node.queue_free()
+			effects.remove_at(i)
+			continue
+		if fx.ring:
+			fx.node.scale = Vector3(1,.33,1)*(.1+fx.size*(1-pow(1-t,3)))
+		else:
+			fx.vel.y -= dt*5
+			fx.node.position += fx.vel*dt
+			fx.node.scale = Vector3.ONE*fx.size*(1-t*t)
+	for i in range(numbers.size()-1,-1,-1):
+		numbers[i].life -= dt
+		numbers[i].pos.y += dt*1.63
+		if numbers[i].life<=0: numbers.remove_at(i)
+
+func pulse(p,tint,size):
+	var n = kit.part(self,"line",p,Vector3.ONE*.1,tint,1)
+	effects.append({"node":n,"ring":true,"age":0.0,"life":.26,"size":size})
+
+func mote(p,tint,velocity,size,duration):
+	if effects.size()>230: return
+	var n = kit.part(self,"pebble",p,Vector3.ONE*size,tint,1)
+	effects.append({"node":n,"ring":false,"age":0.0,"life":duration,"vel":velocity,"size":size})
+
+func burst(p,tint,count,force):
+	for i in count:
+		var vel = Vector3(randf_range(-1,1),randf_range(.3,1.43),randf_range(-1,1))*force
+		mote(p,tint,vel,randf_range(.045,.146),randf_range(.26,.62))

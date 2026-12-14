@@ -1,0 +1,356 @@
+extends Control
+## A 1280 x 720 canvas. All emblems and menu hitboxes share these coordinates.
+const Map = preload("res://game/chart.gd")
+const ROMAN = preload("res://art/fonts/cinzel/Cinzel.ttf")
+const TEXT = preload("res://art/fonts/nunito/Nunito.ttf")
+const GOLD = Color("ffd585")
+const PAPER = Color("fff2cd")
+const NIGHT = Color("18182f")
+const GLASS = Color("121831e8")
+const PEARL = Color("fefbf0")
+const DIM = Color("bfcadd")
+const MID = Vector2(640,360)
+var game
+var bold = FontVariation.new()
+var display = FontVariation.new()
+var hitboxes := []
+var shade = GradientTexture2D.new()
+var menu_shade = GradientTexture2D.new()
+var damage = GradientTexture2D.new()
+
+func setup(scene):
+	game=scene
+	mouse_filter=MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	bold.base_font = TEXT
+	bold.variation_opentype = { 2003265652: 780 }
+	display.base_font = ROMAN
+	display.variation_opentype = { 2003265652: 690 }
+	for texture in [shade,menu_shade,damage]:
+		texture.gradient = Gradient.new()
+		texture.width = 512
+		texture.height = 288
+	shade.fill_from = Vector2(.5,.46)
+	shade.fill_to = Vector2(1.05,1.05)
+	shade.fill = GradientTexture2D.FILL_RADIAL
+	shade.gradient.colors = PackedColorArray([Color("10123b00"),Color("10123b00"),Color("0c163173")])
+	shade.gradient.offsets = PackedFloat32Array([0,.44,1])
+	menu_shade.fill_to = Vector2(.76,0)
+	menu_shade.gradient.colors = PackedColorArray([Color("0b1731fa"),Color("191331de"),Color("19133100")])
+	menu_shade.gradient.offsets = PackedFloat32Array([0,.51,1])
+	damage.fill=GradientTexture2D.FILL_RADIAL
+	damage.fill_from = Vector2(.5,.5)
+	damage.fill_to = Vector2(1.03,1.03)
+	damage.gradient.colors = PackedColorArray([Color("ff391400"),Color("f3240099")])
+
+func button_at(pos):
+	for i in hitboxes.size():
+		if hitboxes[i].has_point(pos): return i
+	return -1
+
+func words(s,p,px,color=PEARL,center=true,f=null,outline=0):
+	if not f: f=bold
+	var start = p
+	if center: start.x -= f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
+	start=start.round()
+	if outline>0: draw_string_outline(f,start,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,outline,NIGHT)
+	draw_string(f,start,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+
+func poly(p,points,color,scale_by=1.0):
+	var pts = PackedVector2Array()
+	for pair in points: pts.append(p+Vector2(pair[0],pair[1])*scale_by)
+	draw_colored_polygon(pts,color)
+
+func line(a,b,c,w=1.4):
+	draw_line(a,b,c,w,true)
+
+func circle(p,r,c):
+	draw_circle(p,r,c,true,-1,true)
+
+func rim(p,r,c,w=1.3):
+	draw_arc(p,r,0,TAU,64,c,w,true)
+
+func band(p,w,h,clr,tip=11):
+	var x = w*.5
+	var y = h*.5
+	poly(p,[[-x,0],[-x+tip,-y],[x-tip,-y],[x,0],[x-tip,y],[-x+tip,y]],clr)
+
+func diamond(p,r,c):
+	poly(p,[[0,-1],[1,0],[0,1],[-1,0]],c,r)
+
+func star(p,r,c):
+	poly(p,[[0,-1],[.22,-.25],[.74,0],[.22,.23],[0,1],[-.22,.23],[-.74,0],[-.22,-.25]],c,r)
+
+func emblem(p,r,i,c):
+	draw_set_transform(p,0,Vector2.ONE*r/20.0)
+	var o = Vector2.ZERO
+	match i:
+		0:
+			poly(o,[[0,-18],[9,-8],[9,-3],[13,-6],[15,5],[11,13],[4,17],[-6,16],[-14,9],[-15,1],[-10,-8],[-8,-2],[-4,-4]],c)
+			poly(o,[[1,-4],[7,5],[6,11],[1,15],[-4,13],[-7,7]],NIGHT)
+		1:
+			circle(Vector2(0,5),12,c)
+			poly(o,[[-10.7,0],[0,-18],[10.7,0]],c)
+			draw_arc(Vector2(0,5),7,.36,1.98,12,NIGHT,2.6,true)
+		2:
+			poly(o,[[-12,10],[-13,3],[-10,-6],[-4,-11],[16,-16],[13,2],[9,10],[2,13],[-6,13],[9,-9]],c)
+			line(Vector2(-14,16),Vector2(1,-3),c,2.7)
+		3:
+			for k in 2:
+				var end = Vector2(5+6*k,-10+9*k)
+				draw_arc(end,5,-PI,PI/2,22,c,3.3,true)
+				line(Vector2(-15+k*3,end.y+5),end+Vector2(0,5),c,3.4)
+			draw_arc(Vector2(0,13),4,-PI/2,PI,20,c,3.1,true)
+			line(Vector2(-9,9),Vector2(0,9),c,3)
+	draw_set_transform(Vector2.ZERO)
+
+func logo(p):
+	for side in [-1,1]:
+		for k in 3:
+			var a = 58-k*14
+			var y = k*9
+			poly(p,[[side*20,y-6],[side*(a+39),y-21],[side*(a+22),y-7],[side*26,y+1]],GOLD)
+		line(p+Vector2(side*96,-7),p+Vector2(side*179,-7),GOLD,1)
+		diamond(p+Vector2(side*182,-7),3,GOLD)
+		star(p+Vector2(side*120,-23),4,PAPER)
+		star(p+Vector2(side*54,-37),7,GOLD)
+	for i in 24:
+		var d = Vector2.UP.rotated(i*TAU/24)
+		line(p+d*29,p+d*(36 if i%2==0 else 32),GOLD)
+	circle(p,27,NIGHT)
+	rim(p,26,GOLD,2)
+	rim(p,22,GOLD,1)
+	star(p,39,GOLD)
+	diamond(p,10,PAPER)
+	diamond(p,6,NIGHT)
+	words("Elementa",p+Vector2(0,135),92,Color("713647"),true,display,10)
+	words("Elementa",p+Vector2(0,130),92,GOLD,true,display)
+	words("Elementa",p+Vector2(0,128),92,PAPER,true,display)
+	var y = p.y+161
+	words("T H E   B E L L W A K E   I S L E S",Vector2(p.x,y+6),16,GOLD)
+	for side in [-1,1]:
+		line(Vector2(p.x+side*143,y),Vector2(p.x+side*228,y),GOLD,1)
+		star(Vector2(p.x+side*230,y),6,GOLD)
+
+func menu():
+	var title = game.mode=="title"
+	var x = 342 if title else 640
+	var y = 446
+	if title:
+		draw_texture_rect(menu_shade,Rect2(Vector2.ZERO,MID*2),false)
+		logo(Vector2(x,151))
+		var clock = game.title_time
+		for j in 22:
+			var q = Vector2(52+fmod(j*171,632),670-fmod(j*37+clock*14,610))
+			star(q,2.2+1.6*sin(j+clock*1.7),Color(GOLD,.47))
+	else:
+		draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0c1228af"))
+		y = 298
+		var caption = ""
+		var context = "The Bellwake Isles"
+		match game.mode:
+			"pause":
+				caption = "Paused"
+				context = Map.PLACES[game.stage]
+			"lost":
+				caption = "Faded into mist"
+				context = "Your sunseeds and restored chimes are safe."
+				y = 383
+			"won":
+				caption = "The isles sing again"
+				context = "Bellwake restored    /    %d of 20 sunseeds found"%game.seed_count()
+				y = 390
+			"confirm":
+				caption = "Start over?"
+				context = "This will replace your saved journey."
+				y = 380
+			"help":
+				caption = "Controls"
+				context = "Move near each marked shrine and play its note."
+				y = 586
+				var keys = ["WASD  /  Arrows","Right drag  /  Q E","Wheel  /  C","Space  /  Shift","Hold click  /  J","1 – 4  /  Tab","F","M  /  F11"]
+				if game.pad: keys = ["Left stick","Right stick","Press right stick","A  /  B","Hold X or RT","LB  /  RB","Y","Menu"]
+				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dash","Cast at the closest foe","Switch elements","Play shrine note","Mute  /  Full screen"]
+				if game.pad:
+					lines[2]="Reset camera"
+					lines[7]="Pause"
+				band(MID+Vector2(0,44),632,286,GLASS,24)
+				for i in keys.size():
+					words(keys[i],Vector2(414,303+i*31),19,GOLD,false)
+					words(lines[i],Vector2(647,303+i*31),19,PEARL,false)
+		star(Vector2(x,117),23,GOLD)
+		words(caption,Vector2(x,195),48,PAPER,true,display,6)
+		words(context,Vector2(x,235),21,PEARL,true,bold,5)
+	var choices = game.menu_items()
+	for j in choices.size():
+		var p = Vector2(x,y+j*58)
+		var bright = game.slot==j
+		hitboxes.append(Rect2(p-Vector2(155,24),Vector2(310,48)))
+		band(p,326,49,GOLD if bright else Color("ba9b7488"),21)
+		band(p,322,46,NIGHT if bright else GLASS,20)
+		if bright:
+			band(p,314,40,GOLD,17)
+			for sign_x in [-1,1]:
+				star(p+Vector2(sign_x*132,0),9,NIGHT)
+				diamond(p+Vector2(sign_x*171,0),5,GOLD)
+		words(choices[j],p+Vector2(0,7),21,NIGHT if bright else PAPER)
+	if game.mode in ["title","pause"]:
+		var footer = "D-pad    Select      /      A    Confirm" if game.pad else "↑ ↓    Select      /      Enter    Confirm      /      M    "+("Unmute" if game.sound.muted else "Mute")
+		words(footer,Vector2(x,668),16,DIM,true,bold,3)
+
+func heart(p,full):
+	var c = Color("ff5569") if full else Color("52455c")
+	poly(p,[[-11,2],[-12,-5],[-8,-10],[-3,-10],[0,-7],[4,-10],[9,-10],[13,-5],[12,1],[0,12]],NIGHT)
+	poly(p,[[-10,1],[-10,-5],[-7,-8],[-3,-8],[0,-5],[4,-8],[8,-8],[11,-4],[10,1],[0,10]],c)
+	if full: circle(p-Vector2(5,4),2.2,Color("ffd5ae"))
+
+func stats():
+	var width = 30*game.max_hearts()+42
+	band(Vector2(19+width*.5,47),width,48,GLASS,15)
+	for i in game.max_hearts(): heart(Vector2(54+30*i,47),i<game.health)
+	band(Vector2(85,88),119,33,GLASS)
+	rim(Vector2(51,88),10,GOLD,1.6)
+	diamond(Vector2(51,88),7,GOLD)
+	words("%d / 20"%game.seed_count(),Vector2(98,94),17,PAPER)
+	var place = Map.PLACES[game.stage]
+	band(Vector2(1085,57),348,71,GLASS,22)
+	words(place,Vector2(1085,51),21,GOLD,true,display)
+	var task = ""
+	if game.chapter<game.opened:
+		task = "Cross to "+Map.PLACES[game.opened] if game.opened<5 else "Find the remaining sunseeds"
+	elif game.chapter==4:
+		task = "Play the final melody" if game.quiet else "Free the last note"
+	elif game.target!=null:
+		task = Map.VERSES[game.chapter][game.verse]
+	else: task = "Clear the husks   •   %d left"%game.battle.enemies.size()
+	words(task,Vector2(1085,77),18,PEARL)
+	if game.chapter<4 and game.opened==game.chapter:
+		var total = Map.SCORES[game.chapter].size()
+		for i in total:
+			var p = Vector2(1085+(i-(total-1)*.5)*21,94)
+			diamond(p,9,NIGHT)
+			diamond(p,6,GOLD if game.verse>i else Color("626178"))
+	if game.save_failed: words("Save unavailable",Vector2(1085,129),16,PAPER,true,bold,4)
+	elif game.last_save>0: words("Saved",Vector2(1085,129),16,PAPER,true,bold,4)
+
+func wheel():
+	var center = Vector2(640,651)
+	band(center,364,56,GLASS,27)
+	for k in 4:
+		var p = center+Vector2((k-1.5)*79,0)
+		var active = game.element==k
+		var unlocked = k<=game.chapter
+		var color = Color(Map.COLORS[k])
+		var r = 36 if active else 26
+		if active:
+			p.y -= 5
+			circle(p,r+5,NIGHT)
+			rim(p,r+3,GOLD,2.6)
+		circle(p,r,NIGHT)
+		rim(p,r-2,color if unlocked else Color("56576e"),2)
+		if unlocked:
+			emblem(p,r*.79,k,color)
+		else:
+			rim(p-Vector2(0,4),5,Color("9992a5"),2)
+			draw_rect(Rect2(p-Vector2(7,2),Vector2(14,10)),Color("9992a5"))
+		if not game.pad:
+			circle(p+Vector2(-r*.75,r*.68),11,GOLD if active else NIGHT)
+			words(str(k+1),p+Vector2(-r*.75,r*.68+5),14,NIGHT if active else DIM)
+		if active:
+			draw_arc(p,r+3,-PI*.5,TAU*(1-clampf(game.recovery/.79,0,.9999))-PI*.5,64,PEARL,2.6,true)
+	words(Map.ELEMENTS[game.element],center+Vector2(0,53),18,PEARL,true,bold,5)
+	words("X   Cast    /    Y   Chime" if game.pad else "Left click   Cast    /    F   Chime",Vector2(37,686),17,PEARL,false,bold,5)
+	words("Menu   Pause" if game.pad else "Esc   Pause   /   Controls",Vector2(1100,686),17,PEARL,true,bold,5)
+
+func mark(point,el):
+	var cam = game.camera
+	var screen = cam.unproject_position(point)
+	var behind = cam.is_position_behind(point)
+	var v = screen-MID
+	if behind:
+		v *= -1
+		v.y = abs(v.y)
+	var edge = behind or abs(v.x)>588 or abs(v.y)>232
+	if edge:
+		if v.length_squared()<.01: v = Vector2.DOWN
+		screen = MID+v/maxf(abs(v.x)/588,abs(v.y)/232)
+	var color = Color(Map.COLORS[el]) if el>=0 else GOLD
+	var p = screen+Vector2(0,4*sin(game.elapsed*3))
+	var dir = v.normalized() if edge else Vector2.DOWN
+	var arrow = p+dir*26
+	draw_colored_polygon(PackedVector2Array([arrow+dir*7,arrow+dir.orthogonal()*7,arrow-dir.orthogonal()*7]),color)
+	circle(p,22,NIGHT)
+	rim(p,20,color,2)
+	if el>=0: emblem(p,16,el,color)
+	else: star(p,14,color)
+
+func objective():
+	var key = "Y" if game.pad else "F"
+	var boss = game.chapter==4
+	if game.opened>game.chapter:
+		if game.opened<5:
+			mark(Map.landing(game.opened)+Vector3.UP*1.8,-1)
+		return
+	if boss and game.quiet:
+		band(Vector2(640,67),299,58,GLASS,21)
+		for i in game.melody.size():
+			var p = Vector2(640+46*(i-2),67)
+			var e = game.melody[i]
+			circle(p,20,NIGHT)
+			if i==game.played: rim(p,21,GOLD,2)
+			emblem(p,17,e,Color(Map.COLORS[e]) if i>=game.played else Color("676676"))
+		mark(Map.CENTERS[4]+Vector3(0,2.5,-8),game.needed())
+	elif game.target!=null:
+		mark(game.target.pos+Vector3.UP*3.4,game.needed())
+	elif game.battle.aim==null and not game.battle.enemies.is_empty():
+		mark(game.battle.enemies[0].position+Vector3.UP*3.2,-1)
+	if game.close_enough() and (not boss or game.quiet):
+		var name_el = Map.ELEMENTS[game.needed()]
+		var correct = game.element==game.needed()
+		var msg = key+"    Play "+name_el if correct else ("Switch to "+name_el if game.pad else str(game.needed()+1)+"    Switch to "+name_el)
+		band(Vector2(640,539),286,42,GLASS)
+		words(msg,Vector2(640,546),20,Color(Map.COLORS[game.needed()]))
+
+func combat():
+	for enemy in game.battle.enemies:
+		var p = enemy.position+Vector3.UP*(2.55 if enemy.kind==1 else 2.11)
+		var is_boss = enemy.kind==2
+		var weak = Color(Map.COLORS[enemy.weak])
+		if is_boss:
+			band(Vector2(640,59),440,85,GLASS,28)
+			words("The Hollow Keeper",Vector2(640,46),22,PAPER,true,display)
+			words("Weak to "+Map.ELEMENTS[enemy.weak],Vector2(640,90),16,weak)
+		elif game.camera.is_position_behind(p): continue
+		var xy = Vector2(640,61) if is_boss else game.camera.unproject_position(p)
+		var length = 334 if is_boss else 65
+		var a = xy-Vector2(length*.5,0)
+		draw_rect(Rect2(a-Vector2(3,6),Vector2(length+6,12)),NIGHT)
+		draw_rect(Rect2(a-Vector2(0,3),Vector2(length*float(enemy.hp)/enemy.maximum,6)),Color("ff596b"))
+		if is_boss: continue
+		if enemy==game.battle.aim:
+			diamond(xy-Vector2(0,18),7,GOLD)
+			if enemy.state=="tell": words("!",xy-Vector2(0,30),24,PAPER,true,bold,5)
+		if game.chapter>=1:
+			var icon = a-Vector2(15,0)
+			circle(icon,13,NIGHT)
+			emblem(icon,11,enemy.weak,weak)
+	for number in game.battle.numbers:
+		if game.camera.is_position_behind(number.pos): continue
+		words(number.text,game.camera.unproject_position(number.pos),26 if number.strong else 21,GOLD if number.strong else PEARL,true,bold,5)
+
+func _draw():
+	hitboxes.clear()
+	draw_texture_rect(shade,Rect2(Vector2.ZERO,MID*2),false)
+	if game.mode!="play":
+		menu()
+		return
+	if game.spirit.hurt>0: draw_texture_rect(damage,Rect2(Vector2.ZERO,MID*2),false,Color(1,1,1,game.spirit.hurt*2.4))
+	combat()
+	objective()
+	stats()
+	wheel()
+	if game.message_time>0:
+		var w = bold.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+72
+		band(Vector2(640,579),w,36,GLASS,16)
+		words(game.message,Vector2(640,586),19,PAPER)
+	if game.fading>0: draw_rect(Rect2(Vector2.ZERO,MID*2),Color(NIGHT,game.fading*1.85))
