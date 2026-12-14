@@ -80,7 +80,7 @@ func break_guard():
 	broken = 3.15
 	game.battle.pulse(position+Vector3.UP*.8,GOLD,3.25)
 	game.battle.numbers.append({"pos":position+Vector3.UP*2.35,"text":"Guard broken","life":.81,"strong":true})
-	game.sound.cue("open",1.54,-18)
+	game.sound.cue_at("plate",position,.94,-10)
 
 
 func build(world,index,type,element,p):
@@ -435,7 +435,7 @@ func prepare(dir,distance):
 	attack_index += 1
 	tell.show()
 	tell.scale = Vector3.ONE*(1+radius*.82)
-	if is_husk(): game.sound.cue("warn",[1.08,1.26,1,1,.76,1.45][kind],-19)
+	if is_husk(): game.sound.cue_at("warn",position,[1.08,1.26,1,1,.76,1.45][kind],-13)
 	if kind==2: game.sound.cue("warn",1.0+phase*.08)
 
 func strike():
@@ -453,7 +453,7 @@ func strike():
 			3: spells.ring(position)
 		state="rest"
 		timer=1.46
-		game.sound.cue("warn",1.22,-14)
+		game.sound.cue_at("downbeat",position,1.12,-9)
 		return
 	if attack==0:
 		state = "charge"

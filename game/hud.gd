@@ -150,10 +150,6 @@ func menu():
 		var caption = ""
 		var context = "The Bellwake Isles"
 		match game.mode:
-			"settings":
-				caption = "Settings"
-				context = "Select an option to change it."
-				y = 292
 			"pause":
 				caption = "Paused"
 				context = Map.PLACES[game.stage]
@@ -200,7 +196,7 @@ func menu():
 				star(p+Vector2(sign_x*132,0),9,NIGHT)
 				diamond(p+Vector2(sign_x*171,0),5,GOLD)
 		words(choices[j],p+Vector2(0,7),21,NIGHT if bright else PAPER)
-	if game.mode in ["title","pause","settings"]:
+	if game.mode in ["title","pause"]:
 		var footer = "D-pad    Select      /      A    Confirm" if game.pad else "Arrows    Select      /      Enter    Confirm      /      M    "+("Unmute" if game.sound.muted else "Mute")
 		words(footer,Vector2(x,668),16,DIM,true,bold,3)
 
@@ -422,6 +418,9 @@ func _draw():
 	if game.mode=="atlas":
 		Atlas.draw(self,game)
 		return
+	if game.mode=="settings":
+		settings()
+		return
 	if game.mode=="guide":
 		guide()
 		return
@@ -443,6 +442,61 @@ func _draw():
 		band(Vector2(640,579),w,36,GLASS,16)
 		words(game.message,Vector2(640,586),19,PAPER)
 	if game.fading>0: draw_rect(Rect2(Vector2.ZERO,MID*2),Color(NIGHT,game.fading*1.85))
+
+func settings():
+	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0b0d26c2"))
+	band(MID,968,638,Color("0c1531e8"),62)
+	for side in [-1,1]:
+		var d = Vector2(side,0)
+		var q = Vector2(640,92)
+		line(q+d*144,q+d*366,Color("866d58"),1.5)
+		star(q+d*369,6,GOLD)
+	words("Settings",Vector2(640,107),42,PAPER,true,display)
+	var hints = [
+		"Choose the height and distance behind the spirit.",
+		"Adjust camera speed for mouse and right stick.",
+		"Turn off camera shake and changes in field of view.",
+		"Light reduces shadows, particles and viewing distance.",
+		"Mute the whole game without losing your mix.",
+		"Adjust the score, including its combat rhythm.",
+		"Adjust the world, menus, footsteps and attack cues.",
+		"Reverse vertical camera movement on mouse and stick.",
+		"Turn off the brief pause on strong hits and perfect dodges.",
+		"Settings are saved as you change them."]
+	var choices = game.menu_items()
+	var accent = Color("98ebe0")
+	for j in choices.size():
+		var bright = game.slot==j
+		var p = Vector2(640,158+j*44+(13 if j==9 else 0))
+		var w = 248 if j==9 else 712
+		hitboxes.append(Rect2(p-Vector2(w*.5,21),Vector2(w,42)))
+		if bright:
+			band(p,w+4,42,GOLD,17)
+			band(p,w,38,Color("f6cf80"),16)
+		elif j==9: band(p,w,39,Color("343653"),16)
+		else:
+			line(p+Vector2(-330,21),p+Vector2(330,21),Color("343650"),1)
+		var label = choices[j].split("   /   ")
+		if j==9:
+			words("Back",p+Vector2(0,7),21,NIGHT if bright else PAPER)
+			continue
+		var color = NIGHT if bright else PEARL
+		if bright: star(p-Vector2(318,0),9,NIGHT)
+		words(label[0],p+Vector2(-292,7),19,color,false)
+		if j in [5,6]:
+			var level = game.sound.music_level if j==5 else game.sound.effects_level
+			for k in 4:
+				var q = p+Vector2(30+k*25,0)
+				band(q,24,9,(NIGHT if bright else accent) if k<level else Color("5c5b7388"),4)
+		words(label[1],p+Vector2(216,7),19,NIGHT if bright else accent)
+		if bright:
+			for side in [-1,1]:
+				var tip = p+Vector2(216+side*91,0)
+				line(tip+Vector2(-side*6,-6),tip,NIGHT,2)
+				line(tip,tip+Vector2(-side*6,6),NIGHT,2)
+	var hint = "Settings could not be saved." if game.save_failed else hints[clampi(game.slot,0,hints.size()-1)]
+	words(hint,Vector2(640,617),18,GOLD)
+	words("D-pad to adjust     /     B to return" if game.pad else "Arrows to adjust     /     Click to change     /     Esc to return",Vector2(640,653),16,DIM)
 
 func guide():
 	var decks = [

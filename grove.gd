@@ -63,6 +63,8 @@ var attack_buffer = false
 var saved_end = false
 var target = null
 var sensitivity = 1.0
+var invert_y = false
+var impact_pause = true
 var low = OS.has_feature("web")
 
 func _ready():
@@ -109,6 +111,10 @@ func load_options():
 	saved_end = config.get_value("profile","finished",false)
 	sound.mute(config.get_value("prefs","mute",false))
 	sensitivity = config.get_value("prefs","sensitivity",1.0)
+	invert_y = config.get_value("prefs","invert_y",false)
+	impact_pause = config.get_value("prefs","impact_pause",true)
+	sound.music_level = clampi(config.get_value("prefs","music_level",4),0,4)
+	sound.effects_level = clampi(config.get_value("prefs","effects_level",4),0,4)
 	low = config.get_value("prefs","lite",low)
 	camera.still_view = config.get_value("prefs","still",false)
 	camera.preset = clampi(config.get_value("prefs","camera",0),0,2)
@@ -119,24 +125,34 @@ func video():
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
 	camera.far = 58 if low else 99
 
-func change_setting(index):
+func change_setting(index,direction=1):
 	match index:
 		0:
-			camera.preset = (camera.preset+1)%3
+			camera.preset = posmod(camera.preset+direction,3)
 			camera.reset_view()
 		1:
-			sensitivity = 1.38 if sensitivity==1.0 else .7 if sensitivity>1.0 else 1.0
+			var rates = [.7,1.0,1.38]
+			var current = 1 if sensitivity==1 else (2 if sensitivity>1 else 0)
+			sensitivity = rates[posmod(current+direction,3)]
 		2: camera.still_view = not camera.still_view
 		3:
 			low = not low
 			video()
 		4: sound.mute(not sound.muted)
+		5: sound.music_level = posmod(sound.music_level+direction,5)
+		6: sound.effects_level = posmod(sound.effects_level+direction,5)
+		7: invert_y = not invert_y
+		8: impact_pause = not impact_pause
+	config.set_value("prefs","music_level",sound.music_level)
+	config.set_value("prefs","effects_level",sound.effects_level)
+	config.set_value("prefs","invert_y",invert_y)
+	config.set_value("prefs","impact_pause",impact_pause)
 	config.set_value("prefs","mute",sound.muted)
 	config.set_value("prefs","still",camera.still_view)
 	config.set_value("prefs","camera",camera.preset)
 	config.set_value("prefs","lite",low)
 	config.set_value("prefs","sensitivity",sensitivity)
-	config.save(save_path)
+	save_failed = config.save(save_path)!=OK
 
 func save_game():
 	config.set_value("profile","started",true)
@@ -397,7 +413,7 @@ func hostile_shot(p,dir,boss):
 
 func hit_effect(p,damage,el,strong):
 	burst(p,Map.COLORS[el],7,2.4)
-	sound.cue("hit",randf_range(.9,1.25),-13)
+	sound.cue_at("hit",p,randf_range(.9,1.25),-13)
 	camera.shake = maxf(camera.shake,.036 if strong else .016)
 	battle.numbers.append({"pos":p+Vector3(randf_range(-.35,.35),.62,0),"text":str(damage)+("!" if strong else ""),"life":.54,"strong":strong})
 	if strong: hit_pause = maxf(hit_pause,.032)
@@ -412,7 +428,7 @@ func test_hit(center,radius,height=INF,ring_radius=0.0,source=null):
 			perfect_window = 0.0
 			battle.opportunity(source)
 			hit_pause = .055
-			sound.cue("chime",1.68,-8)
+			sound.cue("answer",1.0,-8)
 			battle.pulse(dodge_origin+Vector3.UP*.25,Map.GOLD,3.8)
 			burst(player.position+Vector3.UP,Map.GOLD,16,2.7)
 			return true
@@ -489,7 +505,7 @@ func travel(dt):
 	var right = Vector2(Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_X),Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_Y))
 	right = right.normalized()*smoothstep(.17,1.0,right.length())
 	if axis!=0 or absf(right.x)>.25: battle.locked = null
-	camera.adjust((axis+right.x)*dt*2.42*sensitivity,right.y*dt*sensitivity)
+	camera.adjust((axis+right.x)*dt*2.42*sensitivity,right.y*dt*sensitivity*(-1 if invert_y else 1))
 	if dash_before>0:
 		var start_time = DASH_DURATION-dash_before
 		speed = lunge*((dash_distance(start_time+dt)-dash_distance(start_time))/dt)
@@ -522,7 +538,7 @@ func travel(dt):
 		jump = 0
 		if air>0:
 			burst(player.position+Vector3.UP*.19,"ffe7b9",6,.84)
-			sound.cue("foot",.74,-16)
+			sound.step(stage,player.position,true,speed.length())
 	var gap = battle.lock_vector()
 	spirit.animate(dt,speed,spirit.position.y,clampf(dash/DASH_DURATION,0,1),gap)
 	if spirit.footfall and dash<=0:
@@ -530,8 +546,7 @@ func travel(dt):
 			var waterline = player.position+Vector3.UP*(.15 if stage==0 else .07)
 			battle.pulse(waterline,"b0ffff",1.45)
 			burst(waterline,"a9edf6",5,.93)
-			sound.cue("water",1.46,-23)
-		else: sound.cue("foot",randf_range(.9,1.21),-20)
+		sound.step(stage,player.position,false,speed.length())
 	camera.follow(dt,player.position,spirit.position.y,dash>0,stage==4 and not quiet,false,speed,gap)
 
 func title_camera():
@@ -575,6 +590,7 @@ func _physics_process(dt):
 		battle.animate(dt)
 		return
 	if mode!="play": return
+	if not impact_pause: hit_pause = 0
 	if hit_pause>0:
 		hit_pause -= dt
 		return
@@ -609,7 +625,11 @@ func menu_items():
 				"Turn speed   /   "+("Normal" if sensitivity==1 else "Fast" if sensitivity>1 else "Slow"),
 				"Camera effects   /   "+("Off" if camera.still_view else "On"),
 				"Graphics   /   "+("Light" if low else "Full"),
-				"Sound   /   "+("Off" if sound.muted else "On"),"Back"]
+				"Sound   /   "+("Off" if sound.muted else "On"),
+				"Music   /   %d%%"%(25*sound.music_level),
+				"Effects   /   %d%%"%(25*sound.effects_level),
+				"Invert vertical look   /   "+("On" if invert_y else "Off"),
+				"Impact pause   /   "+("On" if impact_pause else "Off"),"Back"]
 	return []
 
 var previous = "title"
@@ -673,7 +693,7 @@ func _unhandled_input(e):
 		if mode=="play":
 			if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 				if absf(e.relative.x)>1: battle.locked = null
-				camera.adjust(e.relative.x*.005*sensitivity,e.relative.y*.004*sensitivity)
+				camera.adjust(e.relative.x*.005*sensitivity,e.relative.y*.004*sensitivity*(-1 if invert_y else 1))
 		else:
 			var index = hud.button_at(e.position)
 			if index>=0: slot=index
@@ -741,6 +761,12 @@ func _unhandled_input(e):
 		return
 	if mode!="play":
 		var choices = menu_items()
+		if mode=="settings" and slot<choices.size()-1:
+			var inc = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
+			if inc:
+				change_setting(slot,inc)
+				sound.cue("shift",1.11,-16)
+				return
 		if escape or button==JOY_BUTTON_B:
 			if mode=="pause": activate("Resume")
 			elif mode in ["help","guide","settings"]: activate("Back")
@@ -751,7 +777,14 @@ func _unhandled_input(e):
 		if key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or button==JOY_BUTTON_A: activate(choices[slot])
 		if mouse==MOUSE_BUTTON_LEFT:
 			var index = hud.button_at(e.position)
-			if index>=0 and index<choices.size(): activate(choices[index])
+			if mode=="settings" and index>=0 and index<choices.size()-1:
+				slot = index
+				if index in [5,6] and e.position.x>=652 and e.position.x<=762:
+					var volume = clampi(roundi((e.position.x-656)/25.0),0,4)
+					change_setting(index,volume-(sound.music_level if index==5 else sound.effects_level))
+				else: change_setting(index,-1 if e.position.x>732 and e.position.x<856 else 1)
+				sound.cue("shift",1.11,-16)
+			elif index>=0 and index<choices.size(): activate(choices[index])
 		return
 	if escape:
 		battle.cancel_charge()

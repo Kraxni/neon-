@@ -381,6 +381,7 @@ func run():
 	g.start(false)
 	check(g.mastery.equipped(g,0)==-1 and g.mastery.dye==0,"reset mastery")
 	check(garden.tier==0 and not garden.blooms[0].visible,"flowers reset")
+	audio_checks()
 	threat_checks()
 	motion_checks()
 	var creek = Vector3(g.Map.stream_x(0),0,0)
@@ -408,6 +409,42 @@ func run():
 	await process_frame
 	print(checks," combat checks, ",failures," failures")
 	quit(1 if failures else 0)
+
+func audio_checks():
+	g.start(false)
+	var bank = g.sound
+	for i in range(2,7):
+		var sample = bank.tracks[i].stream
+		var seconds = 10.88 if i==6 else 21.76
+		check(absf(sample.get_length()-seconds)<.005 and absf(sample.loop_end/float(sample.mix_rate)-seconds)<.005,"arrangement aligned %d"%i)
+	check(bank.surface(0,Vector3.ZERO)=="cobble","paved footstep")
+	check(bank.surface(0,Vector3(-3,0,5))=="soil","earth footstep")
+	check(bank.surface(0,Vector3(g.Map.stream_x(2),0,2))=="wading","creek footstep")
+	check(bank.surface(1,g.Map.path(1)[0].lerp(g.Map.path(1)[1],.5))=="timber","bridge footstep")
+	check(bank.surface(2,g.Map.observatory(2))=="tinkle","glass footstep")
+	for i in 100: bank.mix(.016,g)
+	check(bank.levels[6]>.7 and bank.levels[1]==0,"combat pulse")
+	g.stage = 1
+	bank.mix(.1,g)
+	check(bank.levels[2]>0 and bank.levels[2]<.2 and bank.levels[0]>.7,"soft region entrance")
+	bank.play_song(true)
+	bank.mix(.15,g)
+	check(bank.levels[0]>0 and bank.levels[1]>0,"score crossfade overlap")
+	g.stage = 4
+	for i in 100: bank.mix(.016,g)
+	check(bank.levels[0]==0 and bank.levels[6]==0 and bank.levels[1]==1,"boss music takes over")
+	bank.play_song(false)
+	g.stage = 0
+	g.change_setting(5,-1)
+	g.change_setting(6,-2)
+	g.change_setting(7)
+	g.change_setting(8)
+	g.load_options()
+	check(bank.music_level==3 and bank.effects_level==2 and g.invert_y and not g.impact_pause,"mix and accessibility preferences persist")
+	g.change_setting(5,1)
+	g.change_setting(6,2)
+	g.change_setting(7)
+	g.change_setting(8)
 
 func threat_checks():
 	var b = g.battle

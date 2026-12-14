@@ -47,6 +47,10 @@ func run():
 	game.sound.mute(true)
 	tick(78)
 	await capture("title")
+	game.activate("Settings")
+	game.slot = 5
+	await capture("settings")
+	game.activate("Back")
 	game.activate("Controls")
 	await capture("controls")
 	game.activate("Back")
@@ -109,6 +113,7 @@ func run():
 		game.camera.look_at(game.player.position+Vector3.UP*(1+game.spirit.position.y))
 		await capture(names[i],false)
 	await benchmark()
+	await sound_check()
 	game.sound.stop_all()
 	if DisplayServer.get_name()!="headless": await create_timer(.24).timeout
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
@@ -142,6 +147,91 @@ func enemies():
 		game.camera.look_at(foe.position+Vector3.UP*(1.64 if kind==5 else 1.02))
 		game.camera.reset_physics_interpolation()
 		await capture("enemy%d"%kind,false)
+
+func sound_check():
+	# Monitor the game's signal upstream of the muted output. This never reads
+	# the microphone or any other application's audio.
+	var bus = AudioServer.bus_count
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(bus,"Review")
+	var monitor = AudioEffectCapture.new()
+	monitor.buffer_length = .6
+	AudioServer.add_bus_effect(bus,monitor)
+	for speaker in game.sound.get_children(): speaker.bus = "Review"
+	for stage in [0,2,4]:
+		region(stage,stage==0)
+		for i in 75: game.sound.mix(1.0/60,game)
+		monitor.clear_buffer()
+		if stage==2: game.sound.cue_at("plate",game.player.position+Vector3.LEFT*3,1,-12)
+		await create_timer(.36).timeout
+		var frames = monitor.get_frames_available()
+		if frames<=0:
+			printerr("No samples captured from game audio")
+			failures += 1
+			continue
+		var data = monitor.get_buffer(frames)
+		var peak = 0.0
+		var energy = 0.0
+		for sample in data:
+			energy += sample.length_squared()
+			peak = maxf(peak,maxf(absf(sample.x),absf(sample.y)))
+		var rms = sqrt(energy/(2*frames))
+		if peak>=1 or rms<.0001:
+			printerr("Unexpected game audio level ",rms," peak ",peak)
+			failures += 1
+		print("Mix ",stage," RMS ",snappedf(linear_to_db(rms),.1)," dBFS, peak ",snappedf(linear_to_db(peak),.1)," dBFS")
+	# Exercise the actual callback-driven transition instead of advancing the
+	# mix manually. Sample both sides of the midway point for silence or peaks.
+	region(1,true)
+	var overlap = false
+	for step in 7:
+		monitor.clear_buffer()
+		await create_timer(.23).timeout
+		var gains = game.sound.levels
+		if gains[1]>.08 and gains[0]>.08: overlap = true
+		var signal_pair = energy_of(monitor)
+		if signal_pair.length()<.0002 or signal_pair.length()>.73:
+			failures += 1
+			printerr("Invalid level during music transition ",signal_pair)
+	if not overlap or game.sound.levels[1]>.01 or game.sound.levels[2]<.99:
+		printerr("Music did not crossfade ",game.sound.levels)
+		failures += 1
+	print("Crossfade overlap ",overlap," into Copper Baths")
+	# Turn down music and ambient sources for an isolated pan check.
+	game.sound.set_process(false)
+	for layer in game.sound.tracks: layer.stop()
+	for entry in game.sound.ambient: entry[0].stop()
+	for fx in game.sound.voices+game.sound.space: fx.stop()
+	await create_timer(.12).timeout
+	for side in [-1,1]:
+		monitor.clear_buffer()
+		var from = game.camera.position+game.camera.basis*Vector3(6*side,0,-4)
+		game.sound.cue_at("plate",from,1.0,-9)
+		await create_timer(.29).timeout
+		var lr = energy_of(monitor)
+		print("Spatial ",side," stereo RMS ",lr)
+		if lr.length()<.001 or (lr.y-lr.x)*side<=.001:
+			printerr("Positional audio pan mismatch")
+			failures += 1
+	game.sound.effects_level = 0
+	await create_timer(.09).timeout
+	monitor.clear_buffer()
+	game.sound.cue("dash")
+	await create_timer(.15).timeout
+	var silent = energy_of(monitor)
+	if silent.length()>.0002:
+		printerr("Effects mute leaked audio ",silent)
+		failures += 1
+	game.sound.effects_level = 4
+	for speaker in game.sound.get_children(): speaker.bus = "Master"
+	AudioServer.remove_bus(bus)
+
+func energy_of(monitor):
+	var n = monitor.get_frames_available()
+	if n==0: return Vector2.ZERO
+	var energy = Vector2.ZERO
+	for v in monitor.get_buffer(n): energy += v*v
+	return Vector2(sqrt(energy.x/n),sqrt(energy.y/n))
 
 func benchmark():
 	# A reproducible rendering workload, not a wall-clock estimate from the manual

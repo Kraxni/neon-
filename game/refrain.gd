@@ -64,7 +64,7 @@ func tick(dt):
 			var p=r.node.position
 			game.test_hit(p,1.78)
 			game.burst(p,RED,15,3.7)
-			game.sound.cue("hit",.77,-12)
+			game.sound.cue_at("plate",p,.77,-12)
 			r.node.queue_free()
 			rain.remove_at(i)
 	for i in range(volleys.size()-1,-1,-1):

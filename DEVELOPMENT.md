@@ -56,6 +56,14 @@ The twelve model parts in art/husk_meshes.glb are authored in tools/husk_meshes.
 
 All 148 focused checks and 159 campaign checks passed. The playthrough reached the ending in 4,684 ticks. Thirty rendered views included six close and tactical enemy studies. Godot MCP reported a clean startup after a local name collision was corrected.
 
+## Adaptive score and Windows audio cleanup
+
+New original regional parts, drum patterns, a stream, wind, wildlife and five footstep surfaces are rendered by tools/score_layers.gd. The score follows the underlying 32 bars, blends out for the Keeper and returns without restarting. Spatial cues track enemies and water. [Settings](docs/settings.png) now keep separate music and effects levels, inverted vertical look and an impact pause preference. Legacy saves use the previous defaults.
+
+A forced close could leave the Vorbis decoder queued in the audio mixer. Audio players now release their streams before exit and allow the pending mix to drain. Five consecutive 120-frame launches of the updated Windows build produced no shutdown diagnostics. All four entries in the ZIP matched the exported files by SHA-256.
+
+The isolated suites passed 163 focused checks, 159 campaign checks and the physical-input journey. The renderer reviewed 31 views, captured the game audio before its muted output and verified the crossfade, volume control and left/right source positioning. The three short samples peaked between −16.4 and −14.4 dBFS on this machine. These checks measure signal and channel behavior, not listening quality on different speakers.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.
