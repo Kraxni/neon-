@@ -68,17 +68,20 @@ func baths(c):
 		# A set of elevated viaducts spilling into the baths.
 		for j in 3:
 			var q=c+Vector3(side*(9.8+j*.18),0,-6.7+j*4.9)
+			if side<0 and j==2: q.z+=2.5
+			world.blocks.append([q,.86])
 			var start=q+Vector3.UP*5.15
 			kit.beam("stone",q,start,1.76,"346886",6)
 			for y in [0,1,4.51,5.24]:
 				world.disk(q+Vector3.UP*y,2,.24,BRASS,6)
 			if j==2: break
-			kit.add("box",start+Vector3.BACK*2.45,Vector3(1.14,.93,5.6),SEA,6)
-			kit.add("box",start+Vector3.BACK*2.45+Vector3.UP*.42,Vector3(1.22,.19,5.6),GOLD,6)
+			var span=3.7 if side<0 and j==1 else 2.45
+			kit.add("box",start+Vector3.BACK*span,Vector3(1.14,.93,2*span+.7),SEA,6)
+			kit.add("box",start+Vector3.BACK*span+Vector3.UP*.42,Vector3(1.22,.19,2*span+.7),GOLD,6)
 			var last=start-Vector3.UP*2.11
 			for k in 10:
 				var theta=(k+1)*PI/10
-				var end=start+Vector3(0,-2.11+sin(theta)*1.91,2.45-cos(theta)*2.45)
+				var end=start+Vector3(0,-2.11+sin(theta)*1.91,span-cos(theta)*span)
 				kit.beam("box",last,end,.49,"f3c697",6)
 				last=end
 			world.waterfall(start+Vector3(-side*.72,.51,2.48),1.21,PI/2)
@@ -86,7 +89,7 @@ func baths(c):
 func orchard(c):
 	for j in 18:
 		var p = c+world.unit(j*TAU/18)*11.1
-		if absf(p.x-c.x)<5.6: continue
+		if absf(p.x-c.x)<5.6 or (p.x>c.x and absf(p.z-c.z-2.6)<2): continue
 		var h = 2.25+sin(j*3.82)*1.01
 		var top = p+Vector3(0,h,0)
 		kit.beam("bell",p,top,.49,"337270",6)
@@ -127,6 +130,7 @@ func mills(c):
 			kit.part(blade,"box",Vector3(.39,2.57,0),Vector3(.81,2.74,.12),"ff9453",6)
 			for y in [1.6,3.27,3.64]:
 				kit.part(blade,"box",Vector3(.39,y,0),Vector3(.84,.21,.128),"fff4cc",6)
+			kit.pack(blade)
 		world.blocks.append([p,1.3])
 	for j in 7:
 		var p=c+Vector3(-18+6*j,11+sin(j*2.34)*3,-14-cos(j*2)*6)
@@ -179,6 +183,9 @@ func glider():
 		end=joint
 	for side in [-1,1]:
 		kit.part(end,"drop",Vector3(.54*side,0,0),Vector3(.31,1.83,.67),"4c8ba1",0,Vector3(0,.67*side,PI/2))
+
+	kit.pack(ray)
+	for fin in fins: kit.pack(fin)
 
 func tick(dt,player,won):
 	clock+=dt

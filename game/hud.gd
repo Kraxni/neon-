@@ -1,5 +1,6 @@
 extends Control
 ## A 1280 x 720 canvas. All emblems and menu hitboxes share these coordinates.
+const Atlas = preload("res://game/atlas.gd")
 const Map = preload("res://game/chart.gd")
 const ROMAN = preload("res://art/fonts/cinzel/Cinzel.ttf")
 const TEXT = preload("res://art/fonts/nunito/Nunito.ttf")
@@ -135,7 +136,7 @@ func logo(p):
 func menu():
 	var title = game.mode=="title"
 	var x = 342 if title else 640
-	var y = 446
+	var y = 393 if title else 446
 	if title:
 		draw_texture_rect(menu_shade,Rect2(Vector2.ZERO,MID*2),false)
 		logo(Vector2(x,151))
@@ -145,10 +146,14 @@ func menu():
 			star(q,2.2+1.6*sin(j+clock*1.7),Color(GOLD,.47))
 	else:
 		draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0c1228af"))
-		y = 298
+		y = 286
 		var caption = ""
 		var context = "The Bellwake Isles"
 		match game.mode:
+			"settings":
+				caption = "Settings"
+				context = "Select an option to change it."
+				y = 292
 			"pause":
 				caption = "Paused"
 				context = Map.PLACES[game.stage]
@@ -156,10 +161,6 @@ func menu():
 				caption = "Faded into mist"
 				context = "Your sunseeds and restored chimes are safe."
 				y = 383
-			"won":
-				caption = "The isles sing again"
-				context = "Bellwake restored    /    %d of 20 sunseeds found"%game.seed_count()
-				y = 390
 			"confirm":
 				caption = "Start over?"
 				context = "This will replace your saved journey."
@@ -168,9 +169,10 @@ func menu():
 				caption = "Controls"
 				context = "Move near each marked shrine and play its note."
 				y = 586
-				var keys = ["WASD  /  Arrows","Right drag  /  Q E","Wheel  /  C","Space  /  Shift","Hold click  /  J","1 – 4  /  Tab","F","M  /  F11"]
-				if game.pad: keys = ["Left stick","Right stick","Press right stick","A  /  B","Hold X or RT","LB  /  RB","Y","Menu"]
-				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dash","Cast at the closest foe","Switch elements","Play shrine note","Mute  /  Full screen"]
+				var azerty=DisplayServer.keyboard_get_keycode_from_physical(KEY_W)==KEY_Z
+				var keys = ["ZQSD  /  Arrows" if azerty else "WASD  /  Arrows","Right drag  /  A E" if azerty else "Right drag  /  Q E","Wheel  /  C","Space  /  Shift","Hold click  /  J","1 – 4  /  Tab","F   /   R","M  /  F11"]
+				if game.pad: keys = ["Left stick","Right stick","Press right stick","A  /  B","Hold X or RT","LB  /  RB","Y  /  Left stick press","Menu"]
+				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dash","Cast at the closest foe","Switch elements","Play shrine note  /  Nova","Mute  /  Full screen"]
 				if game.pad:
 					lines[2]="Reset camera"
 					lines[7]="Pause"
@@ -194,8 +196,8 @@ func menu():
 				star(p+Vector2(sign_x*132,0),9,NIGHT)
 				diamond(p+Vector2(sign_x*171,0),5,GOLD)
 		words(choices[j],p+Vector2(0,7),21,NIGHT if bright else PAPER)
-	if game.mode in ["title","pause"]:
-		var footer = "D-pad    Select      /      A    Confirm" if game.pad else "↑ ↓    Select      /      Enter    Confirm      /      M    "+("Unmute" if game.sound.muted else "Mute")
+	if game.mode in ["title","pause","settings"]:
+		var footer = "D-pad    Select      /      A    Confirm" if game.pad else "Arrows    Select      /      Enter    Confirm      /      M    "+("Unmute" if game.sound.muted else "Mute")
 		words(footer,Vector2(x,668),16,DIM,true,bold,3)
 
 func heart(p,full):
@@ -217,11 +219,15 @@ func stats():
 	words(place,Vector2(1085,51),21,GOLD,true,display)
 	var task = ""
 	if game.chapter<game.opened:
-		task = "Cross to "+Map.PLACES[game.opened] if game.opened<5 else "Find the remaining sunseeds"
+		if game.opened<5: task = "Cross to "+Map.PLACES[game.opened]
+		elif game.seed_count()<20: task = "Find the remaining sunseeds"
+		elif game.gifts!=14: task = "Trace the constellations"
+		else: task = "All secrets found"
 	elif game.chapter==4:
 		task = "Play the final melody" if game.quiet else "Free the last note"
 	elif game.target!=null:
 		task = Map.VERSES[game.chapter][game.verse]
+	elif game.guarding: task = "Defeat the sentry"
 	else: task = "Clear the husks   •   %d left"%game.battle.enemies.size()
 	words(task,Vector2(1085,77),18,PEARL)
 	if game.chapter<4 and game.opened==game.chapter:
@@ -257,10 +263,10 @@ func wheel():
 			circle(p+Vector2(-r*.75,r*.68),11,GOLD if active else NIGHT)
 			words(str(k+1),p+Vector2(-r*.75,r*.68+5),14,NIGHT if active else DIM)
 		if active:
-			draw_arc(p,r+3,-PI*.5,TAU*(1-clampf(game.recovery/.79,0,.9999))-PI*.5,64,PEARL,2.6,true)
+			draw_arc(p,r+3,-PI*.5,TAU*(1-clampf(game.recovery/(.54 if game.gifts&4 else .79),0,.9999))-PI*.5,64,PEARL,2.6,true)
 	words(Map.ELEMENTS[game.element],center+Vector2(0,53),18,PEARL,true,bold,5)
 	words("X   Cast    /    Y   Chime" if game.pad else "Left click   Cast    /    F   Chime",Vector2(37,686),17,PEARL,false,bold,5)
-	words("Menu   Pause" if game.pad else "Esc   Pause   /   Controls",Vector2(1100,686),17,PEARL,true,bold,5)
+	words("View   Map     /    Menu   Pause" if game.pad else "V   Map    /    Esc   Pause",Vector2(1100,686),17,PEARL,true,bold,5)
 
 func mark(point,el):
 	var cam = game.camera
@@ -286,6 +292,10 @@ func mark(point,el):
 
 func objective():
 	var key = "Y" if game.pad else "F"
+	if game.loom.id>0:
+		band(Vector2(640,539),286,42,GLASS)
+		words(key+"    Trace the stars",Vector2(640,546),20,GOLD)
+		return
 	var boss = game.chapter==4
 	if game.opened>game.chapter:
 		if game.opened<5:
@@ -302,7 +312,7 @@ func objective():
 		mark(Map.CENTERS[4]+Vector3(0,2.5,-8),game.needed())
 	elif game.target!=null:
 		mark(game.target.pos+Vector3.UP*3.4,game.needed())
-	elif game.battle.aim==null and not game.battle.enemies.is_empty():
+	elif not boss and game.battle.aim==null and not game.battle.enemies.is_empty():
 		mark(game.battle.enemies[0].position+Vector3.UP*3.2,-1)
 	if game.close_enough() and (not boss or game.quiet):
 		var name_el = Map.ELEMENTS[game.needed()]
@@ -313,20 +323,26 @@ func objective():
 
 func combat():
 	for enemy in game.battle.enemies:
-		var p = enemy.position+Vector3.UP*(2.55 if enemy.kind==1 else 2.11)
+		var p = enemy.position+Vector3.UP*([2.11,2.55,4.4,4.21][enemy.kind])
 		var is_boss = enemy.kind==2
 		var weak = Color(Map.COLORS[enemy.weak])
 		if is_boss:
 			band(Vector2(640,59),440,85,GLASS,28)
 			words("The Hollow Keeper",Vector2(640,46),22,PAPER,true,display)
 			words("Weak to "+Map.ELEMENTS[enemy.weak],Vector2(640,90),16,weak)
-		elif game.camera.is_position_behind(p): continue
+		elif game.camera.is_position_behind(p) or not game.camera.is_position_in_frustum(p):
+			if enemy==game.battle.aim: mark(p,enemy.weak)
+			continue
 		var xy = Vector2(640,61) if is_boss else game.camera.unproject_position(p)
 		var length = 334 if is_boss else 65
 		var a = xy-Vector2(length*.5,0)
 		draw_rect(Rect2(a-Vector2(3,6),Vector2(length+6,12)),NIGHT)
 		draw_rect(Rect2(a-Vector2(0,3),Vector2(length*float(enemy.hp)/enemy.maximum,6)),Color("ff596b"))
 		if is_boss: continue
+		if enemy.mark>=0:
+			var end=xy+Vector2(length*.5+12,0)
+			circle(end,8,NIGHT)
+			diamond(end,6,Color(Map.COLORS[enemy.mark]))
 		if enemy==game.battle.aim:
 			diamond(xy-Vector2(0,18),7,GOLD)
 			if enemy.state=="tell": words("!",xy-Vector2(0,30),24,PAPER,true,bold,5)
@@ -341,6 +357,18 @@ func combat():
 func _draw():
 	hitboxes.clear()
 	draw_texture_rect(shade,Rect2(Vector2.ZERO,MID*2),false)
+	if game.mode=="won":
+		finale()
+		return
+	if game.mode=="atlas":
+		Atlas.draw(self,game)
+		return
+	if game.mode=="guide":
+		guide()
+		return
+	if game.mode=="loom":
+		game.loom.paint(self)
+		return
 	if game.mode!="play":
 		menu()
 		return
@@ -348,9 +376,79 @@ func _draw():
 	combat()
 	objective()
 	stats()
+	constellations()
+	surge_meter()
 	wheel()
 	if game.message_time>0:
 		var w = bold.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+72
 		band(Vector2(640,579),w,36,GLASS,16)
 		words(game.message,Vector2(640,586),19,PAPER)
 	if game.fading>0: draw_rect(Rect2(Vector2.ZERO,MID*2),Color(NIGHT,game.fading*1.85))
+
+func guide():
+	var decks = [
+		["The journey","Tune the marked shrines and clear the husks to lower each gate."],
+		["Weakness","The icon by a health bar shows which element deals double damage."],
+		["Reactions","Hit one foe with two different elements within 2.6 seconds."],
+		["Steam","Fire + Water slows groups. Water + Nature restores one heart."],
+		["Gales","Wind + Water clears shots. Wind + Nature roots smaller foes."],
+		["Wildfire","Add Fire to Nature or Wind for an explosion."],
+		["Nova","Hits fill the star. Release it to clear shots and blast nearby foes."],
+		["Sunseeds","Jump for high seeds. Each five adds a heart."],
+		["Observatories","Seek blue glass paths off the main trail for permanent powers."]]
+	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0e1434e8"))
+	words("Field notes",Vector2(640,117),42,PAPER,true,display)
+	for j in decks.size():
+		var y=177+43*j
+		words(decks[j][0],Vector2(204,y),19,GOLD,false)
+		words(decks[j][1],Vector2(387,y),18,PEARL,false)
+	var pos=Vector2(640,616)
+	band(pos,303,48,GOLD,22)
+	hitboxes.append(Rect2(pos-Vector2(150,24),Vector2(300,48)))
+	words("Back",pos+Vector2(0,7),21,NIGHT)
+
+func surge_meter():
+	var p=Vector2(90,617)
+	var value=game.battle.surge
+	var full=value>=1
+	var gold=GOLD if full else Color("c6b9ad")
+	band(p+Vector2(60,0),198,37,GLASS)
+	circle(p,30,NIGHT)
+	rim(p,28,Color("746274"),2.4)
+	if value>0: draw_arc(p,28,-PI/2,value*TAU-PI/2,66,GOLD,3.4,true)
+	star(p,19+sin(game.elapsed*6)*3 if full else 14,gold)
+	words(("LS" if game.pad else "R")+"   Nova",p+Vector2(43,6),18,gold,false)
+
+func constellations():
+	for i in 3:
+		var p=Vector2(165+24*i,88)
+		diamond(p,12,NIGHT)
+		star(p,8,GOLD if game.gifts&(2<<i) else Color("71728a"))
+	if game.stage in [1,2,3] and game.quiet and game.gifts&(1<<game.stage)==0:
+		var q=Map.branch(game.stage)[0]+Vector3.UP*2.4
+		var eye=game.camera
+		if eye.is_position_behind(q): return
+		var pos=eye.unproject_position(q)
+		if abs(pos.x-640)>590 or pos.y<140 or pos.y>540: return
+		circle(pos,17,NIGHT)
+		star(pos,13,Color("74fcea"))
+		words("Observatory",pos+Vector2(0,-24),17,PAPER,true,bold,5)
+
+func finale():
+	var p=Vector2(340,132)
+	draw_texture_rect(menu_shade,Rect2(Vector2.ZERO,MID*2),false)
+	star(p,33,GOLD)
+	for side in [-1,1]:
+		line(p+Vector2(32*side,0),p+Vector2(160*side,0),GOLD)
+		diamond(p+Vector2(168*side,0),5,GOLD)
+	words("The isles sing",Vector2(340,223),51,PAPER,true,display)
+	words("again",Vector2(340,280),51,PAPER,true,display)
+	words("A familiar song carries the sky ray home.",Vector2(340,347),20,PEARL)
+	var stars=int(game.gifts&2!=0)+int(game.gifts&4!=0)+int(game.gifts&8!=0)
+	words("%d / 20  Sunseeds      •      %d / 3  Constellations"%[game.seed_count(),stars],Vector2(340,392),19,GOLD)
+	for j in 2:
+		var q=Vector2(340,491+j*59)
+		hitboxes.append(Rect2(q-Vector2(155,24),Vector2(310,48)))
+		band(q,326,49,GOLD,20)
+		if j!=game.slot: band(q,322,46,NIGHT,20)
+		words(game.menu_items()[j],q+Vector2(0,7),21,NIGHT if game.slot==j else PAPER)

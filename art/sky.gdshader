@@ -1,4 +1,5 @@
 shader_type sky;
+uniform float dusk = 0.0;
 
 float hash(vec2 p) {
 	vec3 p3 = fract(p.xyx*.1031);
@@ -26,4 +27,5 @@ void sky() {
 	vec3 cloud = mix(vec3(.77,.75,.91), vec3(1.,.968,.888), smoothstep(.71,1.,n));
 	col = mix(col, cloud, smoothstep(.88,.98,n)*smoothstep(0.,.13,h));
 	COLOR = mix(col,vec3(.72,.75,.92),smoothstep(.05,.64,-y)*.56);
+	COLOR = mix(COLOR,vec3(.24,.13,.45)+vec3(.58,.19,.21)*n,dusk*.88);
 }

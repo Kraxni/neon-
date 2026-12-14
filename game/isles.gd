@@ -23,12 +23,14 @@ var lights := []
 var blocks := []
 var time := 0.0
 var bell
+var environment = Environment.new()
+var sun = DirectionalLight3D.new()
 var wonders = preload("res://game/wonders.gd").new()
 
 func build(atelier):
 	kit = atelier
 	rng.seed = 103268
-	var env = Environment.new()
+	var env = environment
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = ShaderMaterial.new()
@@ -39,13 +41,12 @@ func build(atelier):
 	var world = WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
-	var sun = DirectionalLight3D.new()
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-46,-38,0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 50
-	sun.shadow_bias = 0.05
-	sun.shadow_normal_bias = 1.0
+	sun.shadow_bias = 0.1
+	sun.shadow_normal_bias = 1.35
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	skylands()
 	for i in 5:
@@ -76,6 +77,8 @@ func skylands():
 	for j in 50:
 		var c = Vector3(rnd(21,48)*(-1 if j%2 else 1),rnd(-10,12),rnd(-194,34))
 		if j%6==0: c.x *= .76
+		for i in range(1,4):
+			if Map.flat(c-Map.observatory(i)).length()<14: c.x += Map.side(i).x*16
 		if j>=44: c = Vector3(rnd(-20,20),rnd(4,14),-180-(j-44)*2)
 		var r = rnd(1.1,6.0)
 		kit.add("stone",c-Vector3.UP*0.34*r,Vector3(2,0.8,2)*r,"635475",0,Vector3(PI,0,0))
@@ -94,7 +97,7 @@ func skylands():
 		for k in 4:
 			var size = rnd(7,14)
 			kit.add("bud",p+unit(k*1.9)*5,Vector3(size,rnd(3,8),size),"ffefe2",1)
-	kit.flush(self)
+	kit.flush(self,true)
 
 func waterfall(p,w,angle):
 	for k in 7:
@@ -142,6 +145,7 @@ func terrain(c,r,i):
 		var h = rnd(3,8)
 		kit.add("stone",p-Vector3.UP*(h*.5+.35),Vector3(2.7,h,2.9),["534768","665478","544b72"][j%3],0,Vector3(PI,j,0))
 		if absf(d.x)<.52: continue
+		if i in [1,2,3] and d.dot(Map.side(i))>0 and p.z-c.z>-.36 and p.z-c.z<5.9: continue
 		if i==1 and absf(d.z)<.45: continue
 		if i==3 and d.z<-.12: continue
 		if j%4 == 1:
@@ -154,7 +158,7 @@ func terrain(c,r,i):
 		else:
 			kit.add("bud",p,Vector3(2,1.4,2),"268574",6)
 	for side in [-1,1]:
-		waterfall(c+Vector3(side*(r+.1),.03,0),3,PI/2)
+		waterfall(c+Vector3(side*(r+.1),.03,-1),3,PI/2)
 		var top = c+Vector3(side*(r+4.2),6.03,-3.7)
 		kit.add("stone",top-Vector3.UP*5,Vector3(3.8,10.5,4.1),"777195")
 		disk(top,4.5,.56,JADE)
@@ -258,6 +262,7 @@ func gate(i):
 		kit.part(seal,"box",Vector3(0,y,0),Vector3(5.3,.12,.62),"f68258",6)
 	kit.part(seal,"hoop",Vector3(0,1.92,.36),Vector3(1.67,1.2,1.67),BRASS,6,Vector3(PI/2,0,0))
 	kit.part(seal,"box",Vector3(0,1.92,.47),Vector3(.64,.64,.26),"ffdf88",1,Vector3(0,0,PI/4))
+	kit.pack(seal)
 	barriers.append(seal)
 
 func chime(p,i,j):
@@ -290,6 +295,7 @@ func chime(p,i,j):
 			var dir = Vector3.RIGHT.rotated(Vector3.BACK,k*PI/2)
 			kit.part(obj,"drop",dir*.64,Vector3(.45,1.18,.12),"ff8952",0,Vector3(0,0,k*PI/2-1.2))
 		kit.part(obj,"orb",Vector3.ZERO,Vector3.ONE*.46,GOLD,1)
+	kit.pack(obj)
 	var flame = kit.node(n,Vector3.UP*1.97)
 	kit.part(flame,"bud",Vector3.ZERO,Vector3(.54,.89,.54),"ff9438",1)
 	kit.part(flame,"drop",Vector3.UP*.31,Vector3(.46,1,.46),GOLD,1)
@@ -326,6 +332,7 @@ func particles():
 		dust.multimesh = m
 		dust.material_override = kit.material("fff599",5)
 		dust.cast_shadow = 0
+		dust.visibility_range_end = 31
 		lights.append(dust)
 
 func tick(dt,open):

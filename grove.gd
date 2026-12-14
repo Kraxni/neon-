@@ -5,6 +5,7 @@ const Flight = preload("res://game/flight.gd")
 var save_path = "user://bellwake.cfg"
 const TIPS = ["Fire   •   Burst damage and splash","Water   •   Three slowing shots","Nature   •   Root foes and heal every fourth hit","Wind   •   Piercing gusts and a second jump"]
 const PAD = 0
+var effects = preload("res://game/effects.gd").new()
 var kit = preload("res://game/atelier.gd").new()
 var island = preload("res://game/isles.gd").new()
 var camera = preload("res://game/camera.gd").new()
@@ -23,7 +24,10 @@ var stage = 0
 var opened = 0
 var verse = 0
 var quiet = false
+var guarding = false
 var seeds = 0
+var gifts = 0
+var loom = preload("res://game/loom.gd").new()
 var gems = []
 var health = 5
 var element = 0
@@ -49,11 +53,13 @@ var attack_buffer = false
 var saved_end = false
 var target = null
 var sensitivity = 1.0
+var low = OS.has_feature("web")
 
 func _ready():
 	get_tree().auto_accept_quit=false
 	add_child(island)
 	island.build(kit)
+	loom.build(island)
 	add_child(camera)
 	add_child(player)
 	player.add_child(spirit)
@@ -74,6 +80,8 @@ func _ready():
 				kit.part(gem,"needle",Vector3.UP*.148*side,Vector3(.46,.31,.46),"ffce51",1,Vector3(PI if side<0 else 0,0,0))
 			kit.part(gem,"hoop",Vector3.ZERO,Vector3.ONE*.77,"ffdc68",0,Vector3(PI/2,0,0))
 			gems.append([gem,pos])
+	add_child(effects)
+	effects.setup(self)
 	player.position = Map.landing(0)
 	spirit.facing = Vector3(.38,0,.92)
 	spirit.face = .38
@@ -81,11 +89,39 @@ func _ready():
 	title_camera()
 
 func load_options():
-	if config.load(save_path)!=OK: return
+	config.load(save_path)
 	exists = config.get_value("profile","started",false)
 	saved_end = config.get_value("profile","finished",false)
 	sound.mute(config.get_value("prefs","mute",false))
 	sensitivity = config.get_value("prefs","sensitivity",1.0)
+	low = config.get_value("prefs","lite",low)
+	camera.still_view = config.get_value("prefs","still",false)
+	camera.preset = clampi(config.get_value("prefs","camera",0),0,2)
+	video()
+
+func video():
+	island.sun.shadow_enabled = not low
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
+	camera.far = 58 if low else 99
+
+func change_setting(index):
+	match index:
+		0:
+			camera.preset = (camera.preset+1)%3
+			camera.reset_view()
+		1:
+			sensitivity = 1.38 if sensitivity==1.0 else .7 if sensitivity>1.0 else 1.0
+		2: camera.still_view = not camera.still_view
+		3:
+			low = not low
+			video()
+		4: sound.mute(not sound.muted)
+	config.set_value("prefs","mute",sound.muted)
+	config.set_value("prefs","still",camera.still_view)
+	config.set_value("prefs","camera",camera.preset)
+	config.set_value("prefs","lite",low)
+	config.set_value("prefs","sensitivity",sensitivity)
+	config.save(save_path)
 
 func save_game():
 	config.set_value("profile","started",true)
@@ -93,7 +129,9 @@ func save_game():
 	config.set_value("profile","open",opened)
 	config.set_value("profile","verse",verse)
 	config.set_value("profile","clear",quiet)
+	config.set_value("profile","guard",guarding)
 	config.set_value("profile","seeds",seeds)
+	config.set_value("profile","gifts",gifts)
 	config.set_value("profile","finished",saved_end)
 	save_failed = config.save(save_path)!=OK
 	if not save_failed:
@@ -109,13 +147,20 @@ func start(resume):
 	opened = clampi(config.get_value("profile","open",0),chapter,chapter+1) if resume else 0
 	verse = config.get_value("profile","verse",0) if resume else 0
 	seeds = config.get_value("profile","seeds",0) if resume else 0
+	gifts = config.get_value("profile","gifts",0) if resume else 0
+	for i in 3: loom.towers[i][1].material_override=kit.material(Map.GOLD if gifts&(2<<i) else "6bffff",1)
 	quiet = config.get_value("profile","clear",false) if resume else false
+	guarding = config.get_value("profile","guard",false) if resume else false
 	saved_end = config.get_value("profile","finished",false) if resume else false
 	if chapter<4: verse = clampi(verse,0,Map.SCORES[chapter].size())
 	respawn()
 	save_game()
 
 func respawn():
+	effects.reset()
+	island.wonders.ray.scale=Vector3.ONE
+	loom.id=-1
+	battle.surge=0
 	battle.clear()
 	stage = chapter
 	player.position = Map.landing(chapter)
@@ -142,10 +187,11 @@ func respawn():
 	for i in gems.size(): gems[i][0].visible = not has_seed(i)
 	attune(mini(chapter,3),false)
 	wake()
-	shout(Map.STORY[chapter] if opened<=chapter else "The way is open.",3.4)
+	if not guarding: shout(Map.STORY[chapter] if opened<=chapter else "The way is open.",3.4)
 
 func wake():
-	if not quiet: battle.wave(chapter)
+	if guarding and chapter in [1,2,3]: battle.guard(chapter)
+	elif not quiet: battle.wave(chapter)
 	if sound.battle != (chapter==4 and not quiet):
 		sound.play_song(chapter==4 and not quiet)
 	update_runes()
@@ -216,6 +262,10 @@ func close_enough():
 	return target!=null and player.position.distance_to(target.pos)<2.8
 
 func ring():
+	if loom.id>0:
+		loom.begin(loom.id)
+		mode="loom"
+		return
 	if opened>chapter: return
 	if chapter==4:
 		if not quiet or not close_enough(): return
@@ -242,6 +292,7 @@ func ring():
 	if needed()!=element:
 		shout("Switch to "+Map.ELEMENTS[needed()]+" first")
 		return
+	effects.chime(target.pos+Vector3.UP*1.97,Map.COLORS[element])
 	burst(target.pos+Vector3.UP,Map.COLORS[element],23,2.85)
 	battle.pulse(target.pos+Vector3.UP*.35,Map.COLORS[element],4.3)
 	sound.cue("chime",.9+verse*.15)
@@ -265,6 +316,12 @@ func check_gate():
 	if not quiet:
 		shout("Silence the remaining husks",2)
 		return
+	if chapter>0 and not guarding:
+		guarding = true
+		quiet = false
+		battle.guard(chapter)
+		return
+	guarding = false
 	opened = chapter+1
 	camera.shake = .12
 	sound.cue("open")
@@ -346,7 +403,7 @@ func dodge():
 	var dir = move_input()
 	lunge = (dir.normalized() if dir.length()>.1 else spirit.facing)*18
 	dash = .19
-	recovery = .79
+	recovery = .54 if gifts&4 else .79
 	invincible = maxf(invincible,.32)
 	sound.cue("dash",1.0,-10)
 
@@ -383,9 +440,25 @@ func title_camera():
 	camera.look_at(Vector3(-2.57,1.56,5.8))
 	spirit.facing = Vector3(.47,0,.88)
 
+func finale_camera(dt):
+	var t = effects.win_clock
+	var c = Map.CENTERS[4]
+	camera.position = c+Vector3(0,11.8,17)
+	camera.fov = 58
+	camera.look_at(c+Vector3(-5,8,0))
+	var ray=island.wonders.ray
+	ray.position=c+Vector3(2.6+sin(t*.6),10.2+cos(t*1.36)*.54,6+sin(t*.74))
+	ray.rotation=Vector3(.084*cos(t),-.65+sin(t*.85)*.26,.29*sin(t))
+	ray.scale=Vector3.ONE*.81
+	if int(t*22)!=int((t-dt)*22):
+		var q=ray.position+Vector3(randf_range(-3,3),0,-1)
+		battle.mote(q,Map.GOLD,Vector3(1.5,.33,-1.5),.17,1.6)
+
 func _physics_process(dt):
 	hud.queue_redraw()
-	if mode in ["play","title","won"]: island.wonders.tick(dt,player.position,saved_end)
+	if mode in ["play","title","won"]:
+		effects.tick(dt)
+		island.wonders.tick(dt,player.position,saved_end)
 	if mode=="title":
 		title_time+=dt
 		island.tick(dt,0)
@@ -393,6 +466,7 @@ func _physics_process(dt):
 		title_camera()
 		return
 	if mode=="won":
+		finale_camera(dt)
 		island.tick(dt,opened)
 		battle.animate(dt)
 		return
@@ -406,6 +480,7 @@ func _physics_process(dt):
 	fading = maxf(0,fading-dt)
 	travel(dt)
 	explore()
+	loom.tick(self)
 	island.tick(dt,opened)
 	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_J) or Input.is_joy_button_pressed(PAD,JOY_BUTTON_X) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
 	battle.tick(dt,(held or attack_buffer) and dash<=0)
@@ -416,18 +491,29 @@ func _physics_process(dt):
 func menu_items():
 	match mode:
 		"title":
-			if exists: return ["Continue","New journey","Controls"]
-			return ["Begin journey","Controls"]
-		"pause": return ["Resume","Controls","Return to checkpoint","New journey","Quit game"]
+			if exists: return ["Continue","New journey","Controls","Field notes","Settings"]
+			return ["Begin journey","Controls","Field notes","Settings"]
+		"pause": return ["Resume","Controls","Field notes","Settings","Return to checkpoint","New journey","Quit game"]
 		"confirm": return ["Keep my journey","Start over"]
 		"lost": return ["Retry checkpoint"]
 		"won": return ["Explore the isles","New journey"]
-		"help": return ["Back"]
+		"help","guide": return ["Back"]
+		"settings":
+			return ["Camera   /   "+camera.VIEWS[camera.preset],
+				"Turn speed   /   "+("Normal" if sensitivity==1 else "Fast" if sensitivity>1 else "Slow"),
+				"Camera effects   /   "+("Off" if camera.still_view else "On"),
+				"Graphics   /   "+("Light" if low else "Full"),
+				"Sound   /   "+("Off" if sound.muted else "On"),"Back"]
 	return []
 
 var previous = "title"
 var confirm_from = "title"
 func activate(choice):
+	if mode=="settings" and choice!="Back":
+		slot=menu_items().find(choice)
+		change_setting(slot)
+		sound.cue("shift",1.11,-16)
+		return
 	sound.cue("shift",1.24,-13)
 	slot = 0
 	match choice:
@@ -438,14 +524,21 @@ func activate(choice):
 			mode = "confirm"
 		"Start over": start(false)
 		"Keep my journey": mode = confirm_from
-		"Controls":
+		"Settings":
 			previous = mode
-			mode = "help"
+			mode = "settings"
+		"Controls","Field notes":
+			previous = mode
+			mode = "help" if choice=="Controls" else "guide"
 		"Back": mode = previous
 		"Return to checkpoint","Retry checkpoint":
 			mode = "play"
 			respawn()
 		"Resume","Explore the isles":
+			if mode=="won":
+				effects.reset()
+				camera.follow(.1,player.position,0,false,false,true)
+				island.wonders.ray.scale=Vector3.ONE
 			mode = "play"
 			use_buffer = false
 			attack_buffer = false
@@ -482,20 +575,45 @@ func _unhandled_input(e):
 	var key = e.physical_keycode if e is InputEventKey else -1
 	var button = e.button_index if pad else -1
 	var mouse = e.button_index if e is InputEventMouseButton else -1
-	if key==KEY_M:
-		sound.mute(not sound.muted)
-		config.set_value("prefs","mute",sound.muted)
-		config.save(save_path)
+	if key==KEY_M or (e is InputEventKey and e.keycode==KEY_M):
+		change_setting(4)
 		return
 	if key==KEY_F11:
 		get_window().mode = Window.MODE_WINDOWED if get_window().mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 		return
 	var escape = key==KEY_ESCAPE or button==JOY_BUTTON_START
+	var map_key = key==KEY_V or button==JOY_BUTTON_BACK
+	if mode=="atlas":
+		if escape or map_key or button==JOY_BUTTON_B:
+			mode="play"
+			slot=0
+			return
+		if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot=mini(4,slot+1)
+		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot=maxi(0,slot-1)
+		if key in [KEY_ENTER,KEY_SPACE] or button==JOY_BUTTON_A: warp(slot)
+		if mouse==MOUSE_BUTTON_LEFT:
+			var index=hud.button_at(e.position)
+			if index>=0: warp(index)
+		return
+	if mode=="loom":
+		if escape or button==JOY_BUTTON_B:
+			mode="play"
+			return
+		var x=loom.selected%3
+		var y=floori(loom.selected/3.0)
+		if key in [KEY_W,KEY_UP] or button==JOY_BUTTON_DPAD_UP: y-=1
+		if key in [KEY_S,KEY_DOWN] or button==JOY_BUTTON_DPAD_DOWN: y+=1
+		if key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT: x+=1
+		if key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT: x-=1
+		loom.selected=posmod(y,3)*3+posmod(x,3)
+		if key in [KEY_ENTER,KEY_SPACE,KEY_F] or button==JOY_BUTTON_A: turn_star(loom.selected)
+		if mouse==MOUSE_BUTTON_LEFT: turn_star(loom.locate(e.position))
+		return
 	if mode!="play":
 		var choices = menu_items()
 		if escape or button==JOY_BUTTON_B:
 			if mode=="pause": activate("Resume")
-			elif mode=="help": activate("Back")
+			elif mode in ["help","guide","settings"]: activate("Back")
 			elif mode=="confirm": activate("Keep my journey")
 			return
 		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot = (slot+1)%choices.size()
@@ -509,8 +627,13 @@ func _unhandled_input(e):
 		mode="pause"
 		slot=0
 		return
+	if map_key:
+		mode="atlas"
+		slot=stage
+		return
 	if key in [KEY_1,KEY_2,KEY_3,KEY_4]: attune(key-KEY_1)
 	if key==KEY_SPACE or button==JOY_BUTTON_A: leap()
+	if key==KEY_R or button==JOY_BUTTON_LEFT_STICK: battle.nova()
 	if key==KEY_SHIFT or button==JOY_BUTTON_B: dodge()
 	if key==KEY_C or button==JOY_BUTTON_RIGHT_STICK: camera.reset_view()
 	if key==KEY_F or button==JOY_BUTTON_Y: use_buffer=true
@@ -519,3 +642,40 @@ func _unhandled_input(e):
 	if button==JOY_BUTTON_RIGHT_SHOULDER or key==KEY_TAB: cycle(1)
 	if mouse in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		camera.reach=clampf(camera.reach+(-.56 if mouse==MOUSE_BUTTON_WHEEL_UP else .56),5.45,10.65)
+
+func turn_star(i):
+	if i<0: return
+	loom.turn(i)
+	sound.cue("shift",1+loom.active.size()*.074,-14)
+	if loom.solved:
+		gifts |= 1<<loom.stage
+		loom.towers[loom.stage-1][1].material_override=kit.material(Map.GOLD,1)
+		loom.id=-1
+		sound.cue("open")
+		burst(Map.observatory(loom.stage)+Vector3.UP*1.32,Map.GOLD,42,4)
+		shout("Constellation restored    •    "+loom.GIFTS[loom.stage],3.6)
+		mode="play"
+		save_game()
+
+
+func warp(index):
+	slot=index
+	if not quiet or index>chapter:
+		sound.cue("warn",1.6,-16)
+		return
+	slot=0
+	mode="play"
+	stage=index
+	player.position=Map.landing(stage)
+	speed=Vector3.ZERO
+	spirit.position.y=0
+	spirit.facing=Vector3.FORWARD
+	jump=0
+	dash=0
+	loom.id=-1
+	effects.reset()
+	camera.reset_view()
+	camera.follow(.1,player.position,0,false,false,true)
+	sound.cue("chime")
+	shout(Map.PLACES[stage])
+	fading=.54

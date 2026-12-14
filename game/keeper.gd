@@ -30,7 +30,11 @@ var attack = 0
 var tell
 var weak = 0
 var radius = .61
-var target_pos = Vector3.ZERO
+var mark = -1
+var mark_timer = 0.0
+var trace
+var ward
+var stun_guard = 0.0
 
 func build(world,index,type,element,p):
 	game = world
@@ -39,11 +43,16 @@ func build(world,index,type,element,p):
 	kind = type
 	position = p
 	elapsed = absf(p.x)
-	maximum = [55+stage*10,48+stage*8,510][kind]
+	maximum = [61+stage*24,54+stage*19,1450,345+stage*55][kind]
 	hp = maximum
 	body = kit.node(self)
 	kit.part(self,"disc",Vector3.UP*.087,Vector3(1.25,.023,.99),"373555")
 	var color = Map.COLORS[element]
+	trace = kit.part(self,"box",Vector3.ZERO,Vector3.ONE,CRIMSON,1)
+	trace.hide()
+	if kind==3:
+		radius=1.15
+		body.scale=Vector3.ONE*1.56
 	if kind==2:
 		radius = 1.72
 		body.scale = Vector3.ONE*2.45
@@ -59,12 +68,46 @@ func build(world,index,type,element,p):
 		for i in (2 if kind==0 else 4):
 			var s = 1 if kind==0 else 1.76
 			kit.part(fin,"drop",Vector3(side*.29*s,-.22*i,-.09*i),Vector3(.27,.72*s,.3),["924592","653976","422256","c05b87"][i],0,Vector3(0,0,-side*(.92+.35*i)))
+	if kind==0:
+		for side in [-1,1]:
+			for j in 3:
+				var angle=side*(1.21+j*.4)
+				kit.part(body,"drop",Vector3(.53*sin(angle),.54*cos(angle),-.23),Vector3(.17,.57,.21),"843469",0,Vector3(0,0,-angle))
+	if kind==1:
+		for side in [-1,1]:
+			kit.part(body,"drop",Vector3(.23*side,-.56,.03),Vector3(.23,.82,.24),"df6091",0,Vector3(0,0,PI+side*.23))
+		kit.part(body,"disc",Vector3.UP*.47,Vector3(1.58,.12,1.58),"e69166")
+		kit.part(body,"bell",Vector3.UP*.67,Vector3(1.31,.45,1.31),"763e89")
+	if kind==3:
+		for side in [-1,1]:
+			kit.part(body,"stone",Vector3(side*.37,.22,.53),Vector3(.43,.68,.27),GOLD,0,Vector3(0,0,-side*.76))
+			kit.part(body,"drop",Vector3(.62*side,.62,-.21),Vector3(.35,1.4,.39),color,1,Vector3(0,0,-side*.6))
+			kit.part(body,"bell",Vector3(.74*side,-.4,.19),Vector3(.38,.53,.38),GOLD)
+		kit.part(body,"bell",Vector3.DOWN*.66,Vector3(1.19,.87,1.19),"573070")
+		kit.part(body,"disc",Vector3.DOWN*1.07,Vector3(1.31,.09,1.31),GOLD)
+		kit.part(body,"bud",Vector3.DOWN*1.18,Vector3.ONE*.27,color,1)
 	if kind==2:
+		# A suspended brass mask, fluted breastplate and an orbit of tuned pipes.
+		ward = kit.node(body)
+		for side in [-1,1]:
+			kit.part(body,"hoop",Vector3(side*.239,.026,.659),Vector3(.472,.27,.472),GOLD,0,Vector3(PI/2,0,.5))
+			kit.part(body,"drop",Vector3(side*.407,.219,.626),Vector3(.14,.704,.14),"ffe699",0,Vector3(0,0,-side*.91))
+			for j in 3:
+				kit.part(body,"drop",Vector3(side*(.26+j*.117),-.371+j*.067,.407),Vector3(.156,.52,.14),"95509a",0,Vector3(0,0,PI+side*.3))
+		kit.part(body,"needle",Vector3(0,-.19,.764),Vector3(.208,.39,.235),GOLD,0,Vector3(PI,0,0))
+		for j in 12:
+			var off = Vector3.RIGHT.rotated(Vector3.BACK,j*TAU/12)
+			kit.part(ward,"bell",off*1.03+Vector3.FORWARD*.32,Vector3(.159,.35,.167),"e87e48",0,Vector3(0,0,j*TAU/12-PI*.5))
 		crown = kit.node(body,Vector3.UP*.59)
 		for j in 9:
 			var v = Vector3.RIGHT.rotated(Vector3.UP,j*TAU/9)
 			kit.part(crown,"needle",v*.43,Vector3(.23,.77,.25),GOLD)
 		kit.part(crown,"hoop",Vector3.DOWN*.07,Vector3.ONE*.99,GOLD)
+	kit.pack(body,eyes+[halo,pulse])
+	for wing in fins: kit.pack(wing)
+	if crown:
+		kit.pack(ward)
+		kit.pack(crown)
 	set_element(element)
 	tell = kit.node(self)
 	tell.visible = false
@@ -87,36 +130,50 @@ func take_hit(damage,el,dir):
 	if kind==2 and not strong: damage = maxi(1,int(damage*.32))
 	hp -= damage
 	flash = .14
-	if kind!=2:
+	if kind<2:
 		if el==1: slow = 1.65
-		if el==2: stun = .54
+		if el==2 and stun_guard<=0:
+			stun = .61
+			stun_guard = 1.41
 		push(dir*(1.38 if el==3 else .14))
 	game.hit_effect(position+Vector3.UP*body.position.y,damage,el,strong)
 	if hp<=0:
 		state = "gone"
 		tell.hide()
+		trace.hide()
 		return
 	if kind==2 and hp<=maximum*(.76-.25*phase) and phase<3:
 		phase += 1
 		set_element([2,0,3,1][phase])
+		game.battle.refrain.ring(position)
 		game.shout("The keeper shifts    •    Use "+Map.ELEMENTS[weak],2.4)
 		game.sound.cue("chime",.78)
 		game.burst(position,Map.COLORS[affinity],28,3.0)
 		state = "rest"
 		timer = 1.15
 		tell.hide()
+		trace.hide()
 
 func push(v):
-	position = Map.CENTERS[stage]+Map.flat(position+v-Map.CENTERS[stage]).limit_length(Map.RADII[stage]-radius-1.26)
+	var q = position+v
+	for rune in game.island.runes:
+		if rune.stage!=stage: continue
+		var gap=q-rune.pos
+		if gap.length()<radius+.53:
+			q=rune.pos+gap.normalized()*(radius+.53)
+	position = Map.CENTERS[stage]+Map.flat(q-Map.CENTERS[stage]).limit_length(Map.RADII[stage]-radius-1.26)
 
 func animate(dt):
 	elapsed += dt
 	flash = maxf(flash-dt,0)
-	body.position.y = [.83,1.43,2.12][kind]+sin(elapsed*3.6)*.132
+	body.position.y = [.83,1.43,2.12,2.13][kind]+sin(elapsed*3.6)*.132
 	body.rotation.z = sin(elapsed*2)*.06
 	var stretch = .16 if state=="tell" else -.12 if flash>0 else 0.0
-	body.scale = Vector3(1.0+stretch,1.0-stretch,1.0+stretch)*(2.45 if kind==2 else 1.0)
-	if crown: crown.rotation.y = elapsed*.76
+	body.scale = Vector3(1.0+stretch,1.0-stretch,1.0+stretch)*([1.0,1.0,2.45,1.56][kind])
+	if crown:
+		crown.rotation.y = elapsed*.76
+		ward.rotation.z = elapsed*(.5+.22*phase)
+		ward.scale = Vector3.ONE*(1.33 if state=="tell" else 1.0)
 	for i in 2:
 		fins[i].rotation.z = (i*2-1)*(.24*sin(elapsed*6)+(.92 if state=="tell" else 0.0))
 		eyes[i].scale.y = .21 if state=="tell" else .113
@@ -128,6 +185,9 @@ func step(dt,others):
 	animate(dt)
 	slow = maxf(0,slow-dt)
 	stun = maxf(0,stun-dt)
+	stun_guard -= dt
+	mark_timer -= dt
+	if mark_timer<=0: mark=-1
 	if stun>0 or hp<=0: return
 	dt *= .48 if slow>0 else 1.0
 	timer -= dt
@@ -135,7 +195,7 @@ func step(dt,others):
 	var distance = delta_pos.length()
 	var dir = delta_pos.normalized()
 	if state=="sleep":
-		if distance>10.0 and kind!=2: return
+		if distance>10.0 and kind<2 and hp==maximum: return
 		state = "rest"
 		timer = .4+fmod(elapsed,.7)
 	if state=="tell":
@@ -151,13 +211,13 @@ func step(dt,others):
 			timer = 1.05
 		return
 	if distance>.1: rotation.y = atan2(dir.x,dir.z)
-	var reach = [4.25,8.5,11][kind]
-	var speed = [2.51,1.83,2.1][kind]
+	var reach = [4.25,8.5,11,11.5][kind]
+	var speed = [2.51,1.83,2.1,2.38][kind]
 	if distance>reach-.86:
 		push(dir*dt*speed)
 	elif kind==1 and distance<4:
 		push(-dir*dt*speed)
-	elif kind==2 and distance<3:
+	elif kind>=2 and distance<3:
 		push(-dir*dt*speed*.76)
 	for other in others:
 		if other==self: continue
@@ -166,9 +226,13 @@ func step(dt,others):
 			push(separation.normalized()*dt*2.5)
 	if distance<reach and timer<=0:
 		state = "tell"
-		attack = ([1,0,2,1,2][attack_index%5] if kind==2 else kind)
+		attack = ([1,0,2,1,2][attack_index%5] if kind==2 else mini(2,kind))
 		charge_dir = dir if distance>.01 else Vector3.BACK
-		target_pos = game.player.position
+		if attack==0:
+			var length = 8.5 if kind==2 else 5.5
+			trace.scale = Vector3(.116,.023,length)
+			trace.position = Vector3(0,.151,length*.5)
+			trace.show()
 		timer = (.91-phase*.06) if kind==2 else .73
 		attack_index += 1
 		tell.show()
@@ -177,6 +241,20 @@ func step(dt,others):
 
 func strike():
 	tell.hide()
+	trace.hide()
+	if kind==3:
+		var spells=game.battle.refrain
+		match stage:
+			1:
+				var player_pos=game.player.position
+				var right=charge_dir.cross(Vector3.UP)
+				for i in [-1,0,1]: spells.rain_at(player_pos+right*i*2.68,absf(i)*.28)
+			2: spells.fan(position,charge_dir)
+			3: spells.ring(position)
+		state="rest"
+		timer=1.46
+		game.sound.cue("warn",1.22,-14)
+		return
 	if attack==0:
 		state = "charge"
 		timer = .56 if kind==2 else .5
@@ -186,4 +264,4 @@ func strike():
 		var angle = (j-(count-1)*.5)*.165 if attack==1 else j*TAU/count
 		game.hostile_shot(position,charge_dir.rotated(Vector3.UP,angle),kind==2)
 	state = "rest"
-	timer = 1.12 if kind==2 else 2.08
+	timer = .88-phase*.106 if kind==2 else 1.93

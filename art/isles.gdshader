@@ -1,9 +1,10 @@
 shader_type spatial;
-render_mode specular_disabled, cull_disabled;
+render_mode specular_disabled, cull_back;
 
 uniform vec4 dye : source_color = vec4(1.0);
 // 0 enamel, 1 light, 2 meadow, 3 moving leaves, 4 waterfall, 5 petal, 6 occluder
 uniform int finish = 0;
+global uniform float view_arm;
 varying vec3 world;
 varying float height;
 varying vec3 paint;
@@ -23,14 +24,12 @@ void vertex() {
 }
 
 void fragment() {
-	if (finish != 1 && finish != 5 && -VERTEX.z < 5.8) {
+	if ((finish == 6 || finish == 4) && -VERTEX.z < view_arm-.42) {
 		// Cut away near scenery in a cone around the view axis.
 		float dist = -VERTEX.z;
-		float coverage = max(dist/5.8, length(VERTEX.xy)/1.85);
-		if (finish == 6) {
-			float noise = fract(52.982*fract(dot(FRAGCOORD.xy,vec2(0.06711,0.00584))));
-			if (coverage < 0.97 + noise * 0.03) discard;
-		}
+		float coverage = max(dist/(view_arm-.42), length(VERTEX.xy+vec2(0.,1.))/1.73);
+		float noise = fract(52.982*fract(dot(FRAGCOORD.xy,vec2(0.06711,0.00584))));
+		if (coverage < 0.97 + noise * 0.03) discard;
 	}
 	vec3 col = paint;
 	float glow = 0.0;

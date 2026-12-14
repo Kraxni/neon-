@@ -12,6 +12,10 @@ var distance = DEFAULT_RANGE
 var shake = 0.0
 var fov_boost = 0.0
 var clock = 0.0
+var still_view = false
+var preset = 0
+const VIEWS = ["Adventure","Close","High"]
+
 
 func _ready():
 	fov = 54
@@ -21,8 +25,8 @@ func _ready():
 
 func reset_view():
 	heading = 0
-	orbit = DEFAULT_PITCH
-	reach = DEFAULT_RANGE
+	orbit = [DEFAULT_PITCH,.203,.57][preset]
+	reach = [DEFAULT_RANGE,5.95,9.58][preset]
 
 func adjust(dx,dy):
 	heading -= dx
@@ -35,9 +39,11 @@ func follow(dt,ground,air,burst,boss,snap=false):
 	yaw = lerp_angle(yaw,heading,spring)
 	pitch = lerpf(pitch,orbit+(.115 if boss else 0.0),spring)
 	distance = lerpf(distance,reach+(1.8 if boss else 0.0),spring)
+	RenderingServer.global_shader_parameter_set("view_arm",distance)
 	shake = maxf(0,shake-dt*.69)
 	fov_boost = lerpf(fov_boost,4.0 if burst else 0.0,spring)
 	clock += dt
-	fov = 54+fov_boost
+	if still_view: shake = 0
+	fov = 54 if still_view else 54+fov_boost
 	rotation = Vector3(-pitch,yaw,0)
 	position = focus+basis.z*distance+Vector3(sin(clock*81),cos(clock*93),0)*shake

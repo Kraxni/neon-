@@ -28,9 +28,28 @@ static func ground(p,opened):
 		if dist<best:
 			best=dist
 			nearest=candidate
+	for i in range(1,mini(opened,3)+1):
+		var c=Map.observatory(i)
+		var pts=Map.branch(i)
+		var v=Map.side(i)
+		var t=clampf((p-pts[0]).dot(v)/(pts[1]-pts[0]).dot(v),0,1)
+		var strip=pts[0].lerp(pts[1],t)+Vector3.BACK*clampf(p.z-pts[0].z,-1.24,1.24)
+		for q in [c+Map.flat(p-c).limit_length(Map.SIDE_RAD-.44),strip]:
+			var dist=Map.flat(p-q).length_squared()
+			if dist<best:
+				best=dist
+				nearest=q
 	return nearest
 
 static func resolve(p,opened,blocks):
+	# A gentle funnel inside open arches keeps straight runs clear of posts.
+	for i in mini(opened,4):
+		var d = Map.forward(i)
+		var right = d.cross(Vector3.UP)
+		var delta = p-Map.exit_point(i)
+		var lateral = delta.dot(right)
+		if absf(delta.dot(d))<2.6 and absf(lateral)<2.92:
+			p -= right*signf(lateral)*maxf(absf(lateral)-1.56,0)*.17
 	for block in blocks:
 		var v = Map.flat(p-block[0])
 		var margin = block[1]+.32

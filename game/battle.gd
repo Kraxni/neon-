@@ -19,14 +19,19 @@ var effects = []
 var numbers = []
 var aim = null
 var cooldown = 0.0
+var surge = 0.0
 var serial = 0
 var life_sap = 0
+var refrain = preload("res://game/refrain.gd").new()
 
 func setup(world):
 	game = world
 	kit = world.kit
+	add_child(refrain)
+	refrain.setup(world)
 
 func clear():
+	refrain.reset()
 	for foe in enemies: foe.queue_free()
 	for shot in shots: shot.node.queue_free()
 	for fx in effects: fx.node.queue_free()
@@ -44,6 +49,17 @@ func wave(i):
 		add_child(foe)
 		foe.build(game,i,entry[2],entry[3],Map.CENTERS[i]+Vector3(entry[0],0,entry[1]))
 		enemies.append(foe)
+
+func guard(i):
+	var foe=Keeper.new()
+	add_child(foe)
+	var p=Map.CENTERS[i]+Vector3.FORWARD*5.9
+	if i==2: p.x-=2.6
+	foe.build(game,i,3,[2,0,3,1][i],p)
+	enemies.append(foe)
+	burst(p,Map.COLORS[foe.affinity],26,3.5)
+	game.sound.cue("warn",.78)
+	game.shout(["","The diver    •    Dodge falling shards","The weaver    •    Evade its volleys","The drummer    •    Jump the pulse"][i],3.4)
 
 func acquire():
 	var best = INF
@@ -97,7 +113,8 @@ func shoot():
 func strike(foe,s):
 	var el = s.element
 	s.hits.append(foe)
-	foe.take_hit(SHOTS[el][2],el,Map.flat(s.direction).normalized())
+	surge = minf(1, surge+(.09 if el==1 else .16))
+	foe.take_hit(SHOTS[el][2]+mark_hit(foe,el)+(3 if game.gifts&2 else 0),el,Map.flat(s.direction).normalized())
 	if el==2:
 		life_sap += 1
 		if life_sap%4==0: game.heal()
@@ -109,6 +126,7 @@ func strike(foe,s):
 	if el!=3: s.left = 0.0
 
 func advance(dt,s):
+	if s.left<=0 or game.mode!="play": return
 	s.left -= dt
 	var n = s.node
 	if is_instance_valid(s.target) and s.target.hp>0:
@@ -135,6 +153,7 @@ func advance(dt,s):
 
 func tick(dt,shooting):
 	cooldown -= dt
+	refrain.tick(dt)
 	for foe in enemies: foe.step(dt,enemies)
 	acquire()
 	if shooting: shoot()
@@ -152,8 +171,10 @@ func tick(dt,shooting):
 		foe.queue_free()
 		if aim==foe: aim=null
 		enemies.remove_at(i)
+		if game.gifts&8: game.heal()
 		game.sound.cue("chime",1.46,-13)
 		if enemies.is_empty():
+			refrain.reset()
 			for s in shots: s.left=0
 			game.cleared()
 	animate(dt)
@@ -191,3 +212,56 @@ func burst(p,tint,count,force):
 	for i in count:
 		var vel = Vector3(randf_range(-1,1),randf_range(.3,1.43),randf_range(-1,1))*force
 		mote(p,tint,vel,randf_range(.045,.146),randf_range(.26,.62))
+
+# A second school within the mark window consumes both for a reaction.
+func mark_hit(foe,el):
+	var first = foe.mark
+	if first<0 or el==first:
+		foe.mark = el
+		foe.mark_timer = 2.65
+		return 0
+	foe.mark = -1
+	var key = (1<<el)|(1<<first)
+	var title = {3:"Steam",5:"Wildfire",9:"Firestorm",6:"Bloom",10:"Squall",12:"Briar gale"}[key]
+	var p = foe.position+Vector3.UP
+	numbers.append({"pos":p+Vector3.UP*1.7,"text":title,"life":.82,"strong":true})
+	pulse(p,Map.COLORS[first],4.8)
+	burst(p,Map.COLORS[el],13,3.6)
+	game.sound.cue("shift",1.5,-10)
+	match key:
+		3: # Steam blankets nearby enemies.
+			for other in enemies:
+				if other.position.distance_to(foe.position)<5: other.slow=2.4
+		6: game.heal()
+		10: # Squalls sweep incoming shots away.
+			for s in shots:
+				if s.enemy and s.node.position.distance_to(foe.position)<6: s.left=0
+		12:
+			if foe.kind!=2: foe.stun=1.36
+		5,9:
+			for other in enemies:
+				if other!=foe and other.position.distance_to(foe.position)<4.75:
+					other.take_hit(27,0,(other.position-foe.position).normalized())
+	return 31 if key in [5,9] else 19
+
+func nova():
+	if surge<1.0 or game.dash>0: return
+	surge=0.0
+	var el=game.element
+	var center=game.player.position
+	game.spirit.cast=.29
+	game.camera.shake=.18
+	game.invincible=maxf(game.invincible,.58)
+	game.sound.cue("open",1.41,-8)
+	for j in 32:
+		var dir=Vector3.RIGHT.rotated(Vector3.UP,j*TAU/32)
+		mote(center+dir+Vector3.UP*.4,Map.COLORS[el],dir*14+Vector3.UP*3,.29,.55)
+	for j in 3:
+		pulse(center+Vector3.UP*(.19+.4*j),Map.COLORS[el],15-j)
+	for s in shots:
+		if s.enemy: s.left=0
+	for foe in enemies:
+		var v=foe.position-center
+		if v.length()<7.5+foe.radius:
+			foe.take_hit(46+mark_hit(foe,el),el,v.normalized())
+			if foe.kind!=2: foe.push(v.normalized()*2)

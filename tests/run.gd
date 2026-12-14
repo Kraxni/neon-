@@ -3,6 +3,7 @@ extends SceneTree
 ## Uses a fresh, isolated profile. Never writes to a player's campaign save.
 const Map = preload("res://game/chart.gd")
 const Flight = preload("res://game/flight.gd")
+const SOLUTIONS = [[],[1,1,3,1,0,1,0,0,0],[0,0,0,3,2,0,0,0,0],[2,0,0,1,1,2,0,3,3]]
 var g
 var checks = 0
 var failed = 0
@@ -60,6 +61,20 @@ func walk(to,limit=400):
 func run():
 	spawn()
 	check(g.mode=="title" and not g.exists,"clean title")
+	key(KEY_DOWN)
+	key(KEY_ENTER)
+	check(g.mode=="help","help entry")
+	key(KEY_ESCAPE)
+	check(g.mode=="title","return from help")
+	g.activate("Settings")
+	g.activate(g.menu_items()[0])
+	check(g.camera.preset==1,"close camera preset")
+	g.activate(g.menu_items()[0])
+	g.activate(g.menu_items()[0])
+	g.activate(g.menu_items()[3])
+	check(g.low and not g.island.sun.shadow_enabled,"light renderer")
+	g.activate(g.menu_items()[3])
+	key(KEY_ESCAPE)
 	key(KEY_ENTER)
 	tick(2)
 	check(g.mode=="play" and g.chapter==0 and g.health==5,"enter campaign")
@@ -68,6 +83,11 @@ func run():
 	tick(60)
 	check(g.elapsed==elapsed and g.mode=="pause","pause suspends gameplay")
 	key(KEY_ESCAPE)
+	key(KEY_V)
+	check(g.mode=="atlas","open map")
+	key(KEY_ENTER)
+	check(g.mode=="atlas","battle prevents warping")
+	key(KEY_V)
 	key(KEY_3)
 	check(g.element==0,"locked element")
 	key(KEY_SPACE)
@@ -104,6 +124,12 @@ func run():
 			var clip=Flight.ground(gate+Map.forward(i),i)
 			check((clip-gate).dot(Map.forward(i))<0,"locked gate")
 		# Move to the middle of the path; use only unlocked elements and regular casts.
+		if i==3:
+			key(KEY_SPACE)
+			tick(18)
+			key(KEY_SPACE)
+			check(g.double_jump and g.jump>7,"wind double jump")
+			tick(65)
 		g.player.position=Map.CENTERS[i]+Vector3.BACK*2.4
 		for j in 2400:
 			if g.quiet or g.mode!="play": break
@@ -114,13 +140,30 @@ func run():
 				var to=enemy.position-g.player.position
 				walk(g.player.position+to.normalized()*minf(2.2,to.length()))
 			if foe and foe.weak<=i and foe.weak!=g.element: key(KEY_1+foe.weak)
-			if j%95==0 and g.health<4: key(KEY_SPACE)
+			if j%82==0: key(KEY_SPACE)
+			if g.battle.surge>=1: key(KEY_R)
 			tick(1,true)
 		print("Island ",i," health ",g.health," remaining ",g.battle.enemies.size())
 		check(g.quiet and g.mode=="play","clear wave %d"%i)
 		if not g.quiet: break
 		tick(22)
 		if i==4: break
+		if i>0:
+			var pts=Map.branch(i)
+			g.player.position=pts[0]-Map.side(i)*1.54
+			walk(pts[1])
+			walk(Map.observatory(i)-Map.side(i)*1.5)
+			key(KEY_F)
+			tick()
+			check(g.mode=="loom","enter observatory %s"%i)
+			check(not g.loom.solved,"puzzle starts disconnected")
+			for cell in 9:
+				for k in SOLUTIONS[i][cell]:
+					g.turn_star(cell)
+			check(g.mode=="play" and (g.gifts&(1<<i))!=0,"earn gift %s"%i)
+			if g.mode!="play": key(KEY_ESCAPE)
+			walk(pts[0])
+			walk(pts[0]-Map.side(i)*1.65)
 		if i==0:
 			walk(Map.CENTERS[0]+Vector3(7.3,0,4.8))
 			check(g.seed_count()==0,"high seed requires jump")
@@ -141,6 +184,19 @@ func run():
 			key(KEY_F)
 			tick()
 			check(g.verse==j+1,"play chime")
+		if i>0:
+			check(g.guarding and not g.quiet and g.opened==i,"sentry blocks gate")
+			if i==1:
+				g.start(true)
+				check(g.guarding and g.battle.enemies.size()==1,"sentry persists")
+			key(KEY_1+i)
+			for j in 1050:
+				if g.quiet or g.mode=="lost": break
+				if j%97==0: key(KEY_SPACE)
+				if g.battle.surge>=1: key(KEY_R)
+				tick(1,true)
+			tick(8)
+			check(g.quiet and not g.guarding,"sentry defeated")
 		check(g.opened==i+1,"bridge %d opens"%i)
 		if i==0:
 			g.queue_free()
@@ -172,8 +228,31 @@ func run():
 		check(g.mode=="play" and g.saved_end,"free exploration")
 		g.start(true)
 		check(g.opened==5 and g.battle.enemies.is_empty(),"completed save stays complete")
+		check(g.gifts==14,"save preserves all gifts")
+		key(KEY_V)
+		for i in 4: key(KEY_DOWN)
+		key(KEY_ENTER)
+		check(g.stage==0 and g.chapter==4 and g.mode=="play","backtrack by map")
+		for i in 20:
+			if g.has_seed(i): continue
+			var p = g.gems[i][1]
+			g.player.position = Flight.resolve(p,5,g.island.blocks)
+			if i%4<2: key(KEY_SPACE)
+			tick(80)
+			check(g.has_seed(i),"reachable sunseed "+str(i))
+		check(g.seed_count()==20 and g.max_hearts()==9,"collect all hearts")
 		g.start(false)
 		check(g.chapter==0 and g.seed_count()==0 and not g.saved_end,"new journey")
+		var foe = g.battle.enemies[0]
+		for el in 4:
+			for second in range(el+1,4):
+				foe.mark=-1
+				g.battle.mark_hit(foe,el)
+				check(g.battle.mark_hit(foe,second)>0 and foe.mark==-1,"element reaction")
+		g.battle.surge=1
+		g.hostile_shot(g.player.position,Vector3.RIGHT,false)
+		key(KEY_R)
+		check(g.battle.surge==0 and g.battle.shots[0].left==0,"nova consumes energy and blocks shots")
 	g.sound.stop_all()
 	await create_timer(.24).timeout
 	g.queue_free()

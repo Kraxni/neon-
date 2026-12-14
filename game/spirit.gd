@@ -89,6 +89,8 @@ func build(atelier):
 		var pivot = kit.node(spark)
 		silk(pivot,"bud",side*.149,.06,0,.275,.116,.09,side*.59)
 		wings.append(pivot)
+	kit.pack(head,eyes)
+	kit.pack(body,trim+[cloak])
 	rotation.y = face
 
 func attune(element):

@@ -22,11 +22,11 @@ const VERSES = [
 	["Light the sky kiln","Fill the west sail","Fill the east sail","Lift the last ember"]
 ]
 const STORY = [
-	"The bells have fallen silent. Bring their voices back.",
+	"The sky ray is lost. Light the lanterns to guide her home.",
 	"Rain once tuned these bells. The last one needs a little heat.",
 	"Under the glass, a seed still remembers the sun.",
 	"One spark and a little wind can lift an entire island.",
-	"The keeper swallowed the last note. Sing it free."
+	"The keeper swallowed her final note. Sing it free."
 ]
 
 static func flat(v):
@@ -46,3 +46,15 @@ static func path(i):
 	var start = CENTERS[i]+forward(i)*(RADII[i]-0.92)
 	var end = CENTERS[i+1]-forward(i)*(RADII[i+1]-0.92)
 	return [start,end]
+
+# The optional observatories are reached by narrow paths of floating glass.
+const SIDE_RAD = 6.35
+static func side(i):
+	return Vector3.RIGHT if i==2 else Vector3.LEFT
+
+static func observatory(i):
+	return CENTERS[i]+side(i)*26+Vector3(0,1.8,2.6)
+
+static func branch(i):
+	var d = side(i)
+	return [CENTERS[i]+d*(RADII[i]-1.62)+Vector3.BACK*2.6, observatory(i)-d*(SIDE_RAD-1)]

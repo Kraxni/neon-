@@ -56,8 +56,9 @@ func material(tint, mode):
 func part(parent, mesh, pos, size, tint, mode = 0, rot = Vector3.ZERO):
 	var n = MeshInstance3D.new()
 	n.mesh = meshes[mesh]
+	n.visibility_range_end = 47 if size.length()<1.8 else 66
 	n.material_override = material(tint,mode)
-	if mode in [LIT, SPARK]:
+	if mode in [LIT, SPARK] or size.length()<.39:
 		n.cast_shadow = 0
 	parent.add_child(n)
 	n.transform = Transform3D(Basis.from_euler(rot).scaled_local(size),pos)
@@ -75,7 +76,7 @@ func beam(mesh,a,b,w,tint,mode = 0,depth = 0.0):
 	var basis = Basis(Quaternion(Vector3.UP,(b-a).normalized()))
 	add(mesh,(a+b)*0.5,Vector3(w,a.distance_to(b),depth if depth else w),tint,mode,basis)
 
-func flush(parent):
+func flush(parent, distant = false):
 	for batch in batches.values():
 		var mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -89,6 +90,35 @@ func flush(parent):
 		parent.add_child(n)
 		n.multimesh = mm
 		n.material_override = material("ffffff",batch[1])
-		if batch[1] in [LIT,LEAF,FALL,SPARK]:
+		if not distant:
+			n.visibility_range_end = 37 if batch[1]==LEAF or batch[0]=="pebble" else 76
+		if distant or batch[1] in [LIT,LEAF,FALL,SPARK] or batch[0]=="pebble":
 			n.cast_shadow = 0
 	batches.clear()
+
+func pack(parent, exclude=[]):
+	# Identical rigid pieces can share an instanced draw even on a moving joint.
+	# Leave independently animated or re-tinted meshes under their own transforms.
+	var pending = batches
+	batches = {}
+	var groups = {}
+	for n in parent.get_children():
+		if not n is MeshInstance3D or n in exclude: continue
+		var mat = n.material_override
+		var key = meshes.find_key(n.mesh)
+		if not key or not mat is ShaderMaterial or mat.shader!=PAINT: continue
+		var mode = mat.get_shader_parameter("finish")
+		var group = key+str(mode)
+		if not groups.has(group): groups[group]=[]
+		groups[group].append(n)
+	for group in groups:
+		var nodes=groups[group]
+		if nodes.size()<2: continue
+		var batch = [meshes.find_key(nodes[0].mesh),nodes[0].material_override.get_shader_parameter("finish"),[],[]]
+		for n in nodes:
+			batch[2].append(n.transform)
+			batch[3].append(n.material_override.get_shader_parameter("dye"))
+			n.free()
+		batches[group]=batch
+	flush(parent)
+	batches = pending

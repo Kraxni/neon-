@@ -1,0 +1,60 @@
+extends RefCounted
+## The route uses the same handedness as the world. A marker rotates with the camera.
+const Map = preload("res://game/chart.gd")
+const POINTS = [Vector2(682,550),Vector2(546,446),Vector2(705,342),Vector2(549,238),Vector2(669,134)]
+const REEF = Color("274466")
+const STARS = Color("8bf5f5")
+const ENTRY = Color("172341")
+
+static func draw(hud,g):
+	hud.draw_rect(Rect2(0,0,1280,720),Color("0c1232f5"))
+	hud.words("The Bellwake Isles",Vector2(640,65),35,hud.PAPER,true,hud.display)
+	for i in 4:
+		var c = hud.GOLD if i<g.opened else REEF
+		hud.draw_dashed_line(POINTS[i],POINTS[i+1],c,3,7)
+		if i==0: continue
+		var p = POINTS[i]
+		var s = Map.side(i).x
+		var a = p+Vector2(s*199,0)
+		var lit = g.gifts&(1<<i)!=0
+		var light = hud.GOLD if lit else STARS if i<=g.chapter else REEF
+		hud.line(p,a,light,2)
+		hud.circle(a,26,ENTRY)
+		hud.rim(a,25,light,2)
+		hud.star(a,18,light)
+		var msg = a+Vector2(s*134,0)
+		hud.words(g.loom.NAMES[i],msg-Vector2(0,1),20,hud.PAPER,true,hud.display)
+		hud.words(g.loom.GIFTS[i] if lit else "Observatory",msg+Vector2(0,22),15,light)
+	for i in 5:
+		var p = POINTS[i]
+		var c = Color(Map.COLORS[i]) if i<4 else hud.GOLD
+		var visited = i<=g.chapter
+		var color = c if visited else REEF
+		var s = 1 if i%2 else -1
+		hud.circle(p,36,ENTRY)
+		if i==g.slot:
+			hud.rim(p,42,hud.GOLD,2)
+			hud.diamond(p+Vector2(-s*42,0),7,hud.GOLD)
+		hud.rim(p,34,color,3)
+		if i==4: hud.star(p,25,color)
+		else: hud.emblem(p,24,i,color)
+		var label = p+Vector2(s*170,0)
+		hud.words(Map.PLACES[i],label,20,hud.GOLD if g.slot==i else hud.PEARL if visited else hud.DIM,true,hud.display)
+		for k in 4:
+			var q=label+Vector2(19*(k-1.5),19)
+			hud.diamond(q,7,hud.GOLD if g.has_seed(4*i+k) else REEF)
+		hud.hitboxes.append(Rect2(Vector2(minf(p.x,label.x)-76,p.y-41),Vector2(322,82)))
+	var point = POINTS[g.stage]
+	var delta = g.player.position-Map.CENTERS[g.stage]
+	if g.stage in [1,2,3] and delta.dot(Map.side(g.stage))>Map.RADII[g.stage]:
+		point.x+=Map.side(g.stage).x*199
+	else: point+=Vector2(delta.x,delta.z)*1.85
+	var angle=-g.camera.yaw
+	var pts=PackedVector2Array()
+	for v in [Vector2(0,-13),Vector2(10,10),Vector2(0,6),Vector2(-10,10)]: pts.append(point+v.rotated(angle))
+	hud.circle(point,14,hud.NIGHT)
+	hud.draw_colored_polygon(pts,hud.PEARL)
+	var prompt="Choose a restored island to travel" if g.quiet else "Travel opens when the husks are gone"
+	if g.slot>g.chapter: prompt="Visit this island to unlock travel"
+	hud.words(prompt,Vector2(640,627),19,hud.GOLD)
+	hud.words("D-pad    Select      /      A    Travel      /      B    Close" if g.pad else "Up & Down    Select      /      Enter    Travel      /      V    Close",Vector2(640,672),17,hud.DIM)
