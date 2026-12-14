@@ -15,8 +15,6 @@ var legs := []
 var tails := []
 var spark
 var wings := []
-var cloak
-var hem
 var charge = 0.0
 var focus_orb
 var float_pose = 0.0
@@ -47,14 +45,63 @@ func silk(parent,mesh,x,y,z,w,h,d,rz=0.0):
 	trim.append(n)
 	return n
 
+const SKIN = preload("res://art/spirit.glb")
+const FABRIC = {
+	"BellIvory":"ffeaca", "BellShadow":"a6583e", "BellGold":"ffb94e",
+	"BellMask":"18162f", "BellBoot":"1d2347", "BellCoat":"233c79",
+	"BellScarf":"ff7848", "BellStitch":"fff2c4", "BellSleeve":"304d90",
+	"BellPlum":"642245", "BellLining":"142753"
+}
+var rig: Skeleton3D
+var skin: MeshInstance3D
+var surfaces = {}
+var controls = []
+var ribbon_angles = []
+var ribbon_velocity = []
+var ear_swing = 0.0
+var look = Vector2.ZERO
+var flourish = 0.0
+var old_form = 0
+var scarf_material: ShaderMaterial
+var previous_tint = Color.WHITE
+var leap_time = 0.0
+var lift_strength = 0.0
+var aim_weight = 0.0
+var dodge_weight = 0.0
+
+func joint(name_key,parent):
+	var index = rig.find_bone(name_key)
+	assert(index>=0,"Missing spirit joint "+name_key)
+	var control = kit.node(parent,rig.get_bone_rest(index).origin)
+	control.name = name_key
+	controls[index] = control
+	return control
+
+func sync_rig():
+	# All imported rest bases are identity. Gameplay animates matching local pivots.
+	for i in controls.size():
+		rig.set_bone_pose(i,controls[i].transform)
+
+func dye(color):
+	skin.set_surface_override_material(surfaces.BellCoat,kit.material(color,0))
+
 func build(atelier):
 	kit = atelier
-	body = kit.node(self)
-	head = kit.node(body,Vector3.UP*1.2)
-	kit.meshes["bellcoat"] = preload("res://art/bellcoat.obj")
-	kit.meshes["sunear"] = preload("res://art/sunear.obj")
-	cloak = part(body,"bellcoat",0,0,0,1,1,1,"233c79")
-	hem = part(body,"bellcoat",0,-.038,0,.966,1,.966,GOLD)
+	var model = SKIN.instantiate()
+	add_child(model)
+	rig = model.get_node("SpiritRig/Skeleton3D")
+	skin = rig.get_node("SpiritSkin")
+	skin.extra_cull_margin = 1.5
+	for i in skin.mesh.get_surface_count():
+		var label = skin.mesh.surface_get_material(i).resource_name
+		surfaces[label] = i
+		var luminous = label in ["BellStitch","BellMask"]
+		skin.set_surface_override_material(i,kit.material(FABRIC[label],1 if luminous else 0))
+	scarf_material = kit.material(Map.COLORS[0],0).duplicate()
+	skin.set_surface_override_material(surfaces.BellScarf,scarf_material)
+	controls.resize(rig.get_bone_count())
+	body = joint("Body",self)
+	head = joint("Head",body)
 	focus_orb = kit.node(body,Vector3(0,.77,.62))
 	part(focus_orb,"orb",0,0,0,.69,.69,.69,"fff7bd",1)
 	for side in [-1,1]:
@@ -62,55 +109,22 @@ func build(atelier):
 		ring.rotation.x = side*.88
 		part(focus_orb,"bud",side*.64,0,0,.19,.19,.19,"fff8da",1)
 	focus_orb.hide()
-	part(body,"orb",0,.78,0,.81,.3,.71,"75294d")
-	silk(body,"orb",0,.84,0,.86,.29,.79)
-	# Brass star clasp and the matching embroidered compass on the back.
+	ribbon_angles.resize(14)
+	ribbon_angles.fill(Vector3.ZERO)
+	ribbon_velocity.resize(14)
+	ribbon_velocity.fill(Vector3.ZERO)
 	for side in [-1,1]:
-		part(body,"box",0,.62,side*.326,.2,.2,.045,GOLD,0,PI/4)
-		part(body,"box",0,.62,side*.354,.104,.104,.03,"fff9b3",1,PI/4)
-	part(head,"orb",0,0,-.025,.99,.91,.92,IVORY)
-	# A brass eclipse and three painted beads run down the back of the hood.
-	part(head,"hoop",0,.05,-.459,.279,.38,.279,"b76b3e").rotation.x=PI/2
-	part(head,"box",0,.05,-.49,.097,.097,.031,"462d45",0,PI/4)
-	for j in 3:
-		part(head,"orb",0,-.128-.051*j,-.47+.021*j,.039,.04,.029,"a95534")
-	part(head,"orb",0,-.04,.162,.951,.808,.714,"874431")
-	part(head,"orb",0,-.04,.19,.92,.78,.732,INK)
-	part(head,"box",0,.27,.452,.112,.112,.049,GOLD,0,PI/4)
-	for side in [-1,1]:
-		var eye = part(head,"orb",side*.168,.005,.534,.094,.213,.065,"fffadb",1)
-		eyes.append(eye)
-		part(head,"orb",side*.263,-.092,.499,.095,.033,.039,"ff9b73",1)
-		var ear = kit.node(head,Vector3(side*.28,.25,0))
-		part(ear,"sunear",0,0,0,1,1,1,IVORY)
-		silk(ear,"sunear",0,.08,.064,.66,.76,.61)
-		silk(ear,"orb",0,.27,-.109,.088,.178,.035)
-		part(ear,"box",0,.275,-.131,.049,.049,.02,GOLD,0,PI/4)
-		part(ear,"disc",0,.155,0,.255,.063,.25,GOLD)
-		ears.append(ear)
-		# Little swept tufts by the cheek.
-		part(head,"drop",side*.441,-.115,.02,.137,.315,.16,IVORY,0,-side*1.73)
-		var arm = kit.node(body,Vector3(side*.293,.705,.035))
-		part(arm,"orb",side*.051,-.158,.018,.216,.35,.22,"294073")
-		part(arm,"disc",side*.053,-.218,.024,.225,.069,.219,GOLD)
-		part(arm,"orb",side*.052,-.292,.028,.201,.205,.205,INK)
-		arms.append(arm)
-		var leg = kit.node(self,Vector3(side*.155,.32,0))
-		part(leg,"orb",0,-.13,0,.18,.34,.18,INK)
-		part(leg,"orb",0,-.226,.043,.216,.178,.33,"17203c")
-		legs.append(leg)
-		var tail = kit.node(body,Vector3(side*.101,.825,-.32))
+		var key = "Left" if side<0 else "Right"
+		eyes.append(part(head,"orb",side*.151,.0,.479,.087,.197,.056,"fffadb",1))
+		part(head,"orb",side*.24,-.094,.447,.081,.027,.032,"ff9b73",1)
+		ears.append(joint("Ear"+key,head))
+		arms.append(joint("Arm"+key,body))
+		legs.append(joint("Leg"+key,self))
 		var chain = []
-		for i in 6:
-			var joint = kit.node(tail)
-			if i==5:
-				var tip = silk(joint,"drop",0,0,-.12,.115,.24,.046)
-				tip.rotation.x = -PI/2
-			else:
-				silk(joint,"box",0,0,-.086,.169-i*.011,.048,.185)
-			if i==4: part(joint,"box",0,0,-.09,.124,.064,.052,IVORY)
-			chain.append(joint)
-			tail = kit.node(joint,Vector3.FORWARD*.158)
+		var parent = body
+		for i in 7:
+			parent = joint("Ribbon"+key+str(i),parent)
+			chain.append(parent)
 		tails.append(chain)
 	# The travelling companion carries the current note.
 	spark = kit.node(self)
@@ -120,8 +134,7 @@ func build(atelier):
 		silk(pivot,"bud",side*.149,.06,0,.275,.116,.09,side*.59)
 		wings.append(pivot)
 	build_forms()
-	kit.pack(head,eyes)
-	kit.pack(body,trim+[cloak])
+	sync_rig()
 	rotation.y = face
 
 func build_forms():
@@ -153,10 +166,15 @@ func build_forms():
 	attune(0)
 
 func attune(element):
-	if form!=element: turning = .45
+	if form!=element:
+		previous_tint = scarf_material.get_shader_parameter("dye")
+		old_form = form
+		turning = .45
 	form = element
+	if turning<=0: scarf_material.set_shader_parameter("dye",Color(Map.COLORS[form]))
 	for i in 4:
-		for root in adornments[i]: root.visible = i==form
+		for root in adornments[i]:
+			root.visible = i==form or (i==old_form and turning>.28)
 	for mote in form_motes:
 		mote.material_override = kit.material(Map.COLORS[form],1)
 	for orbit in focus_orb.get_children():
@@ -167,12 +185,20 @@ func attune(element):
 
 func animate_form(running,release):
 	var shift = sin(PI*turning/.45)
+	var growth = smoothstep(.018,.26,.45-turning)
+	if turning>0 or old_form!=form:
+		scarf_material.set_shader_parameter("dye",previous_tint.lerp(Color(Map.COLORS[form]),growth))
+		if old_form!=form:
+			for old in adornments[old_form]:
+				old.visible = turning>.28
+				old.scale = Vector3.ONE*maxf(.01,.88*smoothstep(.28,.45,turning))
+		if turning<=.28: old_form = form
 	for j in 2:
 		var root = adornments[form][j]
 		var wave = sin(elapsed*[9.0,3.4,2.8,5.4][form]+j*.8)
 		root.rotation.x = -.34*running+.12*wave-.75*shift
 		root.rotation.z = (2*j-1)*(.12*wave-.35*release-.18*charge)
-		root.scale = Vector3.ONE*(.87+.16*release+.12*charge+.29*shift)
+		root.scale = Vector3.ONE*maxf(.006,growth)*(.87+.16*release+.12*charge+.29*shift)
 		if form==0: root.scale.y *= 1+.085*wave
 	for i in 6:
 		var p = form_motes[i]
@@ -181,9 +207,12 @@ func animate_form(running,release):
 		var age = fposmod(elapsed*[1.55,.81,.63,1.15][form]+i/6.0,1)
 		var a = age*TAU+i*2.4
 		var r = .46+.32*shift
-		p.position = Vector3(cos(a)*r,.65+age*.91,-.35+sin(a)*r*.46-running*age*.57)
+		var height = [.56+age*1.15,1.04-.56*age+.26*sin(age*PI),.68+.45*age,.89+.26*sin(a)][form]
+		p.position = Vector3(cos(a)*r,height,-.35+sin(a)*r*.46-running*age*.57)
 		if turning>0: p.position.y = 2.2*(1-turning/.45)+.17*sin(a)
-		p.scale = Vector3.ONE*(.008+.072*sin(age*PI))
+		p.scale = Vector3.ONE*(.008+.054*sin(age*PI))*(1+shift*.72)
+		if form==0: p.scale.y *= 1.65
+		if form==1: p.scale.y *= 1.36
 		if form==2: p.scale.z *= 2.2
 		if form==3: p.scale.x *= 3.0
 		p.rotation = Vector3(a,elapsed*4+i,a*.5)
@@ -199,6 +228,9 @@ func defeat(dt):
 	for eye in eyes: eye.scale.y = lerpf(.20,.018,drop)
 	for arm in arms: arm.rotation.x = lerpf(arm.rotation.x,-.15,drop)
 	for mote in form_motes: mote.hide()
+	for j in 2:
+		ears[j].rotation.z = (1-j*2)*(.6+.71*drop)
+	sync_rig()
 
 func reset_pose():
 	fallen = 0.0
@@ -213,11 +245,28 @@ func reset_pose():
 	bank = 0.0
 	previous_air = 0.0
 	stride_weight = 0.0
-	body.scale = Vector3.ONE
+	ear_swing = 0.0
+	look = Vector2.ZERO
+	flourish = 0.0
+	leap_time = 0.0
+	lift_strength = 0.0
+	aim_weight = 0.0
+	dodge_weight = 0.0
+	old_form = form
+	attune(form)
+	ribbon_angles.fill(Vector3.ZERO)
+	ribbon_velocity.fill(Vector3.ZERO)
+	for i in controls.size(): controls[i].transform = rig.get_bone_rest(i)
+	sync_rig()
+
+func launch(second):
+	leap_time = .24
+	lift_strength = 1.25 if second else 1.0
 
 func cast_pose(index):
 	beat = index
 	cast = .32 if beat==3 else .20
+	flourish = .48 if beat==3 else .30
 
 func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	elapsed += dt
@@ -230,6 +279,11 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	float_pose = lerpf(float_pose,clampf((air-previous_air)/maxf(dt,.001)/6,-1,1),1-exp(-dt*17))
 	previous_air = air
 	landing *= exp(-dt*15)
+	leap_time = maxf(0,leap_time-dt)
+	var coil = smoothstep(.17,.24,leap_time)*lift_strength
+	var lift = sin(PI*leap_time/.24)*lift_strength
+	flourish = maxf(0,flourish-dt)
+	var settle = sin(PI*flourish/(.48 if beat==3 else .30))
 	var t = 1.0-cast/(.32 if beat==3 else .20)
 	var release = smoothstep(0.0,.22,t)*(1.0-smoothstep(.22,1.0,t))
 	var twist = (1.0 if beat==1 else -1.0)*release
@@ -238,10 +292,13 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	chime_time = maxf(0,chime_time-dt)
 	var salute = sin(PI*chime_time/.68)
 	animate_form(running,release)
-	var tuck = sin(PI*burst)
-	var squash = .14*landing+.12*tuck-.07*heavy
+	dodge_weight = lerpf(dodge_weight,sin(PI*burst),1-exp(-dt*32))
+	var tuck = dodge_weight
+	var shift = sin(PI*turning/.45)
+	aim_weight = lerpf(aim_weight,charge,1-exp(-dt*22))
+	var squash = .15*landing+.109*tuck-.059*heavy+.18*coil-.074*lift+.026*sway_breath()
 	body.scale = Vector3(1+squash*.5,1-squash,1+squash*.5)
-	body.rotation.y = twist*.37+.48*charge+.36*sin(TAU*turning/.45)
+	body.rotation.y = twist*.37+.37*aim_weight+.33*sin(TAU*turning/.45)-.15*settle
 	focus_orb.visible = charge>.02
 	focus_orb.rotation = Vector3(elapsed*3.2,elapsed*5,elapsed*2.6)
 	focus_orb.scale = Vector3.ONE*(.01+charge*(.41+.03*sin(elapsed*31)))
@@ -258,37 +315,62 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	gait += dt*(14+4*sprint)*running
 	footfall = int(gait/PI)!=int(old/PI) and air < .07
 	var sway = sin(elapsed*3.9)
-	var stride = sin(gait+.16*sin(2*gait))*running
+	var stride = sin(gait+.13*sin(2*gait))*running
+	var roll = cos(gait)*running
 	var step_side = 0.0
 	if not target_gap.is_zero_approx() and burst==0:
 		step_side = stride*move.normalized().dot(facing.cross(Vector3.UP))
 		stride *= move.normalized().dot(facing)
 	var airborne = clampf(air*3,0,1)
-	body.position.y = .026*sway+.059*abs(stride)
-	body.rotation.x = running*.16+sprint*.13+tuck*.72-release*.22-heavy*.13-hurt*.95-charge*.21+.12*float_pose
+	body.position = Vector3(.033*roll, .014*sway+.064*stride*stride+.067*shift,0)
+	body.rotation.x = running*.14+sprint*.10+tuck*.67-release*.195-heavy*.11-hurt*.92-aim_weight*.18+.11*float_pose+.12*settle-.13*shift+.19*landing
 	body.rotation.z = -.052*stride+.13*twist-.22*bank
 	head.rotation.y = .33*bank-.2*twist+.094*sin(elapsed*1.7)*(1-running)
 	head.rotation.x = -.23*salute-.046*sway-.11*running-.32*tuck+.12*release
-	cloak.scale.z = 1.0+running*.09+.08*landing
-	hem.scale.z = cloak.scale.z*.966
-	var blink = 1.0-smoothstep(.0,.078,absf(fmod(elapsed,4.1)-.12))
+	ear_swing = lerpf(ear_swing,landing*.36-.22*float_pose-.22*charge-.48*running,1-exp(-dt*12))
+	look = look.lerp(Vector2(.022*sin(elapsed*1.7)+.032*bank,.014*salute+.01*float_pose),1-exp(-dt*9))
+	var cycle = fmod(elapsed,9.4)
+	var blink = 1-smoothstep(0,.099,minf(absf(cycle-2.73),minf(absf(cycle-6.18),absf(cycle-6.46))))
 	var intent = maxf(charge,release)
-	head.rotation.z = .08*bank-.065*intent
+	head.rotation.z = .08*bank-.065*intent+.086*salute+.055*sin(elapsed*2.1)*(1-running)
+	head.rotation.z += .23*hurt
+	head.rotation.x += .15*landing-.18*lift+.1*shift
 	for j in 2:
 		var sign_x = j*2-1
-		eyes[j].scale.y = .213*(1-.87*blink)*(1-.35*intent)
-		eyes[j].rotation.z = sign_x*.28*intent
-		arms[j].rotation.x = sign_x*stride*.8+tuck*1.2-release*1.08-sign_x*twist*.67-heavy*.69-charge*1.48-salute*2.03
-		arms[j].rotation.z = sign_x*(.22+salute*.46+airborne*(1.08-.52*float_pose)-.3*charge)
+		eyes[j].position = Vector3(sign_x*.151+look.x,look.y,.48-sign_x*look.x*.29)
+		eyes[j].scale.y = .197*(1-.87*blink)*(1-.35*intent)*(1-.66*smoothstep(.04,.26,hurt))
+		eyes[j].rotation.z = sign_x*(.28*intent-.26*salute+.19*hurt)
+		eyes[j].scale.x = .087+.021*salute+.02*blink
+		arms[j].rotation.x = sign_x*stride*.8*(1-aim_weight)+tuck*1.2-release*1.08-sign_x*twist*.67-heavy*.69-aim_weight*1.48-salute*2.03+.25*settle+.48*lift
+		arms[j].rotation.z = sign_x*(.22+salute*.46+airborne*(1.08-.52*float_pose)-.3*aim_weight+.74*shift+.26*hurt)
 		arms[j].rotation.y = -sign_x*.44*charge
-		legs[j].rotation.z = sign_x*step_side*.73
+		legs[j].position.y = .32+.10*pow(maxf(0,sign_x*roll),2)+.073*lift
+		legs[j].rotation.z = sign_x*(step_side*.73+.19*tuck)
 		legs[j].rotation.x = sign_x*(stride*(.86+.23*sprint)+airborne*.5)+tuck*.8+.38*float_pose
 		ears[j].rotation.z = -sign_x*(.49+.093*sway+.1*stride)
-		ears[j].rotation.x = -.29-.5*running-.42*tuck+.22*landing-.22*charge-.2*float_pose+.1*cos(gait)
-		for k in 6:
-			var joint = tails[j][k]
-			joint.rotation.x = (.66*running+.14*sprint-.49-.34*float_pose if k==0 else 0.0)+.055*twist*cos(k*.64)+(.095+.066*running)*sin(elapsed*7-k*.76+j)
-			joint.rotation.y = (-sign_x*.24 if k==0 else 0.0)-.067*bank+.09*sin(elapsed*4+j+k*.54)
+		ears[j].rotation.x = -.23-.32*tuck+ear_swing+.075*cos(gait+j*.31)
+		sway_scarf(dt,j,running,sprint,twist,tuck)
 		wings[j].rotation.z = sign_x*.68*sin(elapsed*24)
 	spark.position = Vector3(.84+.1*sin(elapsed*2.3),1.41+.125*sway,-.34)
-	visible = hurt<.04 or int(hurt*30)%2==0
+	spark.position.y += .23*salute
+	sync_rig()
+
+func sway_breath():
+	return sin(elapsed*3.9+.62)*(1-stride_weight)
+
+func sway_scarf(dt,side,running,sprint,twist,tuck):
+	# Each trailing joint reacts more slowly. The collar leads, the tips overshoot.
+	var step = minf(dt,.025)
+	for k in 7:
+		var i = side*7+k
+		var freq = 29.0-1.65*k
+		var phase = elapsed*(5.2+running*1.6)-k*.74+side*1.1
+		var pitch = -.415+.31*running+.035*sprint-.19*float_pose-.50*tuck if k==0 else 0.0
+		if k==0: pitch += .23*aim_weight+.24*twist-.14*landing
+		if k>=4: pitch += .04*sin(PI*turning/.45)
+		var yaw = (1-2*side)*(.25 if k==0 else .015)-bank*.08
+		var goal = Vector3(pitch+(.061+.044*running)*sin(phase),yaw+.06*cos(phase*.8)+.07*twist*cos(k*.64),.036*sin(phase+1.0))
+		if form==3: goal.x += .042*cos(phase*.42)
+		ribbon_velocity[i] += ((goal-ribbon_angles[i])*freq*freq-1.45*freq*ribbon_velocity[i])*step
+		ribbon_angles[i] += ribbon_velocity[i]*step
+		tails[side][k].rotation = ribbon_angles[i]

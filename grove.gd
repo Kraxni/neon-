@@ -444,6 +444,7 @@ func try_jump():
 		double_jump = spirit.position.y>.01
 		jump_buffer = 0.0
 		jump = 4.9 if short_hop else 8.4
+		spirit.launch(double_jump)
 		sound.cue("jump",1.24 if double_jump else 1.0,-14)
 		battle.pulse(player.position+Vector3.UP*(spirit.position.y+.14),Map.COLORS[element],1.56)
 

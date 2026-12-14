@@ -1,0 +1,293 @@
+"""Build the Bellwake spirit in Blender 5.3. Set output_path to a GLB path.
+Only temporary objects created by this script are exported and removed.
+Lengths and named pivots match game/spirit.gd. Author in X right, Y up, Z front.
+"""
+import bpy
+from math import sin, cos, pi, tau
+
+palette = {
+    'BellIvory': 'ffe9c9', 'BellShadow': 'b66047', 'BellGold': 'ffc451',
+    'BellMask': '191931', 'BellBoot': '20234b', 'BellCoat': '263f81',
+    'BellScarf': 'ff7848', 'BellStitch': 'fff1aa', 'BellSleeve': '34548f',
+    'BellPlum': '603154', 'BellLining': '172b59'
+}
+verts, faces, colors, influences = [], [], [], []
+bones = {}
+
+def xyz(p):
+    return (p[0], -p[2], p[1])
+
+def v(p, weights):
+    verts.append(xyz(p))
+    influences.append({weights:1.0} if isinstance(weights,str) else weights)
+    return len(verts)-1
+
+def face(ids, material):
+    faces.append(tuple(ids))
+    colors.append(material)
+
+def band(a,b,material,reverse=False):
+    for i in range(len(a)):
+        n = (i+1)%len(a)
+        ids = (a[i],a[n],b[n],b[i])
+        face(ids[::-1] if reverse else ids,material)
+
+def loft(rows,weight,segments=24,phase=0):
+    # y, half width, half depth, x and z offsets, upper band's material, optional hem amplitude
+    prev = None
+    for j,row in enumerate(rows):
+        y,rx,rz,x,z,mat = row[:6]
+        hem = row[6] if len(row)>6 else 0
+        loop = []
+        for i in range(segments):
+            a = tau*i/segments+phase
+            fluting = 1 + hem*.42*cos(8*a)
+            point = (x+rx*fluting*cos(a),y-hem*(.74*cos(8*a)-.55*sin(a)),z+rz*fluting*sin(a))
+            loop.append(v(point,weight[j] if isinstance(weight,list) else weight))
+        if prev is None:
+            face(loop,mat)
+        else:
+            band(prev,loop,mat,True)
+        prev = loop
+    face(prev[::-1],mat)
+
+def bead(at, size, mat, joint, segments=12):
+    x,y,z = at
+    rx,ry,rz = size
+    rows = []
+    for j in range(9):
+        t = (j/8.0-.5)*3.04
+        rows.append((y+ry*sin(t),rx*cos(t),rz*cos(t),x,z,mat))
+    loft(rows,joint,segments)
+
+def jewel(x,y,z,w,h,mat,joint):
+    ids = [v(q,joint) for q in [(x+w,y,z),(x,y+h,z),(x-w,y,z),(x,y-h,z)]]
+    tip = v((x,y,z+(.036 if z>0 else -.036)),joint)
+    for k in range(4):
+        tri = (ids[k],ids[(k+1)%4],tip)
+        face(tri if z>0 else tri[::-1],mat)
+
+def hood():
+    # A continuous turned shell with a gilded bevel around the recessed face.
+    rings = [
+        (-.498,.041,.043,.016,'BellIvory'),(-.468,.18,.182,.012,'BellIvory'),
+        (-.402,.315,.287,.008,'BellIvory'),(-.26,.447,.406,.013,'BellIvory'),
+        (-.11,.514,.46,.012,'BellIvory'),(.042,.525,.465,.004,'BellIvory'),
+        (.183,.508,.443,-.004,'BellIvory'),(.297,.473,.395,-.011,'BellIvory'),
+        (.331,.436,.353,-.018,'BellIvory'),(.335,.420,.343,-.019,'BellGold'),
+        (.332,.408,.328,-.019,'BellShadow'),(.313,.397,.319,-.019,'BellShadow'),
+        (.331,.389,.310,-.019,'BellMask'),(.395,.338,.258,-.019,'BellMask'),
+        (.456,.232,.188,-.019,'BellMask'),(.484,.126,.092,-.019,'BellMask'),
+        (.495,.025,.018,-.019,'BellMask')]
+    prev = None
+    for j,(z,rx,ry,dy,mat) in enumerate(rings):
+        loop=[]
+        for i in range(48):
+            a = i*tau/48
+            s = sin(a)
+            ridge = max(0,s)**14 * max(0,1-abs(j-9)/5)*.045
+            loop.append(v((rx*cos(a)*(1-.056*s),1.2+dy+ry*s-ridge,z),'Head'))
+        if prev is None:
+            face(loop[::-1],mat)
+        else: band(prev,loop,mat)
+        prev = loop
+    face(prev,'BellMask')
+    jewel(0,1.504,.348,.069,.081,'BellGold','Head')
+    jewel(0,1.503,.385,.027,.041,'BellStitch','Head')
+    # The eight points of the brass compass on the back of the hood.
+    for j in range(8):
+        a=tau*j/8
+        radial=.175 if j%2==0 else .125
+        shape=[(.072,a-.29),(radial,a),(.072,a+.29),(.048,a)]
+        ids=[v((r*cos(t),1.245+r*sin(t),-.51+.74*r*r),'Head') for r,t in shape]
+        face(ids[::-1],'BellShadow')
+    jewel(0,1.245,-.511,.068,.089,'BellGold','Head')
+    for j in range(3):
+        bead((0,1.109-.052*j,-.49+.019*j),(.022,.022,.023),'BellGold','Head',8)
+
+def dress():
+    loft([(.203,.399,.357,0,-.048,'BellLining',.069),
+          (.219,.417,.374,0,-.044,'BellGold',.070),
+          (.248,.418,.374,0,-.042,'BellGold',.068),
+          (.29,.405,.369,0,-.038,'BellCoat',.059),
+          (.39,.367,.337,0,-.026,'BellCoat',.036),
+          (.546,.307,.309,0,0,'BellCoat',.008),
+          (.662,.31,.286,0,0,'BellCoat'),
+          (.729,.344,.307,0,0,'BellCoat'),
+          (.786,.295,.273,0,0,'BellCoat')], 'Body',48)
+    # Asymmetric rolled scarf collar
+    prev=None
+    for height,rx,rz,material in [(.713,.305,.3,'BellPlum'),(.735,.393,.373,'BellPlum'),
+            (.76,.431,.391,'BellScarf'),(.826,.45,.421,'BellScarf'),
+            (.865,.438,.4,'BellScarf'),(.879,.445,.417,'BellGold'),
+            (.929,.407,.386,'BellScarf'),(.955,.34,.34,'BellScarf')]:
+        ring=[]
+        for j in range(36):
+            a=tau*j/36
+            ring.append(v((rx*cos(a),height+.038*cos(a+.6)-.029*sin(2*a),rz*sin(a)),'Body'))
+        if prev: band(prev,ring,material,True)
+        prev=ring
+    for side in [-1,1]:
+        jewel(0,.60,side*.306,.112,.129,'BellGold','Body')
+        jewel(0,.60,side*.344,.054,.063,'BellStitch','Body')
+        for i in range(2):
+            bead((side*.106,.465-i*.077,.307),(.019,.019,.017),'BellGold','Body',8)
+
+def ear(side,joint):
+    # Curved shell. Front panelling and contrasting inset share edge loops.
+    prev=None
+    rows=[(-.045,.085,.075,.01),(.065,.127,.102,.006),(.121,.147,.115,.0),
+          (.161,.15,.123,-.005),(.249,.158,.118,-.014),(.356,.143,.101,-.047),
+          (.46,.106,.076,-.094),(.565,.058,.048,-.166),(.666,.005,.008,-.236)]
+    for j,(y,w,d,z) in enumerate(rows):
+        ids=[]
+        for k in range(24):
+            a = k*tau/24
+            dent = max(0,sin(a))**3*(.062 if j in (4,5,6) else .017)
+            ids.append(v((side*(.28+.11*y*y)+w*cos(a),1.45+y,z+d*sin(a)-dent),joint))
+        if prev is not None:
+            for k in range(24):
+                n=(k+1)%24
+                tint='BellIvory'
+                if j==3: tint='BellGold'
+                if 4<=j<=7 and abs(k-5.5)<(2.5 if j==7 else 3.5): tint='BellScarf'
+                if 4<=j<=6 and abs(k-17.5)<1.1: tint='BellScarf'
+                face((prev[k],ids[k],ids[n],prev[n]),tint)
+        else: face(ids,'BellIvory')
+        prev=ids
+    face(prev[::-1],'BellIvory')
+    bead((side*.391,1.59,-.081),(.04,.049,.046),'BellGold',joint,10)
+
+def limb(side,arm,leg):
+    arm_bind = [arm]*7+[{arm:.77,'Body':.23}]
+    loft([(.407,.057,.061,.361*side,.054,'BellBoot'),
+          (.448,.087,.087,.361*side,.053,'BellBoot'),
+          (.477,.112,.112,.354*side,.049,'BellGold'),
+          (.511,.116,.114,.354*side,.048,'BellGold'),
+          (.555,.112,.111,.350*side,.044,'BellSleeve'),
+          (.655,.128,.12,.324*side,.037,'BellSleeve'),
+          (.731,.093,.083,.305*side,.031,'BellSleeve'),
+          (.745,.054,.043,.282*side,.022,'BellSleeve')],arm_bind,16)
+    bead((side*.365,.397,.068),(.094,.112,.111),'BellBoot',arm)
+    bead((side*.314,.422,.144),(.047,.069,.052),'BellBoot',arm)
+    loft([(.009,.083,.133,.155*side,.044,'BellBoot'),(.032,.115,.167,.155*side,.046,'BellLining'),
+          (.067,.119,.177,.155*side,.052,'BellBoot'),(.118,.11,.154,.155*side,.041,'BellBoot'),
+          (.155,.091,.113,.155*side,.004,'BellBoot'),(.179,.094,.102,.155*side,0,'BellGold'),
+          (.228,.092,.098,.155*side,0,'BellBoot'),(.345,.091,.087,.155*side,0,'BellBoot')],leg,16)
+
+def sash(side,key):
+    names = ['Ribbon'+key+str(i) for i in range(7)]
+    # A continuous rounded ribbon, two influences per row, inlaid bright hem.
+    prev=None
+    for i in range(30):
+        t = i/29
+        z = t*1.21
+        w = (.082+.025*sin(pi*t)-.012*t)*max(.04,min(1,(1-t)*8))
+        index=min(6,max(0,z/.173-.5))
+        a = int(index)
+        weight = {names[a]:1.0-(index-a)}
+        if a<6: weight[names[a+1]] = index-a
+        loop=[]
+        for k in range(12):
+            angle=k*tau/12
+            x=cos(angle)
+            loop.append(v((side*.101+w*x,.825+.019*sin(angle)-.013*x*x,-.32-z),weight))
+        if prev:
+            for k in range(12):
+                n=(k+1)%12
+                material='BellScarf'
+                if k in (0,5,6,11): material='BellGold'
+                if i in (23,25): material='BellStitch'
+                face((prev[k],loop[k],loop[n],prev[n]),material)
+        else: face(loop,'BellScarf')
+        prev=loop
+    face(prev[::-1],'BellGold')
+
+def geometry():
+    bones['Body']=(None,(0,0,0),.7)
+    bones['Head']=('Body',(0,1.2,0),.4)
+    hood()
+    dress()
+    for side,key in [(-1,'Left'),(1,'Right')]:
+        bones['Ear'+key]=('Head',(side*.28,1.45,0),.42)
+        bones['Arm'+key]=('Body',(side*.293,.705,.035),.28)
+        bones['Leg'+key]=(None,(side*.155,.32,0),.28)
+        ear(side,'Ear'+key)
+        limb(side,'Arm'+key,'Leg'+key)
+        prior = 'Body'
+        for i in range(7):
+            name = 'Ribbon'+key+str(i)
+            bones[name]=(prior,(side*.101,.825,-.32-.173*i),.114)
+            prior=name
+        sash(side,key)
+
+def export_character(path):
+    geometry()
+    context = bpy.context
+    if context.mode!='OBJECT': raise RuntimeError('Return to object mode before building.')
+    original = list(context.selected_objects)
+    active = context.view_layer.objects.active
+    mesh = bpy.data.meshes.new('BellwakeWeave')
+    arm = bpy.data.armatures.new('BellwakeControls')
+    skin = bpy.data.objects.new('SpiritSkin',mesh)
+    rig = bpy.data.objects.new('SpiritRig',arm)
+    layer = context.view_layer
+    created = []
+    modes = [e.identifier for e in bpy.ops.object.mode_set.get_rna_type().properties['mode'].enum_items]
+    edit = next(m for m in modes if m=='EDIT')
+    obj = next(m for m in modes if m=='OBJECT')
+    try:
+        for old in original: old.select_set(False)
+        context.scene.collection.objects.link(rig)
+        context.scene.collection.objects.link(skin)
+        rig.select_set(True)
+        layer.objects.active=rig
+        bpy.ops.object.mode_set(mode=edit)
+        for name,(parent,p,length) in bones.items():
+            b=arm.edit_bones.new(name)
+            b.head=xyz(p)
+            b.tail=xyz((p[0],p[1]+length,p[2]))
+            if parent: b.parent=arm.edit_bones[parent]
+        bpy.ops.object.mode_set(mode=obj)
+        mesh.from_pydata(verts,[],faces)
+        if mesh.validate(): raise RuntimeError('Invalid mesh data')
+        mesh.update()
+        for label,hexcolor in palette.items():
+            material=bpy.data.materials.new(label)
+            created.append(material)
+            material.use_nodes=True
+            shader=next(n for n in material.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+            linear=tuple((int(hexcolor[i:i+2],16)/255)**2.2 for i in (0,2,4))
+            shader.inputs['Base Color'].default_value=linear+(1,)
+            shader.inputs['Roughness'].default_value=.68
+            mesh.materials.append(material)
+        labels=list(palette)
+        for poly,label in zip(mesh.polygons,colors):
+            poly.material_index=labels.index(label)
+            poly.use_smooth=len(poly.vertices)==4
+        groups={name:skin.vertex_groups.new(name=name) for name in bones}
+        items=bpy.types.VertexGroup.bl_rna.functions['add'].parameters['type'].enum_items
+        replace=next(i.identifier for i in items if i.identifier=='REPLACE')
+        for i,influence in enumerate(influences):
+            for name,w in influence.items():
+                if w>.00001: groups[name].add([i],w,replace)
+        modkind = next(it.identifier for it in bpy.types.Modifier.bl_rna.properties['type'].enum_items if it.identifier=='ARMATURE')
+        modifier=skin.modifiers.new(name='Spirit joints',type=modkind)
+        modifier.object=rig
+        skin.parent=rig
+        skin.select_set(True)
+        layer.update()
+        print('Spirit',len(mesh.vertices),'vertices',len(arm.bones),'bones')
+        print(bpy.ops.export_scene.gltf(filepath=path,use_selection=True,export_skins=True,export_animations=False,export_yup=True))
+    finally:
+        if context.mode!=obj: bpy.ops.object.mode_set(mode=obj)
+        bpy.data.objects.remove(skin,do_unlink=True)
+        bpy.data.objects.remove(rig,do_unlink=True)
+        bpy.data.armatures.remove(arm)
+        bpy.data.meshes.remove(mesh)
+        for m in created:
+            if m.users==0: bpy.data.materials.remove(m)
+        for old in original: old.select_set(True)
+        layer.objects.active=active
+
+export_character(output_path)

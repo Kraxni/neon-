@@ -41,6 +41,13 @@ func run():
 	g.start(true)
 	check(g.chapter==3 and g.verse==2 and g.seeds==21 and g.gifts==6 and g.camera.preset==1,"legacy progress and settings")
 	var b = g.battle
+	check(g.spirit.rig.get_bone_count()==22 and g.spirit.skin.skin!=null,"weighted spirit rig")
+	g.attune(1)
+	tick(3)
+	check(g.spirit.turning>0 and g.spirit.adornments[3][0].visible and g.spirit.adornments[1][0].visible,"overlapping mantle change")
+	tick(26)
+	check(is_equal_approx(g.spirit.adornments[3][0].scale.x,.01) or not g.spirit.adornments[3][0].visible,"old mantle exits")
+	g.respawn()
 	for element in 4:
 		b.clear()
 		g.attune(element,false)

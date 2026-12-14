@@ -20,6 +20,14 @@ The previous three commits added target locking, strafing, interruptible husks, 
 
 Godot 4.8 passed 105 focused checks, 160 campaign checks and a 4,548-tick input journey. The focused suite included all eight skills, dye persistence, travel, wrong notes and reward resets. The visual checks used the real renderer. The rig currently uses independent transform joints for responsive combat.
 
+## Weighted spirit and motion
+
+The [old head](docs/hero-before.png) and rigid coat have been replaced by an [original Blender character](docs/hero.png) with a curved ivory hood, inset face, gold piping and 22 bones. The scarf uses fourteen linked joints with smoothly varying vertex weights. Eyes, hand poses and elemental ornaments remain independent for immediate gameplay response. See the [chime pose](docs/ritual.png) and [four forms](docs/forms.png).
+
+Source geometry and skin weights are in tools/spirit_rig.py. In Blender 5.3 object mode, define output_path as an absolute GLB destination before running the script. The script exports its temporary selection and restores the previous one. The runtime imports art/spirit.glb.
+
+The 23-view renderer review covered the campaign, menus, jump arc, attack, transformation, defeat and recovery. All 108 focused checks, 160 campaign checks and the journey passed.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.

@@ -20,7 +20,7 @@ func load_profile(g,resume):
 	recolor(g)
 
 func recolor(g):
-	g.spirit.cloak.material_override = g.kit.material(COATS[dye],0)
+	g.spirit.dye(COATS[dye])
 
 func equipped(g,el):
 	if el>=g.garden.tier or el>g.chapter: return -1
