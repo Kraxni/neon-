@@ -363,7 +363,7 @@ func cadence():
 func combat():
 	cadence()
 	for enemy in game.battle.enemies:
-		var p = enemy.position+Vector3.UP*([2.11,2.55,4.4,4.21][enemy.kind])
+		var p = enemy.position+Vector3.UP*([2.11,2.55,4.4,4.21,2.28,3.11][enemy.kind])
 		var is_boss = enemy.kind==2
 		var weak = Color(Map.COLORS[enemy.weak])
 		if is_boss:
@@ -390,13 +390,17 @@ func combat():
 				var hook = xy+Vector2(side*(length*.5+6),0)
 				line(hook+Vector2(-side*7,-10),hook,GOLD,3)
 				line(hook+Vector2(-side*7,10),hook,GOLD,3)
+		if enemy.guarded():
+			var center = xy-Vector2(0,20)
+			band(center,78,24,NIGHT,10)
+			words("Guard",center+Vector2(0,5),15,GOLD)
 		if enemy.stagger>0: star(xy+Vector2(0,18),10,GOLD)
 		if is_boss: continue
 		if enemy.mark>=0:
 			var end=xy+Vector2(length*.5+12,0)
 			circle(end,8,NIGHT)
 			diamond(end,6,Color(Map.COLORS[enemy.mark]))
-		if enemy==game.battle.aim:
+		if enemy==game.battle.aim and not enemy.guarded():
 			diamond(xy-Vector2(0,18),7,GOLD)
 		if game.chapter>=1:
 			var icon = a-Vector2(15,0)

@@ -2,7 +2,7 @@ extends RefCounted
 ## Shared geometry and materials. Static scenery is submitted in batches per island.
 const PAINT = preload("res://art/isles.gdshader")
 const FOLIAGE = preload("res://art/foliage.gdshader")
-const LIBRARY = preload("res://art/isle_meshes.glb")
+const LIBRARIES = [preload("res://art/isle_meshes.glb"),preload("res://art/husk_meshes.glb")]
 const LIT = 1
 const TURF = 2
 const LEAF = 3
@@ -14,9 +14,11 @@ var materials := {}
 var batches := {}
 
 func _init():
-	var library = LIBRARY.instantiate()
-	for node in library.find_children("*","MeshInstance3D",true,false): meshes[String(node.name)] = node.mesh
-	library.free()
+	for pack_scene in LIBRARIES:
+		var library = pack_scene.instantiate()
+		for piece in library.find_children("*","MeshInstance3D",true,false):
+			meshes[String(piece.name)] = piece.mesh
+		library.free()
 	for pair in [["orb",16],["bud",8],["pebble",5]]:
 		var m = SphereMesh.new()
 		m.radius = 0.5

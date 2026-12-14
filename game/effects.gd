@@ -52,16 +52,7 @@ func setup(world):
 	for gem in game.gems: halo(gem[0],Vector3.ZERO,1.75,"ffca35")
 	for rune in game.island.runes: halo(rune.light,Vector3.ZERO,3.6,"ff8f34")
 	for pair in game.loom.towers: halo(pair[0],Vector3.ZERO,4.6,"7cf6ff")
-	contact = MeshInstance3D.new()
-	contact.mesh = PlaneMesh.new()
-	contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var pad = StandardMaterial3D.new()
-	pad.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pad.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pad.albedo_texture = radial
-	pad.albedo_color = Color(.08,.03,.16,.76)
-	contact.material_override = pad
-	game.player.add_child(contact)
+	contact = shadow_pad(game.player)
 	ripple=game.kit.part(game.player,"line",Vector3.UP*.117,Vector3.ONE,"ffca65",1)
 	palette=game.island.environment.sky.sky_material
 	for j in 32:
@@ -71,6 +62,19 @@ func setup(world):
 		var ring=game.kit.part(self,"line",Vector3.ZERO,Vector3.ONE,Map.GOLD,1)
 		ring.hide()
 		circlets.append(ring)
+
+func shadow_pad(parent):
+	var pad = MeshInstance3D.new()
+	pad.mesh = PlaneMesh.new()
+	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var surface = StandardMaterial3D.new()
+	surface.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	surface.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	surface.albedo_texture = cloth.albedo_texture
+	surface.albedo_color = Color(.08,.03,.16,.76)
+	pad.material_override = surface
+	parent.add_child(pad)
+	return pad
 
 func chime(pos,tint):
 	var n=game.kit.node(self,pos)
@@ -123,7 +127,7 @@ func tick(dt):
 		n.position=center+Vector3(sin(j*2.48)*9+sin(life*5)+life*5-2,6.6-6.4*life,cos(j*5.42)*8.7)
 		n.rotation=Vector3(time*2+j,time*1.56+j*5,time+j)
 		n.visible=not game.low
-	# Let the perfume of the next isle show through as we cross each bridge.
+	# Blend the light of adjacent islands while crossing their bridge.
 	var band = 0.0
 	for i in 4: band += smoothstep(-Map.CENTERS[i].z+11.0,-Map.CENTERS[i+1].z-10.0,-hero.z)
 	if game.saved_end: band += clampf(band-3,0,1)*smoothstep(0,2.4,win_clock)

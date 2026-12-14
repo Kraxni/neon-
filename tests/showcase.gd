@@ -75,6 +75,7 @@ func run():
 	region(4,false)
 	tick(60)
 	await capture("keeper")
+	await enemies()
 	region(0,true)
 	game.player.position = Vector3(2,0,4)
 	game.spirit.facing = Vector3.BACK
@@ -116,6 +117,31 @@ func run():
 	await process_frame
 	print(captures," rendered views, ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func enemies():
+	for kind in [0,4,5]:
+		var index = [0,0,0,0,1,2][kind]
+		region(index,true)
+		var foe = game.battle.Keeper.new()
+		game.battle.add_child(foe)
+		var base = Map.CENTERS[index]
+		foe.build(game,index,kind,[2,2,2,2,0,2][kind],base+Vector3(0,0,1))
+		game.battle.enemies.append(foe)
+		game.battle.aim = foe
+		game.player.position = base+Vector3(.52,0,5 if kind!=5 else 6.8)
+		var gap = game.player.position-foe.position
+		foe.prepare(gap.normalized(),gap.length())
+		for j in int(foe.windup*46): foe.step(1.0/60,[foe])
+		game.camera.position = game.player.position+Vector3(-2.69,3.68,3.89)
+		game.camera.look_at(base+Vector3(0,.75,3.15))
+		game.camera.reset_physics_interpolation()
+		foe.reset_physics_interpolation()
+		game.player.reset_physics_interpolation()
+		await capture("warning%d"%kind)
+		game.camera.position = foe.position+Vector3(1.51,1.46,2.89)
+		game.camera.look_at(foe.position+Vector3.UP*(1.64 if kind==5 else 1.02))
+		game.camera.reset_physics_interpolation()
+		await capture("enemy%d"%kind,false)
 
 func benchmark():
 	# A reproducible rendering workload, not a wall-clock estimate from the manual

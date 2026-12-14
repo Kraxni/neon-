@@ -381,6 +381,7 @@ func run():
 	g.start(false)
 	check(g.mastery.equipped(g,0)==-1 and g.mastery.dye==0,"reset mastery")
 	check(garden.tier==0 and not garden.blooms[0].visible,"flowers reset")
+	threat_checks()
 	motion_checks()
 	var creek = Vector3(g.Map.stream_x(0),0,0)
 	var shore = Vector3(-6,0,0)
@@ -407,6 +408,79 @@ func run():
 	await process_frame
 	print(checks," combat checks, ",failures," failures")
 	quit(1 if failures else 0)
+
+func threat_checks():
+	var b = g.battle
+	b.clear()
+	b.wave(1)
+	var shell = b.enemies.back()
+	var start = g.Map.CENTERS[1]
+	g.player.position = start+Vector3.BACK*4
+	shell.position = start
+	shell.rotation.y = 0
+	check(shell.kind==shell.SHELL and shell.guarded(),"shell patrols behind guard")
+	var hp = shell.hp
+	shell.take_hit(15,0,Vector3.FORWARD)
+	check(shell.hp==hp-5,"armor covers the front")
+	shell.take_hit(15,0,Vector3.BACK)
+	check(shell.hp==hp-20,"rear remains vulnerable")
+	shell.take_hit(12,1,Vector3.FORWARD)
+	check(shell.hp==hp-44 and not shell.guarded(),"water breaks fire armor")
+	shell.broken = 0
+	shell.slow = 0
+	shell.position = start
+	shell.prepare(Vector3.BACK,4.0)
+	check(shell.trace.visible and is_equal_approx(shell.trace.distance,6.2),"shell projects its charge")
+	var end = shell.trace.goal
+	g.player.position = start+Vector3.RIGHT*5
+	for j in 59: shell.step(1.0/60,[shell])
+	check(shell.state=="charge" and not shell.trace.visible,"sweep closes on launch")
+	for j in 38: shell.step(1.0/60,[shell])
+	check(shell.position.distance_to(end)<.02 and shell.broken>0,"charge commits to warned destination")
+	b.clear()
+	b.wave(2)
+	var kite = b.enemies.back()
+	start = g.Map.CENTERS[2]
+	g.player.position = start+Vector3.BACK*5
+	kite.position = start
+	kite.evade_time = 0
+	kite.state = "rest"
+	b.aim = kite
+	kite.step(1.0/60,[kite])
+	check(kite.kind==kite.KITE and kite.state=="swoop","kite evasion")
+	for j in 20: kite.step(1.0/60,[kite])
+	check(absf(kite.position.x-start.x)>1.6 and kite.evade_time>2,"one lateral step before cooldown")
+	g.speed = Vector3.ZERO
+	kite.prepare(Vector3.BACK,4.0)
+	check(kite.trace.count==3 and kite.trace.visible,"three lanes shown before volley")
+	kite.strike()
+	check(b.shots.size()==3 and b.shots[1].owner==kite and b.shots[1].loft>.26,"flying volley originates at the caster")
+	for j in 3:
+		var expected = kite.charge_dir.rotated(Vector3.UP,kite.aim_angles[j])
+		check(expected.distance_to(b.shots[j].direction)<.001,"projectile follows its warning")
+	var closer = b.enemies[0]
+	closer.position = g.player.position+Vector3.FORWARD
+	g.perfect_window = .1
+	g.test_hit(g.player.position,.6,.8,0,kite)
+	b.acquire()
+	check(b.aim==kite,"counter recognizes the attacker")
+	b.locked = closer
+	b.acquire()
+	check(b.aim==closer,"manual lock overrides counter")
+	b.locked = null
+	b.acquire()
+	b.shoot()
+	check(b.shots.back().riposte and b.shots.back().target==kite,"counter commits to the caster")
+	b.clear()
+	check(b.challenger==null,"counter dismissed with wave")
+	b.wave(0)
+	var sleeper = b.enemies[0]
+	g.player.position = Vector3.BACK*11
+	for j in 34: sleeper.step(1.0/60,[sleeper])
+	check(sleeper.state=="sleep" and sleeper.home.distance_to(sleeper.position)>.24,"patrol before detection")
+	sleeper.take_hit(3,0,Vector3.ZERO)
+	sleeper.step(.1,[sleeper])
+	check(sleeper.state=="rest","ranged hit alerts patrol")
 
 func motion_checks():
 	# Sample at three simulation rates. Position and apex should be stable

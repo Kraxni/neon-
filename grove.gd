@@ -400,18 +400,17 @@ func hit_effect(p,damage,el,strong):
 	sound.cue("hit",randf_range(.9,1.25),-13)
 	camera.shake = maxf(camera.shake,.036 if strong else .016)
 	battle.numbers.append({"pos":p+Vector3(randf_range(-.35,.35),.62,0),"text":str(damage)+("!" if strong else ""),"life":.54,"strong":strong})
-	if strong: hit_pause = .032
+	if strong: hit_pause = maxf(hit_pause,.032)
 
 # Check the vacated hitbox too, so a sidestep can earn a counter.
-func test_hit(center,radius,height=INF,ring_radius=0.0):
+func test_hit(center,radius,height=INF,ring_radius=0.0,source=null):
 	var delta = player.position-center
 	var contact = absf(Map.flat(delta).length()-ring_radius)<radius and absf(delta.y)<height
 	if perfect_window>0 and mode=="play":
 		var old = dodge_origin-center
 		if contact or (absf(Map.flat(old).length()-ring_radius)<radius and absf(old.y)<height):
 			perfect_window = 0.0
-			battle.counter = .95
-			battle.cooldown = 0.0
+			battle.opportunity(source)
 			hit_pause = .055
 			sound.cue("chime",1.68,-8)
 			battle.pulse(dodge_origin+Vector3.UP*.25,Map.GOLD,3.8)

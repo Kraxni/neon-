@@ -3,9 +3,9 @@ const Map = preload("res://game/chart.gd")
 const Keeper = preload("res://game/keeper.gd")
 const WAVES = [
 	[[2,-1,0,2],[-3,-5,0,2]],
-	[[-3,1,0,0],[5,-4,1,2],[0,-6,0,0]],
-	[[4,-1,0,3],[-4,-4,1,0],[-5,4,0,3],[6,-6,1,2]],
-	[[-5,3,1,1],[5,4,0,2],[3,-3,0,0],[-4,-6,1,1],[0,-7,0,1]],
+	[[-3,1,0,0],[5,-4,1,2],[0,-6,4,0]],
+	[[4,-1,0,3],[-4,-4,1,0],[-5,4,0,3],[6,-6,5,2]],
+	[[-5,3,1,1],[5,4,0,2],[3,-3,4,0],[-4,-6,5,1],[0,-7,0,1]],
 	[[0,-2,2,2]]]
 const SHOTS = [
 	# speed, lifetime, power, cooldown
@@ -30,6 +30,7 @@ var heavy_rest = 0.0
 var combo = 0
 var chain_time = 0.0
 var counter = 0.0
+var challenger = null
 var cooldown = 0.0
 var surge = 0.0
 var serial = 0
@@ -69,6 +70,12 @@ func reset_chain():
 	combo = 0
 	chain_time = 0.0
 	counter = 0.0
+	challenger = null
+
+func opportunity(source):
+	counter = .95
+	cooldown = 0.0
+	challenger = source if is_instance_valid(source) else null
 
 func clear():
 	locked = null
@@ -127,6 +134,10 @@ func acquire():
 	if locked:
 		aim = locked
 		return
+	if counter>0 and is_instance_valid(challenger) and challenger.hp>0:
+		if Map.flat(challenger.position-game.player.position).length()<14:
+			aim = challenger
+			return
 	var best = INF
 	var previous = aim
 	var forward = Vector3.FORWARD.rotated(Vector3.UP,game.camera.yaw)
@@ -161,7 +172,7 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 			kit.part(n,"bud",Vector3(side*.32,0,0),Vector3(.44,.15,.21),"67c46f",0,Vector3(0,side*.5,0))
 	var life = 2.6 if enemy else SHOTS[element][1]
 	shots.append({"node":n,"core":core,"direction":dir,"speed":speed if enemy else SHOTS[element][0],
-		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[],"power":1.0,"finisher":false,"skill":-1,"returning":false})
+		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[],"power":1.0,"loft":0.0,"owner":null,"riposte":false,"finisher":false,"skill":-1,"returning":false})
 
 func shoot():
 	if cooldown>0: return
@@ -180,6 +191,7 @@ func shoot():
 		heavy_rest = HEAVY_REST
 	cancel_charge()
 	counter = 0.0
+	challenger = null
 	combo = 3 if riposte or charged else combo%3+1
 	var heavy = combo==3
 	game.spirit.cast_pose(combo)
@@ -212,7 +224,11 @@ func shoot():
 			if charged:
 				shot.node.scale *= 1.25
 				shot.speed *= 1.17
-			if riposte: shot.left += .25
+			if riposte:
+				shot.left += .31
+				shot.riposte = true
+				shot.speed *= 1.19
+				kit.part(shot.node,"line",Vector3.ZERO,Vector3.ONE*.94,Map.GOLD,1,Vector3(PI/2,0,0))
 			shot.speed *= 1.25
 			shot.node.scale *= 1.42
 			kit.part(shot.node,"line",Vector3.ZERO,Vector3.ONE*.62,Map.GOLD,1,Vector3(PI/2,0,0))
@@ -222,8 +238,14 @@ func strike(foe,s):
 	var el = s.element
 	s.hits.append(foe)
 	surge = minf(1, surge+(.09 if el==1 else .16))
+	if s.riposte:
+		game.hit_pause = .052
+		surge = minf(1.0,surge+.08)
+		if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.082)
 	if s.finisher:
-		if s.power>=2.0: foe.interrupt()
+		if s.power>=2.0:
+			foe.break_guard()
+			foe.interrupt()
 		var impact = foe.position+Vector3.UP*foe.body.position.y
 		pulse(impact,Map.COLORS[el],3.3)
 		burst(impact,Map.GOLD,8,3.1)
@@ -235,9 +257,9 @@ func strike(foe,s):
 			if s.skill==1:
 				pulse(foe.position+Vector3.UP*.2,Map.COLORS[2],6.0)
 				for other in enemies:
-					if other.kind<2 and other.position.distance_to(foe.position)<3:
+					if other.is_husk() and other.position.distance_to(foe.position)<3:
 						other.stun = maxf(other.stun,.82)
-		if el==3 and foe.kind<2: foe.push(s.direction*.68)
+		if el==3 and foe.is_husk(): foe.push(s.direction*.68)
 	if s.finisher and el!=1:
 		for i in 7:
 			var tangent = Vector3.RIGHT.rotated(Vector3.UP,TAU*i/7)
@@ -276,6 +298,10 @@ func advance(dt,s):
 		var v = s.target.position+Vector3.UP*s.target.body.position.y-n.position
 		s.direction = s.direction.lerp(v.normalized(),minf(1.0,dt*13)).normalized()
 	n.position += s.direction*s.speed*dt
+	if s.loft>0:
+		var drop = minf(s.loft,dt*3.15)
+		n.position.y -= drop
+		s.loft -= drop
 	n.rotation.y = atan2(s.direction.x,s.direction.z)
 	s.trail -= dt
 	if s.trail<0:
@@ -287,11 +313,12 @@ func advance(dt,s):
 			mote(n.position+swirl*.26,Map.GOLD,swirl*1.8-s.direction,.081,.28,2.2)
 	if s.enemy:
 		var center = n.position-Vector3.UP*(.86+game.spirit.position.y)
-		if game.test_hit(center,.61,.86):
+		if game.test_hit(center,.61,.86,0.0,s.owner):
 			s.left = 0
 	else:
 		for foe in enemies:
 			if foe.hp<=0 or foe in s.hits: continue
+			if s.riposte and is_instance_valid(s.target) and s.target.hp>0 and s.target!=foe: continue
 			var gap = Map.flat(n.position-foe.position).length()
 			if gap<foe.radius+(.68 if s.element==3 else .23):
 				strike(foe,s)
@@ -307,6 +334,7 @@ func tick(dt,shooting):
 			pulse(game.player.position+Vector3.UP,Map.GOLD,1.85)
 	game.spirit.charge = smoothstep(0,WINDUP,charge_time)
 	counter = maxf(0,counter-dt)
+	if counter==0: challenger = null
 	chain_time = maxf(0,chain_time-dt)
 	if chain_time<=0: combo = 0
 	cooldown -= dt
@@ -328,6 +356,7 @@ func tick(dt,shooting):
 		foe.queue_free()
 		if aim==foe: aim=null
 		if locked==foe: locked=null
+		if challenger==foe: challenger=null
 		enemies.remove_at(i)
 		if game.gifts&8: game.heal()
 		game.sound.cue("chime",1.46,-13)

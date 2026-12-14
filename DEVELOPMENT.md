@@ -48,6 +48,14 @@ Terrain, gem placements, husk movement and the spirit sample the same relief. Wa
 
 The review covered 24 rendered views at 1,280 × 720. All 128 focused checks and 160 campaign checks passed. The input journey reached the ending in 4,647 simulation ticks. In this local run the p95 frame times were 3.12 ms at Lantern Rise, 3.66 ms for the effects stress scene and 3.26 ms in Light mode.
 
+## The Copperback and the Needlewing
+
+Two new enemies now appear in the main journey without changing save or chapter requirements. The [Copperback](docs/copperback.png) can be flanked or opened with a weakness, charge or counter. The [Needlewing](docs/needlewing.png) steps aside before committing to three lanes. A perfect dodge favors the attacker while respecting a manual lock. Husks patrol until alerted and coordinate their windups.
+
+The twelve model parts in art/husk_meshes.glb are authored in tools/husk_meshes.py. World-space warning geometry samples the terrain. The same angles and charge lengths drive both the telegraph and the attack. Tests check guard direction, launch height, aim and the final charge location.
+
+All 148 focused checks and 159 campaign checks passed. The playthrough reached the ending in 4,684 ticks. Thirty rendered views included six close and tactical enemy studies. Godot MCP reported a clean startup after a local name collision was corrected.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.
