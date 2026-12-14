@@ -285,6 +285,7 @@ func ring():
 			sound.cue("warn")
 			shout("The echo broke. Start with Fire.")
 			return
+		spirit.chime_time = .68
 		island.bell.rotation.z = .3
 		sound.cue("chime",[.75,.94,1.12,1.4,1.5][played])
 		burst(player.position,Map.COLORS[element],26,3.6)
@@ -303,6 +304,7 @@ func ring():
 	if needed()!=element:
 		shout("Switch to "+Map.ELEMENTS[needed()]+" first")
 		return
+	spirit.chime_time = .68
 	effects.chime(target.pos+Vector3.UP*1.97,Map.COLORS[element])
 	burst(target.pos+Vector3.UP,Map.COLORS[element],23,2.85)
 	battle.pulse(target.pos+Vector3.UP*.35,Map.COLORS[element],4.3)
@@ -512,6 +514,9 @@ func finale_camera(dt):
 
 func _physics_process(dt):
 	hud.queue_redraw()
+	if mode=="lost":
+		spirit.defeat(dt)
+		return
 	if mode in ["play","title","won"]:
 		effects.tick(dt)
 		island.wonders.tick(dt,player.position,saved_end)

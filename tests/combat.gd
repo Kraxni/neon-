@@ -215,6 +215,28 @@ func run():
 	foe.hp = 0
 	tick(1)
 	check(b.locked==null and b.aim==other,"release fallen target")
+	g.respawn()
+	b.clear()
+	g.chapter = 3
+	for el in 4:
+		g.attune(el)
+		tick(32)
+		check(g.spirit.adornments[el][0].visible and not g.spirit.adornments[(el+1)%4][0].visible,"form visibility")
+		if "--capture" in OS.get_cmdline_user_args():
+			g.camera.position = g.player.position+Vector3(1.0,1.61,3.86)
+			g.camera.look_at(g.player.position+Vector3.UP)
+			g.hud.hide()
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://build/form%d.png"%el)
+			g.hud.show()
+	g.health = 1
+	g.invincible = 0
+	g.hurt_player()
+	tick(42)
+	check(g.spirit.fallen==1 and g.spirit.visible,"defeat pose")
+	g.activate("Retry checkpoint")
+	tick(1)
+	check(g.spirit.fallen==0 and g.spirit.visible,"recovery pose")
 	g.sound.stop_all()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
 	g.queue_free()
