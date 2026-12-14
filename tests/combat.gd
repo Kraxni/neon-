@@ -376,10 +376,66 @@ func run():
 	g.start(false)
 	check(g.mastery.equipped(g,0)==-1 and g.mastery.dye==0,"reset mastery")
 	check(garden.tier==0 and not garden.blooms[0].visible,"flowers reset")
+	motion_checks()
+	b.clear()
+	g.low = false
+	for i in b.motes.CAPACITY+12:
+		b.mote(Vector3(0,0,i),"ffffff",Vector3.UP,.1,.01 if i%2==0 else .8)
+	check(b.motes.count==b.motes.CAPACITY,"mote capacity bound")
+	b.animate(.1)
+	check(b.motes.count==b.motes.CAPACITY/2 and b.motes.multimesh.visible_instance_count==b.motes.count,"mote compaction")
+	b.animate(.8)
+	check(b.motes.count==0 and b.motes.multimesh.visible_instance_count==0,"motes expire")
 	g.sound.stop_all()
+	if DisplayServer.get_name()!="headless": await create_timer(.24).timeout
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
 	g.queue_free()
 	await process_frame
 	await process_frame
 	print(checks," combat checks, ",failures," failures")
 	quit(1 if failures else 0)
+
+func motion_checks():
+	# Sample at three simulation rates. Position and apex should be stable
+	# independently from the window's rendering rate.
+	g.start(false)
+	g.battle.clear()
+	g.camera.obstacles = []
+	for rate in [30,60,120]:
+		var dt = 1.0/rate
+		g.player.position = Vector3.ZERO
+		g.spirit.position = Vector3.ZERO
+		g.speed = Vector3.ZERO
+		g.recovery = 0
+		g.spirit.facing = Vector3.FORWARD
+		g.dodge()
+		for i in ceili(rate*g.DASH_DURATION):
+			g.travel(dt)
+		check(absf(g.player.position.z+3.1977)<.005,"integrated dodge at %d Hz"%rate)
+		g.leap()
+		var top = 0.0
+		for i in rate:
+			g.travel(dt)
+			top = maxf(top,g.spirit.position.y)
+		check(absf(top-1.5013)<.01 and g.spirit.position.y==0,"jump arc at %d Hz"%rate)
+		g.dodge()
+		for i in floori(rate*.71): g.travel(dt)
+		g.dodge()
+		for i in ceili(rate*.105): g.travel(dt)
+		check(g.dash>0 and g.dash_buffer==0,"buffered dodge at %d Hz"%rate)
+		g.dash = 0
+		g.jump = 0
+	g.camera.reset_view()
+	g.camera.follow(.01,Vector3.ZERO,0,false,false,true)
+	var before = g.camera.distance
+	g.camera.obstacles = [[Vector3.BACK*5.5,.8,6.0]]
+	var max_change = 0.0
+	for i in 30:
+		g.camera.follow(1.0/60,Vector3.ZERO,0,false,false)
+		max_change = maxf(max_change,absf(g.camera.distance-before))
+		before = g.camera.distance
+	check(max_change<=.235 and before<4.8,"damped collision retraction")
+	g.camera.obstacles = [[Vector3.BACK*5.5,.8,1.0]]
+	for i in 90: g.camera.follow(1.0/60,Vector3.ZERO,0,false,false)
+	check(absf(g.camera.distance-g.camera.reach)<.08,"clear low obstacle on release")
+	g.camera.obstacles = g.island.blocks

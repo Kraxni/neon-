@@ -38,6 +38,9 @@ var jump_buffer = 0.0
 var short_hop = false
 var jump = 0.0
 var double_jump = false
+const DASH_DURATION = .19
+var dash_buffer = 0.0
+var recovery_length = .79
 var dodge_origin = Vector3.ZERO
 var perfect_window = 0.0
 var queued_cast = 0.0
@@ -197,6 +200,7 @@ func respawn():
 	camera.reset_view()
 	camera.follow(.01,player.position,0,false,false,true)
 	dash = 0
+	dash_buffer = 0.0
 	recovery = 0
 	invincible = 1.25
 	attack_buffer = false
@@ -209,6 +213,8 @@ func respawn():
 	for i in gems.size(): gems[i][0].visible = not has_seed(i)
 	attune(mini(chapter,3),false)
 	wake()
+	player.reset_physics_interpolation()
+	camera.reset_physics_interpolation()
 	if not guarding: shout(Map.STORY[chapter] if opened<=chapter else "The way is open.",3.4)
 
 func wake():
@@ -431,7 +437,7 @@ func move_input():
 	var x = int(Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	var z = int(Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
 	var stick = Vector2(Input.get_joy_axis(PAD,JOY_AXIS_LEFT_X),Input.get_joy_axis(PAD,JOY_AXIS_LEFT_Y))
-	if stick.length()<.21: stick = Vector2.ZERO
+	stick = stick.normalized()*clampf((stick.length()-.18)/.82,0,1)
 	return Vector3(x+stick.x,0,z+stick.y).limit_length(1).rotated(Vector3.UP,camera.yaw)
 
 func leap():
@@ -449,37 +455,52 @@ func try_jump():
 		battle.pulse(player.position+Vector3.UP*(spirit.position.y+.14),Map.COLORS[element],1.56)
 
 func dodge():
-	if recovery>0: return
+	if recovery>0:
+		if recovery<=.105: dash_buffer = .11
+		return
+	dash_buffer = 0.0
 	battle.cancel_charge()
 	var dir = move_input()
-	lunge = (dir.normalized() if dir.length()>.1 else spirit.facing)*18
+	lunge = (dir.normalized() if dir.length()>.1 else spirit.facing)*17.0
 	dodge_origin = player.position
 	perfect_window = .135
-	dash = .19
+	dash = DASH_DURATION
 	recovery = .54 if gifts&4 else .79
 	if element==3 and spirit.position.y>.1 and mastery.equipped(self,3)==0: recovery *= .5
+	recovery_length = recovery
 	invincible = maxf(invincible,.32)
 	sound.cue("dash",1.0,-10)
 
+# Integral of a decelerating smoothstep. Even a partial final tick travels
+# exactly its share of the dodge, regardless of the simulation step.
+func dash_distance(t):
+	var u = clampf(t/DASH_DURATION,0,1)
+	return DASH_DURATION*(1.4*u-.82*u*u*u*(1.0-.5*u))
+
 func travel(dt):
+	recovery = maxf(0,recovery-dt)
+	if dash_buffer>0 and recovery<=0: dodge()
+	dash_buffer = maxf(0,dash_buffer-dt)
 	perfect_window = maxf(0,perfect_window-dt)
-	dash -= dt
-	recovery -= dt
+	var dash_before = dash
+	dash = maxf(0,dash-dt)
 	invincible -= dt
 	var axis = int(Input.is_physical_key_pressed(KEY_E))-int(Input.is_physical_key_pressed(KEY_Q))
 	var right = Vector2(Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_X),Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_Y))
-	if right.length()<.2: right=Vector2.ZERO
+	right = right.normalized()*smoothstep(.17,1.0,right.length())
 	if axis!=0 or absf(right.x)>.25: battle.locked = null
 	camera.adjust((axis+right.x)*dt*2.42*sensitivity,right.y*dt*sensitivity)
-	if dash>0:
-		speed = lunge*(.58+.82*smoothstep(0.0,.19,dash))
+	if dash_before>0:
+		var start_time = DASH_DURATION-dash_before
+		speed = lunge*((dash_distance(start_time+dt)-dash_distance(start_time))/dt)
 		battle.mote(player.position+Vector3.UP*randf_range(.1,1.45),Map.COLORS[element],Vector3.ZERO,.21,.27)
 	else:
 		var sprint = Input.is_physical_key_pressed(KEY_K) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_LEFT)>.5
 		var pace = 2.55 if Input.is_key_pressed(KEY_CTRL) else (8.55 if sprint else 6.0)
 		var desired = move_input()*pace
 		speed = speed.limit_length(8.55)
-		var rate = 46.0 if speed.dot(desired)>=0 else 78.0
+		var rate = lerpf(56.0,38.0,smoothstep(0,8.55,speed.length()))
+		if speed.dot(desired)<0: rate = 82.0
 		if desired.is_zero_approx(): rate = 61.0
 		elif spirit.position.y>.1: rate *= .87
 		speed = speed.move_toward(desired,rate*dt)
@@ -489,19 +510,21 @@ func travel(dt):
 	# Keep the tangential component when the walkable boundary blocks motion.
 	var actual = Map.flat(player.position-from)/dt
 	if actual.length_squared()<speed.length_squared(): speed = actual
+	if dash_before>0 and dash<=0:
+		speed = speed.limit_length(2.0 if move_input().is_zero_approx() else 6.0)
 	if jump_buffer>0:
 		try_jump()
 		jump_buffer = maxf(0,jump_buffer-dt)
-	jump -= dt*23.5
 	var air = spirit.position.y
-	spirit.position.y = maxf(0,air+jump*dt)
+	spirit.position.y = maxf(0,air+(jump-11.75*dt)*dt)
+	jump -= dt*23.5
 	if spirit.position.y<=0:
 		jump = 0
 		if air>0:
 			burst(player.position+Vector3.UP*.19,"ffe7b9",6,.84)
 			sound.cue("foot",.74,-16)
 	var gap = battle.lock_vector()
-	spirit.animate(dt,speed,spirit.position.y,clampf(dash/.19,0,1),gap)
+	spirit.animate(dt,speed,spirit.position.y,clampf(dash/DASH_DURATION,0,1),gap)
 	if spirit.footfall and dash<=0:
 		sound.cue("foot",randf_range(.9,1.21),-20)
 	camera.follow(dt,player.position,spirit.position.y,dash>0,stage==4 and not quiet,false,speed,gap)
@@ -615,6 +638,7 @@ func activate(choice):
 			if mode=="won":
 				effects.reset()
 				camera.follow(.1,player.position,0,false,false,true)
+				camera.reset_physics_interpolation()
 				island.wonders.ray.scale=Vector3.ONE
 			mode = "play"
 			use_buffer = false
@@ -788,6 +812,8 @@ func warp(index):
 	short_hop=false
 	jump=0
 	dash=0
+	dash_buffer=0.0
+	recovery=0.0
 	perfect_window=0.0
 	queued_cast=0.0
 	battle.reset_chain()
@@ -797,6 +823,8 @@ func warp(index):
 	camera.reset_view()
 	if east: camera.heading = -PI/2
 	camera.follow(.1,player.position,0,false,false,true)
+	camera.reset_physics_interpolation()
+	player.reset_physics_interpolation()
 	sound.cue("chime")
 	shout("Lamplighter’s Garden" if east else Map.PLACES[stage])
 	fading=.54

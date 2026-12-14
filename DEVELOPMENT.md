@@ -28,10 +28,22 @@ Source geometry and skin weights are in tools/spirit_rig.py. In Blender 5.3 obje
 
 The 23-view renderer review covered the campaign, menus, jump arc, attack, transformation, defeat and recovery. All 108 focused checks, 160 campaign checks and the journey passed.
 
+## Motion and rendering
+
+The camera now uses obstacle height, a gradual warning band around trunks and bounded boom movement. The movement update normalizes stick input and integrates jump and dash displacement over time. The tests compare 30, 60 and 120 simulation steps per second, including buffered dodges. Godot physics interpolation is enabled, with explicit resets on travel and respawn.
+
+The reusable spark pool replaces per-particle mesh allocation. In the 1,280 × 720 editor benchmark on this RTX 5060, peak draw calls in the Kitewatch effects scenario fell from 839 to 699. Its measured median frame time went from 3.26 to 2.89 ms and p95 from 3.78 to 3.30 ms in two short runs. These are local diagnostic samples with V-sync off. Slower PCs and web builds still need separate measurements.
+
+All 122 focused checks, 160 campaign checks and the physical-input journey passed. The 23-view test exercises title, menus, island views, the Keeper and ten poses.
+
+## Windows release path
+
+The optional Windows Local preset uses the x64 template from the [Godot 4.8 Standard export archive](https://godotengine.org/download/archive/4.8-stable/), checked against the published SHA-512 sums. The extracted template has SHA-256 582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb. It stays in ignored build storage. The Windows player opened the title and completed a 120-frame smoke test with no recorded diagnostics. The campaign tests run in the editor runtime. The distribution is unsigned.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.
-2. Refine the spirit rig, scarf, expressions and animation transitions.
+2. Check new enemy silhouettes, form-specific reactions and pacing in later areas.
 3. Polish Lantern Rise first, then extend elemental traversal, fire, water, nature and wind interactions.
 4. Add distinct regions, wildlife, landmark puzzles, enemies and pattern-driven bosses.
 5. Deepen mastery branches and add world interactions and secrets without grinding.

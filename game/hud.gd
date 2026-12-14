@@ -272,7 +272,7 @@ func wheel():
 			circle(p+Vector2(-r*.75,r*.68),11,GOLD if active else NIGHT)
 			words(str(k+1),p+Vector2(-r*.75,r*.68+5),14,NIGHT if active else DIM)
 		if active:
-			draw_arc(p,r+3,-PI*.5,TAU*(1-clampf(game.recovery/(.54 if game.gifts&4 else .79),0,.9999))-PI*.5,64,PEARL,2.6,true)
+			draw_arc(p,r+3,-PI*.5,TAU*(1-clampf(game.recovery/game.recovery_length,0,.9999))-PI*.5,64,PEARL,2.6,true)
 	words(Map.ELEMENTS[game.element],center+Vector2(0,53),18,PEARL,true,bold,5)
 	words("X   Cast    /    Y   Chime" if game.pad else "Left click   Cast    /    F   Chime",Vector2(37,686),17,PEARL,false,bold,5)
 	words("View   Map   /   Right   Mastery" if game.pad else "V   Map    /    P   Mastery    /    Esc   Pause",Vector2(1068,686),17,PEARL,true,bold,5)

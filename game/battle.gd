@@ -16,6 +16,7 @@ var kit
 var enemies = []
 var shots = []
 var effects = []
+var motes = preload("res://game/motes.gd").new()
 var numbers = []
 var locked = null
 var aim = null
@@ -38,6 +39,8 @@ var refrain = preload("res://game/refrain.gd").new()
 func setup(world):
 	game = world
 	kit = world.kit
+	add_child(motes)
+	motes.setup(kit)
 	add_child(refrain)
 	refrain.setup(world)
 
@@ -77,6 +80,7 @@ func clear():
 	enemies.clear()
 	shots.clear()
 	effects.clear()
+	motes.reset()
 	numbers.clear()
 	cooldown = 0
 	life_sap = 0
@@ -234,6 +238,10 @@ func strike(foe,s):
 					if other.kind<2 and other.position.distance_to(foe.position)<3:
 						other.stun = maxf(other.stun,.82)
 		if el==3 and foe.kind<2: foe.push(s.direction*.68)
+	if s.finisher and el!=1:
+		for i in 7:
+			var tangent = Vector3.RIGHT.rotated(Vector3.UP,TAU*i/7)
+			mote(foe.position+Vector3.UP,Map.COLORS[el],tangent*4.6+Vector3.UP*2.5,.075,.23,4.2)
 	foe.take_hit(roundi(SHOTS[el][2]*s.power)+mark_hit(foe,el)+(3 if game.gifts&2 else 0),el,Map.flat(s.direction).normalized())
 	if el==2:
 		life_sap += 1
@@ -272,7 +280,11 @@ func advance(dt,s):
 	s.trail -= dt
 	if s.trail<0:
 		s.trail = .035
-		mote(n.position,"ff5355" if s.enemy else Map.COLORS[s.element],Vector3.UP*.35,.13,.21)
+		var tint = "ff5355" if s.enemy else Map.COLORS[s.element]
+		mote(n.position,tint,-s.direction*1.2+Vector3.UP*.35,.13,.21,1.85)
+		if s.finisher:
+			var swirl = Vector3.UP.rotated(s.direction,s.left*25)
+			mote(n.position+swirl*.26,Map.GOLD,swirl*1.8-s.direction,.081,.28,2.2)
 	if s.enemy:
 		var center = n.position-Vector3.UP*(.86+game.spirit.position.y)
 		if game.test_hit(center,.61,.86):
@@ -326,6 +338,7 @@ func tick(dt,shooting):
 	animate(dt)
 
 func animate(dt):
+	motes.tick(dt)
 	for i in range(effects.size()-1,-1,-1):
 		var fx = effects[i]
 		fx.age += dt
@@ -334,12 +347,7 @@ func animate(dt):
 			fx.node.queue_free()
 			effects.remove_at(i)
 			continue
-		if fx.ring:
-			fx.node.scale = Vector3(1,.33,1)*(.1+fx.size*(1-pow(1-t,3)))
-		else:
-			fx.vel.y -= dt*5
-			fx.node.position += fx.vel*dt
-			fx.node.scale = Vector3.ONE*fx.size*(1-t*t)
+		fx.node.scale = Vector3(1,.33,1)*(.1+fx.size*(1-pow(1-t,3)))
 	for i in range(numbers.size()-1,-1,-1):
 		numbers[i].life -= dt
 		numbers[i].pos.y += dt*1.63
@@ -347,17 +355,16 @@ func animate(dt):
 
 func pulse(p,tint,size):
 	var n = kit.part(self,"line",p,Vector3.ONE*.1,tint,1)
-	effects.append({"node":n,"ring":true,"age":0.0,"life":.26,"size":size})
+	effects.append({"node":n,"age":0.0,"life":.26,"size":size})
 
-func mote(p,tint,velocity,size,duration):
-	if effects.size()>230: return
-	var n = kit.part(self,"pebble",p,Vector3.ONE*size,tint,1)
-	effects.append({"node":n,"ring":false,"age":0.0,"life":duration,"vel":velocity,"size":size})
+func mote(p,tint,velocity,size,duration,ratio=1.0):
+	if game.low and motes.count>=144: return
+	motes.emit(p,tint,velocity,size,duration,ratio)
 
 func burst(p,tint,count,force):
 	for i in count:
 		var vel = Vector3(randf_range(-1,1),randf_range(.3,1.43),randf_range(-1,1))*force
-		mote(p,tint,vel,randf_range(.045,.146),randf_range(.26,.62))
+		mote(p,tint,vel,randf_range(.043,.124),randf_range(.26,.62),1.62 if force>2.3 else 1.0)
 
 # A second school within the mark window consumes both for a reaction.
 func mark_hit(foe,el):

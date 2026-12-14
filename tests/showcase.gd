@@ -96,10 +96,44 @@ func run():
 		game.camera.position = game.player.position+Vector3(-1.5,1.4,3.68)
 		game.camera.look_at(game.player.position+Vector3.UP*(1+game.spirit.position.y))
 		await capture(names[i],false)
+	await benchmark()
 	game.sound.stop_all()
+	if DisplayServer.get_name()!="headless": await create_timer(.24).timeout
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
 	game.queue_free()
 	await process_frame
 	await process_frame
 	print(captures," rendered views, ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func benchmark():
+	# A reproducible rendering workload, not a wall-clock estimate from the manual
+	# simulation loops in the other tests. V-sync changes only on this test window.
+	var sync = DisplayServer.window_get_vsync_mode()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	for scenario in range(3):
+		game.low = scenario==2
+		game.video()
+		region(0 if scenario==0 else 3,false)
+		game.invincible = 200
+		var samples = []
+		var last_frame = 0
+		var peak_calls = 0
+		var peak_triangles = 0
+		for j in 112:
+			if j%9==0 and scenario!=0:
+				game.battle.burst(game.player.position+Vector3.UP,Map.COLORS[j%4],44,3.3)
+				game.battle.pulse(game.player.position+Vector3.UP*.3,"ffbb55",4)
+			game.camera.heading = .43*sin(j*.033)
+			tick(1)
+			await RenderingServer.frame_post_draw
+			var now = Time.get_ticks_usec()
+			if j>=22:
+				samples.append((now-last_frame)/1000.0)
+				peak_calls = maxi(peak_calls,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+				peak_triangles = maxi(peak_triangles,Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+			last_frame = now
+		samples.sort()
+		print("Scene ",["Rise","Kitewatch FX","Kitewatch Light"][scenario],
+			" median ms ",samples[45]," p95 ms ",samples[85]," peak draws ",peak_calls," primitives ",peak_triangles)
+	DisplayServer.window_set_vsync_mode(sync)

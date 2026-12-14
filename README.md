@@ -78,7 +78,14 @@ godot --windowed --resolution 1280x720 --script tests/showcase.gd
 
 The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. All three use isolated save files.
 
-For exports, install the matching **4.8 stable export templates**. Create `build/windows`, `build/linux` and `build/web` with an empty `build/.gdignore`. Choose **Windows Desktop**, **Linux** or **Web** under **Project → Export**. Keep desktop executables with their matching `.pck`. Serve the web directory over HTTP to play in a WebGL 2 browser.
+The optional **Windows Local** preset uses a verified Godot 4.8 standard release template at `build/windows_release_x86_64.exe`. The template is local to the workspace. Create `build/windows` and an empty `build/.gdignore` before exporting. The distribution includes both font licenses and the engine credits.
+
+```sh
+godot --headless --script res://tools/notices.gd -- res://build/windows/NOTICES.txt
+godot --headless --export-release "Windows Local" build/windows/Elementa.exe
+```
+
+For other exports, install the matching **4.8 stable export templates**. Create `build/windows`, `build/linux` and `build/web` with an empty `build/.gdignore`. Choose **Windows Desktop**, **Linux** or **Web** under **Project → Export**. Keep desktop executables with their matching `.pck`. Serve the web directory over HTTP to play in a WebGL 2 browser.
 
 ## Credits
 

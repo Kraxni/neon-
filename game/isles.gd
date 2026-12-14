@@ -153,12 +153,14 @@ func terrain(c,r,i):
 		if i==3 and d.z<-.12: continue
 		if i==0 and d.x>.82 and p.z>2.2 and p.z<5.2: continue
 		if j%4 == 1:
-			tree(p,rnd(4,7.7),BLOOM[i] if j%3 else BLOOM[1])
-			blocks.append([p,.8])
+			var height = rnd(4,7.7)
+			tree(p,height,BLOOM[i] if j%3 else BLOOM[1])
+			blocks.append([p,.8,height])
 		elif j%4 == 3:
-			kit.add("stone",p,Vector3(2.1,rnd(1.6,4.6),1.85),"686584",6)
+			var height = rnd(1.6,4.6)
+			kit.add("stone",p,Vector3(2.1,height,1.85),"686584",6)
 			kit.add("bud",p+Vector3.UP*.85,Vector3(2.3,.75,2.1),"478b71",6)
-			blocks.append([p,.9])
+			blocks.append([p,.9,maxf(1.25,height*.5)])
 		else:
 			kit.add("bud",p,Vector3(2,1.4,2),"268574",6)
 	for side in [-1,1]:
@@ -204,7 +206,7 @@ func terrain(c,r,i):
 	kit.flush(self)
 
 func pylon(p,h,side):
-	blocks.append([p,.64])
+	blocks.append([p,.64,h+1.38])
 	kit.add("stone",p+Vector3.UP*h*.5,Vector3(1.35,h,1.25),"3f516b",6)
 	for step in [0.05,.17,.9,1.0]:
 		var s = (1.54-step*.43)
@@ -270,7 +272,7 @@ func gate(i):
 	barriers.append(seal)
 
 func chime(p,i,j):
-	blocks.append([p,.48])
+	blocks.append([p,.48,[1.42,2.15,2.0,2.76][i]])
 	disk(p,2.44,.13,ROCK)
 	disk(p+Vector3.UP*.12,2.14,.13,BRASS)
 	disk(p+Vector3.UP*.22,1.96,.14,"326c71")
