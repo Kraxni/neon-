@@ -64,6 +64,14 @@ A forced close could leave the Vorbis decoder queued in the audio mixer. Audio p
 
 The isolated suites passed 163 focused checks, 159 campaign checks and the physical-input journey. The renderer reviewed 31 views, captured the game audio before its muted output and verified the crossfade, volume control and left/right source positioning. The three short samples peaked between −16.4 and −14.4 dBFS on this machine. These checks measure signal and channel behavior, not listening quality on different speakers.
 
+## Elemental finishers and full chords
+
+A [charged Fire cast](docs/fire.png) and [Wind impact](docs/wind.png) show the new flight surfaces and impact ribbons. The same ribbons follow world-space paths during dashes and transformations. Foreground sunseeds shrink out of the camera sightline. Water streams arriving together now combine their damage readout.
+
+Land a different third element within 2.45 seconds of a reaction for a full chord. This grants a quarter of the Nova meter, refunds 1.2 seconds of charge recovery and interrupts susceptible targets. Each element also changes the effect of a charged hit and Nova. See the combat section of README.md.
+
+The focused tests cover all 24 chord orders, expiry, energy, effect bounds and reset. All 197 checks passed. The 39-view renderer added eight flight and impact views and checked game audio again.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.

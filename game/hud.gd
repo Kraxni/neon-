@@ -391,8 +391,18 @@ func combat():
 			band(center,78,24,NIGHT,10)
 			words("Guard",center+Vector2(0,5),15,GOLD)
 		if enemy.stagger>0: star(xy+Vector2(0,18),10,GOLD)
+		if enemy.chord and game.chapter>=2:
+			var pair = xy+Vector2(length*.5+33,-17)
+			band(pair,55,21,NIGHT,8)
+			var slot = -1
+			for el in 4:
+				if enemy.chord&(1<<el):
+					diamond(pair+Vector2(slot*13,0),6,Color(Map.COLORS[el]))
+					slot += 1
+			star(pair+Vector2(13,0),7,PAPER)
+			line(pair+Vector2(-18,10),pair+Vector2(-18+36*enemy.chord_time/2.45,10),GOLD,2)
 		if is_boss: continue
-		if enemy.mark>=0:
+		if enemy.mark>=0 and not enemy.chord:
 			var end=xy+Vector2(length*.5+12,0)
 			circle(end,8,NIGHT)
 			diamond(end,6,Color(Map.COLORS[enemy.mark]))
@@ -503,6 +513,7 @@ func guide():
 		["The journey","Tune the marked shrines and clear the husks to lower each gate."],
 		["Weakness","The icon by a health bar shows which element deals double damage."],
 		["Reactions","Hit one foe with two different elements within 2.6 seconds."],
+		["Full chord","Add a third element within 2.45 seconds to gain Nova and recharge L."],
 		["Steam","Fire + Water slows groups. Water + Nature restores one heart."],
 		["Gales","Wind + Water clears shots. Wind + Nature roots smaller foes."],
 		["Wildfire","Add Fire to Nature or Wind for an explosion."],
@@ -512,7 +523,7 @@ func guide():
 	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0e1434e8"))
 	words("Field notes",Vector2(640,117),42,PAPER,true,display)
 	for j in decks.size():
-		var y=177+43*j
+		var y=169+42*j
 		words(decks[j][0],Vector2(204,y),19,GOLD,false)
 		words(decks[j][1],Vector2(387,y),18,PEARL,false)
 	var pos=Vector2(640,616)

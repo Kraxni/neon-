@@ -32,6 +32,17 @@ func reset_view():
 	orbit = [DEFAULT_PITCH,.203,.57][preset]
 	reach = [DEFAULT_RANGE,5.95,9.58][preset]
 
+func collectible_scale(p,hero):
+	# A near gem must never fill the screen while the player rotates past it.
+	var delta = p-position
+	var axis = hero+Vector3.UP-position
+	if delta.length_squared()>axis.length_squared(): return 1.0
+	var proximity = smoothstep(1.28,3.42,delta.length())
+	var along = clampf(delta.dot(axis)/maxf(.001,axis.length_squared()),0.0,1.0)
+	var clearance = (delta-axis*along).length()
+	var cutaway = smoothstep(.48,1.23,clearance)
+	return maxf(.006,proximity*lerpf(cutaway,1.0,smoothstep(.66,.94,along)))
+
 func adjust(dx,dy):
 	heading -= dx
 	orbit = clampf(orbit+dy,.105,.81)

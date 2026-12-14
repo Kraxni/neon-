@@ -59,6 +59,12 @@ In [Settings](docs/settings.png), use left and right to adjust music and effects
 
 Once the first bridge opens, take the red footbridge east of Lantern Rise. Approach Pip in the center and press F or Y to hear a clue. Walk to each station in order, switch to its matching element and chime. Each flower remembers a part of the sky ray’s journey. After the first restoration, press V, move right from Lantern Rise and press Enter to visit Pip again.
 
+### Playing a full chord
+
+Trigger any two-element reaction on the same enemy. While the paired diamonds are visible, land a third, different element within 2.45 seconds. A full chord adds a quarter of the Nova meter, shortens charge recovery by 1.2 seconds and can interrupt a husk.
+
+Charged Fire can ignite nearby targets. The center of a charged Water volley clears shots at the impact. Charged Nature holds husks in place longer. A charged Wind hit shortens dash recovery. Fire Nova leaves embers, Water extends protection, Nature restores a heart in combat and Wind refreshes your dodge and second jump.
+
 ### Mastery and clothing
 
 Open **P** or **D-pad right**. Each restored flower grants a new coat color and a choice between two skills. Select one with the arrows and Enter, a click, or D-pad and A. Change your choices outside combat for free. Seeds, open bridges, restored flowers and constellations count toward spirit levels, which strengthen Nova. Existing saves receive credit for earlier discoveries.

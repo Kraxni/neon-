@@ -381,6 +381,7 @@ func run():
 	g.start(false)
 	check(g.mastery.equipped(g,0)==-1 and g.mastery.dye==0,"reset mastery")
 	check(garden.tier==0 and not garden.blooms[0].visible,"flowers reset")
+	resonance_checks()
 	audio_checks()
 	threat_checks()
 	motion_checks()
@@ -409,6 +410,66 @@ func run():
 	await process_frame
 	print(checks," combat checks, ",failures," failures")
 	quit(1 if failures else 0)
+
+func resonance_checks():
+	var b = g.battle
+	b.clear()
+	b.wave(0)
+	var foe = b.enemies[0]
+	for first in 4:
+		for second in 4:
+			if second==first: continue
+			for third in 4:
+				if third in [first,second]: continue
+				foe.mark = -1
+				foe.chord = 0
+				b.surge = 0
+				b.heavy_rest = 2
+				var single = b.mark_hit(foe,first)
+				var pair = b.mark_hit(foe,second)
+				var chord = b.mark_hit(foe,third)
+				check(single==0 and pair>0 and chord==24 and foe.chord==0 and b.surge==.25 and is_equal_approx(b.heavy_rest,.8),"three-note sequence %d%d%d"%[first,second,third])
+	b.mark_hit(foe,0)
+	b.mark_hit(foe,1)
+	b.mark_hit(foe,0)
+	check(foe.chord==3,"repeated note is not a third school")
+	foe.state = "rest"
+	foe.timer = 10
+	for j in 150: foe.step(1.0/60,[foe])
+	check(foe.chord==0 and b.mark_hit(foe,3)!=24,"chord window expires")
+	b.clear()
+	b.wave(0)
+	foe = b.enemies[0]
+	foe.position = g.player.position+Vector3.FORWARD*2.5
+	foe.hp = 500
+	g.chapter = 3
+	b.aim = foe
+	g.attune(2,false)
+	b.heavy_ready = true
+	b.shoot()
+	for i in 9: b.tick(1.0/60,false)
+	check(foe.stun>.94 and b.ribbons.points>0,"charged roots persist and bloom")
+	b.surge = 1
+	g.health = 2
+	b.nova()
+	check(g.health==3 and b.surge==0,"Nature Nova restores a heart")
+	g.attune(3,false)
+	g.double_jump = true
+	g.recovery = .82
+	b.surge = 1
+	b.nova()
+	check(not g.double_jump and g.recovery==0,"Wind Nova restores mobility")
+	for i in b.ribbons.MAX_IMPACTS+4: b.ribbons.hit(Vector3.ZERO,i%4)
+	check(b.ribbons.impacts.size()==b.ribbons.MAX_IMPACTS,"bounded impact queue")
+	b.clear()
+	check(b.ribbons.impacts.is_empty() and b.ribbons.trails.is_empty() and b.ribbons.ink.get_surface_count()==0,"effects reset on travel")
+	b.wave(0)
+	foe = b.enemies[0]
+	foe.hp = 500
+	foe.take_hit(5,1,Vector3.ZERO)
+	foe.take_hit(6,1,Vector3.ZERO)
+	check(b.numbers.size()==1 and b.numbers[0].amount==11,"simultaneous water streams share one number")
+	b.clear()
 
 func audio_checks():
 	g.start(false)
@@ -551,6 +612,9 @@ func motion_checks():
 		g.jump = 0
 	g.camera.reset_view()
 	g.camera.follow(.01,Vector3.ZERO,0,false,false,true)
+	var behind_seed = g.camera.position.lerp(Vector3.UP,.49)
+	check(g.camera.collectible_scale(behind_seed,Vector3.ZERO)<.05,"close sunseed clears camera sightline")
+	check(is_equal_approx(g.camera.collectible_scale(Vector3.FORWARD*3,Vector3.ZERO),1),"far sunseed remains full size")
 	var before = g.camera.distance
 	g.camera.obstacles = [[Vector3.BACK*5.5,.8,6.0]]
 	var max_change = 0.0

@@ -16,6 +16,7 @@ var kit
 var enemies = []
 var shots = []
 var effects = []
+var ribbons = preload("res://game/spellwork.gd").new()
 var motes = preload("res://game/motes.gd").new()
 var numbers = []
 var locked = null
@@ -40,6 +41,8 @@ var refrain = preload("res://game/refrain.gd").new()
 func setup(world):
 	game = world
 	kit = world.kit
+	add_child(ribbons)
+	ribbons.setup(world)
 	add_child(motes)
 	motes.setup(kit)
 	add_child(refrain)
@@ -88,6 +91,7 @@ func clear():
 	shots.clear()
 	effects.clear()
 	motes.reset()
+	ribbons.reset()
 	numbers.clear()
 	cooldown = 0
 	life_sap = 0
@@ -160,9 +164,12 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 	var n = kit.node(self,p)
 	var tint = "ff3457" if enemy else Map.COLORS[element]
 	var s = .48 if enemy else [.37,.28,.5,.32][element]
-	var core = kit.part(n,"orb",Vector3.ZERO,Vector3(s,s,s*1.28),tint,1)
+	var core = kit.part(n,"orb",Vector3.ZERO,Vector3(s,s,s*1.28),tint,1 if enemy else 13+element)
 	kit.part(n,"orb",Vector3(0,0,s*.38),Vector3.ONE*s*.76,"fffbbd",1)
-	kit.part(n,"drop",Vector3.FORWARD*s*.89,Vector3(s*.92,s*2,s*.92),tint,1,Vector3(-PI/2,0,0))
+	if enemy:
+		kit.part(n,"drop",Vector3.FORWARD*s*.89,Vector3(s*.92,s*2,s*.92),tint,1,Vector3(-PI/2,0,0))
+	else:
+		kit.part(n,"drop",Vector3.FORWARD*s*.72,Vector3(s*.75,s*1.32,s*.75),tint,13+element,Vector3(-PI/2,0,0))
 	if enemy:
 		kit.part(n,"hoop",Vector3.ZERO,Vector3.ONE*.65,"941e5c",0,Vector3(.9,0,.4))
 	elif element==3:
@@ -170,9 +177,24 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 	elif element==2:
 		for side in [-1,1]:
 			kit.part(n,"bud",Vector3(side*.32,0,0),Vector3(.44,.15,.21),"67c46f",0,Vector3(0,side*.5,0))
+	if not enemy:
+		if element==0:
+			for j in 3:
+				var a = TAU*j/3
+				var flame = kit.node(n)
+				flame.rotation.z = a
+				kit.part(flame,"HuskPlume",Vector3(0,s*.32,s*.22),Vector3(.54,.83,.56),"ffcf4e" if j==1 else "ff6337",1,Vector3(-1.57,0,.16))
+		elif element==1:
+			kit.part(n,"hoop",Vector3.FORWARD*.15,Vector3(.42,.32,.42),"b6ffff",1,Vector3(1.57,0,0))
+		elif element==2:
+			kit.part(n,"StarBloom",Vector3.BACK*.23,Vector3.ONE*.56,"ffde8b",9,Vector3(1.57,0,0))
+		elif element==3:
+			kit.part(n,"line",Vector3.ZERO,Vector3(1.46,.29,.51),"fbf8ff",1,Vector3(0,.52,.37))
+	n.rotation.y = atan2(dir.x,dir.z)
+	n.reset_physics_interpolation()
 	var life = 2.6 if enemy else SHOTS[element][1]
 	shots.append({"node":n,"core":core,"direction":dir,"speed":speed if enemy else SHOTS[element][0],
-		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[],"power":1.0,"loft":0.0,"owner":null,"riposte":false,"finisher":false,"skill":-1,"returning":false})
+		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[],"power":1.0,"loft":0.0,"owner":null,"riposte":false,"charged":false,"primary":true,"finisher":false,"skill":-1,"returning":false})
 
 func shoot():
 	if cooldown>0: return
@@ -218,10 +240,13 @@ func shoot():
 		bolt(start+ray*.33,ray,el,false,0.0,aim if angle==0 else null)
 		var shot = shots.back()
 		shot.skill = skill
+		shot.charged = charged
+		shot.primary = angle==0
 		shot.power = power
 		shot.finisher = heavy
 		if heavy:
 			if charged:
+				if shot.primary: game.effects.halo(shot.node,Vector3.ZERO,1.72,Map.COLORS[el])
 				shot.node.scale *= 1.25
 				shot.speed *= 1.17
 			if riposte:
@@ -247,8 +272,33 @@ func strike(foe,s):
 			foe.break_guard()
 			foe.interrupt()
 		var impact = foe.position+Vector3.UP*foe.body.position.y
-		pulse(impact,Map.COLORS[el],3.3)
-		burst(impact,Map.GOLD,8,3.1)
+		if s.primary:
+			var center = impact-Vector3.UP*.33
+			if el in [1,2]: center = foe.position+Vector3.UP*.19
+			ribbons.hit(center,el,1.68 if s.charged else 1.19,s.riposte)
+			burst(impact,Map.GOLD,8,3.1)
+			if el==1:
+				for j in 16:
+					var flow = Vector3.RIGHT.rotated(Vector3.UP,j*TAU/16)
+					mote(center+flow*.33,"d9ffff",flow*(3.86+.73*cos(j))+Vector3.UP*(2.3+1.7*sin(j*7)),.11,.43,1.86)
+			if s.charged:
+				match el:
+					0:
+						# A charged explosion carries its heat past the first target.
+						for other in enemies:
+							if other!=foe and other.position.distance_to(foe.position)<4.1:
+								other.burn_ticks = maxi(other.burn_ticks,2)
+								other.burn_clock = .44
+					1:
+						# The central crest turns away shots at the point of impact.
+						for incoming in shots:
+							if incoming.enemy and incoming.node.position.distance_to(impact)<3.1:
+								incoming.left = 0
+								burst(incoming.node.position,Map.COLORS[1],4,1.8)
+					2:
+						if foe.is_husk(): foe.stun = maxf(foe.stun,1.15)
+					3:
+						game.recovery = maxf(0,game.recovery-.37)
 		if el==0 and s.skill==0:
 			foe.burn_ticks = 3
 			foe.burn_clock = .44
@@ -303,6 +353,12 @@ func advance(dt,s):
 		n.position.y -= drop
 		s.loft -= drop
 	n.rotation.y = atan2(s.direction.x,s.direction.z)
+	if not s.enemy:
+		n.rotation.x = -asin(clampf(s.direction.y,-1,1))
+		n.rotation.z += dt*[11.3,3.8,6.2,8.6][s.element]
+		var width = [.175,.084,.148,.121][s.element]*(1.63 if s.finisher else 1.0)
+		if s.primary or not game.low:
+			ribbons.track(s.id,n.position,s.element,width,.16 if s.finisher else .102,s.riposte)
 	s.trail -= dt
 	if s.trail<0:
 		s.trail = .035
@@ -368,6 +424,7 @@ func tick(dt,shooting):
 
 func animate(dt):
 	motes.tick(dt)
+	ribbons.tick(dt)
 	for i in range(effects.size()-1,-1,-1):
 		var fx = effects[i]
 		fx.age += dt
@@ -398,16 +455,32 @@ func burst(p,tint,count,force):
 # A second school within the mark window consumes both for a reaction.
 func mark_hit(foe,el):
 	var first = foe.mark
+	# One more distinct school after a reaction completes a three-note chord.
+	if foe.chord>0 and foe.chord_time>0 and (foe.chord & (1<<el))==0:
+		foe.chord = 0
+		foe.chord_time = 0
+		foe.mark = -1
+		surge = minf(1.0,surge+.25)
+		heavy_rest = maxf(0,heavy_rest-1.2)
+		foe.interrupt()
+		var point = foe.position+Vector3.UP*foe.body.position.y
+		ribbons.hit(point,el,1.61,true)
+		numbers.append({"pos":point+Vector3.UP*1.4,"text":"Full chord","life":.95,"strong":true})
+		game.sound.cue("answer",1.12,-11)
+		return 24
 	if first<0 or el==first:
 		foe.mark = el
 		foe.mark_timer = 2.65
 		return 0
 	foe.mark = -1
 	var key = (1<<el)|(1<<first)
+	foe.chord = key
+	foe.chord_time = 2.45
 	var title = {3:"Steam",5:"Wildfire",9:"Firestorm",6:"Bloom",10:"Squall",12:"Briar gale"}[key]
 	var p = foe.position+Vector3.UP
 	numbers.append({"pos":p+Vector3.UP*1.7,"text":title,"life":.82,"strong":true})
-	pulse(p,Map.COLORS[first],4.8)
+	ribbons.hit(p-Vector3.UP*.48,first,1.39)
+	pulse(p,Map.COLORS[first],4.1)
 	burst(p,Map.COLORS[el],13,3.6)
 	game.sound.cue("shift",1.5,-10)
 	match key:
@@ -422,8 +495,13 @@ func mark_hit(foe,el):
 			if foe.kind!=2: foe.stun=1.36
 		5,9:
 			for other in enemies:
-				if other!=foe and other.position.distance_to(foe.position)<4.75:
-					other.take_hit(27,0,(other.position-foe.position).normalized())
+				if other==foe or other.position.distance_to(foe.position)>=4.75: continue
+				var dir = Map.flat(other.position-foe.position).normalized()
+				if key==5:
+					other.burn_ticks = maxi(other.burn_ticks,2)
+					other.burn_clock = .44
+				elif other.is_husk(): other.push(-dir*1.24)
+				other.take_hit(24,0,dir)
 	return 31 if key in [5,9] else 19
 
 func nova():
@@ -435,6 +513,12 @@ func nova():
 	game.camera.shake=.18
 	game.invincible=maxf(game.invincible,.58)
 	game.sound.cue("open",1.41,-8)
+	ribbons.hit(center+Vector3.UP*.24,el,4.6)
+	if el==1: game.invincible = maxf(game.invincible,1.18)
+	if el==2 and not enemies.is_empty(): game.heal()
+	if el==3:
+		game.recovery = 0
+		game.double_jump = false
 	for j in 32:
 		var dir=Vector3.RIGHT.rotated(Vector3.UP,j*TAU/32)
 		mote(center+dir+Vector3.UP*.4,Map.COLORS[el],dir*14+Vector3.UP*3,.29,.55)
@@ -445,5 +529,10 @@ func nova():
 	for foe in enemies:
 		var v=foe.position-center
 		if v.length()<7.5+foe.radius:
+			if el==0:
+				foe.burn_ticks = maxi(foe.burn_ticks,3)
+				foe.burn_clock = .44
 			foe.take_hit(roundi(46*(1+.02*(game.mastery.level(game)-1)))+mark_hit(foe,el),el,v.normalized())
 			if foe.kind!=2: foe.push(v.normalized()*2)
+	# Nova can finish a chord, but never feeds its own meter.
+	surge = 0.0

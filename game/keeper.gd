@@ -45,6 +45,8 @@ var weak = 0
 var radius = .61
 var mark = -1
 var mark_timer = 0.0
+var chord_time = 0.0
+var chord = 0
 var trace
 var ward
 var burn_ticks = 0
@@ -228,10 +230,10 @@ func take_hit(damage,el,dir):
 	if is_husk():
 		if el==1: slow = 1.65
 		if el==2 and stun_guard<=0:
-			stun = .61
+			stun = maxf(stun,.61)
 			stun_guard = 1.41
 		push(dir*(1.38 if el==3 else .14))
-	game.hit_effect(position+Vector3.UP*body.position.y,damage,el,strong)
+	game.hit_effect(position+Vector3.UP*body.position.y,damage,el,strong,get_instance_id())
 	if hp<=0:
 		state = "gone"
 		tell.hide()
@@ -320,6 +322,8 @@ func step(dt,others):
 	stun = maxf(0,stun-dt)
 	stun_guard -= dt
 	mark_timer -= dt
+	chord_time = maxf(0,chord_time-dt)
+	if chord_time==0: chord = 0
 	if mark_timer<=0: mark=-1
 	resolve_time = maxf(0,resolve_time-dt)
 	stagger = maxf(0,stagger-dt)

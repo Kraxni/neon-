@@ -411,11 +411,21 @@ func burst(p,tint,count,force):
 func hostile_shot(p,dir,boss):
 	battle.bolt(p+Vector3.UP*.83,dir,-1,true,7.3 if boss else 5.7)
 
-func hit_effect(p,damage,el,strong):
+func hit_effect(p,damage,el,strong,victim=0):
 	burst(p,Map.COLORS[el],7,2.4)
 	sound.cue_at("hit",p,randf_range(.9,1.25),-13)
 	camera.shake = maxf(camera.shake,.036 if strong else .016)
-	battle.numbers.append({"pos":p+Vector3(randf_range(-.35,.35),.62,0),"text":str(damage)+("!" if strong else ""),"life":.54,"strong":strong})
+	# Combine closely spaced streams of one Water cast into one readable value.
+	var combined = false
+	if el==1:
+		for label in battle.numbers:
+			if label.get("victim",-1)!=victim or label.life<.423 or label.get("school",-1)!=1: continue
+			label.amount += int(damage)
+			label.text = str(label.amount)+("!" if strong else "")
+			combined = true
+			break
+	if not combined:
+		battle.numbers.append({"pos":p+Vector3(randf_range(-.35,.35),.62,0),"text":str(int(damage))+("!" if strong else ""),"life":.54,"strong":strong,"victim":victim,"amount":int(damage),"school":el})
 	if strong: hit_pause = maxf(hit_pause,.032)
 
 # Check the vacated hitbox too, so a sidestep can earn a counter.

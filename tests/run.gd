@@ -251,7 +251,10 @@ func run():
 		var foe = g.battle.enemies[0]
 		for el in 4:
 			for second in range(el+1,4):
+				# Treat each of the six pairs as an independent encounter.
 				foe.mark=-1
+				foe.chord=0
+				foe.chord_time=0
 				g.battle.mark_hit(foe,el)
 				check(g.battle.mark_hit(foe,second)>0 and foe.mark==-1,"element reaction")
 		g.battle.surge=1

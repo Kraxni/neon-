@@ -96,6 +96,10 @@ func tick(dt):
 	drift.scale=Vector3.ONE*(1.24+.16*sin(time*4))
 	var hero=game.player.position
 	var air=game.spirit.position.y
+	for entry in game.gems:
+		var gem = entry[0]
+		if gem.visible:
+			gem.scale = Vector3.ONE*game.camera.collectible_scale(gem.position,hero)
 	var water = Map.wet_feet(game.stage,hero)
 	var center = Map.CENTERS[game.stage]
 	var q = hero-center

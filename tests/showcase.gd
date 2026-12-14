@@ -80,6 +80,7 @@ func run():
 	tick(60)
 	await capture("keeper")
 	await enemies()
+	await spells()
 	region(0,true)
 	game.player.position = Vector3(2,0,4)
 	game.spirit.facing = Vector3.BACK
@@ -122,6 +123,43 @@ func run():
 	await process_frame
 	print(captures," rendered views, ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func spells():
+	for el in 4:
+		region(3,true)
+		game.attune(el,false)
+		var base = Map.CENTERS[3]+Vector3.LEFT*2.78
+		game.player.position = Map.on_land(3,base+Vector3(0,0,5))
+		game.player.reset_physics_interpolation()
+		game.spirit.facing = Vector3.FORWARD
+		game.spirit.face = PI
+		for j in 32: game.spirit.animate(1.0/60,Vector3.ZERO,0,0)
+		var foe = game.battle.Keeper.new()
+		game.battle.add_child(foe)
+		foe.build(game,3,0,2,base+Vector3.FORWARD*1.4)
+		foe.state = "rest"
+		foe.timer = 8.0
+		foe.hp = 600
+		foe.maximum = 600
+		game.battle.enemies.append(foe)
+		game.battle.aim = foe
+		game.battle.heavy_ready = true
+		game.battle.shoot()
+		game.camera.position = base+Vector3(-6.68,2.47,2.96)
+		game.camera.look_at(base+Vector3(0,1.14,1.72))
+		game.camera.reset_physics_interpolation()
+		for j in [7,8,9,6][el]: game.battle.tick(1.0/60,false)
+		for j in 6: game.spirit.animate(1.0/60,Vector3.ZERO,0,0)
+		game.effects.tick(1.0/60)
+		await capture("flight%d"%el,false)
+		for j in 26:
+			game.battle.tick(1.0/60,false)
+			if foe.hp<600: break
+		for j in 9: game.battle.tick(1.0/60,false)
+		game.camera.position = foe.position+Vector3(-3.7,2.93,4.41)
+		game.camera.look_at(foe.position+Vector3.UP)
+		game.camera.reset_physics_interpolation()
+		await capture("burst%d"%el,false)
 
 func enemies():
 	for kind in [0,4,5]:

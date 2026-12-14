@@ -1,5 +1,6 @@
 extends RefCounted
 ## Shared geometry and materials. Static scenery is submitted in batches per island.
+const HEARTFIRE = preload("res://art/heartfire.gdshader")
 const PAINT = preload("res://art/isles.gdshader")
 const FOLIAGE = preload("res://art/foliage.gdshader")
 const LIBRARIES = [preload("res://art/isle_meshes.glb"),preload("res://art/husk_meshes.glb")]
@@ -55,6 +56,7 @@ func material(tint, mode):
 	if not materials.has(key):
 		var mat = ShaderMaterial.new()
 		mat.shader = FOLIAGE if mode in [8,9,10,11] else PAINT
+		if mode>=13 and mode<=16: mat.shader = HEARTFIRE
 		mat.set_shader_parameter("finish",mode)
 		mat.set_shader_parameter("dye",Color(tint))
 		materials[key] = mat
@@ -65,7 +67,7 @@ func part(parent, mesh, pos, size, tint, mode = 0, rot = Vector3.ZERO):
 	n.mesh = meshes[mesh]
 	n.visibility_range_end = 47 if size.length()<1.8 else 66
 	n.material_override = material(tint,mode)
-	if mode in [LIT, SPARK] or size.length()<.39:
+	if mode in [LIT, SPARK,13,14,15,16] or size.length()<.39:
 		n.cast_shadow = 0
 	parent.add_child(n)
 	n.transform = Transform3D(Basis.from_euler(rot).scaled_local(size),pos)
