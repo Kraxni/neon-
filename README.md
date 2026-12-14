@@ -23,7 +23,8 @@ Hold the left mouse button to cast at nearby husks. Approach the lantern marked 
 | Action | Keyboard and mouse |
 | --- | --- |
 | Move | WASD, ZQSD on AZERTY, or arrow keys |
-| Jump, double jump with Wind | Space |
+| Walk / sprint | Hold Ctrl / K, or tilt the left stick / hold LT |
+| Jump, double jump with Wind | Hold Space for height, tap for a hop. Gamepad A |
 | Dash | Shift |
 | Cast | Hold left click or J |
 | Switch elements | 1–4 on the top row, or Tab to cycle |

@@ -120,6 +120,7 @@ func animate(dt,move,air,burst):
 	hurt = maxf(0,hurt-dt)
 	stride_weight = lerpf(stride_weight,minf(move.length()/5.7,1),1-exp(-dt*23))
 	var running = stride_weight
+	var sprint = smoothstep(6.0,8.55,move.length())
 	if previous_air>0 and air<=0: landing = 1.0
 	previous_air = air
 	landing *= exp(-dt*15)
@@ -139,13 +140,13 @@ func animate(dt,move,air,burst):
 	face = lerp_angle(face,desired_face,1-exp(-dt*21))
 	rotation.y = face
 	var old = gait
-	gait += dt*14*running
+	gait += dt*(14+4*sprint)*running
 	footfall = int(gait/PI)!=int(old/PI) and air < .07
 	var sway = sin(elapsed*3.9)
 	var stride = sin(gait+.16*sin(2*gait))*running
 	var airborne = clampf(air*3,0,1)
 	body.position.y = .026*sway+.059*abs(stride)
-	body.rotation.x = running*.16+tuck*.72-release*.22-heavy*.13-hurt*.95
+	body.rotation.x = running*.16+sprint*.13+tuck*.72-release*.22-heavy*.13-hurt*.95
 	body.rotation.z = -.052*stride+.13*twist-.22*bank
 	head.rotation.y = .33*bank-.2*twist+.094*sin(elapsed*1.7)*(1-running)
 	head.rotation.x = -.046*sway-.11*running-.32*tuck+.12*release
@@ -155,12 +156,12 @@ func animate(dt,move,air,burst):
 		eyes[j].scale.y = .026 if fmod(elapsed,4.1)<.11 else .213
 		arms[j].rotation.x = sign_x*stride*.8+tuck*1.2-release*1.08-sign_x*twist*.67-heavy*.69
 		arms[j].rotation.z = sign_x*(.22+airborne*1.08)
-		legs[j].rotation.x = sign_x*(stride*.86+airborne*.5)+tuck*.8
+		legs[j].rotation.x = sign_x*(stride*(.86+.23*sprint)+airborne*.5)+tuck*.8
 		ears[j].rotation.z = -sign_x*(.49+.093*sway+.1*stride)
 		ears[j].rotation.x = -.29-.5*running-.42*tuck+.22*landing+.1*cos(gait)
 		for k in 6:
 			var joint = tails[j][k]
-			joint.rotation.x = (.66*running-.59 if k==0 else 0.0)+.055*twist*cos(k*.64)+.16*sin(elapsed*7-k*.76+j)
+			joint.rotation.x = (.66*running+.14*sprint-.59 if k==0 else 0.0)+.055*twist*cos(k*.64)+.16*sin(elapsed*7-k*.76+j)
 			joint.rotation.y = (-sign_x*.24 if k==0 else 0.0)-.067*bank+.09*sin(elapsed*4+j+k*.54)
 		wings[j].rotation.z = sign_x*.68*sin(elapsed*24)
 	spark.position = Vector3(.84+.1*sin(elapsed*2.3),1.41+.125*sway,-.34)

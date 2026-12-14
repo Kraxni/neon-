@@ -32,6 +32,8 @@ var gems = []
 var health = 5
 var element = 0
 var speed = Vector3.ZERO
+var jump_buffer = 0.0
+var short_hop = false
 var jump = 0.0
 var double_jump = false
 var dodge_origin = Vector3.ZERO
@@ -63,6 +65,7 @@ func _ready():
 	add_child(island)
 	island.build(kit)
 	loom.build(island)
+	camera.obstacles = island.blocks
 	add_child(camera)
 	add_child(player)
 	player.add_child(spirit)
@@ -168,6 +171,8 @@ func respawn():
 	stage = chapter
 	player.position = Map.landing(chapter)
 	health = max_hearts()
+	jump_buffer = 0.0
+	short_hop = false
 	jump = 0
 	double_jump = false
 	spirit.position.y = 0
@@ -416,9 +421,15 @@ func move_input():
 	return Vector3(x+stick.x,0,z+stick.y).limit_length(1).rotated(Vector3.UP,camera.yaw)
 
 func leap():
+	jump_buffer = .145
+	short_hop = false
+	try_jump()
+
+func try_jump():
 	if spirit.position.y<=.01 or (element==3 and not double_jump):
 		double_jump = spirit.position.y>.01
-		jump = 8.4
+		jump_buffer = 0.0
+		jump = 4.9 if short_hop else 8.4
 		sound.cue("jump",1.24 if double_jump else 1.0,-14)
 		battle.pulse(player.position+Vector3.UP*(spirit.position.y+.14),Map.COLORS[element],1.56)
 
@@ -446,14 +457,23 @@ func travel(dt):
 		speed = lunge*(.58+.82*smoothstep(0.0,.19,dash))
 		battle.mote(player.position+Vector3.UP*randf_range(.1,1.45),Map.COLORS[element],Vector3.ZERO,.21,.27)
 	else:
-		var desired = move_input()*6.0
-		speed = speed.limit_length(6.0)
+		var sprint = Input.is_physical_key_pressed(KEY_K) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_LEFT)>.5
+		var pace = 2.55 if Input.is_key_pressed(KEY_CTRL) else (8.55 if sprint else 6.0)
+		var desired = move_input()*pace
+		speed = speed.limit_length(8.55)
 		var rate = 46.0 if speed.dot(desired)>=0 else 78.0
 		if desired.is_zero_approx(): rate = 61.0
-		elif spirit.position.y>.1: rate *= .78
+		elif spirit.position.y>.1: rate *= .87
 		speed = speed.move_toward(desired,rate*dt)
 		if speed.distance_to(desired)<.06: speed = desired
+	var from = player.position
 	player.position = Flight.resolve(player.position+speed*dt,opened,island.blocks)
+	# Keep the tangential component when the walkable boundary blocks motion.
+	var actual = Map.flat(player.position-from)/dt
+	if actual.length_squared()<speed.length_squared(): speed = actual
+	if jump_buffer>0:
+		try_jump()
+		jump_buffer = maxf(0,jump_buffer-dt)
 	jump -= dt*23.5
 	var air = spirit.position.y
 	spirit.position.y = maxf(0,air+jump*dt)
@@ -604,6 +624,10 @@ func _unhandled_input(e):
 			if index>=0: slot=index
 		return
 	if not e is InputEventKey and not e is InputEventMouseButton and not e is InputEventJoypadButton: return
+	if not e.pressed and mode=="play":
+		if (e is InputEventKey and e.physical_keycode==KEY_SPACE) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_A):
+			short_hop = true
+			jump = minf(jump,4.9)
 	if not e.pressed or (e is InputEventKey and e.echo): return
 	pad=e is InputEventJoypadButton
 	var key = e.physical_keycode if e is InputEventKey else -1
@@ -704,6 +728,8 @@ func warp(index):
 	speed=Vector3.ZERO
 	spirit.position.y=0
 	spirit.facing=Vector3.FORWARD
+	jump_buffer=0.0
+	short_hop=false
 	jump=0
 	dash=0
 	perfect_window=0.0

@@ -16,6 +16,14 @@ func check(condition,label):
 func tick(count):
 	for i in count: g._physics_process(1.0/60)
 
+func press_key(code,down):
+	var e = InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
 func run():
 	g = load("res://grove.tscn").instantiate()
 	g.save_path = "user://combat-%d.cfg"%Time.get_ticks_usec()
@@ -136,6 +144,35 @@ func run():
 	g.dodge()
 	tick(5)
 	check(g.camera.shake==0 and g.camera.fov==54,"reduced effects")
+	g.respawn()
+	press_key(KEY_SPACE,true)
+	tick(2)
+	press_key(KEY_SPACE,false)
+	tick(12)
+	check(g.spirit.position.y<1.1 and g.spirit.position.y>.45,"short hop")
+	g.respawn()
+	g.leap()
+	tick(19)
+	check(g.spirit.position.y>1.35,"full jump")
+	tick(20)
+	g.leap()
+	tick(6)
+	check(g.jump>6,"queued jump on landing")
+	g.respawn()
+	press_key(KEY_W,true)
+	press_key(KEY_K,true)
+	tick(15)
+	check(g.speed.length()>8.4,"sprint")
+	press_key(KEY_K,false)
+	press_key(KEY_CTRL,true)
+	tick(12)
+	check(absf(g.speed.length()-2.55)<.05,"precision walk")
+	press_key(KEY_CTRL,false)
+	press_key(KEY_W,false)
+	g.camera.obstacles = [[Vector3.BACK*6,.8]]
+	var limit = g.camera.safe_range(Vector3.UP,Vector3.BACK,8.0)
+	check(limit>4.6 and limit<5,"boom retracts before trunk")
+	check(g.camera.safe_range(Vector3.UP,Vector3.RIGHT,8.0)==8.0,"clear boom")
 	g.sound.stop_all()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
 	g.queue_free()
