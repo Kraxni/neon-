@@ -19,6 +19,12 @@ var effects = []
 var numbers = []
 var aim = null
 var last_element = 0
+const WINDUP = .72
+const HEAVY_REST = 2.4
+var charging = false
+var charge_time = 0.0
+var heavy_ready = false
+var heavy_rest = 0.0
 var combo = 0
 var chain_time = 0.0
 var counter = 0.0
@@ -34,7 +40,28 @@ func setup(world):
 	add_child(refrain)
 	refrain.setup(world)
 
+func begin_charge():
+	if heavy_rest>0 or heavy_ready or game.dash>0: return
+	charging = true
+
+func release_charge():
+	if not charging: return
+	charging = false
+	if charge_time>=WINDUP:
+		heavy_ready = true
+	else:
+		game.attack_buffer = true
+		charge_time = 0.0
+
+func cancel_charge():
+	charging = false
+	charge_time = 0.0
+	heavy_ready = false
+	game.spirit.charge = 0.0
+
 func reset_chain():
+	cancel_charge()
+	heavy_rest = 0.0
 	combo = 0
 	chain_time = 0.0
 	counter = 0.0
@@ -120,11 +147,17 @@ func shoot():
 	last_element = el
 	game.queued_cast = 0.0
 	var riposte = counter>0
+	var charged = heavy_ready and not riposte
+	if charged:
+		heavy_rest = HEAVY_REST
+	cancel_charge()
 	counter = 0.0
-	combo = 3 if riposte else combo%3+1
+	combo = 3 if riposte or charged else combo%3+1
 	var heavy = combo==3
 	game.spirit.cast_pose(combo)
-	var power = 2.25 if riposte else [1.0,1.1,1.55][combo-1]
+	var power = [1.0,1.1,1.55][combo-1]
+	if charged: power = 2.65
+	if riposte: power = 2.25
 	game.sound.cue(Map.ELEMENTS[el].to_lower(),[1.0,1.14,.83][combo-1],-12)
 	cooldown = SHOTS[el][3]*[.88,.84,1.32][combo-1]
 	chain_time = cooldown+.43
@@ -139,6 +172,9 @@ func shoot():
 		shot.power = power
 		shot.finisher = heavy
 		if heavy:
+			if charged:
+				shot.node.scale *= 1.25
+				shot.speed *= 1.17
 			if riposte: shot.left += .25
 			shot.speed *= 1.25
 			shot.node.scale *= 1.42
@@ -192,6 +228,14 @@ func advance(dt,s):
 				if s.left<=0: break
 
 func tick(dt,shooting):
+	heavy_rest = maxf(0,heavy_rest-dt)
+	if charging:
+		var was_full = charge_time>=WINDUP
+		charge_time = minf(WINDUP,charge_time+dt)
+		if not was_full and charge_time>=WINDUP:
+			game.sound.cue("chime",1.37,-13)
+			pulse(game.player.position+Vector3.UP,Map.GOLD,1.85)
+	game.spirit.charge = smoothstep(0,WINDUP,charge_time)
 	counter = maxf(0,counter-dt)
 	chain_time = maxf(0,chain_time-dt)
 	if chain_time<=0: combo = 0
@@ -199,7 +243,7 @@ func tick(dt,shooting):
 	refrain.tick(dt)
 	for foe in enemies: foe.step(dt,enemies)
 	acquire()
-	if shooting and game.mode=='play' and game.dash<=0: shoot()
+	if (heavy_ready or (shooting and not charging)) and game.mode=="play" and game.dash<=0: shoot()
 	for i in range(shots.size()-1,-1,-1):
 		var s = shots[i]
 		advance(dt,s)

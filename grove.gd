@@ -435,6 +435,7 @@ func try_jump():
 
 func dodge():
 	if recovery>0: return
+	battle.cancel_charge()
 	var dir = move_input()
 	lunge = (dir.normalized() if dir.length()>.1 else spirit.facing)*18
 	dodge_origin = player.position
@@ -607,6 +608,7 @@ func leave():
 func _notification(what):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree(): leave()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and mode=="play":
+		battle.cancel_charge()
 		mode = "pause"
 		slot = 0
 
@@ -624,6 +626,9 @@ func _unhandled_input(e):
 			if index>=0: slot=index
 		return
 	if not e is InputEventKey and not e is InputEventMouseButton and not e is InputEventJoypadButton: return
+	if not e.pressed and ((e is InputEventKey and e.physical_keycode==KEY_L) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_DPAD_UP)):
+		if mode=="play": battle.release_charge()
+		else: battle.cancel_charge()
 	if not e.pressed and mode=="play":
 		if (e is InputEventKey and e.physical_keycode==KEY_SPACE) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_A):
 			short_hop = true
@@ -695,6 +700,7 @@ func _unhandled_input(e):
 	if key==KEY_SHIFT or button==JOY_BUTTON_B: dodge()
 	if key==KEY_C or button==JOY_BUTTON_RIGHT_STICK: camera.reset_view()
 	if key==KEY_F or button==JOY_BUTTON_Y: use_buffer=true
+	if key==KEY_L or button==JOY_BUTTON_DPAD_UP: battle.begin_charge()
 	if key==KEY_J or mouse==MOUSE_BUTTON_LEFT or button==JOY_BUTTON_X: attack_buffer=true
 	if button==JOY_BUTTON_LEFT_SHOULDER: cycle(-1)
 	if button==JOY_BUTTON_RIGHT_SHOULDER or key==KEY_TAB: cycle(1)

@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://btwuth8cedubn"
+path="res://.godot/imported/sunear.obj-c39963da1ef73f9bd9a0f57030a87232.mesh"
+
+[deps]
+
+files=["res://.godot/imported/sunear.obj-c39963da1ef73f9bd9a0f57030a87232.mesh"]
+
+source_file="res://art/sunear.obj"
+dest_files=["res://.godot/imported/sunear.obj-c39963da1ef73f9bd9a0f57030a87232.mesh", "res://.godot/imported/sunear.obj-c39963da1ef73f9bd9a0f57030a87232.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

@@ -176,10 +176,12 @@ func menu():
 				if game.pad:
 					lines[2]="Reset camera"
 					lines[7]="Pause"
-				band(MID+Vector2(0,44),632,286,GLASS,24)
+				keys.append("D-pad up  /  LT" if game.pad else "L  /  K  /  Ctrl")
+				lines.append("Charge  /  Sprint" if game.pad else "Charge  /  Sprint  /  Walk")
+				band(MID+Vector2(0,44),632,304,GLASS,24)
 				for i in keys.size():
-					words(keys[i],Vector2(414,303+i*31),19,GOLD,false)
-					words(lines[i],Vector2(647,303+i*31),19,PEARL,false)
+					words(keys[i],Vector2(414,287+i*30),19,GOLD,false)
+					words(lines[i],Vector2(647,287+i*30),19,PEARL,false)
 		star(Vector2(x,117),23,GOLD)
 		words(caption,Vector2(x,195),48,PAPER,true,display,6)
 		words(context,Vector2(x,235),21,PEARL,true,bold,5)
@@ -325,6 +327,13 @@ func objective():
 
 func cadence():
 	var b = game.battle
+	var meter = Vector2(949,619)
+	var fraction = b.charge_time/b.WINDUP if b.charging or b.heavy_ready else 1-b.heavy_rest/b.HEAVY_REST
+	var tint_heavy = Color(Map.COLORS[game.element]) if b.heavy_rest<=0 else DIM
+	band(meter,172,38,GLASS)
+	var prompt = "Release" if b.charge_time>=b.WINDUP else ("Up" if game.pad else "L")+"   Charge"
+	words(prompt,meter+Vector2(0,4),17,GOLD if fraction>=1 else PEARL)
+	if fraction>0: line(meter+Vector2(-66,12),meter+Vector2(-66+132*fraction,12),tint_heavy,3)
 	var p = Vector2(640,492) if b.counter>0 else Vector2(343,618)
 	if b.counter>0:
 		band(p,254,43,GLASS,18)

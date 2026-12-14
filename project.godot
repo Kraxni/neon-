@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Elementa"
-config/version="0.2"
+config/version="0.3-dev"
 run/main_scene="res://grove.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.071, 0.067, 0.137, 1)

@@ -4,7 +4,11 @@ A small spirit follows a lost sky ray through five floating islands. Wake the be
 
 ![The spirit at Lantern Rise, facing the first lanterns and husks](docs/lantern-rise.jpg)
 
-## Version 0.2
+## Version 0.3 development build
+
+Hold **L** or **D-pad up** until the chime, then release for a charged finisher. Releasing early casts a light attack. A dash cancels charging. Switch elements while charging to choose your finishing element.
+
+## Combos and dodging
 
 Hold cast or tap in rhythm to fill the three diamonds beside Nova. The third cast has a wider blast (Fire), a tighter spread (Water), a renewed root against ordinary husks (Nature), or extra knockback (Wind). Changing elements keeps your sequence going. Turn the camera toward a foe to favor it when targeting.
 
@@ -27,6 +31,7 @@ Hold the left mouse button to cast at nearby husks. Approach the lantern marked 
 | Jump, double jump with Wind | Hold Space for height, tap for a hop. Gamepad A |
 | Dash | Shift |
 | Cast | Hold left click or J |
+| Charged cast | Hold L until the chime and release |
 | Switch elements | 1–4 on the top row, or Tab to cycle |
 | Chime at a shrine or enter an observatory | F |
 | Nova when the star fills | R |
