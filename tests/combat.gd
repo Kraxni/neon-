@@ -1,0 +1,145 @@
+extends SceneTree
+## Focused regression checks. Optional rendered snapshot with -- --capture.
+var g
+var failures = 0
+var checks = 0
+
+func _initialize():
+	call_deferred("run")
+
+func check(condition,label):
+	checks += 1
+	if not condition:
+		failures += 1
+		printerr("FAILED: ",label)
+
+func tick(count):
+	for i in count: g._physics_process(1.0/60)
+
+func run():
+	g = load("res://grove.tscn").instantiate()
+	g.save_path = "user://combat-%d.cfg"%Time.get_ticks_usec()
+	var old = ConfigFile.new()
+	old.set_value("profile","started",true)
+	old.set_value("profile","chapter",3)
+	old.set_value("profile","open",3)
+	old.set_value("profile","seeds",21)
+	old.set_value("profile","verse",2)
+	old.set_value("profile","gifts",6)
+	old.set_value("prefs","camera",1)
+	check(old.save(g.save_path)==OK,"write legacy profile")
+	root.add_child(g)
+	g.set_physics_process(false)
+	g.start(true)
+	check(g.chapter==3 and g.verse==2 and g.seeds==21 and g.gifts==6 and g.camera.preset==1,"legacy progress and settings")
+	var b = g.battle
+	for element in 4:
+		b.clear()
+		g.attune(element,false)
+		for beat in range(1,4):
+			b.shoot()
+			var s = b.shots.back()
+			check(b.combo==beat and s.element==element and s.finisher==(beat==3),"element %d beat %d"%[element,beat])
+			check(s.power>=1.5 if beat==3 else s.power<1.5,"finisher power")
+			var count = b.shots.size()
+			b.shoot()
+			check(b.shots.size()==count,"cooldown")
+			while b.cooldown>0: tick(1)
+		tick(32)
+		check(b.combo==0,"chain timeout")
+	b.clear()
+	g.attune(0,false)
+	b.shoot()
+	tick(14)
+	g.attune(1,false)
+	g.attack_buffer = true
+	tick(5)
+	check(b.combo==2 and b.shots.back().element==1,"buffer across element switch")
+	g.start(false)
+	g.invincible = 0
+	g.dodge()
+	tick(4)
+	g.hostile_shot(g.dodge_origin,Vector3.RIGHT,false)
+	tick(1)
+	check(b.counter>0 and g.health==5 and g.perfect_window==0,"sidestep projectile")
+	g.attack_buffer = true
+	tick(14)
+	check(b.counter==0 and b.combo==3 and b.shots.back().power>2,"queued counter")
+	g.respawn()
+	g.dodge()
+	tick(10)
+	g.test_hit(g.player.position,1)
+	check(g.health==5 and b.counter==0,"late dodge immunity without counter")
+	g.respawn()
+	g.dodge()
+	g.test_hit(g.player.position,1)
+	tick(66)
+	check(b.counter==0,"counter expires")
+	g.respawn()
+	var foe = b.enemies[0]
+	var other = b.enemies[1]
+	foe.position = g.player.position+Vector3.FORWARD*4
+	other.position = g.player.position+Vector3.BACK*4
+	b.acquire()
+	check(b.aim==foe,"prefer camera direction")
+	other.position = foe.position+Vector3(.3,0,.25)
+	b.acquire()
+	check(b.aim==foe,"avoid target jitter")
+	for enemy in b.enemies:
+		enemy.state = "rest"
+		enemy.timer = 0
+	tick(1)
+	check(foe.state=="tell" and other.state!="tell","stagger windups")
+	tick(35)
+	check(foe.trace.visible and foe.windup>foe.timer,"charge warning")
+	if "--capture" in OS.get_cmdline_user_args():
+		g.attack_buffer = true
+		tick(2)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://build/combat.png")
+	g.respawn()
+	for hazard in ["rain","ring","charge"]:
+		g.respawn()
+		g.invincible = 0
+		g.dodge()
+		match hazard:
+			"rain":
+				b.refrain.rain_at(g.player.position,0)
+				b.refrain.rain.back().age = .99
+			"ring":
+				b.refrain.ring(g.player.position+Vector3.RIGHT*.4)
+			"charge":
+				var attacker = b.enemies[0]
+				attacker.position = g.player.position+Vector3.RIGHT*.8
+				attacker.state = "charge"
+				attacker.charge_dir = Vector3.LEFT
+				attacker.timer = .3
+		tick(1)
+		check(g.health==5 and b.counter>0,hazard+" perfect dodge")
+	g.respawn()
+	var dummy = b.enemies[0]
+	dummy.hp = 500
+	dummy.position = g.player.position+Vector3.FORWARD*3
+	b.acquire()
+	b.combo = 2
+	b.chain_time = .2
+	b.shoot()
+	tick(10)
+	check(dummy.hp==450,"Fire finisher deals 25 doubled against Nature")
+	g.respawn()
+	g.speed = Vector3.RIGHT*6
+	tick(1)
+	check(g.speed.x>0 and g.speed.x<6,"progressive brake")
+	tick(6)
+	check(g.speed.is_zero_approx(),"full stop")
+	g.camera.still_view = true
+	g.dodge()
+	tick(5)
+	check(g.camera.shake==0 and g.camera.fov==54,"reduced effects")
+	g.sound.stop_all()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
+	g.queue_free()
+	await process_frame
+	await process_frame
+	print(checks," combat checks, ",failures," failures")
+	quit(1 if failures else 0)

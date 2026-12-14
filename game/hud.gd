@@ -109,8 +109,8 @@ func logo(p):
 	for side in [-1,1]:
 		for k in 3:
 			var a = 58-k*14
-			var y = k*9
-			poly(p,[[side*20,y-6],[side*(a+39),y-21],[side*(a+22),y-7],[side*26,y+1]],GOLD)
+			var offset_y = k*9
+			poly(p,[[side*20,offset_y-6],[side*(a+39),offset_y-21],[side*(a+22),offset_y-7],[side*26,offset_y+1]],GOLD)
 		line(p+Vector2(side*96,-7),p+Vector2(side*179,-7),GOLD,1)
 		diamond(p+Vector2(side*182,-7),3,GOLD)
 		star(p+Vector2(side*120,-23),4,PAPER)
@@ -172,7 +172,7 @@ func menu():
 				var azerty=DisplayServer.keyboard_get_keycode_from_physical(KEY_W)==KEY_Z
 				var keys = ["ZQSD  /  Arrows" if azerty else "WASD  /  Arrows","Right drag  /  A E" if azerty else "Right drag  /  Q E","Wheel  /  C","Space  /  Shift","Hold click  /  J","1 – 4  /  Tab","F   /   R","M  /  F11"]
 				if game.pad: keys = ["Left stick","Right stick","Press right stick","A  /  B","Hold X or RT","LB  /  RB","Y  /  Left stick press","Menu"]
-				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dash","Cast at the closest foe","Switch elements","Play shrine note  /  Nova","Mute  /  Full screen"]
+				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dodge on impact","Chain 3 casts / Counter","Switch elements","Play shrine note  /  Nova","Mute  /  Full screen"]
 				if game.pad:
 					lines[2]="Reset camera"
 					lines[7]="Pause"
@@ -268,7 +268,7 @@ func wheel():
 	words("X   Cast    /    Y   Chime" if game.pad else "Left click   Cast    /    F   Chime",Vector2(37,686),17,PEARL,false,bold,5)
 	words("View   Map     /    Menu   Pause" if game.pad else "V   Map    /    Esc   Pause",Vector2(1100,686),17,PEARL,true,bold,5)
 
-func mark(point,el):
+func mark(point,el,danger=false):
 	var cam = game.camera
 	var screen = cam.unproject_position(point)
 	var behind = cam.is_position_behind(point)
@@ -281,13 +281,15 @@ func mark(point,el):
 		if v.length_squared()<.01: v = Vector2.DOWN
 		screen = MID+v/maxf(abs(v.x)/588,abs(v.y)/232)
 	var color = Color(Map.COLORS[el]) if el>=0 else GOLD
+	if danger: color = Color('ff7366')
 	var p = screen+Vector2(0,4*sin(game.elapsed*3))
 	var dir = v.normalized() if edge else Vector2.DOWN
 	var arrow = p+dir*26
 	draw_colored_polygon(PackedVector2Array([arrow+dir*7,arrow+dir.orthogonal()*7,arrow-dir.orthogonal()*7]),color)
 	circle(p,22,NIGHT)
 	rim(p,20,color,2)
-	if el>=0: emblem(p,16,el,color)
+	if danger: words("!",p+Vector2(0,8),24,PAPER)
+	elif el>=0: emblem(p,16,el,color)
 	else: star(p,14,color)
 
 func objective():
@@ -321,7 +323,24 @@ func objective():
 		band(Vector2(640,539),286,42,GLASS)
 		words(msg,Vector2(640,546),20,Color(Map.COLORS[game.needed()]))
 
+func cadence():
+	var b = game.battle
+	var p = Vector2(640,492) if b.counter>0 else Vector2(343,618)
+	if b.counter>0:
+		band(p,254,43,GLASS,18)
+		words("Perfect   /   %s  Counter"%("X" if game.pad else "J"),p+Vector2(0,4),18,GOLD)
+		line(p+Vector2(-97,13),p+Vector2(-97+194*b.counter/.95,13),GOLD,3)
+	elif b.combo>0 and not b.enemies.is_empty():
+		var tint = Color(Map.COLORS[b.last_element])
+		band(p,116,32,GLASS,15)
+		for i in 3:
+			var point = p+Vector2((i-1)*28,0)
+			diamond(point,8,DIM if i>=b.combo else GOLD)
+			diamond(point,6,NIGHT if i>=b.combo else tint)
+		if b.combo==3: star(p+Vector2(28,0),11,PAPER)
+
 func combat():
+	cadence()
 	for enemy in game.battle.enemies:
 		var p = enemy.position+Vector3.UP*([2.11,2.55,4.4,4.21][enemy.kind])
 		var is_boss = enemy.kind==2
@@ -331,13 +350,20 @@ func combat():
 			words("The Hollow Keeper",Vector2(640,46),22,PAPER,true,display)
 			words("Weak to "+Map.ELEMENTS[enemy.weak],Vector2(640,90),16,weak)
 		elif game.camera.is_position_behind(p) or not game.camera.is_position_in_frustum(p):
-			if enemy==game.battle.aim: mark(p,enemy.weak)
+			var danger = enemy.state in ["tell","charge"]
+			if enemy==game.battle.aim or danger: mark(p,enemy.weak,danger)
 			continue
 		var xy = Vector2(640,61) if is_boss else game.camera.unproject_position(p)
 		var length = 334 if is_boss else 65
 		var a = xy-Vector2(length*.5,0)
 		draw_rect(Rect2(a-Vector2(3,6),Vector2(length+6,12)),NIGHT)
 		draw_rect(Rect2(a-Vector2(0,3),Vector2(length*float(enemy.hp)/enemy.maximum,6)),Color("ff596b"))
+		if enemy.state=="tell":
+			var progress = clampf(1-enemy.timer/enemy.windup,0,1)
+			var start = a+Vector2(0,8)
+			draw_rect(Rect2(start,Vector2(length,5)),NIGHT)
+			draw_rect(Rect2(start,Vector2(length*progress,5)),GOLD if progress<.75 else PEARL)
+			words("!",xy+Vector2(length*.5+16,7),24,PAPER,true,bold,5)
 		if is_boss: continue
 		if enemy.mark>=0:
 			var end=xy+Vector2(length*.5+12,0)
@@ -345,7 +371,6 @@ func combat():
 			diamond(end,6,Color(Map.COLORS[enemy.mark]))
 		if enemy==game.battle.aim:
 			diamond(xy-Vector2(0,18),7,GOLD)
-			if enemy.state=="tell": words("!",xy-Vector2(0,30),24,PAPER,true,bold,5)
 		if game.chapter>=1:
 			var icon = a-Vector2(15,0)
 			circle(icon,13,NIGHT)
@@ -416,7 +441,7 @@ func surge_meter():
 	circle(p,30,NIGHT)
 	rim(p,28,Color("746274"),2.4)
 	if value>0: draw_arc(p,28,-PI/2,value*TAU-PI/2,66,GOLD,3.4,true)
-	star(p,19+sin(game.elapsed*6)*3 if full else 14,gold)
+	star(p,19+sin(game.elapsed*6)*3 if full else 14.0,gold)
 	words(("LS" if game.pad else "R")+"   Nova",p+Vector2(43,6),18,gold,false)
 
 func constellations():

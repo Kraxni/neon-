@@ -18,6 +18,10 @@ var shots = []
 var effects = []
 var numbers = []
 var aim = null
+var last_element = 0
+var combo = 0
+var chain_time = 0.0
+var counter = 0.0
 var cooldown = 0.0
 var surge = 0.0
 var serial = 0
@@ -30,7 +34,13 @@ func setup(world):
 	add_child(refrain)
 	refrain.setup(world)
 
+func reset_chain():
+	combo = 0
+	chain_time = 0.0
+	counter = 0.0
+
 func clear():
+	reset_chain()
 	refrain.reset()
 	for foe in enemies: foe.queue_free()
 	for shot in shots: shot.node.queue_free()
@@ -63,12 +73,18 @@ func guard(i):
 
 func acquire():
 	var best = INF
+	var previous = aim
+	var forward = Vector3.FORWARD.rotated(Vector3.UP,game.camera.yaw)
 	aim = null
 	for foe in enemies:
 		var gap = Map.flat(foe.position-game.player.position)
 		var dist = gap.length()
-		if dist>9.2+foe.radius: continue
-		var score = dist-.55*gap.normalized().dot(game.spirit.facing)
+		if foe.hp<=0 or dist>9.2+foe.radius: continue
+		var alignment = gap.normalized().dot(forward)
+		var score = dist-2.5*alignment
+		if previous==foe: score -= 1.15
+		if foe.state=="charge" or dist<2: score -= 1.6
+		if not game.camera.is_position_in_frustum(foe.position+Vector3.UP): score += 2.2
 		if score<best:
 			best = score
 			aim = foe
@@ -90,7 +106,7 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 			kit.part(n,"bud",Vector3(side*.32,0,0),Vector3(.44,.15,.21),"67c46f",0,Vector3(0,side*.5,0))
 	var life = 2.6 if enemy else SHOTS[element][1]
 	shots.append({"node":n,"core":core,"direction":dir,"speed":speed if enemy else SHOTS[element][0],
-		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[]})
+		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[],"power":1.0,"finisher":false})
 
 func shoot():
 	if cooldown>0: return
@@ -101,28 +117,53 @@ func shoot():
 		dir = Map.flat(aim.position-start).normalized()
 		if dir==Vector3.ZERO: dir = game.spirit.facing
 		game.spirit.facing = dir
-	game.spirit.cast = .24
-	game.sound.cue(Map.ELEMENTS[el].to_lower(),randf_range(.95,1.07),-12)
-	cooldown = SHOTS[el][3]
+	last_element = el
+	game.queued_cast = 0.0
+	var riposte = counter>0
+	counter = 0.0
+	combo = 3 if riposte else combo%3+1
+	var heavy = combo==3
+	game.spirit.cast_pose(combo)
+	var power = 2.25 if riposte else [1.0,1.1,1.55][combo-1]
+	game.sound.cue(Map.ELEMENTS[el].to_lower(),[1.0,1.14,.83][combo-1],-12)
+	cooldown = SHOTS[el][3]*[.88,.84,1.32][combo-1]
+	chain_time = cooldown+.43
+	if heavy:
+		pulse(start,Map.GOLD if riposte else Map.COLORS[el],2.2)
+		game.sound.cue("shift",.83,-15)
 	for i in (3 if el==1 else 1):
-		var angle = (i-1)*.23 if el==1 else 0
+		var angle = (i-1)*(.10 if heavy else .23) if el==1 else 0.0
 		var ray = dir.rotated(Vector3.UP,angle)
 		bolt(start+ray*.33,ray,el,false,0.0,aim if angle==0 else null)
+		var shot = shots.back()
+		shot.power = power
+		shot.finisher = heavy
+		if heavy:
+			if riposte: shot.left += .25
+			shot.speed *= 1.25
+			shot.node.scale *= 1.42
+			kit.part(shot.node,"line",Vector3.ZERO,Vector3.ONE*.62,Map.GOLD,1,Vector3(PI/2,0,0))
 	burst(start+dir*.63,Map.COLORS[el],4,.58)
 
 func strike(foe,s):
 	var el = s.element
 	s.hits.append(foe)
 	surge = minf(1, surge+(.09 if el==1 else .16))
-	foe.take_hit(SHOTS[el][2]+mark_hit(foe,el)+(3 if game.gifts&2 else 0),el,Map.flat(s.direction).normalized())
+	if s.finisher:
+		var impact = foe.position+Vector3.UP*foe.body.position.y
+		pulse(impact,Map.COLORS[el],3.3)
+		burst(impact,Map.GOLD,8,3.1)
+		if el==2: foe.stun_guard = 0.0
+		if el==3 and foe.kind<2: foe.push(s.direction*.68)
+	foe.take_hit(roundi(SHOTS[el][2]*s.power)+mark_hit(foe,el)+(3 if game.gifts&2 else 0),el,Map.flat(s.direction).normalized())
 	if el==2:
 		life_sap += 1
 		if life_sap%4==0: game.heal()
 	if el==0:
 		pulse(s.node.position,Map.COLORS[el],2.8)
 		for other in enemies:
-			if other!=foe and other.position.distance_to(foe.position)<2.45:
-				other.take_hit(7,el,s.direction)
+			if other!=foe and other.position.distance_to(foe.position)<(3.7 if s.finisher else 2.45):
+				other.take_hit(14 if s.finisher else 7,el,s.direction)
 	if el!=3: s.left = 0.0
 
 func advance(dt,s):
@@ -139,9 +180,8 @@ func advance(dt,s):
 		s.trail = .035
 		mote(n.position,"ff5355" if s.enemy else Map.COLORS[s.element],Vector3.UP*.35,.13,.21)
 	if s.enemy:
-		var delta = game.player.position+Vector3.UP*(.86+game.spirit.position.y)-n.position
-		if Map.flat(delta).length()<.61 and absf(delta.y)<.86:
-			game.hurt_player()
+		var center = n.position-Vector3.UP*(.86+game.spirit.position.y)
+		if game.test_hit(center,.61,.86):
 			s.left = 0
 	else:
 		for foe in enemies:
@@ -152,11 +192,14 @@ func advance(dt,s):
 				if s.left<=0: break
 
 func tick(dt,shooting):
+	counter = maxf(0,counter-dt)
+	chain_time = maxf(0,chain_time-dt)
+	if chain_time<=0: combo = 0
 	cooldown -= dt
 	refrain.tick(dt)
 	for foe in enemies: foe.step(dt,enemies)
 	acquire()
-	if shooting: shoot()
+	if shooting and game.mode=='play' and game.dash<=0: shoot()
 	for i in range(shots.size()-1,-1,-1):
 		var s = shots[i]
 		advance(dt,s)
@@ -249,7 +292,7 @@ func nova():
 	surge=0.0
 	var el=game.element
 	var center=game.player.position
-	game.spirit.cast=.29
+	game.spirit.cast_pose(3)
 	game.camera.shake=.18
 	game.invincible=maxf(game.invincible,.58)
 	game.sound.cue("open",1.41,-8)

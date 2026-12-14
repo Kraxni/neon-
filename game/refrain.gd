@@ -46,9 +46,7 @@ func tick(dt):
 		var radius=entry.age*6.1+.22
 		var n=entry.node
 		n.scale=Vector3(radius,1,radius)
-		var d=game.player.position.distance_to(n.position)
-		if not entry.hit and absf(d-radius)<.48 and game.spirit.position.y<.45:
-			game.hurt_player()
+		if not entry.hit and game.spirit.position.y<.45 and game.test_hit(n.position,.48,INF,radius):
 			entry.hit=true
 		if radius>19.6:
 			n.queue_free()
@@ -64,7 +62,7 @@ func tick(dt):
 		r.shard.rotation.y+=dt*5
 		if r.age>=1:
 			var p=r.node.position
-			if p.distance_to(game.player.position)<1.78: game.hurt_player()
+			game.test_hit(p,1.78)
 			game.burst(p,RED,15,3.7)
 			game.sound.cue("hit",.77,-12)
 			r.node.queue_free()

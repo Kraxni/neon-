@@ -28,6 +28,8 @@ var charge_dir = Vector3.ZERO
 var attack_index = 0
 var attack = 0
 var tell
+var windup = 0.0
+var strafe = 1.0
 var weak = 0
 var radius = .61
 var mark = -1
@@ -43,6 +45,7 @@ func build(world,index,type,element,p):
 	kind = type
 	position = p
 	elapsed = absf(p.x)
+	strafe = -1.0 if p.x<0 else 1.0
 	maximum = [61+stage*24,54+stage*19,1450,345+stage*55][kind]
 	hp = maximum
 	body = kit.node(self)
@@ -66,7 +69,7 @@ func build(world,index,type,element,p):
 		var fin = kit.node(body,Vector3(side*.529,0,-.122))
 		fins.append(fin)
 		for i in (2 if kind==0 else 4):
-			var s = 1 if kind==0 else 1.76
+			var s = 1.0 if kind==0 else 1.76
 			kit.part(fin,"drop",Vector3(side*.29*s,-.22*i,-.09*i),Vector3(.27,.72*s,.3),["924592","653976","422256","c05b87"][i],0,Vector3(0,0,-side*(.92+.35*i)))
 	if kind==0:
 		for side in [-1,1]:
@@ -203,8 +206,7 @@ func step(dt,others):
 		return
 	if state=="charge":
 		push(charge_dir*dt*(15 if kind==2 else 11))
-		if distance<radius+.46:
-			game.hurt_player()
+		if game.test_hit(position,radius+.46):
 			timer = 0
 		if timer<=0:
 			state = "rest"
@@ -213,7 +215,12 @@ func step(dt,others):
 	if distance>.1: rotation.y = atan2(dir.x,dir.z)
 	var reach = [4.25,8.5,11,11.5][kind]
 	var speed = [2.51,1.83,2.1,2.38][kind]
-	if distance>reach-.86:
+	var tangent = dir.cross(Vector3.UP)*strafe
+	if kind==1 and distance>=4 and distance<reach-.86:
+		push(tangent*dt*speed*.76)
+	elif kind==0 and distance>reach and distance<7:
+		push((dir+tangent*.32).normalized()*dt*speed)
+	elif distance>reach-.86:
 		push(dir*dt*speed)
 	elif kind==1 and distance<4:
 		push(-dir*dt*speed)
@@ -225,18 +232,35 @@ func step(dt,others):
 		if separation.length()<radius+other.radius+.3:
 			push(separation.normalized()*dt*2.5)
 	if distance<reach and timer<=0:
+		# Leave a gap between starts, while allowing overlapping threats.
+		for ally in others:
+			if ally!=self and ally.state=="tell" and ally.windup-ally.timer<.28:
+				timer = .12
+				return
 		state = "tell"
+		strafe *= -1
+		if kind==1:
+			var predicted = delta_pos+game.speed.limit_length(6)*.32
+			if predicted.length()>.1: dir = predicted.normalized()
 		attack = ([1,0,2,1,2][attack_index%5] if kind==2 else mini(2,kind))
 		charge_dir = dir if distance>.01 else Vector3.BACK
-		if attack==0:
-			var length = 8.5 if kind==2 else 5.5
+		rotation.y = atan2(charge_dir.x,charge_dir.z)
+		if attack==0 or kind==1:
+			var length = 8.5 if kind==2 else (9.0 if kind==1 else 5.5)
 			trace.scale = Vector3(.116,.023,length)
 			trace.position = Vector3(0,.151,length*.5)
 			trace.show()
 		timer = (.91-phase*.06) if kind==2 else .73
+		windup = timer
 		attack_index += 1
 		tell.show()
 		tell.scale = [Vector3(radius+.2,1,5.5 if kind==0 else 8.5),Vector3(1.29,1,1.29),Vector3(3.5,1,3.5)][attack]
+		if attack==0:
+			tell.position.z = trace.position.z
+			tell.scale = Vector3(radius+.46,1,trace.scale.z*.5)
+		else:
+			tell.position.z = 0
+		if kind<2: game.sound.cue("warn",1.26 if kind==1 else 1.08,-19)
 		if kind==2: game.sound.cue("warn",1.0+phase*.08)
 
 func strike():

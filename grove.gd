@@ -34,6 +34,9 @@ var element = 0
 var speed = Vector3.ZERO
 var jump = 0.0
 var double_jump = false
+var dodge_origin = Vector3.ZERO
+var perfect_window = 0.0
+var queued_cast = 0.0
 var dash = 0.0
 var recovery = 0.0
 var invincible = 0.0
@@ -77,7 +80,7 @@ func _ready():
 			var pos = Map.CENTERS[i]+[Vector3(-7.3,1.92,4.8),Vector3(7.3,1.92,4.8),Vector3(-7.4,1,-3.6),Vector3(6.5,1,-7.6)][j]
 			var gem = kit.node(self,pos)
 			for side in [-1,1]:
-				kit.part(gem,"needle",Vector3.UP*.148*side,Vector3(.46,.31,.46),"ffce51",1,Vector3(PI if side<0 else 0,0,0))
+				kit.part(gem,"needle",Vector3.UP*.148*side,Vector3(.46,.31,.46),"ffce51",1,Vector3(PI if side<0 else 0.0,0,0))
 			kit.part(gem,"hoop",Vector3.ZERO,Vector3.ONE*.77,"ffdc68",0,Vector3(PI/2,0,0))
 			gems.append([gem,pos])
 	add_child(effects)
@@ -171,6 +174,9 @@ func respawn():
 	spirit.facing = Vector3.FORWARD
 	spirit.face = PI
 	spirit.hurt = 0
+	spirit.reset_pose()
+	perfect_window = 0.0
+	queued_cast = 0.0
 	speed = Vector3.ZERO
 	camera.reset_view()
 	camera.follow(.01,player.position,0,false,false,true)
@@ -370,6 +376,24 @@ func hit_effect(p,damage,el,strong):
 	battle.numbers.append({"pos":p+Vector3(randf_range(-.35,.35),.62,0),"text":str(damage)+("!" if strong else ""),"life":.54,"strong":strong})
 	if strong: hit_pause = .032
 
+# Check the vacated hitbox too, so a sidestep can earn a counter.
+func test_hit(center,radius,height=INF,ring_radius=0.0):
+	var delta = player.position-center
+	var contact = absf(Map.flat(delta).length()-ring_radius)<radius and absf(delta.y)<height
+	if perfect_window>0 and mode=="play":
+		var old = dodge_origin-center
+		if contact or (absf(Map.flat(old).length()-ring_radius)<radius and absf(old.y)<height):
+			perfect_window = 0.0
+			battle.counter = .95
+			battle.cooldown = 0.0
+			hit_pause = .055
+			sound.cue("chime",1.68,-8)
+			battle.pulse(dodge_origin+Vector3.UP*.25,Map.GOLD,3.8)
+			burst(player.position+Vector3.UP,Map.GOLD,16,2.7)
+			return true
+	if contact: hurt_player()
+	return contact
+
 func hurt_player():
 	if mode!="play" or invincible>0 or dash>0: return
 	camera.shake = .154
@@ -402,12 +426,15 @@ func dodge():
 	if recovery>0: return
 	var dir = move_input()
 	lunge = (dir.normalized() if dir.length()>.1 else spirit.facing)*18
+	dodge_origin = player.position
+	perfect_window = .135
 	dash = .19
 	recovery = .54 if gifts&4 else .79
 	invincible = maxf(invincible,.32)
 	sound.cue("dash",1.0,-10)
 
 func travel(dt):
+	perfect_window = maxf(0,perfect_window-dt)
 	dash -= dt
 	recovery -= dt
 	invincible -= dt
@@ -416,10 +443,16 @@ func travel(dt):
 	if right.length()<.2: right=Vector2.ZERO
 	camera.adjust((axis+right.x)*dt*2.42*sensitivity,right.y*dt*sensitivity)
 	if dash>0:
-		speed = lunge
+		speed = lunge*(.58+.82*smoothstep(0.0,.19,dash))
 		battle.mote(player.position+Vector3.UP*randf_range(.1,1.45),Map.COLORS[element],Vector3.ZERO,.21,.27)
 	else:
-		speed = speed.limit_length(6.0).move_toward(move_input()*6,dt*47.5)
+		var desired = move_input()*6.0
+		speed = speed.limit_length(6.0)
+		var rate = 46.0 if speed.dot(desired)>=0 else 78.0
+		if desired.is_zero_approx(): rate = 61.0
+		elif spirit.position.y>.1: rate *= .78
+		speed = speed.move_toward(desired,rate*dt)
+		if speed.distance_to(desired)<.06: speed = desired
 	player.position = Flight.resolve(player.position+speed*dt,opened,island.blocks)
 	jump -= dt*23.5
 	var air = spirit.position.y
@@ -429,10 +462,10 @@ func travel(dt):
 		if air>0:
 			burst(player.position+Vector3.UP*.19,"ffe7b9",6,.84)
 			sound.cue("foot",.74,-16)
-	spirit.animate(dt,speed,spirit.position.y,1 if dash>0 else 0)
+	spirit.animate(dt,speed,spirit.position.y,clampf(dash/.19,0,1))
 	if spirit.footfall and dash<=0:
 		sound.cue("foot",randf_range(.9,1.21),-20)
-	camera.follow(dt,player.position,spirit.position.y,dash>0,stage==4 and not quiet)
+	camera.follow(dt,player.position,spirit.position.y,dash>0,stage==4 and not quiet,false,speed)
 
 func title_camera():
 	camera.fov=48
@@ -483,7 +516,8 @@ func _physics_process(dt):
 	loom.tick(self)
 	island.tick(dt,opened)
 	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_J) or Input.is_joy_button_pressed(PAD,JOY_BUTTON_X) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
-	battle.tick(dt,(held or attack_buffer) and dash<=0)
+	queued_cast = .22 if attack_buffer else maxf(0,queued_cast-dt)
+	battle.tick(dt,(held or queued_cast>0) and dash<=0)
 	attack_buffer = false
 	if use_buffer and mode=="play": ring()
 	use_buffer = false
@@ -672,6 +706,10 @@ func warp(index):
 	spirit.facing=Vector3.FORWARD
 	jump=0
 	dash=0
+	perfect_window=0.0
+	queued_cast=0.0
+	battle.reset_chain()
+	spirit.reset_pose()
 	loom.id=-1
 	effects.reset()
 	camera.reset_view()

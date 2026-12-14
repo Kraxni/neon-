@@ -4,6 +4,12 @@ A small spirit follows a lost sky ray through five floating islands. Wake the be
 
 ![The spirit at Lantern Rise, facing the first lanterns and husks](docs/lantern-rise.jpg)
 
+## Version 0.2
+
+Hold cast or tap in rhythm to fill the three diamonds beside Nova. The third cast has a wider blast (Fire), a tighter spread (Water), a renewed root against ordinary husks (Nature), or extra knockback (Wind). Changing elements keeps your sequence going. Turn the camera toward a foe to favor it when targeting.
+
+Watch the bar beneath a husk's health and the direction of its red warning. Dodge just as the attack reaches you. A chime and gold ring signal a perfect dodge. Cast within 0.95 seconds for a powered counter. Holding cast also works.
+
 ## Play on Windows
 
 1. Close the old prototype. In GitHub Desktop select **neon-** and **main**, then **Fetch origin** and **Pull origin**. **Repository → Show in Explorer** opens the updated folder.
@@ -48,11 +54,12 @@ This single-player chapter uses Godot 4.8 and GDScript with the Compatibility re
 
 ```sh
 godot --headless --editor --import
+godot --headless --script tests/combat.gd
 godot --headless --script tests/run.gd
 godot --headless --script tests/journey.gd
 ```
 
-The first suite covers progression, combat, movement, puzzles and saves. The second drives movement and actions from the title to the ending. Both use isolated save files.
+The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. All three use isolated save files.
 
 For exports, install the matching **4.8 stable export templates**. Create `build/windows`, `build/linux` and `build/web` with an empty `build/.gdignore`. Choose **Windows Desktop**, **Linux** or **Web** under **Project → Export**. Keep desktop executables with their matching `.pck`. Serve the web directory over HTTP to play in a WebGL 2 browser.
 

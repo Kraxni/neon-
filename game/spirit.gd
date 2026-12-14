@@ -18,6 +18,11 @@ var wings := []
 var cloak
 var elapsed = 0.0
 var gait = 0.0
+var bank = 0.0
+var stride_weight = 0.0
+var previous_air = 0.0
+var landing = 0.0
+var beat = 1
 var cast = 0.0
 var hurt = 0.0
 var face = PI
@@ -97,39 +102,66 @@ func attune(element):
 	for n in trim:
 		n.material_override = kit.material(Map.COLORS[element],0)
 
+func reset_pose():
+	cast = 0.0
+	landing = 0.0
+	bank = 0.0
+	previous_air = 0.0
+	stride_weight = 0.0
+	body.scale = Vector3.ONE
+
+func cast_pose(index):
+	beat = index
+	cast = .32 if beat==3 else .20
+
 func animate(dt,move,air,burst):
 	elapsed += dt
 	cast = maxf(0,cast-dt)
 	hurt = maxf(0,hurt-dt)
-	var running = minf(move.length()/5.7,1)
-	if running>.1 and cast<.06:
+	stride_weight = lerpf(stride_weight,minf(move.length()/5.7,1),1-exp(-dt*23))
+	var running = stride_weight
+	if previous_air>0 and air<=0: landing = 1.0
+	previous_air = air
+	landing *= exp(-dt*15)
+	var t = 1.0-cast/(.32 if beat==3 else .20)
+	var release = smoothstep(0.0,.22,t)*(1.0-smoothstep(.22,1.0,t))
+	var twist = (1.0 if beat==1 else -1.0)*release
+	var heavy = release if beat==3 else 0.0
+	var tuck = sin(PI*burst)
+	var squash = .14*landing+.12*tuck-.07*heavy
+	body.scale = Vector3(1+squash*.5,1-squash,1+squash*.5)
+	body.rotation.y = twist*.37
+	if move.length()>.1 and cast<.06:
 		facing = move.normalized()
-	face = lerp_angle(face,atan2(facing.x,facing.z),1-exp(-dt*21))
+	var desired_face = atan2(facing.x,facing.z)
+	var turn = clampf(angle_difference(face,desired_face),-.8,.8)
+	bank = lerpf(bank,turn*running,1-exp(-dt*12))
+	face = lerp_angle(face,desired_face,1-exp(-dt*21))
 	rotation.y = face
 	var old = gait
 	gait += dt*14*running
 	footfall = int(gait/PI)!=int(old/PI) and air < .07
 	var sway = sin(elapsed*3.9)
-	var stride = sin(gait)*running
+	var stride = sin(gait+.16*sin(2*gait))*running
 	var airborne = clampf(air*3,0,1)
 	body.position.y = .026*sway+.059*abs(stride)
-	body.rotation.x = running*.16+burst*.48-cast*.9-hurt*.95
-	body.rotation.z = -.052*stride
-	head.rotation.y = .094*sin(elapsed*1.7)*(1-running)
-	head.rotation.x = -.046*sway-.11*running
+	body.rotation.x = running*.16+tuck*.72-release*.22-heavy*.13-hurt*.95
+	body.rotation.z = -.052*stride+.13*twist-.22*bank
+	head.rotation.y = .33*bank-.2*twist+.094*sin(elapsed*1.7)*(1-running)
+	head.rotation.x = -.046*sway-.11*running-.32*tuck+.12*release
 	cloak.scale.z = .64+running*.15
 	for j in 2:
 		var sign_x = j*2-1
 		eyes[j].scale.y = .026 if fmod(elapsed,4.1)<.11 else .213
-		arms[j].rotation.x = sign_x*stride*.8+burst*1.2-cast*6.9
+		arms[j].rotation.x = sign_x*stride*.8+tuck*1.2-release*1.08-sign_x*twist*.67-heavy*.69
 		arms[j].rotation.z = sign_x*(.22+airborne*1.08)
-		legs[j].rotation.x = sign_x*(stride*.86+airborne*.5)+burst*.4
+		legs[j].rotation.x = sign_x*(stride*.86+airborne*.5)+tuck*.8
 		ears[j].rotation.z = -sign_x*(.49+.093*sway+.1*stride)
-		ears[j].rotation.x = -.29-.5*running+.1*cos(gait)
+		ears[j].rotation.x = -.29-.5*running-.42*tuck+.22*landing+.1*cos(gait)
 		for k in 6:
 			var joint = tails[j][k]
-			joint.rotation.x = (.66*running-.59 if k==0 else 0.0)+.16*sin(elapsed*7-k*.76+j)
-			joint.rotation.y = (-sign_x*.24 if k==0 else 0.0)+.09*sin(elapsed*4+j+k*.54)
+			joint.rotation.x = (.66*running-.59 if k==0 else 0.0)+.055*twist*cos(k*.64)+.16*sin(elapsed*7-k*.76+j)
+			joint.rotation.y = (-sign_x*.24 if k==0 else 0.0)-.067*bank+.09*sin(elapsed*4+j+k*.54)
 		wings[j].rotation.z = sign_x*.68*sin(elapsed*24)
 	spark.position = Vector3(.84+.1*sin(elapsed*2.3),1.41+.125*sway,-.34)
 	visible = hurt<.04 or int(hurt*30)%2==0
