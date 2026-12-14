@@ -237,6 +237,50 @@ func run():
 	g.activate("Retry checkpoint")
 	tick(1)
 	check(g.spirit.fallen==0 and g.spirit.visible,"recovery pose")
+	g.start(false)
+	var map = g.Map
+	var garden = g.garden
+	check(garden.tier==0 and not garden.bridge.visible,"new garden dormant")
+	g.opened = 1
+	g.quiet = true
+	g.respawn()
+	g.player.position = map.DOCK
+	g.camera.preset = 0
+	g.camera.reset_view()
+	g.camera.heading = -PI/2
+	g.camera.yaw = -PI/2
+	press_key(KEY_W,true)
+	tick(118)
+	press_key(KEY_W,false)
+	tick(10)
+	check(garden.inside and g.player.position.y==map.HAVEN.y,"cross garden bridge")
+	if "--capture" in OS.get_cmdline_user_args():
+		g.message_time = 0
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://build/garden.png")
+	g.player.position = map.HAVEN+garden.POS[1]
+	tick(1)
+	g.ring()
+	check(garden.tier==0,"wrong element cannot solve")
+	for tier in 4:
+		g.chapter = tier
+		g.opened = tier+1
+		if tier==2:
+			g.player.position = map.HAVEN+garden.POS[0]
+			tick(1)
+			g.attune(0,false)
+			g.ring()
+			check(garden.step==0 and garden.tier==2,"wrong station restarts song")
+		for el in garden.SONGS[tier]:
+			g.player.position = map.HAVEN+garden.POS[el]
+			tick(1)
+			g.attune(el,false)
+			g.ring()
+		check(garden.tier==tier+1 and garden.blooms[tier].visible,"restore flower")
+	g.start(true)
+	check(garden.tier==4 and g.chapter==3,"flowers persist")
+	g.start(false)
+	check(garden.tier==0 and not garden.blooms[0].visible,"flowers reset")
 	g.sound.stop_all()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
 	g.queue_free()

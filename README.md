@@ -46,6 +46,10 @@ The default **Adventure** camera sits behind the spirit. Try **Settings → Came
 
 ![Windmills and floating sails at Kitewatch](docs/kitewatch.jpg)
 
+## The Lamplighter’s Garden
+
+Once the first bridge opens, take the red footbridge east of Lantern Rise. Approach Pip in the center and press F or Y to hear a clue. Walk to each station in order, switch to its matching element and chime. Each flower remembers a part of the sky ray’s journey. Come back through the map when you learn new elements.
+
 ## Exploring
 
 - The icon near each enemy's health bar shows its weakness. Land two different elements in quick succession to trigger a reaction.

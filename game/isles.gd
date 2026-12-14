@@ -79,6 +79,9 @@ func skylands():
 		if j%6==0: c.x *= .76
 		for i in range(1,4):
 			if Map.flat(c-Map.observatory(i)).length()<14: c.x += Map.side(i).x*16
+		if c.x>12 and absf(c.z-Map.HAVEN.z)<14:
+			c.x += 18
+			c.y -= 18
 		if j>=44: c = Vector3(rnd(-20,20),rnd(4,14),-180-(j-44)*2)
 		var r = rnd(1.1,6.0)
 		kit.add("stone",c-Vector3.UP*0.34*r,Vector3(2,0.8,2)*r,"635475",0,Vector3(PI,0,0))
@@ -148,6 +151,7 @@ func terrain(c,r,i):
 		if i in [1,2,3] and d.dot(Map.side(i))>0 and p.z-c.z>-.36 and p.z-c.z<5.9: continue
 		if i==1 and absf(d.z)<.45: continue
 		if i==3 and d.z<-.12: continue
+		if i==0 and d.x>.82 and p.z>2.2 and p.z<5.2: continue
 		if j%4 == 1:
 			tree(p,rnd(4,7.7),BLOOM[i] if j%3 else BLOOM[1])
 			blocks.append([p,.8])

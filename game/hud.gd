@@ -218,6 +218,11 @@ func stats():
 	rim(Vector2(51,88),10,GOLD,1.6)
 	diamond(Vector2(51,88),7,GOLD)
 	words("%d / 20"%game.seed_count(),Vector2(98,94),17,PAPER)
+	if game.garden.inside:
+		band(Vector2(1085,57),348,71,GLASS,22)
+		words("Pip the Lamplighter",Vector2(1085,51),20,GOLD,true,display)
+		words("Ask Pip for a clue in the center",Vector2(1085,77),17,PEARL)
+		return
 	var place = Map.PLACES[game.stage]
 	band(Vector2(1085,57),348,71,GLASS,22)
 	words(place,Vector2(1085,51),21,GOLD,true,display)
@@ -297,12 +302,17 @@ func mark(point,el,danger=false):
 	else: star(p,14,color)
 
 func objective():
+	if game.garden.inside:
+		game.garden.draw(self)
+		return
 	var key = "Y" if game.pad else "F"
 	if game.loom.id>0:
 		band(Vector2(640,539),286,42,GLASS)
 		words(key+"    Trace the stars",Vector2(640,546),20,GOLD)
 		return
 	var boss = game.chapter==4
+	if game.stage==0 and game.opened>0 and game.player.position.x>5 and game.garden.tier<=game.chapter and game.garden.tier<4:
+		mark(Map.HAVEN+Vector3.UP*2,game.garden.tier)
 	if game.opened>game.chapter:
 		if game.opened<5:
 			mark(Map.landing(game.opened)+Vector3.UP*1.8,-1)

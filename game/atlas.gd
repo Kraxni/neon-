@@ -44,9 +44,17 @@ static func draw(hud,g):
 			var q=label+Vector2(19*(k-1.5),19)
 			hud.diamond(q,7,hud.GOLD if g.has_seed(4*i+k) else REEF)
 		hud.hitboxes.append(Rect2(Vector2(minf(p.x,label.x)-76,p.y-41),Vector2(322,82)))
+	if g.opened>0:
+		var east = POINTS[0]+Vector2(179,0)
+		hud.line(POINTS[0]+Vector2(42,0),east,hud.GOLD,2)
+		hud.circle(east,22,ENTRY)
+		hud.star(east,16,hud.GOLD)
+		hud.words("East garden",east+Vector2(116,-2),20,hud.PAPER,true,hud.display)
+		hud.words("%d / 4 flowers"%g.garden.tier,east+Vector2(116,21),16,STARS)
 	var point = POINTS[g.stage]
 	var delta = g.player.position-Map.CENTERS[g.stage]
-	if g.stage in [1,2,3] and delta.dot(Map.side(g.stage))>Map.RADII[g.stage]:
+	if g.garden.inside: point.x+=179
+	elif g.stage in [1,2,3] and delta.dot(Map.side(g.stage))>Map.RADII[g.stage]:
 		point.x+=Map.side(g.stage).x*199
 	else: point+=Vector2(delta.x,delta.z)*1.85
 	var angle=-g.camera.yaw

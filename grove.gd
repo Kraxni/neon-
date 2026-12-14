@@ -28,6 +28,7 @@ var guarding = false
 var seeds = 0
 var gifts = 0
 var loom = preload("res://game/loom.gd").new()
+var garden = preload("res://game/garden.gd").new()
 var gems = []
 var health = 5
 var element = 0
@@ -70,6 +71,9 @@ func _ready():
 	add_child(player)
 	player.add_child(spirit)
 	spirit.build(kit)
+	add_child(garden)
+	garden.build(self)
+	garden.reset(0)
 	add_child(sound)
 	add_child(battle)
 	battle.setup(self)
@@ -138,6 +142,7 @@ func save_game():
 	config.set_value("profile","guard",guarding)
 	config.set_value("profile","seeds",seeds)
 	config.set_value("profile","gifts",gifts)
+	config.set_value("profile","garden",garden.tier)
 	config.set_value("profile","finished",saved_end)
 	save_failed = config.save(save_path)!=OK
 	if not save_failed:
@@ -154,6 +159,7 @@ func start(resume):
 	verse = config.get_value("profile","verse",0) if resume else 0
 	seeds = config.get_value("profile","seeds",0) if resume else 0
 	gifts = config.get_value("profile","gifts",0) if resume else 0
+	garden.reset(config.get_value("profile","garden",0) if resume else 0)
 	for i in 3: loom.towers[i][1].material_override=kit.material(Map.GOLD if gifts&(2<<i) else "6bffff",1)
 	quiet = config.get_value("profile","clear",false) if resume else false
 	guarding = config.get_value("profile","guard",false) if resume else false
@@ -169,6 +175,7 @@ func respawn():
 	battle.surge=0
 	battle.clear()
 	stage = chapter
+	garden.reset(garden.tier)
 	player.position = Map.landing(chapter)
 	health = max_hearts()
 	jump_buffer = 0.0
@@ -273,6 +280,7 @@ func close_enough():
 	return target!=null and player.position.distance_to(target.pos)<2.8
 
 func ring():
+	if garden.interact(): return
 	if loom.id>0:
 		loom.begin(loom.id)
 		mode="loom"
@@ -542,6 +550,7 @@ func _physics_process(dt):
 	travel(dt)
 	explore()
 	loom.tick(self)
+	garden.tick()
 	island.tick(dt,opened)
 	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_J) or Input.is_joy_button_pressed(PAD,JOY_BUTTON_X) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
 	queued_cast = .22 if attack_buffer else maxf(0,queued_cast-dt)
@@ -741,6 +750,7 @@ func warp(index):
 	slot=0
 	mode="play"
 	stage=index
+	garden.reset(garden.tier)
 	player.position=Map.landing(stage)
 	speed=Vector3.ZERO
 	spirit.position.y=0

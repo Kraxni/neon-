@@ -58,3 +58,11 @@ static func observatory(i):
 static func branch(i):
 	var d = side(i)
 	return [CENTERS[i]+d*(RADII[i]-1.62)+Vector3.BACK*2.6, observatory(i)-d*(SIDE_RAD-1)]
+
+const HAVEN = Vector3(25,1.5,3.7)
+const DOCK = Vector3(10,0,3.7)
+const PIER = HAVEN-Vector3.RIGHT*5.7
+const GARDEN_RADIUS = 6.5
+
+static func garden_path(t):
+	return DOCK.lerp(PIER,clampf(t,0,1))

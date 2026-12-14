@@ -39,6 +39,15 @@ static func ground(p,opened):
 			if dist<best:
 				best=dist
 				nearest=q
+	if opened>0 and p.x>8 and p.z>-6:
+		var t = (p.x-Map.DOCK.x)/(Map.PIER.x-Map.DOCK.x)
+		var deck = Map.garden_path(t)+Vector3.BACK*clampf(p.z-Map.DOCK.z,-1.12,1.12)
+		var garden = Map.HAVEN+Map.flat(p-Map.HAVEN).limit_length(Map.GARDEN_RADIUS-.46)
+		for q in [deck,garden]:
+			var dist = Map.flat(p-q).length_squared()
+			if dist<best:
+				best = dist
+				nearest = q
 	return nearest
 
 static func resolve(p,opened,blocks):
