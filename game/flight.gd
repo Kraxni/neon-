@@ -12,7 +12,7 @@ static func ground(p,opened):
 		if i==opened and i<4:
 			var d = Map.forward(i)
 			v -= d*maxf(0.0,v.dot(d)-(Map.RADII[i]-2.34))
-		var candidate = c+v
+		var candidate = Map.on_land(i,c+v)
 		var dist = Map.flat(p-candidate).length_squared()
 		if dist<best:
 			best=dist

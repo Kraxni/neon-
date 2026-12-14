@@ -6,11 +6,16 @@ var drift
 var notes = []
 var fireflies = []
 var game
+var contact
 var ripple
 var time = 0.0
 var circlets = []
 var win_clock = 0.0
 var palette
+var last_band = -1.0
+const HAZE = ["ffddbe","a3fff6","ffd5db","ffd38a","fea992","fffac3"]
+const HIGH = ["286cc8","175aab","755ec8","695ac6","3d2463","2684ce"]
+const AMBIENCE = ["bac3ff","b3dcfa","e4c8f6","d8cbff","a098f2","ffdfde"]
 const Map = preload("res://game/chart.gd")
 
 func halo(parent, p, radius, tint):
@@ -47,6 +52,16 @@ func setup(world):
 	for gem in game.gems: halo(gem[0],Vector3.ZERO,1.75,"ffca35")
 	for rune in game.island.runes: halo(rune.light,Vector3.ZERO,3.6,"ff8f34")
 	for pair in game.loom.towers: halo(pair[0],Vector3.ZERO,4.6,"7cf6ff")
+	contact = MeshInstance3D.new()
+	contact.mesh = PlaneMesh.new()
+	contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pad = StandardMaterial3D.new()
+	pad.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pad.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pad.albedo_texture = radial
+	pad.albedo_color = Color(.08,.03,.16,.76)
+	contact.material_override = pad
+	game.player.add_child(contact)
 	ripple=game.kit.part(game.player,"line",Vector3.UP*.117,Vector3.ONE,"ffca65",1)
 	palette=game.island.environment.sky.sky_material
 	for j in 32:
@@ -77,6 +92,15 @@ func tick(dt):
 	drift.scale=Vector3.ONE*(1.24+.16*sin(time*4))
 	var hero=game.player.position
 	var air=game.spirit.position.y
+	var water = Map.wet_feet(game.stage,hero)
+	var center = Map.CENTERS[game.stage]
+	var q = hero-center
+	var height_now = Map.relief(game.stage,q.x,q.z)
+	var slope = Vector3(height_now-Map.relief(game.stage,q.x+.16,q.z),.16,height_now-Map.relief(game.stage,q.x,q.z+.16))
+	contact.quaternion = Quaternion(Vector3.UP,slope.normalized())
+	contact.position.y = .092 if absf(q.x)<2.45 else .066
+	contact.visible = not water
+	contact.scale = Vector3(1,.1,.84)*(.78-.1*air)
 	ripple.visible=air>.02 or game.dash>0
 	ripple.material_override=game.kit.material(Map.COLORS[el],1)
 	ripple.scale=Vector3.ONE*(1.19+air*.23)
@@ -96,14 +120,22 @@ func tick(dt):
 	for j in fireflies.size():
 		var n=fireflies[j]
 		var life=fposmod(time*.16+j*.0317,1.0)
-		var center=Map.CENTERS[game.stage]
 		n.position=center+Vector3(sin(j*2.48)*9+sin(life*5)+life*5-2,6.6-6.4*life,cos(j*5.42)*8.7)
 		n.rotation=Vector3(time*2+j,time*1.56+j*5,time+j)
 		n.visible=not game.low
-	var shade=clampf((-hero.z-114)/31,0,1) if not game.saved_end else 0.0
-	var ambient=Color("bac3ff").lerp(Color("a098f2"),shade)
-	game.island.environment.ambient_light_color=ambient
-	palette.set_shader_parameter("dusk",shade)
+	# Let the perfume of the next isle show through as we cross each bridge.
+	var band = 0.0
+	for i in 4: band += smoothstep(-Map.CENTERS[i].z+11.0,-Map.CENTERS[i+1].z-10.0,-hero.z)
+	if game.saved_end: band += clampf(band-3,0,1)*smoothstep(0,2.4,win_clock)
+	if absf(last_band-band)>.002:
+		var lo = int(band)
+		var hi = mini(5,lo+1)
+		var fraction = band-lo
+		palette.set_shader_parameter("horizon",Color(HAZE[lo]).lerp(Color(HAZE[hi]),fraction))
+		palette.set_shader_parameter("zenith",Color(HIGH[lo]).lerp(Color(HIGH[hi]),fraction))
+		game.island.environment.ambient_light_color=Color(AMBIENCE[lo]).lerp(Color(AMBIENCE[hi]),fraction)
+		palette.set_shader_parameter("dusk",clampf(1-absf(4.0-band),0,1))
+		last_band = band
 	if game.mode=="won":
 		win_clock+=dt
 		for i in 3:

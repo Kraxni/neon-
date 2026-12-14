@@ -20,6 +20,11 @@ func check(cond,msg):
 
 func spawn():
 	g = load("res://grove.tscn").instantiate()
+	if not g or not g.has_method("respawn"):
+		printerr("The main scene failed to load")
+		if g: g.free()
+		quit(1)
+		return
 	g.save_path=path
 	root.add_child(g)
 	g.set_physics_process(false)

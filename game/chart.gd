@@ -66,3 +66,34 @@ const GARDEN_RADIUS = 6.5
 
 static func garden_path(t):
 	return DOCK.lerp(PIER,clampf(t,0,1))
+
+# Walkable relief and rendered terrain use this same heightfield. Bridge ends
+# and the central arcade stay level so the existing paths meet their decks.
+static func stream_x(z:float) -> float:
+	return 5.8+sin(z*.61)*.8+sin(z*.29)*.49
+
+static func relief(i:int,x:float,z:float) -> float:
+	if i==4 or absf(x)<1.45: return 0.0
+	var edge = RADII[i]-sqrt(x*x+z*z)
+	if edge<=.65: return 0.0
+	var gain = smoothstep(.65,3.4,edge)*smoothstep(1.45,4.65,absf(x))
+	var undulation = .37+.23*sin(x*.74+z*.24+i*1.42)+.21*cos(z*.71-x*.31)
+	var h = gain*undulation
+	if i==0:
+		var creek = absf(x-stream_x(z))
+		var wet = 1-smoothstep(8.7,10.1,absf(z))
+		h = lerpf(h,-.156,(1-smoothstep(.66,1.4,creek))*wet)
+		if absf(z-DOCK.z)<2.0 and x>8: h *= 1-smoothstep(8,10,x)
+	if i==1:
+		h *= smoothstep(3.4,4.15,Vector2(absf(x)-6.25,z+1).length())
+	return h
+
+static func on_land(i:int,p:Vector3) -> Vector3:
+	var q = p-CENTERS[i]
+	return p+Vector3.UP*relief(i,q.x,q.z)
+
+static func wet_feet(i:int,p:Vector3) -> bool:
+	var q = p-CENTERS[i]
+	if i==0: return absf(q.z)<9.2 and absf(q.x-stream_x(q.z))<.85
+	if i==1: return Vector2(absf(q.x)-6.25,q.z+1).length()<2.94
+	return false

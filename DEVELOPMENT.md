@@ -40,6 +40,14 @@ All 122 focused checks, 160 campaign checks and the physical-input journey passe
 
 The optional Windows Local preset uses the x64 template from the [Godot 4.8 Standard export archive](https://godotengine.org/download/archive/4.8-stable/), checked against the published SHA-512 sums. The extracted template has SHA-256 582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb. It stays in ignored build storage. The Windows player opened the title and completed a 120-frame smoke test with no recorded diagnostics. The campaign tests run in the editor runtime. The distribution is unsigned.
 
+## Living islands
+
+Compare [the original Lantern Rise](docs/lantern-before.png) with [the new route](docs/lantern.png), [the creek](docs/stream.png) and [the Copper Baths](docs/baths.png). The exported mesh set in art/isle_meshes.glb was authored in Blender 5.3 with tools/isle_meshes.py. Set output_path to the absolute GLB path before running the script in object mode.
+
+Terrain, gem placements, husk movement and the spirit sample the same relief. Water changes footsteps and splashes. Shader-driven grass bends near the spirit, paired wings change stroke with flight speed, and moths lift away when approached. The light and sky transition between regions as you cross bridges.
+
+The review covered 24 rendered views at 1,280 × 720. All 128 focused checks and 160 campaign checks passed. The input journey reached the ending in 4,647 simulation ticks. In this local run the p95 frame times were 3.12 ms at Lantern Rise, 3.66 ms for the effects stress scene and 3.26 ms in Light mode.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.

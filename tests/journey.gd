@@ -45,6 +45,11 @@ func path(to,margin=.46):
 
 func run():
 	g=load("res://grove.tscn").instantiate()
+	if not g or not g.has_method("respawn"):
+		printerr("The main scene failed to load")
+		if g: g.free()
+		quit(1)
+		return
 	g.save_path="user://walkthrough-%d.cfg"%Time.get_ticks_usec()
 	root.add_child(g)
 	g.set_physics_process(false)

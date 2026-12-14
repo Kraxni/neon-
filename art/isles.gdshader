@@ -15,6 +15,9 @@ void vertex() {
 	height = VERTEX.y + 0.5;
 	paint = dye.rgb * COLOR.rgb;
 	haze = smoothstep(7.0, 87.0, distance(CAMERA_POSITION_WORLD,world));
+	if (finish == 12) {
+		VERTEX.x += .019*height*sin(TIME*1.46+world.z*.6+world.x*.39);
+	}
 	if (finish == 3) {
 		VERTEX.x += 0.12*height*sin(TIME*2.1 + world.x*1.3+world.z*0.56);
 	}
@@ -24,7 +27,7 @@ void vertex() {
 }
 
 void fragment() {
-	if ((finish == 6 || finish == 4) && -VERTEX.z < view_arm-.42) {
+	if ((finish == 6 || finish == 4 || finish == 12) && -VERTEX.z < view_arm-.42) {
 		// Cut away near scenery in a cone around the view axis.
 		float dist = -VERTEX.z;
 		float coverage = max(dist/(view_arm-.42), length(VERTEX.xy+vec2(0.,1.))/1.73);
@@ -38,13 +41,31 @@ void fragment() {
 		m += sin(world.x*5.6+world.z*4.4)*0.18;
 		col *= 0.95 + 0.037*floor(m*2.5);
 	}
+	if (finish==12) {
+		float dotting = sin(world.x*11.+world.z*7.)*cos(8.*world.y+world.x*4.);
+		col *= mix(vec3(.47,.48,.64),vec3(1.15,1.04,.91),smoothstep(-.1,.92,height));
+		col += vec3(.11,.065,.018)*smoothstep(.63,.84,dotting)*height;
+	}
 	if (finish == 3 || finish == 6) {
 		col *= mix(vec3(.73,.76,.86),vec3(1.17,1.12,1.03),height);
 	}
 	if (finish == 7) {
-		float ripples = sin(3.8*world.z+TIME*1.9+sin(world.x*5.0))*cos(world.x*2.3+TIME);
-		col += smoothstep(.65,.96,ripples)*vec3(.45,.29,.11);
-		glow = .62;
+		float ripples = sin(4.8*world.z+TIME*1.9+sin(world.x*5.)*.7)*cos(world.x*2.3+TIME);
+		float reflection = smoothstep(.45,.96,ripples)*.35;
+		float edge = abs(sin(world.x*8.2-world.z*2.1+TIME*1.3)+sin(world.z*5.+TIME*.78));
+		col = mix(col,vec3(.78,.98,1.),reflection+.18*(1.-smoothstep(0.,.08,edge)));
+		if (world.z > -13.) {
+			float x = world.x-5.8-.8*sin(world.z*.61)-.49*sin(world.z*.29);
+			float bank = abs(x)+.045*sin(5.*world.z+TIME*2.7);
+			float thread = abs(sin(x*8.+sin(world.z*1.3-TIME*.74)*.89 - sin(world.z*2.2-TIME*1.6)*.45));
+			float flow = (1.-smoothstep(.0,.08,thread))*smoothstep(.02,.6,sin(world.z*4.-TIME*2.8+x*6.));
+			col = mix(vec3(.026,.39,.57),vec3(.10,.78,.70),smoothstep(.24,.99,bank));
+			col += vec3(.16,.22,.19)*ripples*.25;
+			col += vec3(.69,.81,.71)*(flow*.76+.6*smoothstep(.77,.88,bank));
+			float ripple = abs(length(world.xz-vec2(6.13,-8.42))-.32-mod(TIME*.74,.78));
+			col += vec3(.32)*(1.-smoothstep(.0,.06,ripple));
+		}
+		glow = .78;
 	}
 	if (finish == 4) {
 		float s = sin(world.y*2.0 + TIME*6.0+sin(world.x*4.0+world.z*4.0)*3.0);

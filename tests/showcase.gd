@@ -36,6 +36,11 @@ func region(index,quiet):
 func run():
 	seed(4210)
 	game = load("res://grove.tscn").instantiate()
+	if not game or not game.has_method("respawn"):
+		printerr("The main scene failed to load")
+		if game: game.free()
+		quit(1)
+		return
 	game.save_path = "user://review-%d.cfg"%Time.get_ticks_usec()
 	root.add_child(game)
 	game.set_physics_process(false)
@@ -61,6 +66,12 @@ func run():
 			game.mode = "atlas"
 			game.slot = 5
 			await capture("map")
+	region(0,true)
+	game.player.position = Map.on_land(0,Vector3(5.67,0,1.53))
+	game.camera.heading = 0
+	game.camera.follow(.1,game.player.position,0,false,false,true)
+	tick(12)
+	await capture("stream",false)
 	region(4,false)
 	tick(60)
 	await capture("keeper")

@@ -26,6 +26,11 @@ func press_key(code,down):
 
 func run():
 	g = load("res://grove.tscn").instantiate()
+	if not g or not g.has_method("respawn"):
+		printerr("The main scene failed to load")
+		if g: g.free()
+		quit(1)
+		return
 	g.save_path = "user://combat-%d.cfg"%Time.get_ticks_usec()
 	var old = ConfigFile.new()
 	old.set_value("profile","started",true)
@@ -377,6 +382,14 @@ func run():
 	check(g.mastery.equipped(g,0)==-1 and g.mastery.dye==0,"reset mastery")
 	check(garden.tier==0 and not garden.blooms[0].visible,"flowers reset")
 	motion_checks()
+	var creek = Vector3(g.Map.stream_x(0),0,0)
+	var shore = Vector3(-6,0,0)
+	var channel = g.Flight.ground(creek,0)
+	check(channel.y<-.10 and g.Map.wet_feet(0,channel),"shallow creek floor")
+	check(g.Flight.ground(shore,0).y>.1 and not g.Map.wet_feet(0,shore),"dry hills")
+	for i in 4:
+		var pts = g.Map.path(i)
+		check(absf(g.Flight.ground(pts[0],i+1).y-pts[0].y)<.02,"landing matches bridge")
 	b.clear()
 	g.low = false
 	for i in b.motes.CAPACITY+12:

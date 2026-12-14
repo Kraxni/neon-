@@ -35,6 +35,11 @@ anti_aliasing/quality/msaa_3d=2
 
 [shader_globals]
 
+spirit_pos={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+
 view_arm={
 "type": "float",
 "value": 7.45

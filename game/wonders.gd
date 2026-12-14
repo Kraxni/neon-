@@ -11,6 +11,14 @@ var floaters = []
 var fins = []
 var tail = []
 var ray
+var pollinators = []
+var roost = -1
+const PETAL_WINGS = [
+	["ffc750","ff865f"],["7debf0","f2a5d1"],["ff9fca","fff6b4"],
+	["ecc3ff","9afeff"],["b2a0fd","ea899d"],["ffb16d","fffaba"]]
+const ROOSTS = [
+	Vector3(-3,0,3.5),Vector3(4.9,0,2.7),Vector3(3.7,0,-2.1),
+	Vector3(-6.8,0,-3.8),Vector3(-4.1,0,5.2),Vector3(7.1,0,-5.1)]
 var clock = 0.0
 
 func build(land):
@@ -26,6 +34,54 @@ func build(land):
 			4: temple(c)
 		kit.flush(self)
 	glider()
+	for j in ROOSTS.size():
+		var moth = kit.node(self)
+		var size = .18+.053*(j%3)
+		kit.part(moth,"PearlFruit",Vector3.ZERO,Vector3(.16,.23,.76)*size,"5f324e",0,Vector3(.19,0,0))
+		kit.part(moth,"bud",Vector3.BACK*.26*size,Vector3.ONE*.29*size,"fffec0",1)
+		var wings = []
+		for side in [-1,1]:
+			var wing = kit.part(moth,"MothWing",Vector3.ZERO,Vector3.ONE*size,GOLD,11)
+			if side<0: wing.rotation.y = PI
+			wings.append(wing)
+		pollinators.append([moth,wings,Vector3.ZERO])
+		moth.hide()
+
+func butterflies(dt,player,won):
+	var index = 5 if Map.flat(player-Map.HAVEN).length_squared()<80 else -1
+	if index<0:
+		for i in Map.CENTERS.size():
+			if Map.flat(player-Map.CENTERS[i]).length_squared()<274:
+				index = i
+				break
+	if index==4 and not won: index = -1
+	if index!=roost:
+		for j in pollinators.size():
+			var bug = pollinators[j]
+			bug[0].visible = index>=0
+			bug[2] = Vector3.ZERO
+			if index>=0:
+				for wing in bug[1]:
+					wing.material_override = kit.material(PETAL_WINGS[index][j%2],11)
+	if index>=0:
+		for j in pollinators.size():
+			var bug = pollinators[j]
+			var n = bug[0]
+			var t = clock*(.78+.08*j)+j*1.93
+			var pos = ROOSTS[j]+Vector3(1.32*sin(t),0,.68*sin(2*t+.16))
+			if index==5: pos = Map.HAVEN+pos*.49
+			else: pos = Map.on_land(index,Map.CENTERS[index]+pos)
+			var delta = Map.flat(pos-player)
+			var flee = 1-smoothstep(.35,2.31,delta.length())
+			var response = (delta.normalized()*1.11+Vector3.UP*1.39)*flee
+			bug[2] = bug[2].lerp(response,1-exp(-dt*(6.3 if flee>.24 else 1.42)))
+			var bob = .92+.38*sin(t*1.5)+.17*sin(t*3.7)
+			n.position = pos+bug[2]+Vector3.UP*bob
+			n.rotation = Vector3(.18*sin(t*2.16),atan2(1.32*cos(t),1.36*cos(2*t+.16)),.26*sin(t*2.4))
+			var stroke = .41+sin(t*21)*.92
+			for wing in bug[1]: wing.rotation.z = stroke
+			if index!=roost: n.reset_physics_interpolation()
+	roost = index
 
 func lanterns(c):
 	for side in [-1,1]:
@@ -43,7 +99,7 @@ func lanterns(c):
 			if j%2: continue
 			kit.beam("disc",p,p-Vector3.UP*.29,.023,GOLD)
 			var q = p-Vector3.UP*.59
-			kit.add("orb",q,Vector3(.49,.68,.49),"ff7450",1)
+			kit.add("LampSilk",q,Vector3(.49,.68,.49),"ff7450",1)
 			for y in [-.29,0,.29]:
 				world.disk(q+Vector3.UP*y,.51-abs(y)*.64,.054,GOLD,6)
 			kit.add("drop",q-Vector3.UP*.51,Vector3(.1,.33,.1),"ffc442")
@@ -51,7 +107,7 @@ func lanterns(c):
 	for i in 9:
 		var p = Vector3(-10+i*2.5,6+sin(i*29)*2.5,-13-i*2)
 		var n = kit.node(self,p)
-		kit.part(n,"bell",Vector3.ZERO,Vector3(1,1.42,1),"ff7f4d",1,Vector3(PI,0,0))
+		kit.part(n,"LampSilk",Vector3.ZERO,Vector3(1,1.42,1),"ff7f4d",1,Vector3(PI,0,0))
 		kit.part(n,"disc",Vector3.DOWN*.71,Vector3(.74,.122,.74),GOLD)
 		kit.part(n,"bud",Vector3.DOWN*.78,Vector3.ONE*.39,"fff67c",1)
 		floaters.append([n,p])
@@ -71,7 +127,7 @@ func baths(c):
 			if side<0 and j==2: q.z+=2.5
 			world.blocks.append([q,.86])
 			var start=q+Vector3.UP*5.15
-			kit.beam("stone",q,start,1.76,"346886",6)
+			kit.beam("Colonnade",q,start,1.99,"346886",6)
 			for y in [0,1,4.51,5.24]:
 				world.disk(q+Vector3.UP*y,2,.24,BRASS,6)
 			if j==2: break
@@ -97,10 +153,10 @@ func orchard(c):
 			var v = world.unit(k*TAU/6)
 			kit.beam("bell",top,top+v*1.12+Vector3.UP*.54,.58,"ffd583",6)
 			kit.beam("drop",p+Vector3.UP*.31,p+Vector3.UP*1.3+v,.47,"7ed760",6)
-		kit.add("orb",top+Vector3.UP*.28,Vector3.ONE*.86,"ff7671",1)
+		kit.add("PearlFruit",top+Vector3.UP*.39,Vector3.ONE*.86,"ff7671",1,Vector3(0,j,0))
 		for k in 3:
 			var v = world.unit(k*2.2)
-			kit.add("needle",top+v*.45+Vector3.UP*1.07,Vector3(.52,2.62,.52),"90ffff",6,Vector3(v.z*.45,0,-v.x*.45))
+			kit.add("Prism",top+v*.45+Vector3.UP*1.07,Vector3(.52,2.62,.52),"90ffff",6,Vector3(v.z*.45,0,-v.x*.45))
 	for side in [-1,1]:
 		var last = c+Vector3(side*8,0,-8)
 		for j in 14:
@@ -119,7 +175,7 @@ func mills(c):
 		var p = c+Vector3(9*side,0,-6.75)
 		kit.add("bell",p+Vector3.UP*3.1,Vector3(3.3,6.2,3.3),"ffe6bf",6)
 		for h in [1,3,5.66,6.2]: world.disk(p+Vector3.UP*h,3.69-h*.19,.3,SEA,6)
-		kit.add("peak",p+Vector3.UP*7.45,Vector3(3.4,3.4,3.4),"c34852",6)
+		kit.add("Pagoda",p+Vector3.UP*7.45,Vector3(3.4,3.4,3.4),"c34852",6)
 		var hub = kit.node(self,p+Vector3(0,5.53,1.87))
 		wheels.append(hub)
 		kit.part(hub,"orb",Vector3.ZERO,Vector3.ONE*.88,BRASS)
@@ -149,7 +205,7 @@ func temple(c):
 		if d.z>.64: continue
 		var p = c+d*13.05
 		var h = 4.58-3.59*d.z+sin(j*8.8)*1.7
-		kit.beam("stone",p,p+Vector3.UP*h,1.56,"504369",6)
+		kit.beam("Colonnade",p,p+Vector3.UP*h,1.86,"504369",6)
 		for y in [.55,h*.68,h]:
 			world.disk(p+Vector3.UP*y,1.69,.25,BRASS,6)
 		kit.add("drop",p+Vector3.UP*(h+1),Vector3(.8,2.14,.8),"ae4d82",6)
@@ -189,6 +245,7 @@ func glider():
 
 func tick(dt,player,won):
 	clock+=dt
+	butterflies(dt,player,won)
 	for hub in wheels:
 		hub.rotate_z(-dt*.58)
 	for f in floaters:

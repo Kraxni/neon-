@@ -89,6 +89,7 @@ func _ready():
 	for i in 5:
 		for j in 4:
 			var pos = Map.CENTERS[i]+[Vector3(-7.3,1.92,4.8),Vector3(7.3,1.92,4.8),Vector3(-7.4,1,-3.6),Vector3(6.5,1,-7.6)][j]
+			pos = Map.on_land(i,pos)
 			var gem = kit.node(self,pos)
 			for side in [-1,1]:
 				kit.part(gem,"needle",Vector3.UP*.148*side,Vector3(.46,.31,.46),"ffce51",1,Vector3(PI if side<0 else 0.0,0,0))
@@ -526,7 +527,12 @@ func travel(dt):
 	var gap = battle.lock_vector()
 	spirit.animate(dt,speed,spirit.position.y,clampf(dash/DASH_DURATION,0,1),gap)
 	if spirit.footfall and dash<=0:
-		sound.cue("foot",randf_range(.9,1.21),-20)
+		if Map.wet_feet(stage,player.position):
+			var waterline = player.position+Vector3.UP*(.15 if stage==0 else .07)
+			battle.pulse(waterline,"b0ffff",1.45)
+			burst(waterline,"a9edf6",5,.93)
+			sound.cue("water",1.46,-23)
+		else: sound.cue("foot",randf_range(.9,1.21),-20)
 	camera.follow(dt,player.position,spirit.position.y,dash>0,stage==4 and not quiet,false,speed,gap)
 
 func title_camera():
@@ -555,6 +561,7 @@ func _physics_process(dt):
 		spirit.defeat(dt)
 		return
 	if mode in ["play","title","won"]:
+		RenderingServer.global_shader_parameter_set("spirit_pos",player.position+Vector3.UP*spirit.position.y)
 		effects.tick(dt)
 		island.wonders.tick(dt,player.position,saved_end)
 	if mode=="title":

@@ -25,6 +25,7 @@ var time := 0.0
 var bell
 var environment = Environment.new()
 var sun = DirectionalLight3D.new()
+var landscape = preload("res://game/landscape.gd").new()
 var wonders = preload("res://game/wonders.gd").new()
 
 func build(atelier):
@@ -33,6 +34,7 @@ func build(atelier):
 	var env = environment
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
 	env.sky.sky_material = ShaderMaterial.new()
 	env.sky.sky_material.shader = SkyPaint
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -56,7 +58,7 @@ func build(atelier):
 			bridge(i)
 			gate(i)
 			for j in Map.HOSTS[i].size():
-				chime(c+Map.HOSTS[i][j],i,j)
+				chime(Map.on_land(i,c+Map.HOSTS[i][j]),i,j)
 		else:
 			belfry(c)
 		kit.flush(self)
@@ -84,17 +86,17 @@ func skylands():
 			c.y -= 18
 		if j>=44: c = Vector3(rnd(-20,20),rnd(4,14),-180-(j-44)*2)
 		var r = rnd(1.1,6.0)
-		kit.add("stone",c-Vector3.UP*0.34*r,Vector3(2,0.8,2)*r,"635475",0,Vector3(PI,0,0))
+		kit.add("HewnStone",c-Vector3.UP*0.34*r,Vector3(2,0.8,2)*r,"635475",0,Vector3(PI,0,0))
 		kit.add("peak",c-Vector3.UP*r,Vector3(1.53,1.62,1.53)*r,ROCK,0,Vector3(PI,0,0))
 		kit.add("bud",c,Vector3(2,0.35,2)*r,"5cb28c")
 		if j%3 == 0:
 			for k in 4:
-				kit.add("stone",c+unit(k*1.6)*r*.46,Vector3(.27,rnd(1.1,3.2),.27)*r,"95839d")
+				kit.add("Prism",c+unit(k*1.6)*r*.46,Vector3(.27,rnd(1.1,3.2),.27)*r,"95839d")
 			waterfall(c+Vector3(0,0,r*.88),0.32*r,0)
 		else:
-			kit.add("bell",c+Vector3.UP*r*.3,Vector3(.2,.8,.2)*r,TRUNK)
+			kit.add("Sapwood",c+Vector3.UP*r*.3,Vector3(.2,.8,.2)*r,TRUNK)
 			for k in 5:
-				kit.add("bud",c+unit(k*1.26)*r*.34+Vector3.UP*r*rnd(.6,.9),Vector3(1,.6,1)*r,BLOOM[j%5][k%3])
+				kit.add("CrownSpire" if j%4==0 else "CrownCloud",c+unit(k*1.26)*r*.34+Vector3.UP*r*rnd(.6,.9),Vector3(1,.6,1)*r,BLOOM[j%5][k%3])
 	for j in 120:
 		var p = Vector3(rnd(-45,45),-rnd(12,16),rnd(-185,22))
 		for k in 4:
@@ -113,40 +115,41 @@ func tree(p,h,palette):
 	var base = p+Vector3.DOWN*.14
 	var a = base + (Vector3.UP*.33+axis*.09)*h
 	var b = base + (Vector3.UP*.58-axis*.04)*h
-	kit.beam("bell",base,a,h*.24,TRUNK,6)
-	kit.beam("bell",a,b,h*.15,TRUNK,6)
+	kit.beam("Sapwood",base,a,h*.245,TRUNK,6)
+	kit.beam("Sapwood",a,b,h*.157,TRUNK,6)
 	for i in 6:
 		var d = unit(i*TAU/6)
-		kit.beam("peak",p+Vector3.UP*h*.14,p+d*h*.26,h*.14,"794354",6)
+		kit.beam("Root",p+Vector3.UP*h*.14,p+d*h*.26,h*.14,"794354",6)
 		var out = d*rnd(.21,.39)*h
 		var pos = b if i%2 else a
 		var joint = pos+out*.77+Vector3.UP*h*.09
 		var crown = pos+out+Vector3.UP*h*rnd(.21,.36)
-		kit.beam("bell",pos,joint,h*.105,TRUNK,6)
-		kit.beam("bell",joint,crown,h*.072,TRUNK,6)
+		kit.beam("Bough",pos,joint,h*.105,TRUNK,6)
+		kit.beam("Bough",joint,crown,h*.072,TRUNK,6)
 		for k in 3:
 			var q = crown+unit(k*TAU/3)*.102*h+Vector3.UP*h*k*.046
 			var s = rnd(.32,.57)*h
-			kit.add("bud",q,Vector3(s,s*rnd(.56,.82),s),palette[k],6)
+			kit.add("CrownCloud",q,Vector3(s,s*rnd(.52,.79),s),palette[k],12,Vector3(0,k*2.4,0))
 		for j in 6:
 			var clump = crown + unit(j*2.4)*.21*h + Vector3.UP*(j%3)*.07*h
 			kit.add("pebble",clump,Vector3(.19,.11,.18)*h,palette[j%3],6)
 		if i%2 == 1:
 			var end = joint-Vector3.UP*rnd(.7,1.5)
 			kit.beam("disc",joint,end,.025,BRASS,6)
-			kit.add("bell",end,Vector3(.21,.25,.21),GOLD,6)
+			kit.add("PearlFruit" if i==3 else "ChaliceBell",end,Vector3(.21,.25,.21),GOLD,6)
 			kit.add("bud",end-Vector3.UP*.15,Vector3.ONE*.1,"fff8a5",1)
-	kit.add("bud",b+Vector3.UP*h*.37,Vector3(.66,.38,.54)*h,palette[2],6)
+	kit.add("CrownCloud",b+Vector3.UP*h*.37,Vector3(.66,.38,.54)*h,palette[2],12)
 
 func terrain(c,r,i):
 	kit.add("peak",c-Vector3.UP*9,Vector3(2*r,16,2*r),ROCK,0,Vector3(PI,0,0))
-	disk(c-Vector3.UP*.56,r*2,1.12,["79bb57","5cb8a1","93be52","68b897","706891"][i],2)
-	disk(c-Vector3.UP*.66,r*2+.06,.15,"b4d369")
+	disk(c-Vector3.UP*.74,r*2-.32,1.05,["5a7847","428388","528a57","48827c","584970"][i],2)
+	disk(c-Vector3.UP*.66,r*2-.28,.15,"b4d369")
+	landscape.build(self,i)
 	for j in 44:
 		var d = unit(j*TAU/44)
 		var p = c+d*(r-.83)
 		var h = rnd(3,8)
-		kit.add("stone",p-Vector3.UP*(h*.5+.35),Vector3(2.7,h,2.9),["534768","665478","544b72"][j%3],0,Vector3(PI,j,0))
+		kit.add("HewnStone",p-Vector3.UP*(h*.5+.19),Vector3(3.1,h,3.25),["534768","665478","544b72"][j%3],0,Vector3(PI,j,0))
 		if absf(d.x)<.52: continue
 		if i in [1,2,3] and d.dot(Map.side(i))>0 and p.z-c.z>-.36 and p.z-c.z<5.9: continue
 		if i==1 and absf(d.z)<.45: continue
@@ -158,7 +161,7 @@ func terrain(c,r,i):
 			blocks.append([p,.8,height])
 		elif j%4 == 3:
 			var height = rnd(1.6,4.6)
-			kit.add("stone",p,Vector3(2.1,height,1.85),"686584",6)
+			kit.add("HewnStone",p,Vector3(2.1,height,1.85),"686584",6)
 			kit.add("bud",p+Vector3.UP*.85,Vector3(2.3,.75,2.1),"478b71",6)
 			blocks.append([p,.9,maxf(1.25,height*.5)])
 		else:
@@ -171,34 +174,9 @@ func terrain(c,r,i):
 		kit.add("hoop",top+Vector3.UP*.3,Vector3(4,2,4),BRASS)
 		waterfall(top+Vector3(-side*1.52,.4,1.15),2.2,-side*.84)
 		pylon(top+Vector3.UP*.35,3.6,side)
-	var trail = Map.forward(i) if i < 4 else Vector3.FORWARD
-	for j in range(-int(r),int(r)):
-		var dir = trail if j >= 0 else (Map.forward(i-1) if i else Vector3.FORWARD)
-		var mid = c+dir*j+Vector3.RIGHT*sin(j*.48)*.46
-		if mid.distance_to(c)>r-.8: continue
-		for k in [-1,0,1]:
-			var p = mid+Vector3(k*1.1,0,rnd(-.22,.22))
-			kit.add("stone",p,Vector3(rnd(1.1,1.75),rnd(.03,.09),rnd(1.1,1.8)),["e5b78f","cf9f78","d8a482","edc395"][rng.randi()%4],2,Vector3(0,rnd(-.5,.5),0))
-	for j in 500:
-		var p = c+unit(rnd(0,TAU))*sqrt(rng.randf())*(r-.3)
-		if absf(p.x-c.x)<1.65: continue
-		if i==1 and Vector2(absf(p.x-c.x)-6.25,p.z-c.z+1).length()<3.32: continue
-		if j%5 == 0:
-			kit.add("stone",p,Vector3(1.8,.027,1.27),["509659","309487","83a545","579981","706b92"][i],2)
-		var clr = ["488e67","98cf46","9bc847","36ad8f","69cdcb"][rng.randi()%5]
-		for k in 3:
-			var s = rnd(.19,.54)
-			var d = unit(k*TAU/3+p.x)*s
-			kit.beam("needle",p,d*.42+p+Vector3.UP*s,.128,clr,3)
-		if j%4 == 0:
-			var hue = ["fff0ac","ffa555","ff797d","fef6df","b1caff"][j%5]
-			for k in 3:
-				var q = p+unit(k*2.09)*.17+Vector3.UP*rnd(.14,.34)
-				kit.add("pebble",q,Vector3(.185,.11,.19),hue)
-				kit.add("pebble",q+Vector3.UP*.047,Vector3.ONE*.07,GOLD,1)
 	for side in [-1,1]:
 		if i<3: pylon(c+Vector3(side*7.5,0,-6.3),rnd(2.5,4.7),side)
-		var p = c+Vector3(side*7.3,0,4.8)
+		var p = Map.on_land(i,c+Vector3(side*7.3,0,4.8))
 		disk(p,2.1,.18,JADE)
 		disk(p+Vector3.UP*.105,1.92,.12,BRASS)
 		disk(p+Vector3.UP*.19,1.61,.11,"347e82")
@@ -207,7 +185,7 @@ func terrain(c,r,i):
 
 func pylon(p,h,side):
 	blocks.append([p,.64,h+1.38])
-	kit.add("stone",p+Vector3.UP*h*.5,Vector3(1.35,h,1.25),"3f516b",6)
+	kit.add("Colonnade",p+Vector3.UP*h*.5,Vector3(1.55,h,1.5),"3f516b",6)
 	for step in [0.05,.17,.9,1.0]:
 		var s = (1.54-step*.43)
 		kit.add("stone",p+Vector3.UP*h*step,Vector3(s,.21,s),BRASS if step!=1.0 else GOLD,6)
@@ -218,7 +196,7 @@ func pylon(p,h,side):
 	for j in 2:
 		var start = q+Vector3.RIGHT*side*(.91+j*.47)
 		var bottom = start-Vector3.UP*(1.37+j*.42)
-		kit.beam("box",start,bottom,.39,"db454f",3,.06)
+		kit.beam("Pennant",start,bottom,.5,"db454f",10,.58)
 		kit.beam("box",bottom,bottom-Vector3.UP*.13,.39,GOLD,3,.06)
 
 func bridge(i):
@@ -284,7 +262,7 @@ func chime(p,i,j):
 		kit.part(n,"bell",Vector3.UP*.86,Vector3(1.25,.37,1.25),BRASS,0,Vector3(PI,0,0))
 		kit.part(obj,"drop",Vector3.ZERO,Vector3(.57,.84,.57),"fc9450",1)
 	elif i==1:
-		kit.part(obj,"bell",Vector3.ZERO,Vector3(1.24,1.11,1.24),BRASS)
+		kit.part(obj,"ChaliceBell",Vector3.ZERO,Vector3(1.24,1.11,1.24),BRASS)
 		kit.part(obj,"disc",Vector3.DOWN*.54,Vector3(1.41,.12,1.41),GOLD)
 		kit.part(obj,"orb",Vector3.UP*.51,Vector3(.75,.67,.75),BRASS)
 		kit.part(obj,"hoop",Vector3.UP*.91,Vector3.ONE*.4,GOLD,0,Vector3(PI/2,0,0))
@@ -317,7 +295,7 @@ func belfry(c):
 	bell = kit.node(self,c+Vector3(0,8.3,-10))
 	kit.part(bell,"hoop",Vector3.UP*2.1,Vector3.ONE*2.2,BRASS,0,Vector3(PI/2,0,0))
 	kit.part(bell,"orb",Vector3.UP*1,Vector3(3.47,2.92,3.47),BRASS)
-	kit.part(bell,"bell",Vector3.ZERO,Vector3(5,3.7,5),BRASS)
+	kit.part(bell,"ChaliceBell",Vector3.ZERO,Vector3(5,3.7,5),BRASS)
 	for y in [-1.85,-1.35,.7]:
 		var s = 4.3-y*.6
 		kit.part(bell,"disc",Vector3.UP*y,Vector3(s,.17,s),GOLD)

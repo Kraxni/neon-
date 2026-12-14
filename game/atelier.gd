@@ -1,6 +1,8 @@
 extends RefCounted
 ## Shared geometry and materials. Static scenery is submitted in batches per island.
 const PAINT = preload("res://art/isles.gdshader")
+const FOLIAGE = preload("res://art/foliage.gdshader")
+const LIBRARY = preload("res://art/isle_meshes.glb")
 const LIT = 1
 const TURF = 2
 const LEAF = 3
@@ -12,6 +14,9 @@ var materials := {}
 var batches := {}
 
 func _init():
+	var library = LIBRARY.instantiate()
+	for node in library.find_children("*","MeshInstance3D",true,false): meshes[String(node.name)] = node.mesh
+	library.free()
 	for pair in [["orb",16],["bud",8],["pebble",5]]:
 		var m = SphereMesh.new()
 		m.radius = 0.5
@@ -47,7 +52,7 @@ func material(tint, mode):
 	var key = str(tint,"/",mode)
 	if not materials.has(key):
 		var mat = ShaderMaterial.new()
-		mat.shader = PAINT
+		mat.shader = FOLIAGE if mode in [8,9,10,11] else PAINT
 		mat.set_shader_parameter("finish",mode)
 		mat.set_shader_parameter("dye",Color(tint))
 		materials[key] = mat
@@ -91,8 +96,8 @@ func flush(parent, distant = false):
 		n.multimesh = mm
 		n.material_override = material("ffffff",batch[1])
 		if not distant:
-			n.visibility_range_end = 37 if batch[1]==LEAF or batch[0]=="pebble" else 76
-		if distant or batch[1] in [LIT,LEAF,FALL,SPARK] or batch[0]=="pebble":
+			n.visibility_range_end = 37 if batch[1] in [LEAF,8,9] or batch[0]=="pebble" else 76
+		if distant or batch[1] in [LIT,LEAF,FALL,SPARK,8,9] or batch[0] in ["pebble","PathStone"]:
 			n.cast_shadow = 0
 	batches.clear()
 

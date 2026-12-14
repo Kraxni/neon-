@@ -47,7 +47,7 @@ func build(world,index,type,element,p):
 	kit = world.kit
 	stage = index
 	kind = type
-	position = p
+	position = Map.on_land(index,p)
 	elapsed = absf(p.x)
 	strafe = -1.0 if p.x<0 else 1.0
 	maximum = [61+stage*24,54+stage*19,1450,345+stage*55][kind]
@@ -178,7 +178,7 @@ func push(v):
 		var gap=q-rune.pos
 		if gap.length()<radius+.53:
 			q=rune.pos+gap.normalized()*(radius+.53)
-	position = Map.CENTERS[stage]+Map.flat(q-Map.CENTERS[stage]).limit_length(Map.RADII[stage]-radius-1.26)
+	position = Map.on_land(stage,Map.CENTERS[stage]+Map.flat(q-Map.CENTERS[stage]).limit_length(Map.RADII[stage]-radius-1.26))
 
 func animate(dt):
 	elapsed += dt
