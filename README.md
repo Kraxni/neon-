@@ -6,7 +6,7 @@ A small spirit follows a lost sky ray through five floating islands. Wake the be
 
 ## Version 0.3 development build
 
-Hold **L** or **D-pad up** until the chime, then release for a charged finisher. Releasing early casts a light attack. A dash cancels charging. Switch elements while charging to choose your finishing element.
+Hold **L** or **D-pad up** until the chime, then release for a charged finisher. Releasing early casts a light attack. A dash cancels charging. Counters and charged hits interrupt ordinary husks, followed by a brief stagger immunity. Switch elements while charging to choose your finishing element.
 
 ## Combos and dodging
 
@@ -30,6 +30,7 @@ Hold the left mouse button to cast at nearby husks. Approach the lantern marked 
 | Walk / sprint | Hold Ctrl / K, or tilt the left stick / hold LT |
 | Jump, double jump with Wind | Hold Space for height, tap for a hop. Gamepad A |
 | Dash | Shift |
+| Lock target / release | T, middle click, or D-pad down. Manual horizontal turning releases lock. |
 | Cast | Hold left click or J |
 | Charged cast | Hold L until the chime and release |
 | Switch elements | 1–4 on the top row, or Tab to cycle |

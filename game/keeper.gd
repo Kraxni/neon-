@@ -36,6 +36,8 @@ var mark = -1
 var mark_timer = 0.0
 var trace
 var ward
+var stagger = 0.0
+var resolve_time = 0.0
 var stun_guard = 0.0
 
 func build(world,index,type,element,p):
@@ -126,6 +128,16 @@ func set_element(element):
 	for mesh in [halo,pulse]:
 		mesh.material_override = kit.material(Map.COLORS[element],1)
 
+func interrupt():
+	if hp<=0 or kind>=2 or resolve_time>0: return
+	resolve_time = 2.2
+	stagger = .46
+	state = "rest"
+	timer = .65
+	trace.hide()
+	tell.hide()
+	game.battle.pulse(position+Vector3.UP*.65,GOLD,2.1)
+
 func take_hit(damage,el,dir):
 	if hp<=0: return
 	var strong = el==weak
@@ -170,7 +182,9 @@ func animate(dt):
 	elapsed += dt
 	flash = maxf(flash-dt,0)
 	body.position.y = [.83,1.43,2.12,2.13][kind]+sin(elapsed*3.6)*.132
-	body.rotation.z = sin(elapsed*2)*.06
+	var recoil = smoothstep(0,.46,stagger)
+	body.rotation.x = -.62*recoil
+	body.rotation.z = sin(elapsed*2)*.06+.25*recoil*sin(elapsed*27)
 	var stretch = .16 if state=="tell" else -.12 if flash>0 else 0.0
 	body.scale = Vector3(1.0+stretch,1.0-stretch,1.0+stretch)*([1.0,1.0,2.45,1.56][kind])
 	if crown:
@@ -191,7 +205,9 @@ func step(dt,others):
 	stun_guard -= dt
 	mark_timer -= dt
 	if mark_timer<=0: mark=-1
-	if stun>0 or hp<=0: return
+	resolve_time = maxf(0,resolve_time-dt)
+	stagger = maxf(0,stagger-dt)
+	if stun>0 or stagger>0 or hp<=0: return
 	dt *= .48 if slow>0 else 1.0
 	timer -= dt
 	var delta_pos = Map.flat(game.player.position-position)

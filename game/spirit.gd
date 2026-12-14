@@ -135,7 +135,7 @@ func cast_pose(index):
 	beat = index
 	cast = .32 if beat==3 else .20
 
-func animate(dt,move,air,burst):
+func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	elapsed += dt
 	cast = maxf(0,cast-dt)
 	hurt = maxf(0,hurt-dt)
@@ -157,7 +157,9 @@ func animate(dt,move,air,burst):
 	focus_orb.visible = charge>.02
 	focus_orb.rotation = Vector3(elapsed*3.2,elapsed*5,elapsed*2.6)
 	focus_orb.scale = Vector3.ONE*(.01+charge*(.41+.03*sin(elapsed*31)))
-	if move.length()>.1 and cast<.06:
+	if target_gap.length()>.25 and burst==0:
+		facing = target_gap.normalized()
+	elif move.length()>.1 and cast<.06:
 		facing = move.normalized()
 	var desired_face = atan2(facing.x,facing.z)
 	var turn = clampf(angle_difference(face,desired_face),-.8,.8)
@@ -169,6 +171,10 @@ func animate(dt,move,air,burst):
 	footfall = int(gait/PI)!=int(old/PI) and air < .07
 	var sway = sin(elapsed*3.9)
 	var stride = sin(gait+.16*sin(2*gait))*running
+	var step_side = 0.0
+	if not target_gap.is_zero_approx() and burst==0:
+		step_side = stride*move.normalized().dot(facing.cross(Vector3.UP))
+		stride *= move.normalized().dot(facing)
 	var airborne = clampf(air*3,0,1)
 	body.position.y = .026*sway+.059*abs(stride)
 	body.rotation.x = running*.16+sprint*.13+tuck*.72-release*.22-heavy*.13-hurt*.95-charge*.21+.12*float_pose
@@ -187,6 +193,7 @@ func animate(dt,move,air,burst):
 		arms[j].rotation.x = sign_x*stride*.8+tuck*1.2-release*1.08-sign_x*twist*.67-heavy*.69-charge*1.48
 		arms[j].rotation.z = sign_x*(.22+airborne*(1.08-.52*float_pose)-.3*charge)
 		arms[j].rotation.y = -sign_x*.44*charge
+		legs[j].rotation.z = sign_x*step_side*.73
 		legs[j].rotation.x = sign_x*(stride*(.86+.23*sprint)+airborne*.5)+tuck*.8+.38*float_pose
 		ears[j].rotation.z = -sign_x*(.49+.093*sway+.1*stride)
 		ears[j].rotation.x = -.29-.5*running-.42*tuck+.22*landing-.22*charge-.2*float_pose+.1*cos(gait)

@@ -54,13 +54,18 @@ func safe_range(anchor,back,requested):
 		result = minf(result,maxf(3.75,entry-.16))
 	return result
 
-func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO):
+func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap=Vector3.ZERO):
 	var spring = 1.0 if snap else 1-exp(-dt*11)
 	if snap:
 		lead = Vector3.ZERO
 		fov_boost = 0.0
 		shake = 0.0
 	var anticipation = Vector3.ZERO if still_view else velocity.limit_length(6)*.14
+	var framing = smoothstep(1.0,7.0,target_gap.length())
+	if target_gap.length()>1.0:
+		var desired = atan2(-target_gap.x,-target_gap.z)
+		heading += clampf(angle_difference(heading,desired),-dt*3.6,dt*3.6)
+		anticipation = target_gap.limit_length(5)*.16
 	lead = lead.lerp(anticipation,1-exp(-dt*5.8))
 	var center = ground+lead+Vector3.UP*(1.84+air*.31)
 	var vertical = lerpf(focus.y,center.y,1.0 if snap else 1-exp(-dt*7))
@@ -69,7 +74,7 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO):
 	yaw = lerp_angle(yaw,heading,1.0 if snap else 1-exp(-dt*16))
 	pitch = lerpf(pitch,orbit+(.115 if boss else 0.0),spring)
 	rotation = Vector3(-pitch,yaw,0)
-	boom = lerpf(boom,reach+(1.8 if boss else 0.0),spring)
+	boom = lerpf(boom,reach+(1.8 if boss else framing*.94),spring)
 	var safe = safe_range(focus,basis.z,boom)
 	distance = safe if snap or safe<distance else lerpf(distance,safe,1-exp(-dt*5.0))
 	RenderingServer.global_shader_parameter_set("view_arm",distance)

@@ -199,6 +199,22 @@ func run():
 	tick(8)
 	g.dodge()
 	check(not b.charging and g.spirit.charge==0,"dash cancels windup")
+	g.respawn()
+	foe = b.enemies[0]
+	other = b.enemies[1]
+	foe.position = g.player.position+Vector3.RIGHT*5
+	other.position = g.player.position+Vector3.LEFT*10
+	press_key(KEY_T,true)
+	press_key(KEY_T,false)
+	other.position = g.player.position+Vector3.FORWARD*2
+	tick(42)
+	check(b.locked==foe and b.aim==foe,"lock survives closer threat")
+	check(g.camera.yaw<-1.2 and g.spirit.facing.x>.9,"track right flank")
+	other.interrupt()
+	check(other.stagger>0 and not other.tell.visible and other.state=="rest","break windup")
+	foe.hp = 0
+	tick(1)
+	check(b.locked==null and b.aim==other,"release fallen target")
 	g.sound.stop_all()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
 	g.queue_free()

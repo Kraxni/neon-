@@ -453,6 +453,7 @@ func travel(dt):
 	var axis = int(Input.is_physical_key_pressed(KEY_E))-int(Input.is_physical_key_pressed(KEY_Q))
 	var right = Vector2(Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_X),Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_Y))
 	if right.length()<.2: right=Vector2.ZERO
+	if axis!=0 or absf(right.x)>.25: battle.locked = null
 	camera.adjust((axis+right.x)*dt*2.42*sensitivity,right.y*dt*sensitivity)
 	if dash>0:
 		speed = lunge*(.58+.82*smoothstep(0.0,.19,dash))
@@ -483,10 +484,11 @@ func travel(dt):
 		if air>0:
 			burst(player.position+Vector3.UP*.19,"ffe7b9",6,.84)
 			sound.cue("foot",.74,-16)
-	spirit.animate(dt,speed,spirit.position.y,clampf(dash/.19,0,1))
+	var gap = battle.lock_vector()
+	spirit.animate(dt,speed,spirit.position.y,clampf(dash/.19,0,1),gap)
 	if spirit.footfall and dash<=0:
 		sound.cue("foot",randf_range(.9,1.21),-20)
-	camera.follow(dt,player.position,spirit.position.y,dash>0,stage==4 and not quiet,false,speed)
+	camera.follow(dt,player.position,spirit.position.y,dash>0,stage==4 and not quiet,false,speed,gap)
 
 func title_camera():
 	camera.fov=48
@@ -620,6 +622,7 @@ func _unhandled_input(e):
 		if e.relative.length_squared()>1: pad=false
 		if mode=="play":
 			if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+				if absf(e.relative.x)>1: battle.locked = null
 				camera.adjust(e.relative.x*.005*sensitivity,e.relative.y*.004*sensitivity)
 		else:
 			var index = hud.button_at(e.position)
@@ -698,7 +701,10 @@ func _unhandled_input(e):
 	if key==KEY_SPACE or button==JOY_BUTTON_A: leap()
 	if key==KEY_R or button==JOY_BUTTON_LEFT_STICK: battle.nova()
 	if key==KEY_SHIFT or button==JOY_BUTTON_B: dodge()
-	if key==KEY_C or button==JOY_BUTTON_RIGHT_STICK: camera.reset_view()
+	if key==KEY_T or mouse==MOUSE_BUTTON_MIDDLE or button==JOY_BUTTON_DPAD_DOWN: battle.toggle_lock()
+	if key==KEY_C or button==JOY_BUTTON_RIGHT_STICK:
+		battle.locked = null
+		camera.reset_view()
 	if key==KEY_F or button==JOY_BUTTON_Y: use_buffer=true
 	if key==KEY_L or button==JOY_BUTTON_DPAD_UP: battle.begin_charge()
 	if key==KEY_J or mouse==MOUSE_BUTTON_LEFT or button==JOY_BUTTON_X: attack_buffer=true

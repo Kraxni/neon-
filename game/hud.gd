@@ -178,10 +178,12 @@ func menu():
 					lines[7]="Pause"
 				keys.append("D-pad up  /  LT" if game.pad else "L  /  K  /  Ctrl")
 				lines.append("Charge  /  Sprint" if game.pad else "Charge  /  Sprint  /  Walk")
+				keys.append("D-pad down" if game.pad else "T  /  Middle click")
+				lines.append("Lock or release target")
 				band(MID+Vector2(0,44),632,304,GLASS,24)
 				for i in keys.size():
-					words(keys[i],Vector2(414,287+i*30),19,GOLD,false)
-					words(lines[i],Vector2(647,287+i*30),19,PEARL,false)
+					words(keys[i],Vector2(414,279+i*28),19,GOLD,false)
+					words(lines[i],Vector2(647,279+i*28),19,PEARL,false)
 		star(Vector2(x,117),23,GOLD)
 		words(caption,Vector2(x,195),48,PAPER,true,display,6)
 		words(context,Vector2(x,235),21,PEARL,true,bold,5)
@@ -373,6 +375,12 @@ func combat():
 			draw_rect(Rect2(start,Vector2(length,5)),NIGHT)
 			draw_rect(Rect2(start,Vector2(length*progress,5)),GOLD if progress<.75 else PEARL)
 			words("!",xy+Vector2(length*.5+16,7),24,PAPER,true,bold,5)
+		if enemy==game.battle.locked:
+			for side in [-1,1]:
+				var hook = xy+Vector2(side*(length*.5+6),0)
+				line(hook+Vector2(-side*7,-10),hook,GOLD,3)
+				line(hook+Vector2(-side*7,10),hook,GOLD,3)
+		if enemy.stagger>0: star(xy+Vector2(0,18),10,GOLD)
 		if is_boss: continue
 		if enemy.mark>=0:
 			var end=xy+Vector2(length*.5+12,0)

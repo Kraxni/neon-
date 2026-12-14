@@ -17,6 +17,7 @@ var enemies = []
 var shots = []
 var effects = []
 var numbers = []
+var locked = null
 var aim = null
 var last_element = 0
 const WINDUP = .72
@@ -67,6 +68,7 @@ func reset_chain():
 	counter = 0.0
 
 func clear():
+	locked = null
 	reset_chain()
 	refrain.reset()
 	for foe in enemies: foe.queue_free()
@@ -98,7 +100,29 @@ func guard(i):
 	game.sound.cue("warn",.78)
 	game.shout(["","The diver    •    Dodge falling shards","The weaver    •    Evade its volleys","The drummer    •    Jump the pulse"][i],3.4)
 
+func toggle_lock():
+	if locked:
+		locked = null
+		return
+	acquire()
+	locked = aim
+	if locked: game.sound.cue("shift",1.4,-17)
+
+func lock_vector():
+	if not is_instance_valid(locked) or locked.hp<=0:
+		locked = null
+		return Vector3.ZERO
+	var gap = Map.flat(locked.position-game.player.position)
+	if gap.length()>9.65+locked.radius:
+		locked = null
+		return Vector3.ZERO
+	return gap
+
 func acquire():
+	lock_vector()
+	if locked:
+		aim = locked
+		return
 	var best = INF
 	var previous = aim
 	var forward = Vector3.FORWARD.rotated(Vector3.UP,game.camera.yaw)
@@ -186,6 +210,7 @@ func strike(foe,s):
 	s.hits.append(foe)
 	surge = minf(1, surge+(.09 if el==1 else .16))
 	if s.finisher:
+		if s.power>=2.0: foe.interrupt()
 		var impact = foe.position+Vector3.UP*foe.body.position.y
 		pulse(impact,Map.COLORS[el],3.3)
 		burst(impact,Map.GOLD,8,3.1)
@@ -257,6 +282,7 @@ func tick(dt,shooting):
 		pulse(foe.position+Vector3.UP*.2,"fff5b0",3.6)
 		foe.queue_free()
 		if aim==foe: aim=null
+		if locked==foe: locked=null
 		enemies.remove_at(i)
 		if game.gifts&8: game.heal()
 		game.sound.cue("chime",1.46,-13)
