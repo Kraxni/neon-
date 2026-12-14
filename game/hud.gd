@@ -275,7 +275,7 @@ func wheel():
 			draw_arc(p,r+3,-PI*.5,TAU*(1-clampf(game.recovery/(.54 if game.gifts&4 else .79),0,.9999))-PI*.5,64,PEARL,2.6,true)
 	words(Map.ELEMENTS[game.element],center+Vector2(0,53),18,PEARL,true,bold,5)
 	words("X   Cast    /    Y   Chime" if game.pad else "Left click   Cast    /    F   Chime",Vector2(37,686),17,PEARL,false,bold,5)
-	words("View   Map     /    Menu   Pause" if game.pad else "V   Map    /    Esc   Pause",Vector2(1100,686),17,PEARL,true,bold,5)
+	words("View   Map   /   Right   Mastery" if game.pad else "V   Map    /    P   Mastery    /    Esc   Pause",Vector2(1068,686),17,PEARL,true,bold,5)
 
 func mark(point,el,danger=false):
 	var cam = game.camera
@@ -411,6 +411,9 @@ func _draw():
 	draw_texture_rect(shade,Rect2(Vector2.ZERO,MID*2),false)
 	if game.mode=="won":
 		finale()
+		return
+	if game.mode=="mastery":
+		game.mastery.draw(self,game)
 		return
 	if game.mode=="atlas":
 		Atlas.draw(self,game)

@@ -279,7 +279,95 @@ func run():
 		check(garden.tier==tier+1 and garden.blooms[tier].visible,"restore flower")
 	g.start(true)
 	check(garden.tier==4 and g.chapter==3,"flowers persist")
+	press_key(KEY_V,true)
+	press_key(KEY_V,false)
+	press_key(KEY_RIGHT,true)
+	press_key(KEY_RIGHT,false)
+	check(g.mode=="atlas" and g.slot==5,"garden destination after restoration")
+	press_key(KEY_ENTER,true)
+	press_key(KEY_ENTER,false)
+	tick(1)
+	check(g.mode=="play" and garden.inside and g.stage==0 and g.chapter==3,"garden travel keeps campaign chapter")
+	g.warp(3)
+	tick(1)
+	press_key(KEY_P,true)
+	press_key(KEY_P,false)
+	check(g.mode=="mastery" and g.mastery.level(g)>1,"open mastery")
+	g.mastery.choose(g,1)
+	g.mastery.choose(g,8)
+	check(g.mastery.equipped(g,0)==1 and g.mastery.dye==1,"equip branch and dye")
+	if "--capture" in OS.get_cmdline_user_args():
+		g.hud.queue_redraw()
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://build/mastery.png")
+	g.start(true)
+	check(g.mastery.dye==1 and g.mastery.equipped(g,0)==1,"load mastery")
+	g.quiet = false
+	g.mastery.choose(g,0)
+	g.mastery.choose(g,8)
+	check(g.mastery.dye==1 and g.mastery.equipped(g,0)==1,"combat prevents branch and dye changes")
+	g.quiet = true
+	g.mastery.choose(g,3)
+	g.attune(1,false)
+	b.combo = 2
+	b.shoot()
+	check(b.shots.size()==5,"undertow")
+	b.clear()
+	g.mastery.choose(g,2)
+	g.hostile_shot(g.player.position,Vector3.RIGHT,false)
+	b.combo = 2
+	b.shoot()
+	check(b.shots.front().left==0,"breakwater")
+	b.clear()
+	b.wave(3)
+	# Place both enemies in the current arena so knockback stays on the same island.
+	foe = b.enemies[0]
+	other = b.enemies[1]
+	foe.position = g.player.position+Vector3.FORWARD*2
+	other.position = foe.position+Vector3.RIGHT*4
+	g.attune(0,false)
+	b.combo = 2
+	b.shoot()
+	b.strike(foe,b.shots.back())
+	check(other.hp<other.maximum,"sunburst")
+	g.mastery.choose(g,0)
+	b.cooldown = 0
+	b.combo = 2
+	b.shoot()
+	b.strike(other,b.shots.back())
+	check(other.burn_ticks==3,"afterglow")
+	b.clear()
+	b.wave(3)
+	foe = b.enemies[0]
+	other = b.enemies[1]
+	other.position = foe.position+Vector3.RIGHT*1.5
+	g.attune(2,false)
+	g.health = 2
+	b.life_sap = 2
+	b.shoot()
+	b.strike(foe,b.shots.back())
+	check(g.health==3,"orchard")
+	g.mastery.choose(g,5)
+	b.combo = 2
+	b.cooldown = 0
+	b.shoot()
+	b.strike(foe,b.shots.back())
+	check(other.stun>.7,"bramble ring")
+	b.clear()
+	g.mastery.choose(g,7)
+	g.attune(3,false)
+	b.combo = 2
+	b.shoot()
+	tick(31)
+	check(b.shots.front().returning,"crosswind")
+	b.clear()
+	g.mastery.choose(g,6)
+	g.leap()
+	tick(4)
+	g.dodge()
+	check(g.recovery<.4,"slipstream")
 	g.start(false)
+	check(g.mastery.equipped(g,0)==-1 and g.mastery.dye==0,"reset mastery")
 	check(garden.tier==0 and not garden.blooms[0].visible,"flowers reset")
 	g.sound.stop_all()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))

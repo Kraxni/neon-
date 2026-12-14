@@ -49,6 +49,9 @@ static func draw(hud,g):
 		hud.line(POINTS[0]+Vector2(42,0),east,hud.GOLD,2)
 		hud.circle(east,22,ENTRY)
 		hud.star(east,16,hud.GOLD)
+		if g.garden.tier>0:
+			hud.hitboxes.append(Rect2(east-Vector2(34,36),Vector2(242,72)))
+			if g.slot==5: hud.rim(east,30,hud.GOLD,3)
 		hud.words("East garden",east+Vector2(116,-2),20,hud.PAPER,true,hud.display)
 		hud.words("%d / 4 flowers"%g.garden.tier,east+Vector2(116,21),16,STARS)
 	var point = POINTS[g.stage]
@@ -63,6 +66,9 @@ static func draw(hud,g):
 	hud.circle(point,14,hud.NIGHT)
 	hud.draw_colored_polygon(pts,hud.PEARL)
 	var prompt="Choose a restored island to travel" if g.quiet else "Travel opens when the husks are gone"
-	if g.slot>g.chapter: prompt="Visit this island to unlock travel"
+	if g.slot==5:
+		prompt = "Travel to Pip’s garden" if g.quiet else "Clear the husks to return to Pip"
+	elif g.slot>g.chapter: prompt="Visit this island to unlock travel"
+	elif g.slot==0 and g.garden.tier>0 and g.quiet: prompt="Right   /   Select Pip’s garden"
 	hud.words(prompt,Vector2(640,627),19,hud.GOLD)
 	hud.words("D-pad    Select      /      A    Travel      /      B    Close" if g.pad else "Up & Down    Select      /      Enter    Travel      /      V    Close",Vector2(640,672),17,hud.DIM)

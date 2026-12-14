@@ -157,7 +157,7 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 			kit.part(n,"bud",Vector3(side*.32,0,0),Vector3(.44,.15,.21),"67c46f",0,Vector3(0,side*.5,0))
 	var life = 2.6 if enemy else SHOTS[element][1]
 	shots.append({"node":n,"core":core,"direction":dir,"speed":speed if enemy else SHOTS[element][0],
-		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[],"power":1.0,"finisher":false})
+		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[],"power":1.0,"finisher":false,"skill":-1,"returning":false})
 
 func shoot():
 	if cooldown>0: return
@@ -188,11 +188,20 @@ func shoot():
 	if heavy:
 		pulse(start,Map.GOLD if riposte else Map.COLORS[el],2.2)
 		game.sound.cue("shift",.83,-15)
-	for i in (3 if el==1 else 1):
-		var angle = (i-1)*(.10 if heavy else .23) if el==1 else 0.0
+	var skill = game.mastery.equipped(game,el)
+	var count = 1
+	if el==1:
+		count = 5 if heavy and skill==1 else 3
+		if heavy and skill==0:
+			pulse(start,Map.COLORS[1],7.0)
+			for incoming in shots:
+				if incoming.enemy and incoming.node.position.distance_to(start)<3.5: incoming.left = 0
+	for i in count:
+		var angle = (i-floori(count*.5))*(.10 if heavy else .23) if el==1 else 0.0
 		var ray = dir.rotated(Vector3.UP,angle)
 		bolt(start+ray*.33,ray,el,false,0.0,aim if angle==0 else null)
 		var shot = shots.back()
+		shot.skill = skill
 		shot.power = power
 		shot.finisher = heavy
 		if heavy:
@@ -214,16 +223,27 @@ func strike(foe,s):
 		var impact = foe.position+Vector3.UP*foe.body.position.y
 		pulse(impact,Map.COLORS[el],3.3)
 		burst(impact,Map.GOLD,8,3.1)
-		if el==2: foe.stun_guard = 0.0
+		if el==0 and s.skill==0:
+			foe.burn_ticks = 3
+			foe.burn_clock = .44
+		if el==2:
+			foe.stun_guard = 0.0
+			if s.skill==1:
+				pulse(foe.position+Vector3.UP*.2,Map.COLORS[2],6.0)
+				for other in enemies:
+					if other.kind<2 and other.position.distance_to(foe.position)<3:
+						other.stun = maxf(other.stun,.82)
 		if el==3 and foe.kind<2: foe.push(s.direction*.68)
 	foe.take_hit(roundi(SHOTS[el][2]*s.power)+mark_hit(foe,el)+(3 if game.gifts&2 else 0),el,Map.flat(s.direction).normalized())
 	if el==2:
 		life_sap += 1
-		if life_sap%4==0: game.heal()
+		if life_sap%(3 if s.skill==0 else 4)==0: game.heal()
 	if el==0:
 		pulse(s.node.position,Map.COLORS[el],2.8)
+		var radius = 3.7 if s.finisher else 2.45
+		if s.skill==1: radius += 1.4
 		for other in enemies:
-			if other!=foe and other.position.distance_to(foe.position)<(3.7 if s.finisher else 2.45):
+			if other!=foe and other.position.distance_to(foe.position)<radius:
 				other.take_hit(14 if s.finisher else 7,el,s.direction)
 	if el!=3: s.left = 0.0
 
@@ -231,7 +251,20 @@ func advance(dt,s):
 	if s.left<=0 or game.mode!="play": return
 	s.left -= dt
 	var n = s.node
-	if is_instance_valid(s.target) and s.target.hp>0:
+	if s.element==3 and s.finisher and s.skill==1 and s.left<.23:
+		if not s.returning:
+			s.returning = true
+			s.hits.clear()
+			s.power *= .55
+			s.left = .83
+			pulse(n.position,Map.COLORS[3],1.64)
+	if s.returning:
+		var home = game.player.position+Vector3.UP-n.position
+		if home.length()<.55:
+			s.left = 0
+			return
+		s.direction = home.normalized()
+	elif is_instance_valid(s.target) and s.target.hp>0:
 		var v = s.target.position+Vector3.UP*s.target.body.position.y-n.position
 		s.direction = s.direction.lerp(v.normalized(),minf(1.0,dt*13)).normalized()
 	n.position += s.direction*s.speed*dt
@@ -376,5 +409,5 @@ func nova():
 	for foe in enemies:
 		var v=foe.position-center
 		if v.length()<7.5+foe.radius:
-			foe.take_hit(46+mark_hit(foe,el),el,v.normalized())
+			foe.take_hit(roundi(46*(1+.02*(game.mastery.level(game)-1)))+mark_hit(foe,el),el,v.normalized())
 			if foe.kind!=2: foe.push(v.normalized()*2)

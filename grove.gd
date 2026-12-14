@@ -28,6 +28,7 @@ var guarding = false
 var seeds = 0
 var gifts = 0
 var loom = preload("res://game/loom.gd").new()
+var mastery = preload("res://game/mastery.gd").new()
 var garden = preload("res://game/garden.gd").new()
 var gems = []
 var health = 5
@@ -143,6 +144,8 @@ func save_game():
 	config.set_value("profile","seeds",seeds)
 	config.set_value("profile","gifts",gifts)
 	config.set_value("profile","garden",garden.tier)
+	config.set_value("profile","branches",mastery.branches)
+	config.set_value("profile","dye",mastery.dye)
 	config.set_value("profile","finished",saved_end)
 	save_failed = config.save(save_path)!=OK
 	if not save_failed:
@@ -160,6 +163,7 @@ func start(resume):
 	seeds = config.get_value("profile","seeds",0) if resume else 0
 	gifts = config.get_value("profile","gifts",0) if resume else 0
 	garden.reset(config.get_value("profile","garden",0) if resume else 0)
+	mastery.load_profile(self,resume)
 	for i in 3: loom.towers[i][1].material_override=kit.material(Map.GOLD if gifts&(2<<i) else "6bffff",1)
 	quiet = config.get_value("profile","clear",false) if resume else false
 	guarding = config.get_value("profile","guard",false) if resume else false
@@ -452,6 +456,7 @@ func dodge():
 	perfect_window = .135
 	dash = .19
 	recovery = .54 if gifts&4 else .79
+	if element==3 and spirit.position.y>.1 and mastery.equipped(self,3)==0: recovery *= .5
 	invincible = maxf(invincible,.32)
 	sound.cue("dash",1.0,-10)
 
@@ -550,7 +555,7 @@ func _physics_process(dt):
 	travel(dt)
 	explore()
 	loom.tick(self)
-	garden.tick()
+	garden.tick(dt)
 	island.tick(dt,opened)
 	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_J) or Input.is_joy_button_pressed(PAD,JOY_BUTTON_X) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
 	queued_cast = .22 if attack_buffer else maxf(0,queued_cast-dt)
@@ -663,11 +668,25 @@ func _unhandled_input(e):
 		return
 	var escape = key==KEY_ESCAPE or button==JOY_BUTTON_START
 	var map_key = key==KEY_V or button==JOY_BUTTON_BACK
+	var skills = key==KEY_P or button==JOY_BUTTON_DPAD_RIGHT
+	if mode=="mastery":
+		if escape or key==KEY_P or button==JOY_BUTTON_B:
+			mode="play"
+			slot=0
+			return
+		if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot=6 if slot==8 else maxi(0,slot-2)
+		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot=mini(8,slot+2)
+		if slot<8 and (key in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D] or button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]): slot=slot^1
+		if key in [KEY_ENTER,KEY_SPACE] or button==JOY_BUTTON_A: mastery.choose(self,slot)
+		if mouse==MOUSE_BUTTON_LEFT: mastery.choose(self,hud.button_at(e.position))
+		return
 	if mode=="atlas":
 		if escape or map_key or button==JOY_BUTTON_B:
 			mode="play"
 			slot=0
 			return
+		if (key in [KEY_RIGHT,KEY_D] or button==JOY_BUTTON_DPAD_RIGHT) and garden.tier>0: slot=5
+		if slot==5 and (key in [KEY_LEFT,KEY_A] or button==JOY_BUTTON_DPAD_LEFT): slot=0
 		if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot=mini(4,slot+1)
 		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot=maxi(0,slot-1)
 		if key in [KEY_ENTER,KEY_SPACE] or button==JOY_BUTTON_A: warp(slot)
@@ -704,10 +723,17 @@ func _unhandled_input(e):
 			if index>=0 and index<choices.size(): activate(choices[index])
 		return
 	if escape:
+		battle.cancel_charge()
 		mode="pause"
 		slot=0
 		return
+	if skills:
+		battle.cancel_charge()
+		mode="mastery"
+		slot=element*2+maxi(0,mastery.equipped(self,element))
+		return
 	if map_key:
+		battle.cancel_charge()
 		mode="atlas"
 		slot=stage
 		return
@@ -744,17 +770,19 @@ func turn_star(i):
 
 func warp(index):
 	slot=index
-	if not quiet or index>chapter:
+	var east = index==5 and garden.tier>0
+	if not quiet or (not east and (index<0 or index>chapter)):
 		sound.cue("warn",1.6,-16)
 		return
 	slot=0
 	mode="play"
-	stage=index
+	stage=0 if east else index
 	garden.reset(garden.tier)
-	player.position=Map.landing(stage)
+	player.position=Map.HAVEN+Vector3.LEFT*4.3 if east else Map.landing(stage)
 	speed=Vector3.ZERO
 	spirit.position.y=0
-	spirit.facing=Vector3.FORWARD
+	spirit.facing=Vector3.RIGHT if east else Vector3.FORWARD
+	spirit.face=PI/2 if east else PI
 	jump_buffer=0.0
 	short_hop=false
 	jump=0
@@ -766,7 +794,8 @@ func warp(index):
 	loom.id=-1
 	effects.reset()
 	camera.reset_view()
+	if east: camera.heading = -PI/2
 	camera.follow(.1,player.position,0,false,false,true)
 	sound.cue("chime")
-	shout(Map.PLACES[stage])
+	shout("Lamplighter’s Garden" if east else Map.PLACES[stage])
 	fading=.54

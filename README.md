@@ -4,7 +4,7 @@ A small spirit follows a lost sky ray through five floating islands. Wake the be
 
 ![The spirit at Lantern Rise, facing the first lanterns and husks](docs/lantern-rise.jpg)
 
-## Version 0.3 development build
+## Version 0.4 development build
 
 Hold **L** or **D-pad up** until the chime, then release for a charged finisher. Releasing early casts a light attack. A dash cancels charging. Counters and charged hits interrupt ordinary husks, followed by a brief stagger immunity. Switch elements while charging to choose your finishing element.
 
@@ -16,7 +16,7 @@ Watch the bar beneath a husk's health and the direction of its red warning. Dodg
 
 ## Play on Windows
 
-1. Close the old prototype. In GitHub Desktop select **neon-** and **main**, then **Fetch origin** and **Pull origin**. **Repository → Show in Explorer** opens the updated folder.
+1. Open the folder containing `project.godot` and this README.
 2. Open **Godot 4.8 Standard**. In Project Manager, open Elementa from that folder or choose **Import** and select its `project.godot`.
 3. Let the import finish, then press **F5** and choose **Begin journey**. No plugins, API keys or paid assets are needed.
 
@@ -39,6 +39,7 @@ Hold the left mouse button to cast at nearby husks. Approach the lantern marked 
 | Rotate or tilt camera | Drag with the right mouse button, or turn with Q/E (A/E on AZERTY) |
 | Zoom or reset the camera | Wheel or C |
 | Map and fast travel | V |
+| Elemental mastery and dye | P or D-pad right |
 | Pause and settings | Esc |
 | Mute or toggle fullscreen | M or F11 |
 
@@ -48,7 +49,11 @@ The default **Adventure** camera sits behind the spirit. Try **Settings → Came
 
 ## The Lamplighter’s Garden
 
-Once the first bridge opens, take the red footbridge east of Lantern Rise. Approach Pip in the center and press F or Y to hear a clue. Walk to each station in order, switch to its matching element and chime. Each flower remembers a part of the sky ray’s journey. Come back through the map when you learn new elements.
+Once the first bridge opens, take the red footbridge east of Lantern Rise. Approach Pip in the center and press F or Y to hear a clue. Walk to each station in order, switch to its matching element and chime. Each flower remembers a part of the sky ray’s journey. After the first restoration, press V, move right from Lantern Rise and press Enter to visit Pip again.
+
+### Mastery and clothing
+
+Open **P** or **D-pad right**. Each restored flower grants a new coat color and a choice between two skills. Select one with the arrows and Enter, a click, or D-pad and A. Change your choices outside combat for free. Seeds, open bridges, restored flowers and constellations count toward spirit levels, which strengthen Nova. Existing saves receive credit for earlier discoveries.
 
 ## Exploring
 

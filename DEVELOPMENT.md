@@ -14,13 +14,19 @@ Blender-generated sun ears and a pleated bell coat attach to the procedural char
 
 The final verification passed 70 focused checks and 160 campaign checks. The physical-input journey reached the ending in 4,548 ticks. Godot 4.8 launched the main scene without reported errors. See [combat](combat-03.png) and [casting](spirit-03.png). Windows release templates were unavailable. No sustained frame-rate claim has been verified.
 
+## Garden mastery • 0.4-dev
+
+The previous three commits added target locking, strafing, interruptible husks, four animated [elemental forms](docs/forms.png), and [Pip’s garden](docs/garden.png). The first flower now unlocks return travel via the map. Each of the four songs restores a visible flower, grants a coat dye and offers two skills in [Mastery](docs/mastery.png). The game derives XP from lasting discoveries. Missing garden, branches and dye fields default to zero in older saves.
+
+Godot 4.8 passed 105 focused checks, 160 campaign checks and a 4,548-tick input journey. The focused suite included all eight skills, dye persistence, travel, wrong notes and reward resets. The visual checks used the real renderer. The rig currently uses independent transform joints for responsive combat.
+
 ## Remaining roadmap
 
-1. Refine movement and combat with player feedback, optional target lock, heavy attack balance, recovery and stagger.
-2. Expand the spirit rig, expressions, defeat, interaction poses and transformation silhouettes.
+1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.
+2. Refine the spirit rig, scarf, expressions and animation transitions.
 3. Polish Lantern Rise first, then extend elemental traversal, fire, water, nature and wind interactions.
 4. Add distinct regions, wildlife, landmark puzzles, enemies and pattern-driven bosses.
-5. Expand Bellwake lore, NPCs, mastery, cosmetics and exploration rewards without mandatory grinding.
+5. Deepen mastery branches and add world interactions and secrets without grinding.
 6. Iterate on HUD, map, accessibility, adaptive music and spatial sound.
 7. Profile scenes on target hardware, tune visibility and effects, verify exports and save migration. Multiplayer remains deferred.
 

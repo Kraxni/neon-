@@ -36,6 +36,8 @@ var mark = -1
 var mark_timer = 0.0
 var trace
 var ward
+var burn_ticks = 0
+var burn_clock = 0.0
 var stagger = 0.0
 var resolve_time = 0.0
 var stun_guard = 0.0
@@ -200,6 +202,13 @@ func animate(dt):
 
 func step(dt,others):
 	animate(dt)
+	if burn_ticks>0 and hp>0:
+		burn_clock -= dt
+		if burn_clock<=0:
+			burn_clock = .44
+			burn_ticks -= 1
+			take_hit(4,0,Vector3.ZERO)
+			game.burst(position+Vector3.UP,"ff9550",5,1.5)
 	slow = maxf(0,slow-dt)
 	stun = maxf(0,stun-dt)
 	stun_guard -= dt

@@ -33,6 +33,8 @@ var nearby = -1
 var inside = false
 var shroud
 var memory = 0
+var banner = 0.0
+var pulse_time = 0.0
 
 func build(g):
 	game = g
@@ -130,26 +132,36 @@ func reset(value):
 	tier = clampi(value,0,4)
 	step = 0
 	memory = 0
+	banner = 0.0
+	pulse_time = 0.0
 	nearby = -1
 	inside = false
 	refresh()
 
 func refresh():
 	bridge.visible = game.opened>0
-	for i in 4: blooms[i].visible = tier>i
+	for i in 4:
+		blooms[i].visible = tier>i
+		blooms[i].scale = Vector3.ONE
 	shroud.material_override = kit.material("fff7c9" if tier==4 else "634c82",1 if tier==4 else 0)
 
-func tick():
+func tick(dt):
+	banner = maxf(0,banner-dt)
+	pulse_time = maxf(0,pulse_time-dt)
 	bridge.visible = game.opened>0
 	var pos = game.player.position
 	nearby = -1
 	inside = pos.distance_to(C)<6.65
-	if not inside: step = 0
+	if not inside:
+		step = 0
+		banner = 0.0
 	if pos.distance_squared_to(C)>900: return
 	var t = game.elapsed
 	var gap = pos-C
 	pip.position.y = C.y+1.31+.13*sin(t*3.4)
-	pip.rotation.y = atan2(gap.x,gap.z)
+	if gap.length()>.18: pip.rotation.y = lerp_angle(pip.rotation.y,atan2(gap.x,gap.z),1-exp(-dt*7))
+	pip.rotation.z = .09*sin(3*t)+.18*sin(pulse_time*PI*4)
+	pip.position.y += .21*sin(PI*pulse_time)
 	wings[0].rotation.y = sin(t*14)*.84
 	wings[1].rotation.y = -wings[0].rotation.y
 	if gap.length()<1.75: nearby = 4
@@ -158,11 +170,18 @@ func tick():
 		lamps[i].rotation.y = t*1.3+i
 		lamps[i].position.y = C.y+.95+.12*sin(t*3+i)
 		lamps[i].scale = Vector3.ONE*(1.19 if nearby==i else .81)
-		blooms[i].rotation.y = t*.33
+		blooms[i].rotation.y = t*.33+i
+		if i==tier-1:
+			var growth = clampf(1.0-pulse_time,0,1)
+			blooms[i].scale = Vector3.ONE*(.04+.96*smoothstep(0,.65,growth)+.12*sin(PI*growth))
+		if inside:
+			var marked = tier<4 and game.chapter>=tier and i in SONGS[tier].slice(0,step)
+			lamps[i].position.y += .25 if marked else 0.0
 
 func interact():
 	if not inside: return false
 	if nearby==4:
+		banner = 0
 		if tier<4 and tier<=game.chapter: game.shout("Pip   •   "+HINTS[tier],5)
 		elif tier>0:
 			game.shout("Pip   •   "+MEMORY[memory%tier],5)
@@ -180,6 +199,7 @@ func interact():
 		game.sound.cue("warn",.82,-14)
 		game.shout("Pip   •   "+HINTS[tier],4)
 		return true
+	banner = 0
 	game.spirit.chime_time = .68
 	game.sound.cue("chime",.85+.16*step)
 	game.battle.pulse(lamps[nearby].position,Map.COLORS[nearby],2.45)
@@ -190,6 +210,8 @@ func interact():
 		tier += 1
 		step = 0
 		game.heal()
+		banner = 4.5
+		pulse_time = 1.0
 		refresh()
 		game.save_game()
 	return true
@@ -198,16 +220,34 @@ func draw(h):
 	var key = "Y" if game.pad else "F"
 	h.band(Vector2(640,68),400,88,h.GLASS)
 	h.words("Lamplighter’s Garden",Vector2(640,58),23,h.GOLD,true,h.display)
-	var line = "All four flowers restored" if tier==4 else "Return with "+Map.ELEMENTS[tier]
-	if tier<4 and tier<=game.chapter:
-		line = Map.ELEMENTS[tier]+"   /   "+str(step)+" of "+str(SONGS[tier].size())+(" note" if tier==0 else " notes")
+	var access = "D-pad right" if game.pad else "P"
+	var line = "All four songs restored   •   "+access+"   Mastery"
+	if tier<4:
+		line = "Return with "+Map.ELEMENTS[tier]+" from "+Map.PLACES[tier]
+		if tier<=game.chapter:
+			line = Map.ELEMENTS[tier]+"   /   "+str(step)+" of "+str(SONGS[tier].size())+(" note" if tier==0 else " notes")
 	h.words(line,Vector2(640,89),17,h.PAPER)
+	if banner>0:
+		var label = Map.ELEMENTS[tier-1]+" mastery   •   "+game.mastery.DYES[tier]+" coat   /   "+access
+		var y = 144-18*smoothstep(3.95,4.5,banner)
+		h.band(Vector2(640,y),458,40,h.GLASS)
+		h.words(label,Vector2(640,y+6),18,h.GOLD)
+	elif step>0:
+		var notes = SONGS[tier]
+		for n in notes.size():
+			var pt = Vector2(640+(n-(notes.size()-1)*.5)*35,132)
+			h.circle(pt,16,h.NIGHT)
+			if n<step: h.emblem(pt,13,notes[n],Color(Map.COLORS[notes[n]]))
+			else: h.diamond(pt,6,h.GOLD if n==step else h.DIM)
 	for i in 4:
 		var p = lamps[i].position+Vector3.UP*.89
 		if game.camera.is_position_behind(p): continue
 		var xy = game.camera.unproject_position(p)
 		h.words(NAMES[i],xy,17,Color(Map.COLORS[i]),true,h.bold,4)
-	if nearby>=0:
+	if nearby>=0 and (nearby==4 or (tier<4 and tier<=game.chapter)):
 		var label = "Speak with Pip" if nearby==4 else "Play the "+NAMES[nearby].to_lower()
 		h.band(Vector2(640,535),284,38,h.GLASS)
+		if nearby!=4 and game.element!=nearby:
+			label = "Attune "+Map.ELEMENTS[nearby]
+			key = "RB" if game.pad else str(nearby+1)
 		h.words(key+"   "+label,Vector2(640,541),18,h.PAPER)
