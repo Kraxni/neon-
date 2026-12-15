@@ -309,7 +309,7 @@ func mark(point,el,danger=false):
 	else: star(p,14,color)
 
 func objective():
-	if game.hollow.inside or game.hollow.nearby==0:
+	if game.hollow.inside or game.hollow.nearby==0 or (game.hollow.unlock_time>0 and game.player.position.x< -6):
 		game.hollow.draw(self)
 		return
 	if game.stage==0 and game.opened>0 and game.hollow.progress==0 and game.player.position.x< -4:

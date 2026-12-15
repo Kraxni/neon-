@@ -390,6 +390,7 @@ func run():
 	motion_checks()
 	preload("res://tests/animation.gd").new().run(self)
 	preload("res://tests/targeting.gd").new().run(self)
+	preload("res://tests/forge_arts.gd").new().run(self)
 	var creek = Vector3(g.Map.stream_x(0),0,0)
 	var shore = Vector3(-6,0,0)
 	var channel = g.Flight.ground(creek,0)

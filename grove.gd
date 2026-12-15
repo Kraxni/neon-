@@ -171,6 +171,8 @@ func save_game():
 	hollow.save_profile()
 	config.set_value("profile","branches",mastery.branches)
 	config.set_value("profile","dye",mastery.dye)
+	config.set_value("profile","forge_arts",mastery.arts)
+	config.set_value("profile","show_opal",mastery.show_opal)
 	config.set_value("profile","finished",saved_end)
 	save_failed = config.save(save_path)!=OK
 	if not save_failed:
@@ -759,11 +761,7 @@ func _unhandled_input(e):
 			mode="play"
 			slot=0
 			return
-		if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot=6 if slot==8 else maxi(0,slot-2)
-		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot=mini(8,slot+2)
-		if slot<8 and (key in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D] or button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]): slot=slot^1
-		if key in [KEY_ENTER,KEY_SPACE] or button==JOY_BUTTON_A: mastery.choose(self,slot)
-		if mouse==MOUSE_BUTTON_LEFT: mastery.choose(self,hud.button_at(e.position))
+		mastery.input_page(self,key,button,mouse,e)
 		return
 	if mode=="atlas":
 		if escape or map_key or button==JOY_BUTTON_B:
@@ -833,7 +831,7 @@ func _unhandled_input(e):
 	if skills:
 		battle.cancel_charge()
 		mode="mastery"
-		slot=element*2+maxi(0,mastery.equipped(self,element))
+		mastery.select_page(self,element)
 		return
 	if map_key:
 		battle.cancel_charge()
@@ -902,6 +900,7 @@ func warp(index):
 	perfect_window=0.0
 	queued_cast=0.0
 	battle.reset_chain()
+	battle.arts.reset()
 	spirit.reset_pose()
 	loom.id=-1
 	effects.reset()

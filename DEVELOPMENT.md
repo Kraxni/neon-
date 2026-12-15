@@ -100,6 +100,12 @@ The [updated spirit](docs/porcelain.png) has 6,337 Blender vertices and 36 skin 
 
 Hostile bolts test the entire segment against the spirit and the vacated dodge volume, including the original jump height. Player spells resolve contacts along the ray in order, with a separate splash check for Fire. All 446 focused checks, 159 campaign checks and the 4,718-tick input journey passed. The 73-view render pass included the reticle and two phases of switching. Manual camera settling, steering, vertical clearance, movement distance and point-blank turn tests ran at 30, 60 and 120 Hz.
 
+## Forge arts and mastery pages
+
+Each [mastery page](docs/water_tree.png) now pairs two flower skills with two new Cinderhollow choices. A discovery and a flower in either order qualify the spirit for one additional specialization per form. The lower controls change the coat and show or hide the opal. Keyboard, controller and pointer use the same actions and combat restrictions. Existing garden branches and dyes retain their values. Optional profile keys `forge_arts` and `show_opal` default to no equipped specialties and visible jewelry.
+
+Eight effects cover delayed damage, dodge burns, a one-shot ward, grouping, a flower pickup, mark propagation, an extra airborne jump and a perfect-dodge reset. The projectile records its specialty when cast. Repeated contacts cannot trigger a second plant or jump. The ward preserves a successful dodge and counter. Tests cover all eight abilities, prerequisites, a disk reload and a new game. 487 focused checks, 159 campaign checks, the 4,718-tick physical-input journey and 77 rendered views passed.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.

@@ -117,6 +117,7 @@ func run():
 		game.camera.look_at(game.player.position+Vector3.UP*(1+game.spirit.position.y))
 		await capture(names[i],false)
 	await gait_review()
+	await mastery_review()
 	await benchmark()
 	await sound_check()
 	game.sound.stop_all()
@@ -127,6 +128,49 @@ func run():
 	await process_frame
 	print(captures," rendered views, ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func mastery_review():
+	region(3,true)
+	var m=game.mastery
+	var b=game.battle
+	game.garden.reset(4)
+	game.hollow.progress=5
+	game.hollow.opal=true
+	game.hollow.reset()
+	for i in 4:
+		m.choose(game,2*i+i%2)
+		m.choose(game,9+2*i+i%2)
+	game.mode = "mastery"
+	m.select_page(game,1)
+	game.slot = 11
+	m.choose_time=0
+	m.change_time=0
+	await capture("water_tree")
+	m.select_page(game,2)
+	m.change_time=0
+	await capture("nature_tree")
+	game.mode="play"
+	b.arts.ward = 4.5
+	b.arts.fuse = .72
+	b.arts.charge_ring.show()
+	b.arts.charge_ring.position = game.player.position+Vector3(-2,.21,-4.87)
+	b.arts.bud.position = game.player.position+Vector3(1.5,.18,-1.7)
+	b.arts.bud.show()
+	b.arts.garden = 7.4
+	game.attune(1,false)
+	game.camera.orbit = .41
+	tick(13)
+	game.camera.reset_physics_interpolation()
+	await capture("arts",false)
+	game.garden.reset(0)
+	game.hollow.load_profile(false)
+	game.mode = "mastery"
+	m.select_page(game,3)
+	m.change_time=0
+	await capture("locked_tree")
+	game.mode = "play"
+	m.load_profile(game,false)
+	b.arts.reset()
 
 func gait_review():
 	region(0,true)

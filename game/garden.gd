@@ -230,6 +230,7 @@ func draw(h):
 	h.words(line,Vector2(640,89),17,h.PAPER)
 	if banner>0:
 		var label = Map.ELEMENTS[tier-1]+" mastery   •   "+game.mastery.DYES[tier]+" coat   /   "+access
+		if game.mastery.available(game,tier-1): label = Map.ELEMENTS[tier-1]+"   •   "+game.mastery.DYES[tier]+"   •   Forge skills ready   /   "+access
 		var y = 144-18*smoothstep(3.95,4.5,banner)
 		h.band(Vector2(640,y),458,40,h.GLASS)
 		h.words(label,Vector2(640,y+6),18,h.GOLD)

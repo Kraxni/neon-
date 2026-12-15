@@ -38,6 +38,7 @@ var cooldown = 0.0
 var surge = 0.0
 var serial = 0
 var life_sap = 0
+var arts = preload("res://game/forge_arts.gd").new()
 var refrain = preload("res://game/refrain.gd").new()
 
 func setup(world):
@@ -49,6 +50,8 @@ func setup(world):
 	motes.setup(kit)
 	add_child(refrain)
 	refrain.setup(world)
+	add_child(arts)
+	arts.setup(world)
 
 func begin_charge():
 	if heavy_rest>0 or heavy_ready or game.dash>0: return
@@ -78,6 +81,7 @@ func reset_chain():
 	challenger = null
 
 func opportunity(source):
+	arts.dodge()
 	counter = .95
 	cooldown = 0.0
 	challenger = source if is_instance_valid(source) else null
@@ -88,6 +92,7 @@ func clear():
 	reticle = 0.
 	reset_chain()
 	refrain.reset()
+	arts.reset()
 	for foe in enemies: foe.queue_free()
 	for shot in shots: shot.node.queue_free()
 	for fx in effects: fx.node.queue_free()
@@ -235,7 +240,7 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 	n.reset_physics_interpolation()
 	var life = 2.6 if enemy else SHOTS[element][1]
 	shots.append({"node":n,"core":core,"direction":dir,"speed":speed if enemy else SHOTS[element][0],
-		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[],"power":1.0,"loft":0.0,"owner":null,"riposte":false,"charged":false,"primary":true,"finisher":false,"skill":-1,"returning":false})
+		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[],"power":1.0,"loft":0.0,"owner":null,"riposte":false,"charged":false,"primary":true,"art":-1,"triggered":false,"finisher":false,"skill":-1,"returning":false})
 
 func shoot():
 	if cooldown>0: return
@@ -281,6 +286,7 @@ func shoot():
 		bolt(start+ray*.33,ray,el,false,0.0,aim if angle==0 else null)
 		var shot = shots.back()
 		shot.skill = skill
+		shot.art = game.mastery.forge(game,el)
 		shot.charged = charged
 		shot.primary = angle==0
 		shot.power = power
@@ -303,6 +309,7 @@ func shoot():
 func strike(foe,s):
 	var el = s.element
 	s.hits.append(foe)
+	arts.impact(foe,s)
 	surge = minf(1, surge+(.09 if el==1 else .16))
 	if s.riposte:
 		game.hit_pause = .052
@@ -356,7 +363,7 @@ func strike(foe,s):
 		for i in 7:
 			var tangent = Vector3.RIGHT.rotated(Vector3.UP,TAU*i/7)
 			mote(foe.position+Vector3.UP,Map.COLORS[el],tangent*4.6+Vector3.UP*2.5,.075,.23,4.2)
-	foe.take_hit(roundi(SHOTS[el][2]*s.power)+mark_hit(foe,el)+(3 if game.gifts&2 else 0),el,Map.flat(s.direction).normalized())
+	foe.take_hit(roundi(SHOTS[el][2]*s.power)+mark_hit(foe,el,s.art)+(3 if game.gifts&2 else 0),el,Map.flat(s.direction).normalized())
 	if el==2:
 		life_sap += 1
 		if life_sap%(3 if s.skill==0 else 4)==0: game.heal()
@@ -415,7 +422,8 @@ func advance(dt,s):
 		# step must not skip over a well-timed evade or a nearby projectile.
 		var hero = game.player.position+Vector3.UP*(.86+game.spirit.position.y)
 		var old_hero = game.dodge_origin+Vector3.UP*(.86+game.dodge_air)
-		if game.test_zone(crosses(prior,n.position,hero,.61,.86),game.perfect_window>0 and crosses(prior,n.position,old_hero,.61,.86),s.owner):
+		var touching = crosses(prior,n.position,hero,.61,.86)
+		if (touching and arts.block()) or game.test_zone(touching,game.perfect_window>0 and crosses(prior,n.position,old_hero,.61,.86),s.owner):
 			s.left = 0
 	else:
 		var hits = []
@@ -472,6 +480,7 @@ func tick(dt,shooting):
 	chain_time = maxf(0,chain_time-dt)
 	if chain_time<=0: combo = 0
 	cooldown -= dt
+	arts.tick(dt)
 	refrain.tick(dt)
 	for foe in enemies: foe.step(dt,enemies)
 	acquire()
@@ -531,7 +540,7 @@ func burst(p,tint,count,force):
 		mote(p,tint,vel,randf_range(.043,.124),randf_range(.26,.62),1.62 if force>2.3 else 1.0)
 
 # A second school within the mark window consumes both for a reaction.
-func mark_hit(foe,el):
+func mark_hit(foe,el,art=-1):
 	var first = foe.mark
 	# One more distinct school after a reaction completes a three-note chord.
 	if foe.chord>0 and foe.chord_time>0 and (foe.chord & (1<<el))==0:
@@ -557,6 +566,7 @@ func mark_hit(foe,el):
 		return 0
 	foe.mark = -1
 	var key = (1<<el)|(1<<first)
+	if el==2 and art==1: arts.pollen(foe)
 	foe.chord = key
 	foe.chord_time = 2.45
 	var title = {3:"Steam",5:"Wildfire",9:"Firestorm",6:"Bloom",10:"Squall",12:"Briar gale"}[key]

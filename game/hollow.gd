@@ -43,6 +43,8 @@ var flows = []
 var vents = []
 var ornaments
 var tips = 0
+var unlock_time = .0
+var unlocked = 0
 
 func build(g):
 	game = g
@@ -73,6 +75,7 @@ func reset():
 	nearby = -1
 	greeting = 0
 	tips = 0
+	unlock_time = .0
 	timer = 0
 	growth = 0
 	fire = 0
@@ -98,11 +101,12 @@ func refresh():
 			flows[i][j].visible = jets[i].visible and wheels[i]==j
 	lens.visible = progress<5
 	geode.visible = wheels[0]==1 and not opal
-	ornaments.visible = opal
+	ornaments.visible = opal and game.mastery.show_opal
 
 func tick(dt):
 	var pos = game.player.position
 	var t = game.elapsed
+	unlock_time = maxf(.0,unlock_time-dt)
 	nearby = -1
 	inside = progress>0 and game.stage==0 and pos.x< -12 and pos.z> -17
 	if opal:
@@ -183,6 +187,7 @@ func interact():
 	var p = POINTS[nearby]+Vector3.UP*.74
 	var tint = Map.COLORS[form] if form>=0 else Map.GOLD
 	var note = ""
+	var prior = progress
 	match nearby:
 		0:
 			progress = 1
@@ -231,6 +236,11 @@ func interact():
 		8:
 			progress = 5
 			note = "Dawn Lens   •   Full chords now dispel nearby enemy shots."
+	if prior<progress:
+		for i in 4:
+			if progress==game.mastery.NEED[i] and game.mastery.available(game,i):
+				unlock_time = 4.3
+				unlocked = i
 	game.spirit.chime_time = .68
 	game.sound.cue("chime" if nearby in [2,3,4] else "open",1.0+.044*nearby,-12)
 	game.burst(p,tint,26,3.3)
@@ -286,6 +296,10 @@ func draw(h):
 		if riding!=0: task = "The bellmakers’ updraft"
 		elif target>=0 and FORMS[target]>game.chapter: task = "Return with "+Map.ELEMENTS[FORMS[target]]
 		h.words(task,Vector2(640,63),20,h.PAPER)
+	if unlock_time>0:
+		var msg = Map.ELEMENTS[unlocked]+" forge skills ready   /   "+("D-pad right" if game.pad else "P")
+		h.band(Vector2(640,119),351,38,h.GLASS)
+		h.words(msg,Vector2(640,125),17,Color(Map.COLORS[unlocked]))
 	if riding!=0: return
 	if target>=0 and target!=nearby:
 		h.mark(POINTS[target]+Vector3.UP*2.49,FORMS[target])

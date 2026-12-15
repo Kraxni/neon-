@@ -74,7 +74,16 @@ Charged Fire can ignite nearby targets. The center of a charged Water volley cle
 
 ### Mastery and clothing
 
-Open **P** or **D-pad right**. Each restored flower grants a new coat color and a choice between two skills. Select one with the arrows and Enter, a click, or D-pad and A. Change your choices outside combat for free. Seeds, open bridges, restored flowers and constellations count toward spirit levels, which strengthen Nova. Existing saves receive credit for earlier discoveries.
+Open **P** or **D-pad right**. Each restored flower grants a coat color and a choice of two garden skills. Change the page with **Q / E**, **1–4**, the shoulder buttons or the element name. Equip one skill from each pair with the arrows and Enter, a click, or D-pad and A. Change your choices for free when an island is clear. The lower row cycles coats and toggles the Dusk Opal. Sunseeds, open bridges, flowers, constellations and westward discoveries count toward spirit levels, which strengthen Nova. Existing saves receive credit for earlier discoveries.
+
+Pair a flower with its Cinderhollow discovery to open the [second branch](docs/water_tree.png). You can do these in either order.
+
+| Form | Discovery | First option | Second option |
+| --- | --- | --- | --- |
+| Fire | Ashvines | Kiln bloom leaves a delayed blast on a charged hit. | Cinder step burns foes near a perfect dodge. |
+| Water | Watered seed | Rain glass blocks one shot after a charged hit. | Backwash pulls nearby husks together on a finisher. |
+| Nature | Living bridge | Heartleaf plants a flower that restores a heart when touched. | Wild pollen shares a Nature mark with nearby unmarked enemies. |
+| Wind | Dawn Lens | Featherstep restores one spent jump on an aerial finisher. | Second wind refreshes dash and charge on a perfect dodge. |
 
 ## Cinderhollow
 
