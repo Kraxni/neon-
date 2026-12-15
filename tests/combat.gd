@@ -391,6 +391,7 @@ func run():
 	preload("res://tests/animation.gd").new().run(self)
 	preload("res://tests/targeting.gd").new().run(self)
 	preload("res://tests/forge_arts.gd").new().run(self)
+	gate_checks()
 	var creek = Vector3(g.Map.stream_x(0),0,0)
 	var shore = Vector3(-6,0,0)
 	var channel = g.Flight.ground(creek,0)
@@ -416,6 +417,33 @@ func run():
 	await process_frame
 	print(checks," combat checks, ",failures," failures")
 	quit(1 if failures else 0)
+
+func gate_checks():
+	var arches = g.island.crossings
+	for i in 4:
+		var p = g.Map.exit_point(i)
+		var gate = arches.gates[i]
+		arches.snap(i)
+		check(gate.clock==0 and gate.leaves.size()==2,"two closed leaves at gate %d"%i)
+		var start = gate.seal.position
+		var opened = i+1
+		arches.tick(arches.OPEN_TIME[i]*.43,opened)
+		check(arches.passable(opened,p)==i and gate.seal.position.y>start.y,"moving seal holds the lane")
+		check(arches.passable(opened,g.Map.HAVEN)==opened,"remote side paths remain available")
+		arches.render(i,arches.CLEAR[i]-.001)
+		check(arches.passable(opened,p)==i,"crossing remains locked until its threshold")
+		arches.render(i,arches.CLEAR[i])
+		if i==1:
+			for door in gate.leaves:
+				check(door.position.y<-5.16,"last finial clears the water bridge")
+		check(arches.passable(opened,p)==opened,"crossing opens at its own threshold")
+		arches.tick(arches.OPEN_TIME[i]*.11,opened)
+		check(arches.passable(opened,p)==opened,"clearance at the end of travel")
+		arches.snap(opened)
+		check(gate.clock==1 and gate.seal.position.y>3.8,"restored crossing snaps open")
+		for door in gate.leaves:
+			check(door.transform.is_finite() and door.scale.x>0,"valid opening transformation")
+	arches.snap(0)
 
 func guardian_checks():
 	var b = g.battle

@@ -7,12 +7,14 @@ uniform int finish = 0;
 global uniform float view_arm;
 varying vec3 world;
 varying float height;
+varying vec2 paper;
 varying vec3 paint;
 varying float haze;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	height = VERTEX.y + 0.5;
+	paper = VERTEX.xz;
 	paint = dye.rgb * COLOR.rgb;
 	haze = smoothstep(7.0, 87.0, distance(CAMERA_POSITION_WORLD,world));
 	if (finish == 12) {
@@ -40,6 +42,14 @@ void fragment() {
 		float m = sin(world.x*1.6+sin(world.z*2.3)) * cos(world.z*1.47+sin(world.x*2.7));
 		m += sin(world.x*5.6+world.z*4.4)*0.18;
 		col *= 0.95 + 0.037*floor(m*2.5);
+	}
+	if (finish == 24) {
+		float light = 1. - smoothstep(.0,.52,abs(height-.5));
+		float rib = smoothstep(.92,.99,cos(38.*height));
+		float spoke = smoothstep(.978,.998,cos(10.*atan(paper.x,paper.y+.00001)));
+		col = mix(col*.51, col*1.26+vec3(.15,.092,.028),light);
+		col *= 1.-rib*.23-spoke*.2;
+		glow=.87;
 	}
 	if (finish==12) {
 		float dotting = sin(world.x*11.+world.z*7.)*cos(8.*world.y+world.x*4.);

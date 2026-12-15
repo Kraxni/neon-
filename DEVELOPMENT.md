@@ -106,6 +106,12 @@ Each [mastery page](docs/water_tree.png) now pairs two flower skills with two ne
 
 Eight effects cover delayed damage, dodge burns, a one-shot ward, grouping, a flower pickup, mark propagation, an extra airborne jump and a perfect-dodge reset. The projectile records its specialty when cast. Repeated contacts cannot trigger a second plant or jump. The ward preserves a successful dodge and counter. Tests cover all eight abilities, prerequisites, a disk reload and a new game. 487 focused checks, 159 campaign checks, the 4,718-tick physical-input journey and 77 rendered views passed.
 
+## Four bridges of the bellmakers
+
+The [lacquer arch](docs/arch0.png), [sluice](docs/pass1.png), [orchard trellis](docs/arch2.png) and [wind fan](docs/pass3.png) replace the repeated barrier. Each has two moving leaves, its own clearance time, and a rising compass. Loading a restored island opens its doors immediately. The decks use the existing walkable spans, with [paper lanterns](docs/span0.png), tiled inlay, flowering rails or feather pennants. [Kitewatch](docs/island3.png) now turns cloth sails with curved spars. Blender source for the 17 new shapes is in tools/crossings.py.
+
+525 focused checks, 159 campaign checks, a 4,718-tick control journey and 93 rendered views passed. The renderer covered the closed, opening, open and midpoint views on each bridge. The review led to trimming a tree beside the sluice, raising the drifting lanterns clear of the camera and keeping the path locked until the last finial sinks. Existing saves need no new fields.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.

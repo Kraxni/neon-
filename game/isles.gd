@@ -16,7 +16,7 @@ const BLOOM = [
 ]
 var kit
 var rng = RandomNumberGenerator.new()
-var barriers := []
+var crossings = preload("res://game/crossings.gd").new()
 var runes := []
 var sails := []
 var lights := []
@@ -55,8 +55,7 @@ func build(atelier):
 		var c = Map.CENTERS[i]
 		terrain(c,Map.RADII[i],i)
 		if i < 4:
-			bridge(i)
-			gate(i)
+			crossings.build(self,i)
 			for j in Map.HOSTS[i].size():
 				chime(Map.on_land(i,c+Map.HOSTS[i][j]),i,j)
 		else:
@@ -158,6 +157,9 @@ func terrain(c,r,i):
 		if i==0 and absf(d.x)>.82 and p.z>1.57 and p.z<5.96: continue
 		if j%4 == 1:
 			var height = rnd(4,7.7)
+			if i==1 and p.distance_to(Map.exit_point(i))<6.6:
+				p += Vector3.RIGHT*1.03
+				height*=.51
 			tree(p,height,BLOOM[i] if j%3 else BLOOM[1])
 			blocks.append([p,.8,height])
 		elif j%4 == 3:
@@ -199,56 +201,6 @@ func pylon(p,h,side):
 		var bottom = start-Vector3.UP*(1.37+j*.42)
 		kit.beam("Pennant",start,bottom,.5,"db454f",10,.58)
 		kit.beam("box",bottom,bottom-Vector3.UP*.13,.39,GOLD,3,.06)
-
-func bridge(i):
-	var pts = Map.path(i)
-	var direction = (pts[1]-pts[0]).normalized()
-	var right = Map.forward(i).cross(Vector3.UP)
-	var base = pts[0]-Map.forward(i)*.34
-	var length = pts[0].distance_to(pts[1])+.68
-	var rot = Basis(right,direction,right.cross(direction))
-	var steps = ceili(length/.59)
-	for j in steps:
-		var p = base+direction*(j+.5)*length/steps
-		kit.add("box",p-Vector3.UP*.13,Vector3(4.87,length/steps-.018,.31),["9e5550","cd805c","bc755a"][j%3],0,rot)
-		for side in [-1,1]:
-			var q = p+right*side*2.34
-			if j%4 == 0:
-				kit.add("bell",q,Vector3(.36,1.9,.36),JADE,6)
-				kit.add("bud",q+Vector3.UP*.99,Vector3(.28,.35,.28),GOLD,1)
-			disk(q-right*side*.45+Vector3.UP*.034,.09,.04,BRASS)
-	for side in [-1,1]:
-		var q = base+right*side*2.34
-		kit.beam("box",q+Vector3.UP*.7,q+direction*length+Vector3.UP*.7,.14,BRASS,6)
-		kit.beam("box",q-Vector3.UP*.48,q+direction*length-Vector3.UP*.48,.46,JADE)
-
-func gate(i):
-	var c = Map.exit_point(i)
-	var d = Map.forward(i)
-	var right = d.cross(Vector3.UP)
-	for side in [-1,1]:
-		pylon(c+right*side*3.08,3.8,side)
-		var start = c+right*side*2.85+Vector3.UP*3.4
-		for j in 9:
-			var t = (j+1)*PI/18
-			var end = c+right*side*2.85*cos(t)+Vector3.UP*(3.4+2.3*sin(t))
-			kit.beam("box",start,end,.58,"346375",6)
-			kit.beam("box",start-d*.31,end-d*.31,.17,BRASS,6)
-			start = end
-	for j in 7:
-		var q = c+right*(j-3)*.52+Vector3.UP*(5.63-abs(j-3)*.12)
-		kit.add("drop",q,Vector3(.39,2.3-abs(j-3)*.48,.39),GOLD,6)
-	var seal = kit.node(self,c)
-	seal.rotation.y = atan2(-d.x,-d.z)
-	for j in 11:
-		var h = 4.35-abs(j-5)*.23
-		kit.part(seal,"drop",Vector3((j-5)*.46,h*.5,0),Vector3(.52,h,.52),"483459",6)
-	for y in [.4,1.83,2.1]:
-		kit.part(seal,"box",Vector3(0,y,0),Vector3(5.3,.12,.62),"f68258",6)
-	kit.part(seal,"hoop",Vector3(0,1.92,.36),Vector3(1.67,1.2,1.67),BRASS,6,Vector3(PI/2,0,0))
-	kit.part(seal,"box",Vector3(0,1.92,.47),Vector3(.64,.64,.26),"ffdf88",1,Vector3(0,0,PI/4))
-	kit.pack(seal)
-	barriers.append(seal)
 
 func chime(p,i,j):
 	var height = [1.42,2.15,2.0,2.76][i]
@@ -325,8 +277,7 @@ func particles():
 
 func tick(dt,open):
 	time += dt
-	for i in barriers.size():
-		barriers[i].position.y = move_toward(barriers[i].position.y, Map.CENTERS[i].y-(5 if i<open else 0),dt*4)
+	crossings.tick(dt,open)
 	for rune in runes:
 		var amount = .17 if rune.lowered else 1.0
 		if absf(rune.root.scale.y-amount)<.0001: continue

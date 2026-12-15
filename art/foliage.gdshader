@@ -14,7 +14,7 @@ void vertex(){
 	span = VERTEX.xz;
 	paint = COLOR.rgb*dye.rgb;
 	bool flag = finish==10;
-	tip = flag ? clamp(.5-VERTEX.y,0.,1.) : clamp(VERTEX.y*1.42,0.,1.);
+	tip = finish==23 ? VERTEX.y : flag ? clamp(.5-VERTEX.y,0.,1.) : clamp(VERTEX.y*1.42,0.,1.);
 	float wind = .11*sin(TIME*1.9+world.x*.53+world.z*.82) + .07*sin(TIME*3.45-world.x*.82+world.z*.19);
 	if(flag){
 		VERTEX.z += tip*(wind+.12*sin(TIME*3.+VERTEX.y*5.));
@@ -40,6 +40,11 @@ void fragment(){
 	}else if(finish==10){
 		float band = step(.965,fract(tip*3.1));
 		c=mix(c,vec3(.94,.67,.25),band);
+	}
+	if(finish==23){
+		float band = smoothstep(.003,.011,.046-abs(tip-.80));
+		float rim = 1.-smoothstep(.021,.031,abs(tip-.925));
+		c=mix(c,vec3(.97,.82,.54),max(rim,band));
 	}
 	if(finish==11){
 		float eye = length(span-vec2(.63,0.));

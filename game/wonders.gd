@@ -99,15 +99,16 @@ func lanterns(c):
 			if j%2: continue
 			kit.beam("disc",p,p-Vector3.UP*.29,.023,GOLD)
 			var q = p-Vector3.UP*.59
-			kit.add("LampSilk",q,Vector3(.49,.68,.49),"ff7450",1)
+			kit.add("LampSilk",q,Vector3(.49,.68,.49),"ff7450",24)
 			for y in [-.29,0,.29]:
 				world.disk(q+Vector3.UP*y,.51-abs(y)*.64,.054,GOLD,6)
 			kit.add("drop",q-Vector3.UP*.51,Vector3(.1,.33,.1),"ffc442")
-	# Three drifting paper lanterns mark the climb out of the valley.
+	# Drifting paper lanterns leave the bridge and its normal camera arm clear.
 	for i in 9:
-		var p = Vector3(-10+i*2.5,6+sin(i*29)*2.5,-13-i*2)
+		var side = 1. if i%2 else -1.
+		var p = Vector3(-1.8+side*(4.6+2.5*sin(i*1.6)),7.9+sin(i*29)*2.4,-13-i*2)
 		var n = kit.node(self,p)
-		kit.part(n,"LampSilk",Vector3.ZERO,Vector3(1,1.42,1),"ff7f4d",1,Vector3(PI,0,0))
+		kit.part(n,"LampSilk",Vector3.ZERO,Vector3(1,1.42,1),"ff7f4d",24,Vector3(PI,0,0))
 		kit.part(n,"disc",Vector3.DOWN*.71,Vector3(.74,.122,.74),GOLD)
 		kit.part(n,"bud",Vector3.DOWN*.78,Vector3.ONE*.39,"fff67c",1)
 		floaters.append([n,p])
@@ -178,15 +179,8 @@ func mills(c):
 		kit.add("Pagoda",p+Vector3.UP*7.45,Vector3(3.4,3.4,3.4),"c34852",6)
 		var hub = kit.node(self,p+Vector3(0,5.53,1.87))
 		wheels.append(hub)
-		kit.part(hub,"orb",Vector3.ZERO,Vector3.ONE*.88,BRASS)
-		for j in 5:
-			var blade = kit.node(hub)
-			blade.rotation.z = j*TAU/5
-			kit.part(blade,"disc",Vector3.UP*2,Vector3(.14,4,.14),SEA,6)
-			kit.part(blade,"box",Vector3(.39,2.57,0),Vector3(.81,2.74,.12),"ff9453",6)
-			for y in [1.6,3.27,3.64]:
-				kit.part(blade,"box",Vector3(.39,y,0),Vector3(.84,.21,.128),"fff4cc",6)
-			kit.pack(blade)
+		kit.flush(self)
+		kite_rotor(hub,side)
 		world.blocks.append([p,1.3])
 	for j in 7:
 		var p=c+Vector3(-18+6*j,11+sin(j*2.34)*3,-14-cos(j*2)*6)
@@ -198,6 +192,21 @@ func mills(c):
 		for side in [-1,1]:
 			kit.part(n,"disc",Vector3(.46*side,-1.95,0),Vector3(.06,1.43,.06),BRASS)
 		kit.part(n,"bell",Vector3.DOWN*2.55,Vector3(1.25,.81,1.25),SEA,0,Vector3(PI,0,0))
+
+func kite_rotor(hub,side):
+	var size = Vector3(2.24,3.37,1.32)
+	for j in 5:
+		var rot = Basis(Vector3.BACK,j*TAU/5)
+		var start = rot.y*.71
+		kit.add("disc",rot.y*2.03,Vector3(.126,4.06,.126),SEA,6,rot)
+		kit.add("SkySail",start,size,["f57849","ed4854","ff9957","eb5953","ff7a3d"][j],23,rot)
+		kit.add("SailWire",start,size,GOLD,6,rot)
+		kit.add("bud",rot.y*4.12,Vector3(.17,.3,.17),GOLD,6,rot)
+	kit.add("CopperWheel",Vector3.BACK*.33,Vector3.ONE*1.03,BRASS,6,Vector3(PI*.5,0,0))
+	kit.add("orb",Vector3.ZERO,Vector3.ONE*.86,SEA,6)
+	kit.add("orb",Vector3.BACK*.34,Vector3.ONE*.49,GOLD,1)
+	kit.flush(hub)
+	hub.rotation.z = side*.43
 
 func temple(c):
 	for j in 28:

@@ -118,6 +118,7 @@ func run():
 		await capture(names[i],false)
 	await gait_review()
 	await mastery_review()
+	await gate_review()
 	await benchmark()
 	await sound_check()
 	game.sound.stop_all()
@@ -128,6 +129,38 @@ func run():
 	await process_frame
 	print(captures," rendered views, ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func gate_review():
+	var gates=game.island.crossings
+	for i in 4:
+		region(i,true)
+		var pos=Map.exit_point(i)
+		var axis=Map.forward(i)
+		var right=axis.cross(Vector3.UP)
+		game.player.position=Map.on_land(i,pos-axis*4.9)
+		game.spirit.facing=axis
+		game.spirit.face=atan2(axis.x,axis.z)
+		game.camera.heading=atan2(-axis.x,-axis.z)
+		tick(26)
+		game.camera.position=pos-axis*10.47+right*1.8+Vector3.UP*2.37
+		game.camera.look_at(pos+Vector3.UP*3.12)
+		game.camera.reset_physics_interpolation()
+		game.player.reset_physics_interpolation()
+		await capture("arch%d"%i,false)
+		gates.render(i,.54)
+		gates.gates[i].frame.reset_physics_interpolation()
+		await capture("unlock%d"%i,false)
+		gates.snap(i+1)
+		await capture("pass%d"%i,false)
+		game.opened=i+1
+		var path=Map.path(i)
+		game.player.position=path[0].lerp(path[1],.43)
+		game.camera.position=game.player.position-axis*5.73+right*.96+Vector3.UP*2.44
+		game.camera.look_at(game.player.position+axis*2.+Vector3.UP*1.32)
+		game.camera.reset_physics_interpolation()
+		game.player.reset_physics_interpolation()
+		await capture("span%d"%i,false)
+	game.island.crossings.snap(0)
 
 func mastery_review():
 	region(3,true)

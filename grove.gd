@@ -234,8 +234,7 @@ func respawn():
 	hit_pause = 0
 	played = 0
 	fading = .48
-	for i in island.barriers.size():
-		island.barriers[i].position.y = Map.CENTERS[i].y-(5 if i<opened else 0)
+	island.crossings.snap(opened)
 	for i in gems.size(): gems[i][0].visible = not has_seed(i)
 	attune(mini(chapter,3),false)
 	wake()
@@ -554,7 +553,7 @@ func travel(dt):
 		if speed.distance_to(desired)<.06: speed = desired
 		displacement = (prior_speed+speed)*(.5*ramp)+speed*(dt-ramp)
 	var from = player.position
-	player.position = Flight.resolve(player.position+displacement,opened,island.blocks,hollow.progress)
+	player.position = Flight.resolve(player.position+displacement,island.crossings.passable(opened,player.position),island.blocks,hollow.progress)
 	# Keep the tangential component when the walkable boundary blocks motion.
 	var blocked = Map.flat(displacement-(player.position-from))
 	if blocked.length_squared()>.00000001 and blocked.dot(speed)>0:
