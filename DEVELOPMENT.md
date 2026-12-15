@@ -94,6 +94,12 @@ The [updated spirit](docs/porcelain.png) has 6,337 Blender vertices and 36 skin 
 
 416 focused checks, 159 campaign checks, 4,684 physical-input ticks and 70 rendered views passed. The animation harness checks three movement speeds at 30, 60 and 120 Hz, including knee flexion, ground clearance and consecutive planted samples when the stance lasts multiple frames. It also checks quick transformations, braking, landing, guide gaze and recovery. Reviewed eight phases of the sprint in profile and compared idle, jump, gesture, cave and title frames with the previous rig. Godot MCP launched without diagnostics.
 
+## Combat camera and contact timing
+
+[Target switching at the Copper Baths](docs/flank.png) uses the selected enemy’s bearing, so a second tap can switch again before the first camera turn settles. X cycles clockwise. A right-stick flick selects to either side, with a neutral return before the next flick. T, middle click and D-pad down still toggle lock. The camera uses damped turns and offset framing with a dead zone when foes cross the spirit. Ground motion now integrates the acceleration and braking intervals within the frame.
+
+Hostile bolts test the entire segment against the spirit and the vacated dodge volume, including the original jump height. Player spells resolve contacts along the ray in order, with a separate splash check for Fire. All 446 focused checks, 159 campaign checks and the 4,718-tick input journey passed. The 73-view render pass included the reticle and two phases of switching. Manual camera settling, steering, vertical clearance, movement distance and point-blank turn tests ran at 30, 60 and 120 Hz.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.

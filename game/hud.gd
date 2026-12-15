@@ -175,7 +175,7 @@ func menu():
 				keys.append("D-pad up  /  LT" if game.pad else "L  /  K  /  Ctrl")
 				lines.append("Charge  /  Sprint" if game.pad else "Charge  /  Sprint  /  Walk")
 				keys.append("D-pad down" if game.pad else "T  /  Middle click")
-				lines.append("Lock or release target")
+				lines.append("Lock   /   Flick stick to switch" if game.pad else "Lock   /   X to switch")
 				band(MID+Vector2(0,44),632,304,GLASS,24)
 				for i in keys.size():
 					words(keys[i],Vector2(414,279+i*28),19,GOLD,false)
@@ -420,6 +420,18 @@ func combat():
 			draw_rect(Rect2(start,Vector2(length*progress,5)),GOLD if progress<.75 else PEARL)
 			words("!",xy+Vector2(length*.5+16,7),24,PAPER,true,bold,5)
 		if enemy==game.battle.locked:
+			var body_point = enemy.position+Vector3.UP*enemy.body.position.y
+			if game.camera.is_position_in_frustum(body_point):
+				var center = game.camera.unproject_position(body_point)
+				var r = 18.0+14.0*smoothstep(.0,.28,game.battle.reticle)
+				for corner in 4:
+					var v = Vector2.RIGHT.rotated(PI*.5*corner+PI*.25)
+					var side_line = v.orthogonal()*5.2
+					var from = center+v*r
+					var end = center+v*(r+5.2)
+					for dir in [-1,1]:
+						line(from+side_line*dir,end,NIGHT,4.6)
+						line(from+side_line*dir,end,GOLD,2.4)
 			for side in [-1,1]:
 				var hook = xy+Vector2(side*(length*.5+6),0)
 				line(hook+Vector2(-side*7,-10),hook,GOLD,3)

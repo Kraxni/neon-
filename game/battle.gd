@@ -20,6 +20,8 @@ var ribbons = preload("res://game/spellwork.gd").new()
 var motes = preload("res://game/motes.gd").new()
 var numbers = []
 var locked = null
+var flick_armed = true
+var reticle = .0
 var aim = null
 var last_element = 0
 const WINDUP = .72
@@ -82,6 +84,8 @@ func opportunity(source):
 
 func clear():
 	locked = null
+	flick_armed = true
+	reticle = 0.
 	reset_chain()
 	refrain.reset()
 	for foe in enemies: foe.queue_free()
@@ -121,7 +125,44 @@ func toggle_lock():
 		return
 	acquire()
 	locked = aim
-	if locked: game.sound.cue("shift",1.4,-17)
+	if locked:
+		reticle = .28
+		game.sound.cue("shift",1.4,-17)
+
+func focus_next(direction=1):
+	# Positive goes right. Measure from the selected foe so rapid taps
+	# need not wait for the camera to finish rotating.
+	lock_vector()
+	if not locked:
+		toggle_lock()
+		return
+	var hero = game.player.position
+	var current = locked.position-hero
+	var bearing = atan2(current.x,-current.z)
+	var best = INF
+	var choice = null
+	for foe in enemies:
+		if foe==locked or foe.hp<=0: continue
+		var delta = Map.flat(foe.position-hero)
+		if delta.length()>9.2+foe.radius: continue
+		var angle = fposmod(direction*(atan2(delta.x,-delta.z)-bearing),TAU)
+		var cost = angle+delta.length()*.006
+		if cost<best:
+			best = cost
+			choice = foe
+	if choice!=null:
+		locked = choice
+		aim = choice
+		reticle = .28
+		game.sound.cue("shift",1.52,-19)
+
+func camera_axis(value):
+	if absf(value)<.24: flick_armed = true
+	if not locked: return value
+	if absf(value)>.68 and flick_armed:
+		flick_armed = false
+		focus_next(1 if value>0 else -1)
+	return .0
 
 func lock_vector():
 	if not is_instance_valid(locked) or locked.hp<=0:
@@ -332,6 +373,7 @@ func advance(dt,s):
 	if s.left<=0 or game.mode!="play": return
 	s.left -= dt
 	var n = s.node
+	var prior = n.position
 	if s.element==3 and s.finisher and s.skill==1 and s.left<.23:
 		if not s.returning:
 			s.returning = true
@@ -369,19 +411,54 @@ func advance(dt,s):
 			var swirl = Vector3.UP.rotated(s.direction,s.left*25)
 			mote(n.position+swirl*.26,Map.GOLD,swirl*1.8-s.direction,.081,.28,2.2)
 	if s.enemy:
-		var center = n.position-Vector3.UP*(.86+game.spirit.position.y)
-		if game.test_hit(center,.61,.86,0.0,s.owner):
+		# Test the travelled segment against the moving hurt volume. A late
+		# step must not skip over a well-timed evade or a nearby projectile.
+		var hero = game.player.position+Vector3.UP*(.86+game.spirit.position.y)
+		var old_hero = game.dodge_origin+Vector3.UP*(.86+game.dodge_air)
+		if game.test_zone(crosses(prior,n.position,hero,.61,.86),game.perfect_window>0 and crosses(prior,n.position,old_hero,.61,.86),s.owner):
 			s.left = 0
 	else:
+		var hits = []
+		var segment = Map.flat(n.position-prior)
 		for foe in enemies:
 			if foe.hp<=0 or foe in s.hits: continue
 			if s.riposte and is_instance_valid(s.target) and s.target.hp>0 and s.target!=foe: continue
-			var gap = Map.flat(n.position-foe.position).length()
-			if gap<foe.radius+(.68 if s.element==3 else .23):
+			var gap = Map.flat(foe.position-prior)
+			var radius = foe.radius+(.68 if s.element==3 else .23)
+			var length_sq = maxf(.000001,segment.length_squared())
+			var projection = gap.dot(segment)/length_sq
+			if (gap-segment*clampf(projection,0,1)).length_squared()<radius*radius:
+				var perpendicular = (gap-segment*projection).length_squared()
+				var extent = sqrt(maxf(0.,radius*radius-perpendicular)/length_sq)
+				hits.append([maxf(.0,projection-extent),foe])
+		if hits.size()>1: hits.sort_custom(func(a,b): return a[0]<b[0])
+		for hit in hits:
+			var foe = hit[1]
+			if foe.hp>0:
+				if s.element!=3: n.position = prior.lerp(n.position,hit[0])
 				strike(foe,s)
 				if s.left<=0: break
 
+static func crosses(from,to,center,radius,height):
+	# Intersect the swept vertical interval and the horizontal footprint.
+	var d = to-from
+	var a = .0
+	var b = 1.
+	if absf(d.y)<.00001:
+		if absf(from.y-center.y)>=height: return false
+	else:
+		var mid = (center.y-from.y)/d.y
+		var reach = height/absf(d.y)
+		a = maxf(.0,mid-reach)
+		b = minf(1.,mid+reach)
+		if a>b: return false
+	var axis = Map.flat(d)
+	var gap = Map.flat(center-from)
+	var u = clampf(gap.dot(axis)/maxf(.000001,axis.length_squared()),a,b)
+	return (gap-axis*u).length_squared()<radius*radius
+
 func tick(dt,shooting):
+	reticle = maxf(.0,reticle-dt)
 	heavy_rest = maxf(0,heavy_rest-dt)
 	if charging:
 		var was_full = charge_time>=WINDUP

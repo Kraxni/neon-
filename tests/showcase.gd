@@ -81,6 +81,7 @@ func run():
 	await capture("keeper")
 	await bosses()
 	await enemies()
+	await lock_review()
 	await spells()
 	await hollow_views()
 	region(0,true)
@@ -287,6 +288,29 @@ func spells():
 		game.camera.look_at(foe.position+Vector3.UP)
 		game.camera.reset_physics_interpolation()
 		await capture("burst%d"%el,false)
+
+func lock_review():
+	region(1,true)
+	var b = game.battle
+	var center = Map.CENTERS[1]
+	game.player.position = center+Vector3.BACK*4.7
+	b.wave(1)
+	for j in b.enemies.size():
+		var foe = b.enemies[j]
+		foe.position = center+Vector3((j-1)*3.48,0,0)
+		foe.state = "rest"
+		foe.timer = 30.
+		foe.stun = 2.7
+	b.locked = b.enemies[1]
+	tick(42)
+	game.player.reset_physics_interpolation()
+	game.camera.reset_physics_interpolation()
+	await capture("locked")
+	b.focus_next()
+	tick(13)
+	await capture("switch")
+	tick(32)
+	await capture("flank")
 
 func enemies():
 	for kind in [0,4,5]:

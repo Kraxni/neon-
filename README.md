@@ -42,7 +42,8 @@ Hold the left mouse button to cast at nearby husks. Approach the lantern marked 
 | Walk / sprint | Hold Ctrl / K, or tilt the left stick / hold LT |
 | Jump, double jump with Wind | Hold Space for height, tap for a hop. Gamepad A |
 | Dash | Shift |
-| Lock target / release | T, middle click, or D-pad down. Manual horizontal turning releases lock. |
+| Lock target / release | T, middle click, or D-pad down. Q, E or a horizontal mouse drag releases the lock. |
+| Switch targets | X moves to the next enemy on the right. Flick the right stick left or right while locked. |
 | Cast | Hold left click or J |
 | Charged cast | Hold L until the chime and release |
 | Switch elements | 1–4 on the top row, or Tab to cycle |

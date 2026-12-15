@@ -43,6 +43,7 @@ const DASH_DURATION = .19
 var dash_buffer = 0.0
 var recovery_length = .79
 var dodge_origin = Vector3.ZERO
+var dodge_air = 0.0
 var perfect_window = 0.0
 var queued_cast = 0.0
 var dash = 0.0
@@ -500,6 +501,7 @@ func dodge():
 	var dir = move_input()
 	lunge = (dir.normalized() if dir.length()>.1 else spirit.facing)*17.0
 	dodge_origin = player.position
+	dodge_air = spirit.position.y
 	perfect_window = .135
 	dash = DASH_DURATION
 	recovery = .54 if gifts&4 else .79
@@ -526,11 +528,14 @@ func travel(dt):
 	var axis = int(Input.is_physical_key_pressed(KEY_E))-int(Input.is_physical_key_pressed(KEY_Q))
 	var right = Vector2(Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_X),Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_Y))
 	right = right.normalized()*smoothstep(.17,1.0,right.length())
-	if axis!=0 or absf(right.x)>.25: battle.locked = null
+	if axis!=0: battle.locked = null
+	right.x = battle.camera_axis(right.x)
+	var displacement = Vector3.ZERO
 	camera.adjust((axis+right.x)*dt*2.42*sensitivity,right.y*dt*sensitivity*(-1 if invert_y else 1))
 	if dash_before>0:
 		var start_time = DASH_DURATION-dash_before
 		speed = lunge*((dash_distance(start_time+dt)-dash_distance(start_time))/dt)
+		displacement = speed*dt
 		battle.mote(player.position+Vector3.UP*randf_range(.1,1.45),Map.COLORS[element],Vector3.ZERO,.21,.27)
 	else:
 		var sprint = Input.is_physical_key_pressed(KEY_K) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_LEFT)>.5
@@ -541,13 +546,17 @@ func travel(dt):
 		if speed.dot(desired)<0: rate = 82.0
 		if desired.is_zero_approx(): rate = 61.0
 		elif spirit.position.y>.1: rate *= .87
+		var prior_speed = speed
+		var ramp = minf(dt,prior_speed.distance_to(desired)/rate)
 		speed = speed.move_toward(desired,rate*dt)
 		if speed.distance_to(desired)<.06: speed = desired
+		displacement = (prior_speed+speed)*(.5*ramp)+speed*(dt-ramp)
 	var from = player.position
-	player.position = Flight.resolve(player.position+speed*dt,opened,island.blocks,hollow.progress)
+	player.position = Flight.resolve(player.position+displacement,opened,island.blocks,hollow.progress)
 	# Keep the tangential component when the walkable boundary blocks motion.
-	var actual = Map.flat(player.position-from)/dt
-	if actual.length_squared()<speed.length_squared(): speed = actual
+	var blocked = Map.flat(displacement-(player.position-from))
+	if blocked.length_squared()>.00000001 and blocked.dot(speed)>0:
+		speed -= speed.project(blocked)
 	if dash_before>0 and dash<=0:
 		speed = speed.limit_length(2.0 if move_input().is_zero_approx() else 6.0)
 	if jump_buffer>0:
@@ -835,6 +844,7 @@ func _unhandled_input(e):
 	if key==KEY_SPACE or button==JOY_BUTTON_A: leap()
 	if key==KEY_R or button==JOY_BUTTON_LEFT_STICK: battle.nova()
 	if key==KEY_SHIFT or button==JOY_BUTTON_B: dodge()
+	if key==KEY_X: battle.focus_next()
 	if key==KEY_T or mouse==MOUSE_BUTTON_MIDDLE or button==JOY_BUTTON_DPAD_DOWN: battle.toggle_lock()
 	if key==KEY_C or button==JOY_BUTTON_RIGHT_STICK:
 		battle.locked = null
