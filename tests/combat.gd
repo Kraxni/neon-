@@ -47,7 +47,7 @@ func run():
 	check(g.chapter==3 and g.verse==2 and g.seeds==21 and g.gifts==6 and g.camera.preset==1,"legacy progress and settings")
 	check(g.hollow.progress==0 and not g.hollow.opal and g.hollow.wheels==[0,0],"legacy save defaults the optional west route")
 	var b = g.battle
-	check(g.spirit.rig.get_bone_count()==22 and g.spirit.skin.skin!=null,"weighted spirit rig")
+	check(g.spirit.rig.get_bone_count()==36 and g.spirit.skin.skin!=null,"weighted spirit rig")
 	g.attune(1)
 	tick(3)
 	check(g.spirit.turning>0 and g.spirit.adornments[3][0].visible and g.spirit.adornments[1][0].visible,"overlapping mantle change")
@@ -388,6 +388,7 @@ func run():
 	audio_checks()
 	threat_checks()
 	motion_checks()
+	preload("res://tests/animation.gd").new().run(self)
 	var creek = Vector3(g.Map.stream_x(0),0,0)
 	var shore = Vector3(-6,0,0)
 	var channel = g.Flight.ground(creek,0)

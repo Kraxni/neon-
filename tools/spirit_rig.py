@@ -43,7 +43,9 @@ def loft(rows,weight,segments=24,phase=0):
             a = tau*i/segments+phase
             fluting = 1 + hem*.42*cos(8*a)
             point = (x+rx*fluting*cos(a),y-hem*(.74*cos(8*a)-.55*sin(a)),z+rz*fluting*sin(a))
-            loop.append(v(point,weight[j] if isinstance(weight,list) else weight))
+            weights = weight[j] if isinstance(weight,list) else weight
+            if weights=='Hem': weights = hem_weight(j,a)
+            loop.append(v(point,weights))
         if prev is None:
             face(loop,mat)
         else:
@@ -102,19 +104,51 @@ def hood():
         ids=[v((r*cos(t),1.245+r*sin(t),-.51+.74*r*r),'Head') for r,t in shape]
         face(ids[::-1],'BellShadow')
     jewel(0,1.245,-.511,.068,.089,'BellGold','Head')
+    # Inset compass dial around the back emblem.
+    for r in [.187,.207]:
+        path=[(r*cos(tau*i/48),1.232+r*sin(tau*i/48),-.499+.777*r*r-.018*cos(tau*i/48)**2)
+              for i in range(49)]
+        piping(path,.007 if r>.2 else .009,'BellGold','Head')
+    for s in (-1,1):
+        for j in range(3):
+            a=j*.084
+            bead((s*(.254+a*.68),1.285-a*.77,-.438+a*.322),(.018-j*.002,.018-j*.002,.019),'BellGold','Head',8)
     for j in range(3):
         bead((0,1.109-.052*j,-.49+.019*j),(.022,.022,.023),'BellGold','Head',8)
 
+def hem_weight(j,angle):
+    amount = (.93,.93,.92,.82,.47,.12,.0,.0,.0)[j]
+    x,z = cos(angle),sin(angle)
+    side = amount * x*x
+    return {'Body':1-amount, 'HemRight' if x>0 else 'HemLeft':side,
+            'HemFront' if z>0 else 'HemBack':amount-side}
+
+def piping(knots,radius,mat,joint):
+    """Embroidery and raised wire on the coat and compass."""
+    old=None
+    for i,p in enumerate(knots):
+        left=knots[max(0,i-1)]
+        right=knots[min(i+1,len(knots)-1)]
+        x,y=right[1]-left[1], left[0]-right[0]
+        mag=max(.0001,(x*x+y*y)**.5)
+        ring=[]
+        for k in range(6):
+            a=k*tau/6
+            w=cos(a)*radius/mag
+            ring.append(v((p[0]+x*w,p[1]+y*w,p[2]+radius*sin(a)),joint))
+        if old: band(old,ring,mat,True)
+        old=ring
+
 def dress():
-    loft([(.203,.399,.357,0,-.048,'BellLining',.069),
-          (.219,.417,.374,0,-.044,'BellGold',.070),
-          (.248,.418,.374,0,-.042,'BellGold',.068),
-          (.29,.405,.369,0,-.038,'BellCoat',.059),
+    loft([(.242,.399,.357,0,-.048,'BellLining',.069),
+          (.257,.417,.374,0,-.044,'BellGold',.070),
+          (.281,.418,.374,0,-.042,'BellGold',.068),
+          (.306,.405,.369,0,-.038,'BellCoat',.059),
           (.39,.367,.337,0,-.026,'BellCoat',.036),
           (.546,.307,.309,0,0,'BellCoat',.008),
           (.662,.31,.286,0,0,'BellCoat'),
           (.729,.344,.307,0,0,'BellCoat'),
-          (.786,.295,.273,0,0,'BellCoat')], 'Body',48)
+          (.786,.295,.273,0,0,'BellCoat')], 'Hem',64)
     # Asymmetric rolled scarf collar
     prev=None
     for height,rx,rz,material in [(.713,.305,.3,'BellPlum'),(.735,.393,.373,'BellPlum'),
@@ -130,8 +164,13 @@ def dress():
     for side in [-1,1]:
         jewel(0,.60,side*.306,.112,.129,'BellGold','Body')
         jewel(0,.60,side*.344,.054,.063,'BellStitch','Body')
-        for i in range(2):
-            bead((side*.106,.465-i*.077,.307),(.019,.019,.017),'BellGold','Body',8)
+        for i in range(3):
+            bead((side*.106,.478-i*.062,.303+i*.006),(.015,.015,.017),'BellGold',{'Body':.8,'HemFront':.2},8)
+        # A leaf-shaped lapel either side of the brooch and twin gold seams.
+        path=[(side*(.025+.173*t),.577+.107*t*t,.319-.076*t*t) for t in [j/9 for j in range(10)]]
+        piping(path,.009,'BellGold','Body')
+        path=[(side*(.15+.04*t),.528-.148*t,.281+.014*t) for t in [j/8 for j in range(9)]]
+        piping(path,.005,'BellShadow',{'Body':.64,'HemFront':.36})
 
 def ear(side,joint):
     # Curved shell. Front panelling and contrasting inset share edge loops.
@@ -144,7 +183,9 @@ def ear(side,joint):
         for k in range(24):
             a = k*tau/24
             dent = max(0,sin(a))**3*(.062 if j in (4,5,6) else .017)
-            ids.append(v((side*(.28+.11*y*y)+w*cos(a),1.45+y,z+d*sin(a)-dent),joint))
+            tip = [.0,.0,.0,.0,.07,.52,.92,1.,1.][j]
+            ids.append(v((side*(.28+.11*y*y)+w*cos(a),1.45+y,z+d*sin(a)-dent),
+                         {joint:1-tip,joint+'Tip':tip}))
         if prev is not None:
             for k in range(24):
                 n=(k+1)%24
@@ -159,21 +200,38 @@ def ear(side,joint):
     bead((side*.391,1.59,-.081),(.04,.049,.046),'BellGold',joint,10)
 
 def limb(side,arm,leg):
-    arm_bind = [arm]*7+[{arm:.77,'Body':.23}]
-    loft([(.407,.057,.061,.361*side,.054,'BellBoot'),
-          (.448,.087,.087,.361*side,.053,'BellBoot'),
-          (.477,.112,.112,.354*side,.049,'BellGold'),
-          (.511,.116,.114,.354*side,.048,'BellGold'),
-          (.555,.112,.111,.350*side,.044,'BellSleeve'),
+    hand, elbow = arm+'Wrist', arm+'Elbow'
+    shin, boot = leg+'Knee',leg+'Ankle'
+    sleeve = [{hand:.38,elbow:.62}]+[elbow]*4+[{elbow:.86,arm:.14},{elbow:.44,arm:.56},
+              {elbow:.085,arm:.915},arm,arm,{arm:.78,'Body':.22}]
+    loft([(.409,.065,.067,.363*side,.056,'BellBoot'),
+          (.437,.097,.093,.361*side,.053,'BellBoot'),
+          (.449,.113,.113,.36*side,.05,'BellGold'),
+          (.47,.117,.118,.359*side,.048,'BellGold'),
+          (.498,.112,.114,.358*side,.046,'BellSleeve'),
+          (.521,.113,.115,.355*side,.045,'BellSleeve'),
+          (.553,.103,.105,.350*side,.043,'BellSleeve'),
+          (.607,.115,.113,.34*side,.041,'BellSleeve'),
           (.655,.128,.12,.324*side,.037,'BellSleeve'),
           (.731,.093,.083,.305*side,.031,'BellSleeve'),
-          (.745,.054,.043,.282*side,.022,'BellSleeve')],arm_bind,16)
-    bead((side*.365,.397,.068),(.094,.112,.111),'BellBoot',arm)
-    bead((side*.314,.422,.144),(.047,.069,.052),'BellBoot',arm)
-    loft([(.009,.083,.133,.155*side,.044,'BellBoot'),(.032,.115,.167,.155*side,.046,'BellLining'),
-          (.067,.119,.177,.155*side,.052,'BellBoot'),(.118,.11,.154,.155*side,.041,'BellBoot'),
-          (.155,.091,.113,.155*side,.004,'BellBoot'),(.179,.094,.102,.155*side,0,'BellGold'),
-          (.228,.092,.098,.155*side,0,'BellBoot'),(.345,.091,.087,.155*side,0,'BellBoot')],leg,16)
+          (.745,.054,.043,.282*side,.022,'BellSleeve')],sleeve,20)
+    bead((side*.365,.38,.069),(.094,.11,.111),'BellBoot',hand)
+    bead((side*.31,.407,.149),(.047,.064,.052),'BellBoot',hand)
+    jewel(side*.36,.47,.163,.021,.032,'BellStitch',elbow)
+    boot_weights = [boot]*4+[{boot:.82,shin:.18},{boot:.26,shin:.74},shin,shin,
+                    {shin:.86,leg:.14},{shin:.28,leg:.72},leg,leg]
+    loft([(.006,.093,.136,.155*side,.045,'BellLining'),
+          (.022,.113,.166,.155*side,.047,'BellShadow'),
+          (.037,.118,.172,.155*side,.048,'BellShadow'),
+          (.071,.121,.178,.155*side,.053,'BellBoot'),
+          (.107,.112,.164,.155*side,.043,'BellBoot'),
+          (.134,.102,.126,.155*side,.021,'BellBoot'),
+          (.159,.099,.109,.155*side,.003,'BellBoot'),
+          (.174,.101,.108,.155*side,0,'BellGold'),
+          (.189,.104,.109,.155*side,0,'BellGold'),
+          (.234,.098,.095,.155*side,0,'BellBoot'),
+          (.297,.093,.095,.155*side,0,'BellBoot'),
+          (.365,.086,.083,.155*side,0,'BellBoot')],boot_weights,20)
 
 def sash(side,key):
     names = ['Ribbon'+key+str(i) for i in range(7)]
@@ -208,10 +266,17 @@ def geometry():
     bones['Head']=('Body',(0,1.2,0),.4)
     hood()
     dress()
+    for label,x,z in [('Left',-.22,0),('Right',.22,0),('Front',0,.21),('Back',0,-.21)]:
+        bones['Hem'+label]=('Body',(x,.513,z),.223)
     for side,key in [(-1,'Left'),(1,'Right')]:
         bones['Ear'+key]=('Head',(side*.28,1.45,0),.42)
         bones['Arm'+key]=('Body',(side*.293,.705,.035),.28)
-        bones['Leg'+key]=(None,(side*.155,.32,0),.28)
+        bones['Ear'+key+'Tip']=('Ear'+key,(side*.293,1.798,-.044),.23)
+        bones['Arm'+key+'Elbow']=('Arm'+key,(side*.35,.555,.043),.117)
+        bones['Arm'+key+'Wrist']=('Arm'+key+'Elbow',(side*.362,.44,.053),.075)
+        bones['Leg'+key]=(None,(side*.155,.366,0),.135)
+        bones['Leg'+key+'Knee']=('Leg'+key,(side*.155,.231,0),.116)
+        bones['Leg'+key+'Ankle']=('Leg'+key+'Knee',(side*.155,.115,0),.103)
         ear(side,'Ear'+key)
         limb(side,'Arm'+key,'Leg'+key)
         prior = 'Body'
@@ -271,6 +336,8 @@ def export_character(path):
         for i,influence in enumerate(influences):
             for name,w in influence.items():
                 if w>.00001: groups[name].add([i],w,replace)
+        if len(bones)!=36 or any(abs(sum(i.values())-1)>.0001 for i in influences):
+            raise ValueError('Unexpected joint count or unnormalised vertex weight')
         modkind = next(it.identifier for it in bpy.types.Modifier.bl_rna.properties['type'].enum_items if it.identifier=='ARMATURE')
         modifier=skin.modifiers.new(name='Spirit joints',type=modkind)
         modifier.object=rig

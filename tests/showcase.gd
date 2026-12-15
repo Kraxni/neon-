@@ -115,6 +115,7 @@ func run():
 		game.camera.position = game.player.position+Vector3(-1.5,1.4,3.68)
 		game.camera.look_at(game.player.position+Vector3.UP*(1+game.spirit.position.y))
 		await capture(names[i],false)
+	await gait_review()
 	await benchmark()
 	await sound_check()
 	game.sound.stop_all()
@@ -125,6 +126,42 @@ func run():
 	await process_frame
 	print(captures," rendered views, ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func gait_review():
+	region(0,true)
+	var actor = game.spirit
+	game.player.position = Vector3(-.23,0,3.68)
+	actor.reset_pose()
+	actor.facing=Vector3.BACK
+	actor.face=0.
+	actor.rotation.y=0.
+	actor.watch(Vector3(-1.24,0,1.41))
+	actor.react()
+	game.camera.position = game.player.position+Vector3(.132,1.22,2.73)
+	game.camera.look_at(game.player.position+Vector3.UP*.98)
+	for frame in 36: actor.animate(1./60,Vector3.ZERO,0.,0.)
+	await capture("greeting",false)
+	actor.greeting=0.
+	actor.watch(Vector3.ZERO)
+	actor.hurt=.34
+	for frame in 6: actor.animate(1./60,Vector3.ZERO,0.,0.)
+	await capture("wince",false)
+	actor.hurt=0.
+	actor.attune(1)
+	game.camera.position = game.player.position+Vector3(3.58,.89,.76)
+	game.camera.look_at(game.player.position+Vector3.UP)
+	for frame in 70: actor.animate(1./60,Vector3.BACK*8.55,0.,0.)
+	for phase in 8:
+		for frame in 5: actor.animate(1./120,Vector3.BACK*8.55,0.,0.)
+		await capture("stride%d"%phase,false)
+	for frame in 5: actor.animate(1./60,Vector3.ZERO,0.,0.)
+	await capture("brake",false)
+	actor.reset_pose()
+	actor.attune(3)
+	game.camera.position = game.player.position+Vector3(.529,1.23,-3.28)
+	game.camera.look_at(game.player.position+Vector3.UP)
+	for frame in 66: actor.animate(1./60,Vector3.ZERO,0.,0.)
+	await capture("compass",false)
 
 func hollow_views():
 	const W = preload("res://game/west.gd")

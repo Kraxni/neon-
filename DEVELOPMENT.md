@@ -88,6 +88,12 @@ The 19 original meshes from `tools/west_meshes.py` include separate ribs for eac
 
 Legacy profiles default to zero progress. The new optional profile keys are `hollow`, `sluices` and `opal`. The test route walks with movement keys, saves and reloads both valve and campaign progress, and checks the two bridge surfaces, interrupted lift, return journey, artifact and fresh start. All 353 focused checks, 159 campaign checks and 4,684 playthrough ticks passed. The 58-view render and mix run passed. Cave frame time at 1280 × 720 was 2.64 ms median and 2.94 ms p95 on an RTX 5060. Godot MCP launched without diagnostics. The local Windows release passed a 120-frame launch and shutdown and all four archived files matched their SHA-256 hashes.
 
+## A moving face, coat and stance
+
+The [updated spirit](docs/porcelain.png) has 6,337 Blender vertices and 36 skin joints. Knees and ankles solve for the [boot positions](docs/stride3.png) along the stride. Weight shifts on braking, both ear tips and four hem panels react to motion, and the two scarf tails integrate in shorter time steps. Elbows and wrists participate in casting and the [greeting](docs/greeting.png) for Pip and Brin. Separate shading for ivory, brass, night glass and fabric preserves the [compass](docs/compass.png) in direct sun. Curved luminous eyelids respond to strain, delight, impact and defeat.
+
+416 focused checks, 159 campaign checks, 4,684 physical-input ticks and 70 rendered views passed. The animation harness checks three movement speeds at 30, 60 and 120 Hz, including knee flexion, ground clearance and consecutive planted samples when the stance lasts multiple frames. It also checks quick transformations, braking, landing, guide gaze and recovery. Reviewed eight phases of the sprint in profile and compared idle, jump, gesture, cave and title frames with the previous rig. Godot MCP launched without diagnostics.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.

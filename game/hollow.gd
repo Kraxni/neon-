@@ -168,6 +168,7 @@ func interact():
 	if riding!=0: return true
 	if nearby==1:
 		greeting = 1
+		game.spirit.react()
 		game.sound.cue_at("chime",W.BRIN,1.66,-15)
 		game.shout("Brin   •   "+hint(),5.8)
 		tips += 1

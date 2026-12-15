@@ -181,6 +181,7 @@ func tick(dt):
 func interact():
 	if not inside: return false
 	if nearby==4:
+		game.spirit.react()
 		banner = 0
 		if tier<4 and tier<=game.chapter: game.shout("Pip   •   "+HINTS[tier],5)
 		elif tier>0:

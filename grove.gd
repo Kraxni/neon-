@@ -562,6 +562,8 @@ func travel(dt):
 			burst(player.position+Vector3.UP*.19,"ffe7b9",6,.84)
 			sound.step(stage,player.position,true,speed.length())
 	var gap = battle.lock_vector()
+	var friend = hollow.W.BRIN if hollow.inside else garden.C
+	spirit.watch(friend-player.position if gap.is_zero_approx() else gap)
 	spirit.animate(dt,speed,spirit.position.y,clampf(dash/DASH_DURATION,0,1),gap)
 	if spirit.footfall and dash<=0:
 		if Map.wet_feet(stage,player.position):
