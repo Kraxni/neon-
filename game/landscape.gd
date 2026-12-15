@@ -146,7 +146,7 @@ func understory(i,c,r):
 			var p = patch+Vector3.RIGHT.rotated(Vector3.UP,a)*sqrt(rng.randf())*1.29
 			var q = p-c
 			if absf(q.z)>r-3 and absf(q.x)<4.2: continue
-			if i==0 and q.x>9.0 and absf(q.z-Map.DOCK.z)<1.6: continue
+			if i==0 and absf(q.x)>9.0 and absf(q.z-Map.DOCK.z)<1.6: continue
 			if i in [1,2,3] and q.x*Map.side(i).x>r-2.6 and absf(q.z-2.6)<1.65: continue
 			if q.length()>r-.22 or absf(q.x)<1.63: continue
 			if i==4 and q.length()<10.65: continue

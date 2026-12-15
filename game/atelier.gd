@@ -1,9 +1,10 @@
 extends RefCounted
 ## Shared geometry and materials. Static scenery is submitted in batches per island.
+const FORGE = preload("res://art/forge.gdshader")
 const HEARTFIRE = preload("res://art/heartfire.gdshader")
 const PAINT = preload("res://art/isles.gdshader")
 const FOLIAGE = preload("res://art/foliage.gdshader")
-const LIBRARIES = [preload("res://art/isle_meshes.glb"),preload("res://art/husk_meshes.glb")]
+const LIBRARIES = [preload("res://art/isle_meshes.glb"),preload("res://art/husk_meshes.glb"),preload("res://art/west_meshes.glb")]
 const LIT = 1
 const TURF = 2
 const LEAF = 3
@@ -57,6 +58,7 @@ func material(tint, mode):
 		var mat = ShaderMaterial.new()
 		mat.shader = FOLIAGE if mode in [8,9,10,11] else PAINT
 		if mode>=13 and mode<=16: mat.shader = HEARTFIRE
+		if mode>=17: mat.shader = FORGE
 		mat.set_shader_parameter("finish",mode)
 		mat.set_shader_parameter("dye",Color(tint))
 		materials[key] = mat
@@ -67,7 +69,7 @@ func part(parent, mesh, pos, size, tint, mode = 0, rot = Vector3.ZERO):
 	n.mesh = meshes[mesh]
 	n.visibility_range_end = 47 if size.length()<1.8 else 66
 	n.material_override = material(tint,mode)
-	if mode in [LIT, SPARK,13,14,15,16] or size.length()<.39:
+	if mode>=19 or mode in [LIT, SPARK,13,14,15,16] or size.length()<.39:
 		n.cast_shadow = 0
 	parent.add_child(n)
 	n.transform = Transform3D(Basis.from_euler(rot).scaled_local(size),pos)
@@ -101,7 +103,7 @@ func flush(parent, distant = false):
 		n.material_override = material("ffffff",batch[1])
 		if not distant:
 			n.visibility_range_end = 37 if batch[1] in [LEAF,8,9] or batch[0]=="pebble" else 76
-		if distant or batch[1] in [LIT,LEAF,FALL,SPARK,8,9] or batch[0] in ["pebble","PathStone"]:
+		if distant or batch[1]>=19 or batch[1] in [LIT,LEAF,FALL,SPARK,8,9] or batch[0] in ["pebble","PathStone"]:
 			n.cast_shadow = 0
 	batches.clear()
 

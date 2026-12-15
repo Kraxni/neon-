@@ -45,6 +45,7 @@ func run():
 	g.set_physics_process(false)
 	g.start(true)
 	check(g.chapter==3 and g.verse==2 and g.seeds==21 and g.gifts==6 and g.camera.preset==1,"legacy progress and settings")
+	check(g.hollow.progress==0 and not g.hollow.opal and g.hollow.wheels==[0,0],"legacy save defaults the optional west route")
 	var b = g.battle
 	check(g.spirit.rig.get_bone_count()==22 and g.spirit.skin.skin!=null,"weighted spirit rig")
 	g.attune(1)
@@ -381,6 +382,7 @@ func run():
 	g.start(false)
 	check(g.mastery.equipped(g,0)==-1 and g.mastery.dye==0,"reset mastery")
 	check(garden.tier==0 and not garden.blooms[0].visible,"flowers reset")
+	preload("res://tests/hollow.gd").new().run(self)
 	guardian_checks()
 	resonance_checks()
 	audio_checks()

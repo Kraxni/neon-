@@ -2,6 +2,7 @@ extends Node
 ## The exploration piece continues under short, phase-locked arrangements.
 ## The Keeper's faster score uses its own transport and a crossfade.
 const Map = preload("res://game/chart.gd")
+const W = preload("res://game/west.gd")
 const SCORE = ["isles","guardian","bronze","blossom","kites","returning","procession"]
 const PARTS = ["bronze","blossom","kites","returning","procession","rill","breeze"]
 const BASE_DB = [-13.0,-13.0,-20.0,-23.0,-25.0,-23.0,-18.0]
@@ -59,6 +60,8 @@ func _ready():
 		add_child(fx)
 		voices.append(fx)
 	for i in 8: space.append(emitter(8.5,36))
+	environment("rill",W.SPRING+Vector3.UP,-17,13)
+	environment("breeze",W.RETURN+Vector3.UP,-20,14)
 	environment("rill",Vector3(Map.stream_x(-7),.44,-7.2),-19,11.0)
 	environment("rill",Vector3(Map.stream_x(4),.23,4),-24,7.0)
 	for side in [-1,1]:
@@ -97,6 +100,7 @@ func mix(dt,game):
 	var boss = battle and combat
 	region_track = -1 if title else REGION[game.stage]
 	if game.garden.inside: region_track = 5
+	if game.hollow.inside and not title: region_track = 2 if game.player.position.x> -42 else 4
 	if game.stage==4 and not game.quiet: region_track = -1
 	var music_gain = VOLUMES[music_level]*(.62 if menu else 1.0)
 	for i in tracks.size():
@@ -155,6 +159,9 @@ func cue_at(id,p,pitch=1.0,volume=-8.0):
 	fx.play()
 
 func surface(stage,p):
+	if stage==0 and p.x< -19 and p.z> -17:
+		if p.x< -38 and p.x> -44: return "soil"
+		return "tinkle" if p.y>6 else "cobble"
 	if Map.wet_feet(stage,p): return "wading"
 	if p.distance_to(Map.HAVEN)<Map.GARDEN_RADIUS: return "soil"
 	var v = Map.flat(p-Map.CENTERS[stage])

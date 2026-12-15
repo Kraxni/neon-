@@ -83,7 +83,7 @@ static func relief(i:int,x:float,z:float) -> float:
 		var creek = absf(x-stream_x(z))
 		var wet = 1-smoothstep(8.7,10.1,absf(z))
 		h = lerpf(h,-.156,(1-smoothstep(.66,1.4,creek))*wet)
-		if absf(z-DOCK.z)<2.0 and x>8: h *= 1-smoothstep(8,10,x)
+		if absf(z-DOCK.z)<2.0 and absf(x)>8: h *= 1-smoothstep(8,10,absf(x))
 	if i==1:
 		h *= smoothstep(3.4,4.15,Vector2(absf(x)-6.25,z+1).length())
 	return h

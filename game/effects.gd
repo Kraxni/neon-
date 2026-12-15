@@ -12,6 +12,8 @@ var time = 0.0
 var circlets = []
 var win_clock = 0.0
 var palette
+var last_height = 0.0
+var last_forge = -1.0
 var last_band = -1.0
 const HAZE = ["ffddbe","a3fff6","ffd5db","ffd38a","fea992","fffac3"]
 const HIGH = ["286cc8","175aab","755ec8","695ac6","3d2463","2684ce"]
@@ -52,6 +54,10 @@ func setup(world):
 	for gem in game.gems: halo(gem[0],Vector3.ZERO,1.75,"ffca35")
 	for rune in game.island.runes: halo(rune.light,Vector3.ZERO,3.6,"ff8f34")
 	for pair in game.loom.towers: halo(pair[0],Vector3.ZERO,4.6,"7cf6ff")
+	halo(game.hollow.geode,Vector3.ZERO,2.62,"965acc")
+	halo(game.hollow.lens,Vector3.ZERO,3.06,"ff9924")
+	for spout in game.hollow.jets: halo(spout,Vector3.ZERO,2.19,"44ffdf")
+	halo(game.hollow.sapling,Vector3.UP*.57,1.8,"72d949")
 	contact = shadow_pad(game.player)
 	ripple=game.kit.part(game.player,"line",Vector3.UP*.117,Vector3.ONE,"ffca65",1)
 	palette=game.island.environment.sky.sky_material
@@ -107,7 +113,7 @@ func tick(dt):
 	var slope = Vector3(height_now-Map.relief(game.stage,q.x+.16,q.z),.16,height_now-Map.relief(game.stage,q.x,q.z+.16))
 	contact.quaternion = Quaternion(Vector3.UP,slope.normalized())
 	contact.position.y = .092 if absf(q.x)<2.45 else .066
-	contact.visible = not water
+	contact.visible = not water and game.hollow.riding==0
 	contact.scale = Vector3(1,.1,.84)*(.78-.1*air)
 	ripple.visible=air>.02 or game.dash>0
 	ripple.material_override=game.kit.material(Map.COLORS[el],1)
@@ -135,15 +141,19 @@ func tick(dt):
 	var band = 0.0
 	for i in 4: band += smoothstep(-Map.CENTERS[i].z+11.0,-Map.CENTERS[i+1].z-10.0,-hero.z)
 	if game.saved_end: band += clampf(band-3,0,1)*smoothstep(0,2.4,win_clock)
-	if absf(last_band-band)>.002:
+	var forge = smoothstep(11,26,-hero.x)*smoothstep(-20,-14,hero.z)
+	var height = smoothstep(1.5,7.4,hero.y)
+	if absf(last_band-band)>.002 or absf(forge-last_forge)>.002 or (forge>0 and absf(height-last_height)>.002):
 		var lo = int(band)
 		var hi = mini(5,lo+1)
 		var fraction = band-lo
-		palette.set_shader_parameter("horizon",Color(HAZE[lo]).lerp(Color(HAZE[hi]),fraction))
-		palette.set_shader_parameter("zenith",Color(HIGH[lo]).lerp(Color(HIGH[hi]),fraction))
-		game.island.environment.ambient_light_color=Color(AMBIENCE[lo]).lerp(Color(AMBIENCE[hi]),fraction)
+		palette.set_shader_parameter("horizon",Color(HAZE[lo]).lerp(Color(HAZE[hi]),fraction).lerp(Color("fc9974").lerp(Color("ffe3c5"),height),forge))
+		palette.set_shader_parameter("zenith",Color(HIGH[lo]).lerp(Color(HIGH[hi]),fraction).lerp(Color("47336a").lerp(Color("6671bb"),height),forge))
+		game.island.environment.ambient_light_color=Color(AMBIENCE[lo]).lerp(Color(AMBIENCE[hi]),fraction).lerp(Color("ffccc7").lerp(Color("ffe5e4"),height),forge)
 		palette.set_shader_parameter("dusk",clampf(1-absf(4.0-band),0,1))
 		last_band = band
+		last_forge = forge
+		last_height = height
 	if game.mode=="won":
 		win_clock+=dt
 		for i in 3:

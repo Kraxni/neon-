@@ -219,6 +219,14 @@ func stats():
 		words("Pip the Lamplighter",Vector2(1085,51),20,GOLD,true,display)
 		words("Ask Pip for a clue in the center",Vector2(1085,77),17,PEARL)
 		return
+	if game.hollow.inside:
+		var area = ["Brin’s Forge","The Breathing Rock","Sunrise Aerie"][game.hollow.W.destination(game.player.position)]
+		band(Vector2(1085,57),348,71,GLASS,22)
+		words("Cinderhollow",Vector2(1085,51),21,GOLD,true,display)
+		words(area,Vector2(1085,77),18,PEARL)
+		if game.save_failed: words("Save unavailable",Vector2(1085,129),16,PAPER,true,bold,4)
+		elif game.last_save>0: words("Saved",Vector2(1085,129),16,PAPER,true,bold,4)
+		return
 	var place = Map.PLACES[game.stage]
 	band(Vector2(1085,57),348,71,GLASS,22)
 	words(place,Vector2(1085,51),21,GOLD,true,display)
@@ -228,6 +236,8 @@ func stats():
 		elif game.seed_count()<20: task = "Find the remaining sunseeds"
 		elif game.gifts!=14: task = "Trace the constellations"
 		elif game.garden.tier<4: task = "Restore Pip’s garden"
+		elif game.hollow.progress<5: task = "Explore Cinderhollow"
+		elif not game.hollow.opal: task = "Find the dusk opal"
 		else: task = "All secrets found"
 	elif game.chapter==4:
 		task = "Play the final melody" if game.quiet else "Free the last note"
@@ -299,6 +309,11 @@ func mark(point,el,danger=false):
 	else: star(p,14,color)
 
 func objective():
+	if game.hollow.inside or game.hollow.nearby==0:
+		game.hollow.draw(self)
+		return
+	if game.stage==0 and game.opened>0 and game.hollow.progress==0 and game.player.position.x< -4:
+		mark(game.hollow.W.DOCK+Vector3.UP*2.64,0)
 	if game.garden.inside:
 		game.garden.draw(self)
 		return

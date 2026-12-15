@@ -80,6 +80,14 @@ Ripples, falling shards and the moving musical wall use the same ground mesh as 
 
 301 focused checks, 159 campaign checks and the 4,684-tick physical-input journey passed. A 45-view review caught an overlapping objective icon. The corrected sentry captures show each attack instruction in full. Godot MCP started the main scene without diagnostics.
 
+## Cinderhollow and the Dawn Lens • 0.4-dev
+
+[Brin](docs/brin_close.png) watches over a [basalt foundry](docs/west_entry.png) west of Lantern Rise. The optional route uses Fire on the ashvines, Water at two copper mouths, Nature at the seed and Wind for the [updraft](docs/updraft.png). A side outlet reveals an opal. The Dawn Lens disperses hostile shots near a completed chord. These discoveries contribute to spirit experience. The map offers a west shortcut even when the garden is undiscovered.
+
+The 19 original meshes from `tools/west_meshes.py` include separate ribs for each passage, copper mechanisms, Brin and a braided living bridge. The first render revealed an arch through the crystal vault. The new side opening, raised opal and offset seed leave the walkable paths clear. The regional sky, stone and leaf footsteps, spatial spring and wind, and synchronized bronze and kite layers follow the player.
+
+Legacy profiles default to zero progress. The new optional profile keys are `hollow`, `sluices` and `opal`. The test route walks with movement keys, saves and reloads both valve and campaign progress, and checks the two bridge surfaces, interrupted lift, return journey, artifact and fresh start. All 353 focused checks, 159 campaign checks and 4,684 playthrough ticks passed. The 58-view render and mix run passed. Cave frame time at 1280 × 720 was 2.64 ms median and 2.94 ms p95 on an RTX 5060. Godot MCP launched without diagnostics. The local Windows release passed a 120-frame launch and shutdown and all four archived files matched their SHA-256 hashes.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.

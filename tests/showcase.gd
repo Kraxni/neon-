@@ -82,6 +82,7 @@ func run():
 	await bosses()
 	await enemies()
 	await spells()
+	await hollow_views()
 	region(0,true)
 	game.player.position = Vector3(2,0,4)
 	game.spirit.facing = Vector3.BACK
@@ -124,6 +125,56 @@ func run():
 	await process_frame
 	print(captures," rendered views, ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func hollow_views():
+	const W = preload("res://game/west.gd")
+	region(3,true)
+	game.warp(0)
+	var h = game.hollow
+	var views = [
+		["ashvines",0,Vector3(-7.42,0,4.14),0,PI/2],
+		["west_entry",1,W.LANDING,1,PI/2],
+		["forge",1,W.WHEELS[0]+Vector3(.93,0,1.38),1,1.0],
+		["brin",1,W.BRIN+Vector3(-1.52,0,-.12),1,-PI/2],
+		["vault",1,W.GEODE+Vector3(-.91,0,-1.73),1,PI],
+		["spring",2,W.WHEELS[1]+Vector3(1.71,0,.11),1,.62],
+		["rootway",3,W.SEED+Vector3(-1.16,0,0),2,PI/2],
+		["breathing_rock",3,W.VENT+Vector3.RIGHT*1.67,3,-.01],
+		["aerie",4,W.RETURN,3,.34],
+		["forge_map",5,W.LANDING,0,PI/2]]
+	for view in views:
+		h.progress = view[1]
+		h.wheels = [0,0] if view[0]=="west_entry" else ([1,0] if view[1]==1 else [2,1])
+		h.reset()
+		game.player.position = view[2]
+		game.attune(view[3],false)
+		game.camera.heading = view[4]
+		game.spirit.face = view[4]+PI
+		game.spirit.facing = Vector3.FORWARD.rotated(Vector3.UP,view[4])
+		game.camera.follow(.1,game.player.position,0,false,false,true)
+		tick(45)
+		game.message_time = 0
+		if view[0]=="forge_map":
+			game.mode = "atlas"
+			game.slot = 6
+		game.camera.reset_physics_interpolation()
+		game.player.reset_physics_interpolation()
+		await capture(view[0],view[0] in ["west_entry","forge","vault","breathing_rock","forge_map"])
+		if view[0]=="brin":
+			game.camera.position = W.BRIN+Vector3(-2.64,1.69,1.5)
+			game.camera.look_at(W.BRIN+Vector3.UP*1.28)
+			game.camera.reset_physics_interpolation()
+			await capture("brin_close",false)
+		if view[0]=="breathing_rock":
+			h.interact()
+			tick(53)
+			await capture("updraft",false)
+		if view[0]=="rootway":
+			game.camera.position = W.CALDERA+Vector3(9,11,20)
+			game.camera.look_at(W.CALDERA+Vector3.UP*2.55)
+			game.camera.reset_physics_interpolation()
+			await capture("caldera",false)
+	h.load_profile(false)
 
 func bosses():
 	for island in range(1,4):
@@ -315,10 +366,15 @@ func benchmark():
 	# simulation loops in the other tests. V-sync changes only on this test window.
 	var sync = DisplayServer.window_get_vsync_mode()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	for scenario in range(3):
+	for scenario in range(4):
 		game.low = scenario==2
 		game.video()
 		region(0 if scenario==0 else 3,false)
+		if scenario==3:
+			game.battle.clear()
+			game.quiet=true
+			game.hollow.progress=3
+			game.warp(6)
 		game.invincible = 200
 		var samples = []
 		var last_frame = 0
@@ -328,7 +384,7 @@ func benchmark():
 			if j%9==0 and scenario!=0:
 				game.battle.burst(game.player.position+Vector3.UP,Map.COLORS[j%4],44,3.3)
 				game.battle.pulse(game.player.position+Vector3.UP*.3,"ffbb55",4)
-			game.camera.heading = .43*sin(j*.033)
+			game.camera.heading = .43*sin(j*.033)+(PI/2 if scenario==3 else 0.0)
 			tick(1)
 			await RenderingServer.frame_post_draw
 			var now = Time.get_ticks_usec()
@@ -338,6 +394,7 @@ func benchmark():
 				peak_triangles = maxi(peak_triangles,Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 			last_frame = now
 		samples.sort()
-		print("Scene ",["Rise","Kitewatch FX","Kitewatch Light"][scenario],
+		print("Scene ",["Rise","Kitewatch FX","Kitewatch Light","Cinderhollow"][scenario],
 			" median ms ",samples[45]," p95 ms ",samples[85]," peak draws ",peak_calls," primitives ",peak_triangles)
+	game.hollow.load_profile(false)
 	DisplayServer.window_set_vsync_mode(sync)

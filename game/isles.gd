@@ -81,6 +81,7 @@ func skylands():
 		if j%6==0: c.x *= .76
 		for i in range(1,4):
 			if Map.flat(c-Map.observatory(i)).length()<14: c.x += Map.side(i).x*16
+		if c.x< -14 and c.z> -21 and c.z<21: c.x -= 47
 		if c.x>12 and absf(c.z-Map.HAVEN.z)<14:
 			c.x += 18
 			c.y -= 18
@@ -154,7 +155,7 @@ func terrain(c,r,i):
 		if i in [1,2,3] and d.dot(Map.side(i))>0 and p.z-c.z>-.36 and p.z-c.z<5.9: continue
 		if i==1 and absf(d.z)<.45: continue
 		if i==3 and d.z<-.12: continue
-		if i==0 and d.x>.82 and p.z>2.2 and p.z<5.2: continue
+		if i==0 and absf(d.x)>.82 and p.z>1.57 and p.z<5.96: continue
 		if j%4 == 1:
 			var height = rnd(4,7.7)
 			tree(p,height,BLOOM[i] if j%3 else BLOOM[1])

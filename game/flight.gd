@@ -3,7 +3,9 @@ extends RefCounted
 ## Keep feet on the same slope as the sloping bridge deck, including both landings.
 const Map = preload("res://game/chart.gd")
 
-static func ground(p,opened):
+const West = preload("res://game/west.gd")
+
+static func ground(p,opened,west=0):
 	var nearest = Vector3.ZERO
 	var best = INF
 	for i in mini(opened+1,5):
@@ -48,9 +50,9 @@ static func ground(p,opened):
 			if dist<best:
 				best = dist
 				nearest = q
-	return nearest
+	return West.closest(p,west,nearest) if west>0 and opened>0 else nearest
 
-static func resolve(p,opened,blocks):
+static func resolve(p,opened,blocks,west=0):
 	# A gentle funnel inside open arches keeps straight runs clear of posts.
 	for i in mini(opened,4):
 		var d = Map.forward(i)
@@ -64,4 +66,4 @@ static func resolve(p,opened,blocks):
 		var margin = block[1]+.32
 		if v.length_squared() < margin*margin:
 			p = block[0]+(v.normalized() if v.length_squared()>.0001 else Vector3.BACK)*margin
-	return ground(p,opened)
+	return ground(p,opened,west)

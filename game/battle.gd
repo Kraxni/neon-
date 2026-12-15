@@ -468,6 +468,11 @@ func mark_hit(foe,el):
 		ribbons.hit(point,el,1.61,true)
 		numbers.append({"pos":point+Vector3.UP*1.4,"text":"Full chord","life":.95,"strong":true})
 		game.sound.cue("answer",1.12,-11)
+		if game.hollow.progress>=5:
+			pulse(point,Map.GOLD,8.6)
+			for shot in shots:
+				if shot.enemy and shot.node.position.distance_squared_to(point)<25:
+					shot.left=0
 		return 24
 	if first<0 or el==first:
 		foe.mark = el
