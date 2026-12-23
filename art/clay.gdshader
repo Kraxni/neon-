@@ -43,7 +43,13 @@ void fragment() {
 		if (max(dist/(view_arm-.42),length(VERTEX.xy+vec2(0.,1.))/1.73)<.97+grain*.03) discard;
 	}
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
-	vec3 col = pow(paint.rgb,vec3(1.92))*wash.rgb;
+	// The occlusion is baked into sRGB paint, so a full decode would square it
+	// into black creases. Decode gently and keep a little body in dark dyes.
+	vec3 col = pow(paint.rgb,vec3(1.62));
+	col = mix(vec3(dot(col,vec3(.3,.55,.15))),col,.86);
+	float body = max(col.r,max(col.g,col.b));
+	col *= 1.0+.75*(1.0-smoothstep(.04,.4,body));
+	col = (col*.93+vec3(.04,.035,.05))*wash.rgb;
 	float glow = 1.0-paint.a;
 	// Fine surface character, fading out with distance.
 	float near = 1.0-smoothstep(5.0,13.0,-VERTEX.z);
@@ -62,9 +68,9 @@ void fragment() {
 		vec3 r = reflect(-VIEW,n);
 		vec3 rw = (INV_VIEW_MATRIX*vec4(r,0.0)).xyz;
 		float line = smoothstep(-.12,.02,rw.y)*(1.0-smoothstep(.05,.42,rw.y));
-		vec3 room = mix(story_ground.rgb*.55,story_sky.rgb*1.25,smoothstep(-.05,.75,rw.y))+vec3(1.0,.93,.8)*line*.75;
-		extra = col*room*1.05;
-		col *= .55; 
+		vec3 room = mix(story_ground.rgb*.8,story_sky.rgb*1.05,smoothstep(-.3,.8,rw.y))+vec3(1.0,.93,.8)*line*.28;
+		extra = col*room*.5;
+		col *= .85;
 	} else if (kind==2) {   extra = col*rim*sky*1.3; }
 	else if (kind==3) {   extra = col*vec3(1.0,.42,.3)*pow(1.0-facing,1.6)*.22; }
 	else if (kind==4) {   extra = sky*rim*.5; }
@@ -72,7 +78,7 @@ void fragment() {
 	else if (kind==6) {   }
 	else if (kind==7) {   extra = col*vec3(.75,1.0,.4)*max(0.0,up.y)*.1; }
 	float fog = min(1.0,haze*.9+(scenery ? smoothstep(5.0,40.0,-world.y)*.55 : 0.0));
-	vec3 lit = col*(sky*.8+.17)+extra+rim*story_sky.rgb*(.07+.2*max(0.0,up.y))*(1.0-glow);
+	vec3 lit = col*(sky*.72+.12)+extra+rim*story_sky.rgb*(.07+.2*max(0.0,up.y))*(1.0-glow);
 	ALBEDO = mix(col*(1.0-glow)*(1.0-fog),vec3(0.0),flash);
 	EMISSION = mix((col*glow*1.25+lit*(1.0-glow))*(1.0-fog)+story_haze.rgb*fog,vec3(1.0,.93,.82),flash);
 	NORMAL = n;
@@ -81,11 +87,11 @@ void fragment() {
 void light() {
 	float d = dot(NORMAL,LIGHT);
 	bool soft = kind==3 || kind==0 || kind==5;
-	float key = smoothstep(soft ? -.34 : -.08,.95,d)*mix(.0,1.0,ATTENUATION);
+	float key = smoothstep(soft ? -.55 : -.38,1.0,d)*mix(.42,1.0,ATTENUATION);
 	// Skin and wax bleed warm light through the terminator.
 	vec3 bleed = soft ? vec3(.24,.06,.03)*smoothstep(-.4,.1,d)*(1.0-smoothstep(.1,.55,d))*ATTENUATION : vec3(0.0);
-	DIFFUSE_LIGHT += (vec3(key)+bleed)*LIGHT_COLOR*.35*key_gain;
-	float spec = pow(max(0.0,dot(NORMAL,normalize(LIGHT+VIEW))),kind==1 ? 48.0 : (kind==4 ? 130.0 : 14.0));
-	float amount = kind==1 ? .8 : (kind==4 ? .85 : (kind==3 ? .07 : (kind==0 ? .045 : 0.0)));
+	DIFFUSE_LIGHT += (vec3(key)+bleed)*LIGHT_COLOR*.235*key_gain;
+	float spec = pow(max(0.0,dot(NORMAL,normalize(LIGHT+VIEW))),kind==1 ? 26.0 : (kind==4 ? 90.0 : 14.0));
+	float amount = kind==1 ? .3 : (kind==4 ? .5 : (kind==3 ? .07 : (kind==0 ? .045 : 0.0)));
 	SPECULAR_LIGHT += spec*amount*step(0.0,d)*ATTENUATION*LIGHT_COLOR*.32;
 }

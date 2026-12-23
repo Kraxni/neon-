@@ -161,7 +161,7 @@ func make(who,parent):
 	parent.add_child(f)
 	var shape = "nettle" if who=="shadow" else who
 	f.wear(load("res://art/story/%s.glb"%shape).instantiate())
-	if who=="shadow": f.colour(Color(.13,.09,.28))
+	if who=="shadow": f.colour(Color(.42,.3,.78))
 	return f
 
 # Guardians borrow the sentry rig and are dressed for the hour they swallowed.
