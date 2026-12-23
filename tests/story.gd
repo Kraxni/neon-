@@ -336,7 +336,7 @@ func fight(a):
 			seen = maxi(seen,g.battle.enemies.size())
 			if foe.guardian:
 				phases[foe.phase] = true
-				if i%8==0: foe.take_hit(90,foe.weak,Vector3.FORWARD)
+				if i%8==0: foe.take_hit(240,foe.weak,Vector3.FORWARD)
 			elif foe.has_method("swat"): foe.explode()
 			elif i%6==0: foe.take_hit(60,foe.weak,Vector3.FORWARD)
 	check(s.has(a.id) or g.mode=="tally","arena %s cleared"%a.id)
@@ -457,6 +457,34 @@ func mechanics():
 	g.quiet = true
 	Map.arenas.pop_back()
 
+func resume():
+	# Leave from the middle of an hour, come back, then lose a fight.
+	s.done = 1
+	s.enter(1)
+	w = s.world
+	for f in ["coolant","bombs2","seen:arrive2"]: s.flags[f] = true
+	for item in w.props:
+		if item.kind=="lantern" and item.id=="press": s.light(item)
+	s.wallet = 33
+	press(KEY_ESCAPE)
+	check(g.mode=="pause","pause inside an hour")
+	g.activate("Save and return to title")
+	check(g.mode=="title" and not s.active,"leave mid-hour")
+	s.wallet = 0
+	press(KEY_ENTER)
+	check(g.mode=="story" and g.menu_items()[0]=="Continue story","saved story is offered first")
+	press(KEY_ENTER)
+	check(s.level==1 and s.checkpoint=="press" and s.has("bombs2") and s.wallet==33,"mid-hour progress reloads")
+	check(g.player.position.distance_to(s.spawn_point())<.1 and s.stand!=null,"resume beside the lantern")
+	tick(20)
+	g.health = 1
+	g.invincible = 0
+	g.test_hit(g.player.position,1.0)
+	check(g.mode=="lost","defeat in the story")
+	press(KEY_ENTER)
+	tick(4)
+	check(g.mode=="play" and g.health==5 and s.checkpoint=="press" and s.level==1,"defeat returns to the lantern")
+
 func run():
 	seed(77)
 	g = load("res://grove.tscn").instantiate()
@@ -474,7 +502,9 @@ func run():
 	var only = -1
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--hour="): only = int(a.trim_prefix("--hour="))
-	if only<=0: mechanics()
+	if only<=0:
+		mechanics()
+		resume()
 	s.begin(false)
 	if only>0:
 		s.done = only

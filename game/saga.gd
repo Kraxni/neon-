@@ -8,6 +8,23 @@ const Levels = preload("res://game/saga_levels.gd")
 const Keeper = preload("res://game/keeper.gd")
 const Fuse = preload("res://game/fuse.gd")
 const HUB = -1
+# Every hour's champion: stamina, one phrase of attacks per phase, and company
+# that arrives with the later phases as [x, z, kind, element].
+const RUSH = 0
+const VOLLEY = 1
+const WHEEL = 2
+const RAIN = 3
+const FAN = 4
+const PULSE = 5
+const STAFF = 6
+const DOUBLE = 7
+const CROSS = 8
+const BOSSES = {
+	"Dame Nettle":{"hp":1500,"pages":[[RUSH,FAN],[RUSH,PULSE,RUSH]],"company":[]},
+	"The Overwinder":{"hp":2900,"pages":[[RAIN,RUSH],[CROSS,FAN,RAIN],[PULSE,RUSH,CROSS]],"company":[[-5,3,6,0],[5,3,6,0]]},
+	"The Hushkeeper":{"hp":3300,"pages":[[FAN,VOLLEY],[STAFF,FAN],[WHEEL,DOUBLE,FAN]],"company":[[-6,0,1,3],[6,0,1,3]]},
+	"Old Rush Hour":{"hp":2900,"pages":[[PULSE,VOLLEY],[DOUBLE,RUSH],[STAFF,PULSE,CROSS]],"company":[[-6,2,5,2],[6,2,6,2]]},
+	"The Evening":{"hp":2300,"pages":[],"company":[]}}
 const FALL_DEPTH = 8.5
 var game
 var kit
@@ -121,6 +138,7 @@ func neutral():
 
 func enter(index,resume=false):
 	leaving = false
+	bark_time = 0
 	level = index
 	flags = {}
 	checkpoint = ""
@@ -207,6 +225,8 @@ func respawn():
 	flight = null
 	lines = []
 	for a in world.arenas: a.ring.hide()
+	world.dismiss_guests()
+	for a in world.arenas: host(a)
 	place_hero(spawn_point())
 	game.health = max_hearts()
 	game.battle.surge = 0
@@ -263,6 +283,7 @@ func has(flag): return flags.has(flag)
 func earn(flag,text=""):
 	if flags.has(flag): return
 	flags[flag] = true
+	pay(10,game.player.position+Vector3.UP*2)
 	game.sound.cue("open",1.1,-8)
 	game.camera.shake = maxf(game.camera.shake,.08)
 	game.burst(game.player.position+Vector3.UP*1.6,Map.GOLD,24,3.2)
@@ -276,6 +297,7 @@ func pay(amount,p):
 	game.battle.pulse(p,"8ef6ff",1.3)
 
 func find_letter(index,p):
+	if not (letters>>index)&1: pay(10,p)
 	letters |= 1<<index
 	last_letter = index
 	letter_time = 7.5
@@ -343,7 +365,9 @@ func on_parry():
 
 func on_kill(foe):
 	if not active: return
-	pay(8 if foe.guardian else 2,foe.position+Vector3.UP)
+	pay(30 if foe.guardian else 2,foe.position+Vector3.UP)
+	if foe.guardian:
+		for other in game.battle.enemies: other.hp = 0
 	if randf()<.16: bark("wick",Script_.CHEERS.pick_random())
 
 func enter_arena(a):
@@ -377,6 +401,11 @@ func spawn_wave():
 			boss = foe
 			boss_phase = 0
 			cast.dress(foe,arena.boss)
+			var card = BOSSES[arena.boss]
+			foe.maximum = card.hp
+			foe.hp = card.hp
+			if card.pages.size()>0: foe.guardian.arrange(card.pages)
+			world.dismiss_guests()
 			game.sound.play_song(true)
 	if boss==null and arena.waves.size()>1 or arena.id=="queue":
 		game.shout("Wave %d"%(wave+1) if arena.id=="queue" else "Wave %d of %d"%[wave+1,arena.waves.size()],1.4)
@@ -396,12 +425,36 @@ func wave_done():
 	arena = null
 	boss = null
 	a.ring.hide()
+	host(a)
+	if a.id=="evening":
+		if not world.props.any(func(q): return q.kind=="person" and q.who=="bombazine" and q.get("guest",false)): world.guest("bombazine",a.center+Vector3(-3.4,0,-1),PI/2)
 	game.quiet = true
 	game.heal()
 	game.sound.play_song(false)
 	game.sound.cue("win",1.15,-9)
 	earn(a.id,"The hour breathes again" if a.boss else "Clear")
 	if a.outro!="": play(a.outro,complete if a.id=="evening" else Callable())
+
+# A champion with a face waits in the ring, and stays once the fight is over.
+func host(a):
+	if a.actor!="": world.guest(a.actor,a.center+Vector3(0,0,-4),0,true)
+
+func boss_shift():
+	boss_phase = boss.phase
+	game.heal()
+	var title = boss.guardian.name_tag
+	for e in BOSSES[title].company:
+		var foe = Fuse.new() if e[2]==6 else Keeper.new()
+		game.battle.enlist(foe,arena_index(),0 if e[2]==6 else e[2],e[3],arena.center+Vector3(e[0],0,e[1]))
+	if title!="The Evening":
+		var words = Script_.TAUNTS[title]
+		bark_rest = 0
+		bark(words[boss_phase-1][0],words[boss_phase-1][1])
+		return
+	if boss_phase==1 and not has("seen:phase5"): play("phase5")
+	if boss_phase==3:
+		world.guest("bombazine",arena.center+Vector3(-arena.radius+2.4,0,1),PI/2)
+		if not has("seen:rescue5"): play("rescue5")
 
 # --- Scenes ---------------------------------------------------------------
 
@@ -470,7 +523,7 @@ func bark(who,text,duration=4.2):
 
 func figure(who):
 	if who=="wick": return wick
-	if who=="vesper" and is_instance_valid(boss) and boss.has_meta("figure"): return boss.get_meta("figure")
+	if is_instance_valid(boss) and boss.has_meta("figure") and arena and arena.actor==who: return boss.get_meta("figure")
 	if world:
 		var near = null
 		var gap = 400.0
@@ -652,12 +705,7 @@ func tick(dt):
 		if wave_delay>0:
 			wave_delay -= dt
 			if wave_delay<=0: spawn_wave()
-		if is_instance_valid(boss) and boss.guardian and boss.guardian.name_tag=="The Evening" and boss.phase!=boss_phase:
-			boss_phase = boss.phase
-			if boss_phase==1: play("phase5")
-			if boss_phase==3:
-				world.guest("bombazine",arena.center+Vector3(-arena.radius+2.4,0,1),PI/2)
-				play("rescue5")
+		if is_instance_valid(boss) and boss.phase!=boss_phase: boss_shift()
 		return
 	if not rooted: return
 	var hero = game.player.position
@@ -719,7 +767,11 @@ func complete():
 	var i = level
 	var key = str(i)
 	var old = best.get(key,{})
-	best[key] = {"time":minf(level_time,old.get("time",INF)),"falls":mini(level_falls,old.get("falls",9999)),"seconds":maxi(earned,old.get("seconds",0))}
+	var stars = medals()
+	for j in 3:
+		if stars[j] and not old.get("star%d"%j,false): pay(15,game.player.position+Vector3.UP)
+	best[key] = {"time":minf(level_time,old.get("time",INF)),"falls":mini(level_falls,old.get("falls",9999)),"seconds":maxi(earned,old.get("seconds",0)),
+		"star0":true,"star1":stars[1] or old.get("star1",false),"star2":stars[2] or old.get("star2",false)}
 	done = maxi(done,i+1)
 	if i==4: finished = true
 	flags = {}

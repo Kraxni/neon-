@@ -214,9 +214,9 @@ func dress(foe,title):
 			for k in 3:
 				kit.part(b,"box",Vector3([-.5,.45,0][k],.72+.3*k,-.1),Vector3(.8,.46,.5),["b8693f","4f7f9a","d9566b"][k],0,Vector3(0,.4*k,[.2,-.24,.08][k]))
 				kit.part(b,"hoop",Vector3([-.5,.45,0][k],.98+.3*k,-.1),Vector3(.3,.6,.3),"ffc85e",0,Vector3(PI/2,.4*k,0))
-		"The Evening":
+		"The Evening","Dame Nettle":
 			for n in b.get_children(): n.visible = false
-			var model = make("vesper",foe)
+			var model = make("vesper" if title=="The Evening" else "nettle",foe)
 			model.turn = false
-			model.scale = Vector3.ONE*1.55
+			model.scale = Vector3.ONE*(1.55 if title=="The Evening" else 1.3)
 			foe.set_meta("figure",model)

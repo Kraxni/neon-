@@ -5,7 +5,7 @@ Godot 4.8 Standard • Windows first • Compatibility renderer
 ## Playable checkpoints
 
 - 0.2 introduced three-cast elemental chains, perfect dodges, counters, targeting and coordinated windups. Saves still use bellwake.cfg.
-- Traversal adds precision walking (Ctrl), sprinting (K or LT), variable jump height and a 145 ms landing buffer. Release the jump button early for a short hop. Wind retains its second jump. Paths have solid edges and no walk-off falls, so coyote time is unnecessary.
+- Traversal adds precision walking (Ctrl), sprinting (K or LT), variable jump height and a 145 ms landing buffer. Release the jump button early for a short hop. Wind retains its second jump. Paths have solid edges and no walk-off falls, so coyote time is unnecessary in the classic journey. Story levels have real edges and use a 115 ms coyote window.
 - Camera changes lower Adventure view and retract the boom around registered obstacles. The near cutaway still handles foliage. Decorative geometry without collision proxies may still obstruct the view.
 
 ## Spirit and charged casting • 0.3-dev
@@ -112,9 +112,28 @@ The [lacquer arch](docs/arch0.png), [sluice](docs/pass1.png), [orchard trellis](
 
 525 focused checks, 159 campaign checks, a 4,718-tick control journey and 93 rendered views passed. The renderer covered the closed, opening, open and midpoint views on each bridge. The review led to trimming a tree beside the sluice, raising the drifting lanterns clear of the camera and keeping the path locked until the last finial sinks. Existing saves need no new fields.
 
+## The Missing Tuesday
+
+A second mode with its own save section, `story`, in the same file. Classic keys are untouched. The code sits beside the classic systems:
+
+| File | Owns |
+| --- | --- |
+| `game/saga.gd` | Rules, saves, scenes, arenas, footing and menus |
+| `game/saga_world.gd` | One chapter's platforms, props and puzzles |
+| `game/saga_levels.gd` | The layouts, front to back, as gaps and rises |
+| `game/saga_script.gd` | Every spoken line, letters and the shop |
+| `game/saga_cast.gd`, `game/saga_hud.gd` | Character models, portraits and story pages |
+| `game/blade.gd`, `game/fuse.gd` | The Bellblade and the Fusewick |
+
+A jump clears about 4.2 m and rises 1.5 m. The second Wind jump roughly doubles the rise. Story arenas register in `Map.arenas` from index `STORY_BASE`, so enemies, warnings and guardian patterns work there unchanged. Champion stamina and phrases are in `saga.BOSSES`.
+
+Enemies between the lens and the spirit now thin out through the `veil` instance uniform. Their attack warnings stay solid.
+
+`tests/story.gd` plays all five hours. Its fights use scripted damage, so it proves that the story can be finished, not that the fights are well balanced. Balance figures came from a separate bot that takes real damage. No person has yet played the whole mode.
+
 ## Remaining roadmap
 
-1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.
+1. Refine movement and combat with player feedback, heavy attack balance and story boss stamina.
 2. Check new enemy silhouettes, form-specific reactions and pacing in later areas.
 3. Polish Lantern Rise first, then extend elemental traversal, fire, water, nature and wind interactions.
 4. Add distinct regions, wildlife, landmark puzzles, enemies and pattern-driven bosses.
@@ -124,4 +143,4 @@ The [lacquer arch](docs/arch0.png), [sluice](docs/pass1.png), [orchard trellis](
 
 ## Verification
 
-Run the three isolated Godot suites in README.md after each checkpoint. Inspect gameplay with a real renderer as well. Never test by resetting a player's profile. Keep exports and source backups under ignored build/.
+Run the four isolated Godot suites in README.md after each checkpoint. Inspect gameplay with a real renderer as well. Never test by resetting a player's profile. Keep exports and source backups under ignored build/.

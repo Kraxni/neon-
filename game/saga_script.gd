@@ -43,6 +43,16 @@ const SCENES = {
 "tock_tease":[
 	["wick","Two crystals and no bridge. Classic six in the morning. Nothing’s open yet."],
 	["wick","They look like they’d wake up for a bit of Fire. Throw some, or go and hit them."]],
+"duel1":[
+	["nettle","You are late. I walked, and I am a tortoise."],
+	["wick","How did you even get PAST us?"],
+	["nettle","Confidence. Now. One examination. Swords up."],
+	["nettle","When I lunge, do not run. Swing as I arrive. If you flinch, I will know, and I will tell people."]],
+"duel1b":[
+	["nettle","...Hm. I yield. Mildly."],
+	["wick","YOU BEAT HER! I’m putting that in a list! I’m starting a second list!"],
+	["nettle","It has been forty years since anyone turned my blade. The last one was my own shadow."],
+	["nettle","I will be in the Waiting Room. Resting. Not because of you."]],
 "end1":[
 	["bombazine","STAND BACK! You are in the presence of BOMBAZINE! Explorer! Pathfinder! Discoverer of eleven oceans!"],
 	["wick","There are only four oceans."],
@@ -203,6 +213,13 @@ const FALLS = [
 	"Incident %d. You flapped. It didn’t help, but I respected it."]
 const CHEERS = ["Yes! Hit it again! It’s still a bit there!","I helped! With the shouting!","That’s what you get for being hollow!","Did you see us? I saw us!"]
 const PARRIES = ["MANNERS!","Nettle would nod at that. Slightly.","You can just DO that?!"]
+
+# Shouted across the ring when a champion changes its tune.
+const TAUNTS = {
+	"Dame Nettle":[["nettle","Good. That was the polite half."]],
+	"The Overwinder":[["tock","Oh dear, it has called the Fusewicks! Bat them BACK at it!"],["tock","It is now one hundred and ninety percent wound!"]],
+	"The Hushkeeper":[["wick","It ate the middle of my sentence! It ate the"],["wick","Don’t let it finish! No, DO let it finish! Whichever one is bad for it!"]],
+	"Old Rush Hour":[["wick","It’s brought more traffic!"],["wick","It’s honking! That’s how you know it’s nearly done!"]]}
 
 # Undelivered post, three for each hour.
 const LETTERS = [

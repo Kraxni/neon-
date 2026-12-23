@@ -173,7 +173,7 @@ func arena(id,x,y,z,r,waves,rank,opts={}):
 		kit.add("disc",p+d*(r-.3)+Vector3.UP*1.2,Vector3(.12,2.4,.12),GOLD)
 	var ring = kit.part(self,"line",p+Vector3.UP*.1,Vector3(r*1.9,30,r*1.9),"ff5d6c",1)
 	ring.hide()
-	var data = {"id":id,"center":p,"radius":r,"rank":rank,"waves":waves,"ring":ring,"mesh":null,"boss":false,"intro":"","outro":""}
+	var data = {"id":id,"center":p,"radius":r,"rank":rank,"waves":waves,"ring":ring,"mesh":null,"boss":"","actor":"","intro":"","outro":""}
 	data.merge(opts,true)
 	arenas.append(data)
 	if not optional: route.append({"arena":data})
@@ -279,13 +279,18 @@ func side_start(): optional = true
 
 func side_end(): optional = false
 
-func guest(who,p,yaw):
+func guest(who,p,yaw,quiet=false):
 	# Late arrivals step in while the chapter is running.
 	var model = saga.cast.make(who,self)
 	model.position = p
 	model.rotation.y = yaw
-	prop("person",p,{"node":model,"who":who,"scene":""})
-	game.burst(p+Vector3.UP,"ffe2a4",26,4)
+	prop("person",p,{"node":model,"who":who,"scene":"","guest":true})
+	if not quiet: game.burst(p+Vector3.UP,"ffe2a4",26,4)
+
+func dismiss_guests():
+	for item in props.filter(func(q): return q.get("guest",false)):
+		item.node.queue_free()
+		props.erase(item)
 
 # Reaching this ground settles a movement objective.
 func flagpost(flag,x,y,z,r):
@@ -379,7 +384,18 @@ func great_clock(x,y,z):
 		kit.add("needle",p+Vector3(sin(a)*hand[1]*.5,cos(a)*hand[1]*.5,.8),Vector3(hand[2],hand[1],.2),"ff9a6b",1,Vector3(0,0,-a))
 
 # Batches are cut into bands along the route so distance culling still works.
+# A loose second over every still stepping stone marks the way ahead.
+func trail():
+	for r in route.duplicate():
+		if not r.has("plat"): continue
+		var plat = r.plat
+		if plat.shape=="disc" or plat.size.x>4 or plat.travel!=Vector3.ZERO or plat.orbit!=0: continue
+		if props.any(func(q): return q.kind=="coin" and q.p.distance_to(plat.p)<2.2 or q.kind=="trace" and q.tiles.any(func(t): return t.plat==plat)): continue
+		var p = plat.p-O
+		coins(p.x-.55,p.y,p.z,p.x+.55,p.y,p.z,2)
+
 func seal():
+	trail()
 	for plat in plats.duplicate():
 		if plat.shape=="disc" and plat.size.x>=4.3: decorate(plat)
 	scenery()
@@ -552,8 +568,9 @@ func slider(id,x,y,z,rows):
 					kit.add("box",p+Vector3.UP*.8,Vector3(CELL-.02,.12,CELL-.02),GOLD)
 				"x":
 					item.plates.append(Vector2i(i,j))
-					kit.add("box",p+Vector3.UP*.06,Vector3(1.25,.06,1.25),"5ef0d2",1)
-					kit.add("box",p+Vector3.UP*.08,Vector3(.95,.06,.95),look.trim)
+					kit.add("box",p+Vector3.UP*.06,Vector3(1.34,.06,1.34),"5ef0d2",1)
+					kit.add("box",p+Vector3.UP*.08,Vector3(1.04,.06,1.04),"1c3557")
+					kit.add("box",p+Vector3.UP*.1,Vector3(.52,.06,.52),"5ef0d2",1,Vector3(0,PI/4,0))
 				"B":
 					var plat = block(p,1.35,1.2,1.35,"")
 					plat.node = own(func():
@@ -1062,7 +1079,7 @@ func usable():
 		var p = item.p
 		var text = ""
 		match item.kind:
-			"person": text = "Talk to "+saga.cast.NAMES[item.who]
+			"person": text = "Talk to "+saga.cast.NAMES[item.who] if item.scene!="" or saga.level==saga.HUB else ""
 			"tube": text = "Post yourself" if item.need=="" or saga.has(item.need) else ""
 			"slider":
 				p = item.reset

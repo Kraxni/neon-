@@ -28,6 +28,7 @@ var glyphs = []
 var guard = 0.0
 var caption = ""
 var name_tag = ""
+var pages = []
 var phase_count = 2
 
 func bind(actor):
@@ -35,7 +36,7 @@ func bind(actor):
 	game = actor.game
 	kit = actor.kit
 	name_tag = NAMES[foe.theme]
-	phase_count = PAGES[foe.theme].size()
+	arrange(PAGES[foe.theme])
 	intro = 1.7
 	# Suspended armor and instruments pivot independently of the body.
 	var tint = Map.COLORS[foe.affinity]
@@ -86,6 +87,10 @@ func bind(actor):
 				kit.part(note,"line",Vector3.ZERO,Vector3.ONE*.37,BRASS,1,Vector3(PI/2,0,0))
 				pieces.append(note)
 
+func arrange(phrases):
+	pages = phrases
+	phase_count = pages.size()
+
 func pose(dt):
 	intro = maxf(intro-dt,0.0)
 	shift = maxf(shift-dt,0.0)
@@ -121,7 +126,7 @@ func pose(dt):
 				n.visible = j>=foe.phase
 
 func choose():
-	var phrase = PAGES[foe.theme][foe.phase]
+	var phrase = pages[foe.phase]
 	var action = phrase[foe.attack_index%phrase.size()]
 	caption = CALL[action]
 	show_call = 1.86
@@ -153,7 +158,7 @@ func shift_if_due():
 		game.shout("The Keeper shifts    •    Use "+Map.ELEMENTS[foe.weak],2.15)
 		game.battle.refrain.ring(foe.position,.45,foe)
 	else:
-		game.shout(name_tag+"    •    Second verse",1.44)
+		game.shout(name_tag+"    •    %s verse"%["First","Second","Third","Last"][foe.phase],1.44)
 	game.sound.cue_at("downbeat",foe.position,.83,-8)
 	game.sound.cue("chime",.95+.07*foe.phase,-15)
 	game.battle.ribbons.hit(foe.position+Vector3.UP*.25,foe.affinity,2.4)

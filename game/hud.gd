@@ -187,7 +187,7 @@ func menu():
 		words(caption,Vector2(x,195),48,PAPER,true,display,6)
 		words(context,Vector2(x,235),21,PEARL,true,bold,5)
 	var choices = game.menu_items()
-	var pitch = 50 if title else 58
+	var pitch = 50 if title or choices.size()>6 else 58
 	for j in choices.size():
 		var p = Vector2(x,y+j*pitch)
 		var bright = game.slot==j
@@ -576,11 +576,13 @@ func guide():
 		["Wildfire","Add Fire to Nature or Wind for an explosion."],
 		["Nova","Hits fill the star. Release it to clear shots and blast nearby foes."],
 		["Sunseeds","Jump for high seeds. Each five adds a heart."],
-		["Observatories","Seek blue glass paths off the main trail for permanent powers."]]
+		["Observatories","Seek blue glass paths off the main trail for permanent powers."],
+		["Bellblade","Four strokes, the last one hardest. Dash first to thrust. Strike from the air to plunge."],
+		["Parry","Swing just as a blow lands to turn it aside and earn a counter."]]
 	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0e1434e8"))
 	words("Field notes",Vector2(640,117),42,PAPER,true,display)
 	for j in decks.size():
-		var y=169+42*j
+		var y=164+36*j
 		words(decks[j][0],Vector2(204,y),19,GOLD,false)
 		words(decks[j][1],Vector2(387,y),18,PEARL,false)
 	var pos=Vector2(640,616)

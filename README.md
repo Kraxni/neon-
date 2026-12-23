@@ -4,6 +4,23 @@ A small spirit follows a lost sky ray through five floating islands. Wake the be
 
 ![The creek and lantern path at Lantern Rise](docs/lantern.png)
 
+## The Missing Tuesday
+
+The first entry on the title screen is a full story of its own. Yesterday was Monday and today is Wednesday. Somebody has stolen Tuesday, lunches included, and only a small, loud spark called Wick has noticed.
+
+![Noon, wound a little too tight](docs/story_noon.png)
+
+The hours of the stolen day have become places. Walk through five of them, from Six in the Morning to One Minute to Midnight, and find out who took the day and why.
+
+- **Company.** Wick keeps a list of every time you nearly die. Bombazine is an explorer who is certainly not lost. Dame Nettle is a tortoise and the best duelist at noon. Tock is a very accurate clock, twice a day.
+- **Bellblade.** Swing with H, G, a short right click, a mouse side button or pad X. Four strokes chain, and the last hits hardest. Dash and swing to thrust. Swing in the air to plunge. Swing just as a blow lands to parry it, send bolts back and earn a counter. The blade also works in the classic journey.
+- **Climbing.** Story ground has real edges. Expect crumbling steps, moving and blinking platforms, steam pistons, mushrooms, updrafts and a pneumatic post tube. A fall costs one heart, never the last one.
+- **Puzzles.** Slide blocks, aim mirrors, sing lullabies back to sleeping bells and cross tile fields without stepping on a tile twice. The bell beside a block puzzle resets it.
+- **Champions.** Every hour ends in a fight with two to four phases. Fusewicks can be batted back at whoever called them.
+- **The Waiting Room.** Spend loose seconds at Tock’s counter on seven upgrades, reread the day, or try the Endless Queue. Every hour hides three undelivered letters and awards three stars.
+
+The story has its own save, next to the classic journey in the same file. Lanterns are checkpoints, and leaving in the middle of an hour keeps your place.
+
 ## Version 0.4 development build
 
 Hold **L** or **D-pad up** until the chime, then release for a charged finisher. Releasing early casts a light attack. A dash cancels charging. Counters and charged hits interrupt ordinary husks, followed by a brief stagger immunity. Switch elements while charging to choose your finishing element.
@@ -49,6 +66,7 @@ Hold the left mouse button to cast at nearby husks. Approach the lantern marked 
 | Switch elements | 1–4 on the top row, or Tab to cycle |
 | Chime at a shrine or enter an observatory | F |
 | Nova when the star fills | R |
+| Bellblade, parry, plunge | H, G, a short right click, a mouse side button or pad X |
 | Rotate or tilt camera | Drag with the right mouse button, or turn with Q/E (A/E on AZERTY) |
 | Zoom or reset the camera | Wheel or C |
 | Map and fast travel | V |
@@ -109,10 +127,11 @@ godot --headless --editor --import
 godot --headless --script tests/combat.gd
 godot --headless --script tests/run.gd
 godot --headless --script tests/journey.gd
+godot --headless --script tests/story.gd
 godot --windowed --resolution 1280x720 --script tests/showcase.gd
 ```
 
-The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. All three use isolated save files.
+The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. The story suite plays The Missing Tuesday from the title menu to its epilogue with real key events, solves each puzzle and checks falls, defeat, the shop and saves. Add `-- --hour=3` to play a single hour, numbered from 0. All four use isolated save files.
 
 Press **F3** in game to cycle the performance overlay: off, frame rate, then detailed CPU and GPU timings. It comes from the bundled [Debug Menu](addons/debug_menu/LICENSE.md) addon 1.2.0, with one local change marked `ELEMENTA` in `debug_menu.gd`. Keep that change when updating the addon.
 

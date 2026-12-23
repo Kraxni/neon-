@@ -74,6 +74,8 @@ var motion = 0.0
 var previous = Vector3.ZERO
 var shadow
 var guardian = null
+var veil = 0.0
+var screens = []
 
 func is_husk():
 	return kind!=2 and kind!=3
@@ -203,6 +205,22 @@ func build(world,index,type,element,p):
 	kit.part(tell,"box",Vector3(0,.13,.5),Vector3(.034,.015,.96),"ff8980",1)
 	animate(0)
 
+# Thin out while blocking the view of the hero. Attack warnings stay solid.
+func screen(dt):
+	var lens = game.camera.position
+	var line = game.player.position+Vector3.UP-lens
+	var along = (position-lens).dot(line*Vector3(1,0,1))/maxf(.01,(line*Vector3(1,0,1)).length_squared())
+	var point = lens+line*along
+	var top = position.y+(3.9 if guardian else 2.3)
+	var blocks = along>.05 and along<.93 and point.y<top and Map.flat(point-position).length()<radius+.35
+	var goal = 1.0 if blocks else 0.0
+	if veil==goal: return
+	if veil==0:
+		screens = find_children("*","GeometryInstance3D",true,false).filter(func(n): return not tell.is_ancestor_of(n) and not trace.is_ancestor_of(n) and n!=trace)
+	veil = move_toward(veil,goal,dt*5.5)
+	for n in screens:
+		if is_instance_valid(n): n.set_instance_shader_parameter("veil",veil)
+
 func set_element(element):
 	affinity = element
 	# Fire beats Nature, Water beats Fire, Nature beats Wind, Wind beats Water.
@@ -307,6 +325,7 @@ func animate(dt):
 
 func step(dt,others):
 	animate(dt)
+	screen(dt)
 	broken = maxf(broken-dt,0)
 	block_feedback = maxf(block_feedback-dt,0)
 	evade_time = maxf(evade_time-dt,0)

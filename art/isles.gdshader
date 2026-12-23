@@ -5,6 +5,8 @@ uniform vec4 dye : source_color = vec4(1.0);
 // 0 enamel, 1 light, 2 meadow, 3 moving leaves, 4 waterfall, 5 petal, 6 occluder
 uniform int finish = 0;
 global uniform float view_arm;
+// Set on an enemy standing between the lens and the hero.
+instance uniform float veil = 0.0;
 varying vec3 world;
 varying float height;
 varying vec2 paper;
@@ -29,6 +31,10 @@ void vertex() {
 }
 
 void fragment() {
+	if (veil > 0.01) {
+		float grain = fract(52.982*fract(dot(FRAGCOORD.xy,vec2(0.06711,0.00584))));
+		if (grain < veil*.78) discard;
+	}
 	if ((finish == 6 || finish == 4 || finish == 12) && -VERTEX.z < view_arm-.42) {
 		// Cut away near scenery in a cone around the view axis.
 		float dist = -VERTEX.z;

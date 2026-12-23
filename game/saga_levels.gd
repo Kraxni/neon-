@@ -132,6 +132,10 @@ func morning():
 	side(func():
 		w.slab(c.x-11.6,c.y+.8,c.z,3,3)
 		w.letter(2,c.x-11.6,c.y+.8,c.z))
+	c = isle(1.4,.2,4.4)
+	w.lantern("glove",c.x+2.2,c.y,c.z+1.0)
+	c = ring(1.3,.2,9.4,"duel1",[[[0,-4,3,2,1]]],0,{"intro":"duel1","boss":"Dame Nettle","actor":"nettle","outro":"duel1b"})
+	w.goal("duel1",c.x,c.y+1,c.z,"Dame Nettle’s examination","parry")
 	c = isle(1.4,.2,6.0)
 	w.person("bombazine",c.x-3.2,c.y,c.z-1.2,.9,"end1")
 	w.finish(c.x,c.y,c.z-3.4)
@@ -327,7 +331,6 @@ func storm():
 	w.goal("rushhour",c.x,c.y+1,c.z,"Clear the jam","weak")
 	w.storm[1] = c.z+11.5
 	c = isle(1.2,0,6.0)
-	w.scene("nothing",0,-99,0,0)
 	w.finish(c.x,c.y,c.z-3.0)
 	w.goal("done",c.x,c.y+2,c.z-3.0,"Step through five o’clock","")
 
@@ -380,6 +383,6 @@ func midnight():
 		w.slab(c.x+8.0,c.y+1.2,c.z,2.8,2.8,{"crumble":true,"safe":false})
 		w.slab(c.x+12.4,c.y+2.0,c.z,3,3)
 		w.letter(14,c.x+12.4,c.y+2.0,c.z))
-	c = ring(1.4,.3,12.5,"evening",[[[0,-6,2,2,4]]],3,{"intro":"boss5","boss":"The Evening","outro":"ending"})
+	c = ring(1.4,.3,12.5,"evening",[[[0,-6,2,2,4]]],3,{"intro":"boss5","boss":"The Evening","actor":"vesper","outro":"ending"})
 	w.goal("evening",c.x,c.y+1,c.z,"Let the day end","weak")
 	w.great_clock(c.x,c.y-1,c.z-19)
