@@ -1,0 +1,252 @@
+"""Sculpting helpers for The Missing Tuesday.
+
+Everything is described in game space: X right, Y up, Z towards the viewer.
+Soft forms are ellipsoids and tapered limbs fused by a voxel remesh, so a
+character reads as one modelled piece. Occlusion is ray cast across the whole
+figure and stored in the vertex colours together with the paint. The alpha
+channel stores how strongly a surface glows. Colours are kept as sRGB numbers;
+art/clay.gdshader converts them.
+"""
+import bpy, bmesh, math, random
+import numpy as np
+from math import sin, cos, pi, tau
+from mathutils import Vector, Matrix, Euler, noise
+from mathutils.bvhtree import BVHTree
+
+def V(p): return Vector((p[0], -p[2], p[1]))
+TO = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+
+def rgb(h):
+    if not isinstance(h, str): return tuple(h[:3])
+    return tuple(int(h[i:i+2],16)/255 for i in (0,2,4))
+
+def mix(a,b,t):
+    a,b=rgb(a),rgb(b)
+    return tuple(x+(y-x)*t for x,y in zip(a,b))
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def turn(rot): return Euler(rot,'YXZ').to_matrix().to_4x4()
+
+KINDS=['matte','metal','cloth','skin','gloss','paper','stone','leaf']
+GOLD={'ffc85e','ffd27a','f1c069','ffd766','ffcf6b','e58a45'}
+def gilt(lo='b5722c',hi='ffe08a'):
+    fn=lambda p,n: mix(lo,hi,.5+.5*n.y); fn.metal=True; return fn
+def metallic(paint): return paint in GOLD if isinstance(paint,str) else getattr(paint,'metal',False)
+
+class Sketch:
+    """Collects raw triangles in game space before they are finished."""
+    def __init__(self): self.bm=bmesh.new()
+    def _put(self,make,m):
+        verts=make(self.bm)
+        bmesh.ops.transform(self.bm,matrix=m,verts=verts)
+        return self
+    def ball(self,p,size,rot=(0,0,0),seg=24):
+        # size is the full extent on each axis
+        s=(size,)*3 if isinstance(size,(int,float)) else size
+        m=TO@Matrix.Translation(p)@turn(rot)@Matrix.Diagonal((s[0]/2,s[1]/2,s[2]/2,1))
+        return self._put(lambda b: bmesh.ops.create_uvsphere(b,u_segments=seg,v_segments=max(8,seg*2//3),radius=1)['verts'],m@Matrix.Rotation(pi/2,4,'X'))
+    def limb(self,pts,seg=16):
+        # pts: (x,y,z,radius), swept as a chain of round cones
+        for a,b in zip(pts,pts[1:]):
+            A,B=Vector(a[:3]),Vector(b[:3]); n=max(2,int((B-A).length/max(.02,min(a[3],b[3])*.55)))
+            for i in range(n+1):
+                t=i/n; self.ball(A.lerp(B,t),2*(a[3]+(b[3]-a[3])*t),seg=seg)
+        return self
+    def box(self,p,size,rot=(0,0,0)):
+        m=TO@Matrix.Translation(p)@turn(rot)@Matrix.Diagonal((*size,1))
+        return self._put(lambda b: bmesh.ops.create_cube(b,size=1)['verts'],m)
+    def cone(self,p,h,r0,r1,rot=(0,0,0),seg=32):
+        # axis is local Y, centred on p
+        m=TO@Matrix.Translation(p)@turn(rot)@Matrix.Rotation(-pi/2,4,'X')
+        return self._put(lambda b: bmesh.ops.create_cone(b,cap_ends=True,segments=seg,radius1=r0,radius2=r1,depth=h)['verts'],m)
+    def lathe(self,rows,p=(0,0,0),rot=(0,0,0),seg=40,squash=1.0,wave=None):
+        # rows: (radius,height); a closed profile turned round local Y
+        m=TO@Matrix.Translation(p)@turn(rot)
+        rings=[]
+        for r,y in rows:
+            ring=[]
+            for j in range(seg):
+                a=tau*j/seg; k=wave(a,y) if wave else 1
+                ring.append(self.bm.verts.new(m@Vector((r*k*cos(a),y,r*k*sin(a)*squash))))
+            rings.append(ring)
+        for a,b in zip(rings,rings[1:]):
+            for j in range(seg): self.bm.faces.new((a[j],b[j],b[(j+1)%seg],a[(j+1)%seg]))
+        for ring,flip in ((rings[0],False),(rings[-1],True)):
+            if sum((ring[0].co-v.co).length for v in ring)>1e-5: self.bm.faces.new(ring[::-1] if flip else ring)
+        return self
+    def torus(self,p,R,r,rot=(0,0,0),seg=40,sides=10,squash=(1,1)):
+        m=TO@Matrix.Translation(p)@turn(rot); rings=[]
+        for i in range(seg):
+            a=tau*i/seg; c=Vector((cos(a)*R*squash[0],0,sin(a)*R*squash[1])); d=Vector((cos(a),0,sin(a)))
+            rings.append([self.bm.verts.new(m@(c+d*r*cos(tau*k/sides)+Vector((0,r*sin(tau*k/sides),0)))) for k in range(sides)])
+        for i in range(seg):
+            a,b=rings[i],rings[(i+1)%seg]
+            for k in range(sides): self.bm.faces.new((a[k],b[k],b[(k+1)%sides],a[(k+1)%sides]))
+        return self
+    def plate(self,outline,depth,p=(0,0,0),rot=(0,0,0),bow=0.0):
+        # An outline in local XY given thickness on Z; bow curves it forward.
+        m=TO@Matrix.Translation(p)@turn(rot); sides=[]
+        for z in (depth/2,-depth/2): sides.append([self.bm.verts.new(m@Vector((x,y,z+bow*(x*x+y*y)))) for x,y in outline])
+        n=len(outline)
+        self.bm.faces.new(sides[0]); self.bm.faces.new(sides[1][::-1])
+        for i in range(n): self.bm.faces.new((sides[0][i],sides[1][i],sides[1][(i+1)%n],sides[0][(i+1)%n]))
+        return self
+    def tube(self,pts,sides=10,cap=True):
+        # pts: (x,y,z,radius) one continuous swept tube
+        P=[Vector(p[:3]) for p in pts]; prev=None; basis=Vector((1,0,.01)); rings=[]
+        for i,p in enumerate(P):
+            ax=(P[min(i+1,len(P)-1)]-P[max(0,i-1)]).normalized()
+            if abs(ax.dot(basis))>.98: basis=Vector((0,.01,1))
+            basis=(basis-ax*basis.dot(ax)).normalized(); side=ax.cross(basis)
+            rings.append([self.bm.verts.new(TO@(p+(basis*cos(tau*k/sides)+side*sin(tau*k/sides))*pts[i][3])) for k in range(sides)])
+        for a,b in zip(rings,rings[1:]):
+            for k in range(sides): self.bm.faces.new((a[k],a[(k+1)%sides],b[(k+1)%sides],b[k]))
+        if cap: self.bm.faces.new(rings[0][::-1]); self.bm.faces.new(rings[-1])
+        return self
+
+class Model:
+    """A named tree of pivots, each holding finished and painted meshes."""
+    def __init__(self,name):
+        self.name=name; self.pivots={}; self.parts=[]
+        self.root=self.pivot('root',None,(0,0,0))
+    def pivot(self,name,parent,p):
+        o=bpy.data.objects.new(self.name if name=='root' else name,None)
+        bpy.context.scene.collection.objects.link(o)
+        world=Vector(p)
+        self.pivots[name]=(o,world)
+        if parent is not None:
+            po,pw=self.pivots[parent]; o.parent=po; o.location=V(world-pw)
+        return o
+    def add(self,pivot,sketch,paint,fuse=0,smooth=0,bevel=0,sub=0,tris=0,glow=0,flat=False,name=None,ao=1.0,shade=None,kind=None):
+        if kind is None: kind='metal' if metallic(paint) else getattr(self,'kind','matte')
+        me=bpy.data.meshes.new(name or 'piece')
+        bmesh.ops.recalc_face_normals(sketch.bm,faces=sketch.bm.faces)
+        sketch.bm.to_mesh(me); sketch.bm.free()
+        o=bpy.data.objects.new(name or 'piece',me); bpy.context.scene.collection.objects.link(o)
+        def mod(t,**k):
+            m=o.modifiers.new(t,t)
+            for a,b in k.items(): setattr(m,a,b)
+        if bevel: mod('BEVEL',width=bevel,segments=2,limit_method='ANGLE',angle_limit=.6)
+        if fuse: mod('REMESH',mode='VOXEL',voxel_size=fuse,use_smooth_shade=True)
+        if smooth: mod('SMOOTH',iterations=smooth,factor=.5)
+        if sub: mod('SUBSURF',levels=sub,render_levels=sub)
+        dg=bpy.context.evaluated_depsgraph_get(); dg.update()
+        ev=bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        if tris:
+            n=sum(len(p.vertices)-2 for p in ev.polygons)
+            if n>tris:
+                o.modifiers.clear(); o.data=ev; mod('DECIMATE',ratio=tris/n); dg.update()
+                ev=bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        o.modifiers.clear(); o.data=ev
+        pv,w=self.pivots[pivot]
+        ev.transform(Matrix.Translation(-V(w)))
+        o.parent=pv
+        for p in ev.polygons: p.use_smooth=not flat
+        if bevel and not flat: ev.set_sharp_from_angle(angle=.7)
+        self.parts.append(dict(o=o,w=w,paint=paint,glow=glow,ao=ao,shade=shade,pivot=pivot,name=name))
+        uv=ev.uv_layers.get('UVMap') or ev.uv_layers.new(name='UVMap'); k=(KINDS.index(kind)+.5)/8
+        for l in list(ev.uv_layers):
+            if l.name!='UVMap': ev.uv_layers.remove(l)
+        uv.data.foreach_set('uv',[k,.5]*len(ev.loops))
+        return o
+    def bake(self,rays=40,reach=.7,ground=False,skip=()):
+        # Occlusion is shared by every part except those that move or swap.
+        verts,polys=[],[]
+        for q in self.parts:
+            if (not callable(q['glow']) and q['glow']>=.9) or q['name'] in skip: continue
+            k=len(verts); off=V(q['w'])
+            verts+=[v.co+off for v in q['o'].data.vertices]; polys+=[[i+k for i in p.vertices] for p in q['o'].data.polygons]
+        if ground:
+            k=len(verts); verts+=[Vector((x,y,0)) for x,y in ((-30,-30),(30,-30),(30,30),(-30,30))]; polys.append([k,k+1,k+2,k+3])
+        tree=BVHTree.FromPolygons(verts,polys)
+        random.seed(5); dirs=[]
+        for i in range(rays):
+            z=(i+.5)/rays; a=i*2.399963; r=math.sqrt(1-z*z); dirs.append(Vector((r*cos(a),r*sin(a),z)))
+        for q in self.parts:
+            me=q['o'].data; off=V(q['w']); paint=q['paint']
+            attr=me.color_attributes.new('Color','FLOAT_COLOR','POINT')
+            data=np.ones(len(me.vertices)*4,dtype=np.float32)
+            for i,v in enumerate(me.vertices):
+                p=v.co+off; n=v.normal
+                g=Vector((p.x,p.z,-p.y)); gn=Vector((n.x,n.z,-n.y))
+                c=paint(g,gn) if callable(paint) else rgb(paint)
+                if (callable(q['glow']) or q['glow']<.9) and q['ao']>0:
+                    rot=n.to_track_quat('Z','X'); hit=0
+                    for d in dirs:
+                        h=tree.ray_cast(p+n*.012,rot@d,reach)
+                        if h[0]: hit+=1-h[3]/reach
+                    a=1-min(1,hit/rays*1.35)*q['ao']
+                    # Shadowed paint leans violet rather than grey.
+                    c=(c[0]*(.42+.58*a),c[1]*(.36+.64*a),c[2]*(.5+.5*a))
+                gl=q['glow'](g,gn) if callable(q['glow']) else q['glow']
+                data[i*4:i*4+4]=(*c,1-gl)
+            attr.data.foreach_set('color',data)
+            me.color_attributes.active_color=attr
+    def join(self,keep=()):
+        # One mesh per pivot; replaceable pieces keep their own.
+        groups={}
+        for q in self.parts: groups.setdefault((q['pivot'],q['name'] if q['name'] in keep else None),[]).append(q['o'])
+        for (pv,nm),obs in groups.items():
+            if len(obs)>1:
+                with bpy.context.temp_override(active_object=obs[0],selected_editable_objects=obs,selected_objects=obs): bpy.ops.object.join()
+            obs[0].name=nm or pv+'_mesh'; obs[0].data.name=self.name+'_'+obs[0].name
+
+def fade(lo,hi,y0,y1): # vertical paint
+    return lambda p,n: mix(lo,hi,max(0,min(1,(p.y-y0)/(y1-y0))))
+
+def export(path,roots):
+    for o in bpy.data.objects: o.select_set(False)
+    def grab(o):
+        o.select_set(True)
+        for c in o.children: grab(c)
+    for r in roots: grab(r)
+    bpy.ops.export_scene.gltf(filepath=path,export_format='GLB',use_selection=True,export_yup=True,export_materials='NONE',
+        export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_texcoords=True,export_animations=False)
+
+def clay(rough=.62,sss=.12):
+    m=bpy.data.materials.get('clay')
+    if m: return m
+    m=bpy.data.materials.new('clay'); m.use_nodes=True; t=m.node_tree; b=t.nodes['Principled BSDF']
+    a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name='Color'
+    g=t.nodes.new('ShaderNodeGamma'); g.inputs[1].default_value=2.2
+    t.links.new(a.outputs['Color'],g.inputs[0]); t.links.new(g.outputs[0],b.inputs['Base Color'])
+    inv=t.nodes.new('ShaderNodeMath'); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1; t.links.new(a.outputs['Alpha'],inv.inputs[1])
+    mul=t.nodes.new('ShaderNodeMath'); mul.operation='MULTIPLY'; mul.inputs[1].default_value=1.6; t.links.new(inv.outputs[0],mul.inputs[0])
+    t.links.new(g.outputs[0],b.inputs['Emission Color']); t.links.new(mul.outputs[0],b.inputs['Emission Strength'])
+    uv=t.nodes.new('ShaderNodeUVMap'); sx=t.nodes.new('ShaderNodeSeparateXYZ'); t.links.new(uv.outputs[0],sx.inputs[0])
+    def table(vals,sock):
+        rp=t.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.interpolation='CONSTANT'; e=rp.color_ramp.elements
+        while len(e)<len(vals): e.new(1)
+        for i,v in enumerate(vals): e[i].position=i/8; e[i].color=(v,v,v,1)
+        t.links.new(sx.outputs[0],rp.inputs[0]); t.links.new(rp.outputs[0],b.inputs[sock])
+    table([.55,.28,.85,.45,.12,.8,.9,.6],'Roughness'); table([0,.85,0,0,0,0,0,0],'Metallic'); table([0,0,.6,.08,0,0,0,0],'Sheen Weight')
+    b.inputs['Coat Weight'].default_value=.12
+    b.inputs['Subsurface Weight'].default_value=sss; b.inputs['Subsurface Scale'].default_value=.08
+    return m
+
+def lamp(kind,p,energy,color,size=1,at=(0,1,0)):
+    l=bpy.data.lights.new(kind,kind); l.energy=energy; l.color=rgb(color)
+    if kind=='AREA': l.size=size
+    elif kind=='SUN': l.angle=size
+    else: l.shadow_soft_size=size
+    o=bpy.data.objects.new(kind,l); bpy.context.scene.collection.objects.link(o)
+    o.location=V(p); o.rotation_euler=(V(at)-V(p)).to_track_quat('-Z','Y').to_euler(); return o
+
+def shoot(path,eye,at,lens=50,size=(960,540),samples=24,sky=('2a2350','ff9c7a'),fstop=0,transparent=False):
+    s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.device='CPU'; s.cycles.samples=samples; s.cycles.use_denoising=True
+    s.render.resolution_x,s.render.resolution_y=size; s.render.filepath=path; s.render.film_transparent=transparent
+    s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'
+    c=bpy.data.cameras.new('c'); c.lens=lens; o=bpy.data.objects.new('c',c); s.collection.objects.link(o)
+    o.location=V(eye); o.rotation_euler=(V(at)-V(eye)).to_track_quat('-Z','Y').to_euler(); s.camera=o
+    if fstop: c.dof.use_dof=True; c.dof.focus_distance=(V(at)-V(eye)).length; c.dof.aperture_fstop=fstop
+    if sky and not s.world:
+        w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True; t=w.node_tree; bg=t.nodes['Background']
+        co=t.nodes.new('ShaderNodeTexCoord'); se=t.nodes.new('ShaderNodeSeparateXYZ'); ra=t.nodes.new('ShaderNodeValToRGB')
+        t.links.new(co.outputs['Generated'],se.inputs[0]); t.links.new(se.outputs['Z'],ra.inputs[0]); t.links.new(ra.outputs[0],bg.inputs[0])
+        lin=lambda h:(*[x**2.2 for x in rgb(h)],1)
+        ra.color_ramp.elements[0].position=.0; ra.color_ramp.elements[0].color=lin(sky[1]); ra.color_ramp.elements[1].position=.55; ra.color_ramp.elements[1].color=lin(sky[0])
+    for ob in s.objects:
+        if ob.type=='MESH' and not ob.data.materials: ob.data.materials.append(clay())
+    bpy.ops.render.render(write_still=True)
