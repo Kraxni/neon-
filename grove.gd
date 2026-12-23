@@ -305,13 +305,15 @@ func attune(next,announce=true):
 	var change = element!=next
 	element = next
 	spirit.attune(element)
+	if change and announce: blade.swapped()
 	if not announce: return
 	if change:
 		# Switching cannot skip the recovery of a previous cast.
 		burst(player.position+Vector3.UP,Map.COLORS[element],17,1.94)
 		battle.pulse(player.position+Vector3.UP*.15,Map.COLORS[element],2.25)
 		sound.cue("shift",.88+.12*next,-10)
-	shout(TIPS[element],1.6)
+	if saga.active and saga.armed(element): shout(Map.ELEMENTS[element]+"    •    "+blade.Arsenal.NAMES[element],1.3)
+	else: shout(TIPS[element],1.6)
 
 func cycle(dir):
 	attune(posmod(element+dir,mini(chapter+1,4)))
@@ -496,6 +498,7 @@ func test_zone(contact,previous_contact,source=null):
 func hurt_player():
 	if mode!="play" or invincible>0 or dash>0: return
 	camera.shake = .154
+	battle.brawl.hurt()
 	sound.cue("ouch")
 	health-=1
 	invincible = 1.4
@@ -794,6 +797,7 @@ func _unhandled_input(e):
 		if mode=="play":
 			if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 				right_travel += e.relative.length()
+				if right_travel>=9: blade.let_go()
 				if right_travel>=9 and absf(e.relative.x)>1: battle.locked = null
 				camera.adjust(e.relative.x*.005*sensitivity,e.relative.y*.004*sensitivity*(-1 if invert_y else 1))
 		else:
@@ -804,6 +808,7 @@ func _unhandled_input(e):
 	if not e.pressed and ((e is InputEventKey and e.physical_keycode==KEY_L) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_DPAD_UP)):
 		if mode=="play": battle.release_charge()
 		else: battle.cancel_charge()
+	if not e.pressed and ((e is InputEventKey and e.physical_keycode==KEY_H) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_X) or e is InputEventMouseButton): blade.let_go()
 	if not e.pressed and mode=="play":
 		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT:
 			# A short right click is a stroke. A longer drag only turns the camera.
@@ -826,7 +831,16 @@ func _unhandled_input(e):
 	var map_key = key==KEY_V or button==JOY_BUTTON_BACK
 	var skills = key==KEY_P or button==JOY_BUTTON_DPAD_RIGHT
 	if mode=="talk":
-		if escape or button==JOY_BUTTON_B: saga.end_scene()
+		if saga.asking():
+			var count = saga.options().size()
+			if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot = (slot+1)%count
+			if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot = posmod(slot-1,count)
+			if mouse==MOUSE_BUTTON_LEFT:
+				var index = hud.button_at(e.position)
+				if index>=0 and index<count: saga.choose(index)
+			elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_F] or button==JOY_BUTTON_A: saga.advance()
+			return
+		if escape or button==JOY_BUTTON_B: saga.skip_scene()
 		elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_F,KEY_J] or button in [JOY_BUTTON_A,JOY_BUTTON_Y,JOY_BUTTON_X] or mouse==MOUSE_BUTTON_LEFT: saga.advance()
 		return
 	if mode=="mastery":
@@ -906,7 +920,10 @@ func _unhandled_input(e):
 		slot=0
 		return
 	if hollow.riding!=0 or saga.flight: return
-	if saga.active and (skills or map_key): return
+	if saga.active and map_key:
+		saga.hold_minute()
+		return
+	if saga.active and skills: return
 	if skills:
 		battle.cancel_charge()
 		mode="mastery"
@@ -929,9 +946,13 @@ func _unhandled_input(e):
 	if key==KEY_F or button==JOY_BUTTON_Y: use_buffer=true
 	if key==KEY_L or button==JOY_BUTTON_DPAD_UP: battle.begin_charge()
 	if key==KEY_J or mouse==MOUSE_BUTTON_LEFT: attack_buffer=true
-	if key in [KEY_H,KEY_G] or mouse in [MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2] or button==JOY_BUTTON_X: blade.press()
+	if key==KEY_G and saga.active: blade.art()
+	elif key in [KEY_H,KEY_G] or mouse in [MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2] or button==JOY_BUTTON_X:
+		blade.press()
+		if saga.active: blade.hold()
 	if mouse==MOUSE_BUTTON_RIGHT:
 		right_press = Time.get_ticks_msec()
+		if saga.active: blade.hold()
 		right_travel = 0.0
 	if button==JOY_BUTTON_LEFT_SHOULDER: cycle(-1)
 	if button==JOY_BUTTON_RIGHT_SHOULDER or key==KEY_TAB: cycle(1)

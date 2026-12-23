@@ -6,18 +6,23 @@ const Script_ = preload("res://game/saga_script.gd")
 const World = preload("res://game/saga_world.gd")
 const Levels = preload("res://game/saga_levels.gd")
 const Keeper = preload("res://game/keeper.gd")
+const Foe = preload("res://game/foe.gd")
 const Fuse = preload("res://game/fuse.gd")
 const Guardian = preload("res://game/guardian.gd")
 const FUSEWICK = 6
 const HUB = -1
+const LAST = 6
+const LETTERS = 21
 # Every hour's champion: stamina, one phrase of attacks per phase, and company
 # that arrives with the later phases as [x, z, kind, element].
 const BOSSES = {
-	"Dame Nettle":{"hp":1500,"pages":[[Guardian.RUSH,Guardian.FAN],[Guardian.RUSH,Guardian.PULSE,Guardian.RUSH]],"company":[]},
-	"The Overwinder":{"hp":2900,"pages":[[Guardian.RAIN,Guardian.RUSH],[Guardian.CROSS,Guardian.FAN,Guardian.RAIN],[Guardian.PULSE,Guardian.RUSH,Guardian.CROSS]],"company":[[-5,3,6,0],[5,3,6,0]]},
-	"The Hushkeeper":{"hp":3300,"pages":[[Guardian.FAN,Guardian.VOLLEY],[Guardian.STAFF,Guardian.FAN],[Guardian.WHEEL,Guardian.DOUBLE,Guardian.FAN]],"company":[[-6,0,1,3],[6,0,1,3]]},
-	"Old Rush Hour":{"hp":2900,"pages":[[Guardian.PULSE,Guardian.VOLLEY],[Guardian.DOUBLE,Guardian.RUSH],[Guardian.STAFF,Guardian.PULSE,Guardian.CROSS]],"company":[[-6,2,5,2],[6,2,6,2]]},
-	"The Evening":{"hp":2300,"pages":[],"company":[]}}
+	"Dame Nettle":{"hp":1500,"pages":[[Guardian.RUSH,Guardian.FAN],[Guardian.RUSH,Guardian.PULSE,Guardian.RUSH]],"company":[[-5,3,7,2],[5,3,7,2]]},
+	"The Overwinder":{"hp":2900,"pages":[[Guardian.RAIN,Guardian.RUSH],[Guardian.CROSS,Guardian.FAN,Guardian.RAIN],[Guardian.PULSE,Guardian.RUSH,Guardian.CROSS]],"company":[[-5,3,6,0],[5,3,6,0],[0,6,7,0]]},
+	"The Hushkeeper":{"hp":3300,"pages":[[Guardian.FAN,Guardian.VOLLEY],[Guardian.STAFF,Guardian.FAN],[Guardian.WHEEL,Guardian.DOUBLE,Guardian.FAN]],"company":[[-6,0,1,3],[6,0,10,3]]},
+	"Old Rush Hour":{"hp":2900,"pages":[[Guardian.PULSE,Guardian.VOLLEY],[Guardian.DOUBLE,Guardian.RUSH],[Guardian.STAFF,Guardian.PULSE,Guardian.CROSS]],"company":[[-6,2,5,2],[6,2,6,2],[0,6,7,2]]},
+	"The Evening":{"hp":2300,"pages":[],"company":[]},
+	"The Unfiled":{"hp":4200,"pages":[[Guardian.RAIN,Guardian.PULSE],[Guardian.RUSH,Guardian.CROSS,Guardian.FAN],[Guardian.DOUBLE,Guardian.RAIN,Guardian.RUSH,Guardian.WHEEL]],"company":[[-6,1,7,1],[6,1,7,0],[0,6,5,2]]},
+	"Miss Almanac":{"hp":5600,"pages":[[Guardian.CUT,Guardian.FAN],[Guardian.CUT,Guardian.RAIN,Guardian.PULSE],[Guardian.STAFF,Guardian.CUT,Guardian.VOLLEY],[Guardian.CUT,Guardian.WHEEL,Guardian.CUT,Guardian.DOUBLE]],"company":[[-6,1,9,2],[6,1,5,3]]}}
 const FALL_DEPTH = 8.5
 var game
 var kit
@@ -34,10 +39,14 @@ var wallet = 0
 var letters = 0
 var falls = 0
 var owned = []
+var arms = [0]
 var flags = {}
 var checkpoint = ""
 var best = {}
 var queue_best = 0
+# What people remember about you, and how Tuesday has ended so far.
+var bonds = []
+var endings = []
 
 # Chapter in progress
 var earned = 0
@@ -69,6 +78,21 @@ var bark_text = ""
 var bark_who = "wick"
 var bark_time = 0.0
 var bark_rest = 0.0
+var cutting = Callable()
+var picture = ""
+var notice = ""
+var notice_time = 0.0
+var chosen = ""
+var banter = 0
+var banter_wait = 0.0
+var mood_music = ""
+
+# Hold the minute: the world stops, you do not.
+const HOLD = 2.8
+const HOLD_REST = 9.0
+var held = 0.0
+var held_rest = 0.0
+var cuts = []
 
 func setup(world_game):
 	game = world_game
@@ -84,8 +108,8 @@ func exists():
 
 func save():
 	var c = game.config
-	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],
-		["level",level],["flags",flags.keys()],["checkpoint",checkpoint],["best",best],["queue",queue_best],["earned",earned],["time",level_time],["slips",level_falls]]:
+	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],["arms",arms],
+		["level",level],["flags",flags.keys()],["checkpoint",checkpoint],["best",best],["queue",queue_best],["bonds",bonds],["endings",endings],["earned",earned],["time",level_time],["slips",level_falls]]:
 		c.set_value("story",pair[0],pair[1])
 	game.save_failed = c.save(game.save_path)!=OK
 	if not game.save_failed: game.last_save = 1.4
@@ -95,14 +119,20 @@ func read(key,fallback):
 
 func begin(resume):
 	var here = 0
-	done = clampi(read("done",0),0,5) if resume else 0
+	done = clampi(read("done",0),0,LAST+1) if resume else 0
 	wallet = maxi(0,read("wallet",0)) if resume else 0
 	letters = read("letters",0) if resume else 0
 	falls = read("falls",0) if resume else 0
 	owned = Array(read("owned",[])) if resume else []
+	arms = Array(read("arms",[0])) if resume else [0]
+	# Saves from before the weapons: an hour that is behind you left you its own.
+	for i in range(1,4):
+		if done>i and not i in arms: arms.append(i)
 	best = read("best",{}) if resume else {}
 	queue_best = read("queue",0) if resume else 0
-	if resume: here = clampi(read("level",HUB),HUB,mini(4,done))
+	bonds = Array(read("bonds",[])) if resume else []
+	endings = Array(read("endings",[])) if resume else []
+	if resume: here = clampi(read("level",HUB),HUB,mini(LAST,done))
 	active = true
 	enter(here,resume)
 
@@ -127,7 +157,15 @@ func neutral():
 
 func enter(index,resume=false):
 	bark_time = 0
+	picture = ""
+	mood_music = ""
+	held = 0
+	held_rest = 0
+	banter = 0
+	banter_wait = 0
+	drop_cuts()
 	level = index
+	if index==LAST and not "hold" in bonds: bonds.append("hold")
 	flags = {}
 	checkpoint = ""
 	earned = 0
@@ -150,7 +188,7 @@ func enter(index,resume=false):
 		wick = cast.make("wick",self)
 		wick.turn = false
 		wick.scale = Vector3.ONE*.56
-	wick.show()
+	wick.visible = wick_here()
 	game.spirit.spark.hide()
 	game.camera.obstacles = []
 	game.chapter = power()
@@ -161,6 +199,20 @@ func enter(index,resume=false):
 	save()
 	var info = place()
 	game.shout(info.name+"    •    "+info.sub,3.6)
+	if index==HUB: welcome()
+
+# Whatever people have been waiting to say since the last hour.
+func welcome():
+	var id = "hub%d"%done
+	if done>LAST or id in bonds or not Script_.SCENES.has(id): return
+	bonds.append(id)
+	play(id)
+	save()
+
+# Between the fifth hour and the end there is nobody on your shoulder.
+func wick_here():
+	if level==HUB: return not done in [5,6]
+	return not has("torn") if level<5 else has("back")
 
 func place():
 	return Script_.CHAPTERS[level] if level>=0 else {"name":"The Waiting Room","sub":"Please take a ticket"}
@@ -211,6 +263,9 @@ func respawn():
 	boss = null
 	flight = null
 	lines = []
+	picture = ""
+	held = 0
+	drop_cuts()
 	for a in world.arenas: a.ring.hide()
 	world.dismiss_guests()
 	for a in world.arenas: host(a)
@@ -241,6 +296,21 @@ func place_hero(p):
 
 func max_hearts():
 	return 5+int(owns("heart1"))+int(owns("heart2"))
+
+func armed(el): return el in arms
+
+func take_weapon(item):
+	if not item.el in arms: arms.append(item.el)
+	flags["arm%d"%item.el] = true
+	game.attune(item.el,false)
+	game.blade.arm()
+	game.blade.drawn = 2.6
+	game.sound.cue("open",1.2,-6)
+	game.burst(item.p+Vector3.UP*1.4,Map.COLORS[item.el],34,4)
+	for i in 3: game.battle.pulse(item.p+Vector3.UP*(.4+.5*i),Map.COLORS[item.el],6.0)
+	game.shout(game.blade.Arsenal.NAMES[item.el]+"    •    "+game.blade.Arsenal.NOTES[item.el],4.2)
+	save()
+	play("arm%d"%item.el)
 
 func owns(id): return active and id in owned
 
@@ -284,6 +354,7 @@ func light(item):
 	game.sound.cue_at("fire",item.p,1.2,-4)
 	game.burst(item.p+Vector3.UP*1.6,"ffc24e",26,3)
 	game.shout("Lantern lit",1.4)
+	banter_wait = 2.2
 	save()
 
 func buy(index):
@@ -291,13 +362,13 @@ func buy(index):
 	if w.id in owned: return
 	if wallet<w.cost:
 		game.sound.cue("warn",1.4,-12)
-		bark("tock","You are %d seconds short. I counted twice, and got two answers."%(w.cost-wallet))
+		bark("tock" if done!=5 else "vesper","You are %d seconds short. I counted twice, and got two answers."%(w.cost-wallet))
 		return
 	wallet -= w.cost
 	owned.append(w.id)
 	game.health = max_hearts()
 	game.sound.cue("win",1.4,-10)
-	bark("tock","Sold! There is a ninety-nine percent chance you will adore it.")
+	bark("tock" if done!=5 else "vesper","Sold! There is a ninety-nine percent chance you will adore it." if done!=5 else "I believe that is the correct amount. Tock left a note. It is mostly percentages.")
 	save()
 
 # --- Combat hooks ---------------------------------------------------------
@@ -326,7 +397,7 @@ func on_parry():
 
 func on_kill(foe):
 	if not active: return
-	pay(30 if foe.guardian else 2,foe.position+Vector3.UP)
+	pay(30 if foe.guardian else 2+game.battle.brawl.rank(),foe.position+Vector3.UP)
 	if foe.guardian:
 		for other in game.battle.enemies: other.hp = 0
 	if randf()<.16: bark("wick",Script_.CHEERS.pick_random())
@@ -342,17 +413,18 @@ func enter_arena(a):
 	else: spawn_wave()
 
 func queue_wave():
-	var kinds = [0,1,4,5,FUSEWICK]
+	var kinds = [7,0,1,FUSEWICK,4,9,5,8,10]
 	var list = []
-	for i in mini(7,2+floori(wave*.7)):
+	for i in mini(8,3+floori(wave*.6)):
 		var a = i*TAU/7+wave
-		list.append([5*sin(a),5*cos(a),kinds[(i*3+wave)%mini(5,2+floori(wave*.5))],(i+wave)%4])
+		list.append([5*sin(a),5*cos(a),kinds[(i*3+wave)%mini(9,2+floori(wave*.6))],(i+wave)%4])
 	return list
 
 # One foe from level data: [x, z, kind, element, guardian theme].
 func summon(e):
-	var bomb = e[2]==FUSEWICK
-	var foe = Fuse.new() if bomb else Keeper.new()
+	var role = e[2]
+	var bomb = role==FUSEWICK
+	var foe = Fuse.new() if bomb else (Foe.new() if Foe.ROLES.has(role) else Keeper.new())
 	if e.size()>4: foe.theme = e[4]
 	return game.battle.enlist(foe,arena_index(),0 if bomb else e[2],e[3],arena.center+Vector3(e[0],0,e[1]))
 
@@ -409,6 +481,10 @@ func boss_shift():
 	game.heal()
 	var title = boss.guardian.name_tag
 	for e in BOSSES[title].company: summon(e)
+	if title=="Miss Almanac":
+		var id = ["","phase7a","phase7b",""][boss_phase]
+		if id!="" and not has("seen:"+id): play(id)
+		return
 	if title!="The Evening":
 		var words = Script_.TAUNTS[title]
 		bark_rest = 0
@@ -426,7 +502,20 @@ func play(id,then=Callable()):
 		if then.is_valid(): then.call()
 		return
 	flags["seen:"+id] = true
-	speak(Script_.SCENES[id],then)
+	if id=="fall7": then = func(): play("count7",func(): play("final7",decide))
+	if id=="hold6": then = learn_hold
+	speak(recall(Script_.SCENES[id]),then)
+
+func remembered(tag): return tag in bonds or has(tag)
+
+# Keep the lines that fit what has happened so far.
+func recall(list):
+	var out = []
+	for item in list:
+		if item is Dictionary and item.has("say"):
+			if remembered(item.if) if item.has("if") else not remembered(item.unless): out += recall(item.say)
+		else: out.append(item)
+	return out
 
 func speak(list,then=Callable()):
 	lines = list
@@ -440,16 +529,79 @@ func speak(list,then=Callable()):
 	game.mode = "talk"
 	begin_line()
 
+func asking(): return game.mode=="talk" and line<lines.size() and lines[line] is Dictionary
+
+func options():
+	return lines[line].options.filter(func(q): return q[1]!="end:gold" or not has("tried"))
+
+func words():
+	var item = lines[line]
+	var text = item.ask if item is Dictionary else item[1]
+	return text.replace("{total}",str(minute())).replace("{letters}",str(2*page.bits(letters))) if "{" in text else text
+
 func begin_line():
 	shown = 0
-	var f = figure(lines[line][0])
-	if f: f.talking = minf(3.4,lines[line][1].length()*.028)
-	page.portrait(lines[line][0])
+	if asking():
+		game.slot = 0
+		game.sound.cue("chime",1.5,-19)
+		return
+	var item = lines[line]
+	if item[0]=="wick" and wick and not wick.visible and level==HUB: wick.show()
+	var f = figure(item[0])
+	if f==null and item[0]!="hero" and item[0]!="wick":
+		# Whoever speaks should be in the room.
+		var hero = game.player.position
+		var spot = hero+Map.flat(game.spirit.facing).normalized().rotated(Vector3.UP,.5)*2.6
+		var plat = world.footing(spot,hero.y+.3)
+		if plat==null and stand: spot = world.nearest(stand,spot,.9)
+		spot.y = hero.y
+		world.guest(item[0],spot,atan2(hero.x-spot.x,hero.z-spot.z))
+		f = figure(item[0])
+	if f:
+		f.talking = minf(3.4,item[1].length()*.028)
+		f.mood = item[2] if item.size()>2 else ""
+		f.pose = item[3] if item.size()>3 else ""
+	page.portrait(item[0])
+	if page.faces.has(item[0]):
+		page.faces[item[0]].mood = item[2] if item.size()>2 else ""
+	if item.size()>4: stage_cue(item[4])
+
+# Things that happen while somebody is speaking.
+func stage_cue(cue):
+	if cue.begins_with("picture:"):
+		picture = cue.trim_prefix("picture:")
+		return
+	match cue:
+		"sad": mood_music = "sad"
+		"shake":
+			game.camera.shake = .2
+			game.sound.cue("plate",.5,-4)
+		"tear":
+			flags["torn"] = true
+			if wick:
+				game.burst(wick.position,"ffcf5c",40,4)
+				wick.hide()
+			game.fading = .48
+			game.camera.shake = .3
+			game.sound.cue("fall",.6,-3)
+			mood_music = "sad"
+			game.effects.last_band = -1.0
+		"back":
+			flags["back"] = true
+			mood_music = ""
+			if wick:
+				wick.position = arena.center+Vector3(0,6,-4) if arena else wick_goal()
+				wick.show()
+				game.burst(wick.position,"ffcf5c",40,4)
+			game.sound.cue("win",1.4,-6)
 
 func advance():
 	if lines.is_empty(): return
-	if shown<lines[line][1].length():
-		shown = lines[line][1].length()
+	if asking():
+		choose(game.slot)
+		return
+	if shown<words().length():
+		shown = words().length()
 		return
 	line += 1
 	if line>=lines.size(): end_scene()
@@ -457,8 +609,85 @@ func advance():
 		game.sound.cue("shift",1.5,-20)
 		begin_line()
 
+func choose(index):
+	var list = options()
+	var pick = list[clampi(index,0,list.size()-1)]
+	game.sound.cue("open",1.3,-12)
+	record(pick[1])
+	lines = lines.slice(0,line+1)+recall(pick[2])+lines.slice(line+1)
+	line += 1
+	if line>=lines.size(): end_scene()
+	else: begin_line()
+
+func record(tag):
+	if tag=="": return
+	if tag.begins_with("end:"):
+		chosen = tag.trim_prefix("end:")
+		return
+	if tag=="signed" and not "signed" in bonds: pay(60,game.player.position+Vector3.UP)
+	if tag=="self":
+		if "signed" in bonds: wallet = maxi(0,wallet-60)
+		bonds.erase("signed")
+	if tag in bonds: return
+	bonds.append(tag)
+	if Script_.KEEPERS.has(tag):
+		notice = "Ten seconds put by, in your own name" if tag=="self" else Script_.KEEPERS[tag][0]+" has put ten seconds by for you"
+		notice_time = 4.2
+	save()
+
+# How long a minute everybody could make between them.
+func minute():
+	var n = 2*page.bits(letters)
+	for key in Script_.KEEPERS: n += 10*int(key in bonds)
+	return n
+
+func decide():
+	match chosen:
+		"gold":
+			if minute()<60:
+				flags["tried"] = true
+				play("short7",func(): play("final7",decide))
+				return
+			finish_story("gold")
+		"keep": finish_story("keep")
+		_: finish_story("back")
+
+func finish_story(kind):
+	if not kind in endings: endings.append(kind)
+	chosen = kind
+	play("end"+kind,complete)
+
+func learn_hold():
+	if not "hold" in bonds: bonds.append("hold")
+	flags["hold"] = true
+	held_rest = 0
+	game.sound.cue("win",1.3,-8)
+	game.shout("Hold the minute    •    everything stops but you",4.2)
+	save()
+
+# Escape leaves the chatter, but a question still waits for its answer.
+func skip_scene():
+	if asking(): return
+	for i in range(line+1,lines.size()):
+		for q in [lines[i]]:
+			if q is Array and q.size()>4 and q[4] in ["tear","back"]: stage_cue(q[4])
+		if lines[i] is Dictionary:
+			line = i
+			picture = ""
+			begin_line()
+			return
+	end_scene()
+
 func end_scene():
 	lines = []
+	picture = ""
+	for item in world.props:
+		if item.kind=="person" and is_instance_valid(item.node):
+			item.node.mood = ""
+			item.node.pose = ""
+	if wick:
+		wick.mood = ""
+		wick.pose = ""
 	game.mode = "play"
 	game.attack_buffer = false
 	game.use_buffer = false
@@ -469,6 +698,7 @@ func end_scene():
 
 func bark(who,text,duration=4.2):
 	if bark_rest>0 or not active or game.mode!="play": return
+	if who=="wick" and not wick_here(): return
 	bark_who = who
 	bark_text = text
 	bark_time = duration
@@ -494,16 +724,18 @@ func figure(who):
 	return null
 
 func talk_tick(dt):
-	var text = lines[line][1]
+	var text = words()
+	var who = "hero" if asking() else lines[line][0]
 	var was = int(shown)
+	notice_time = maxf(0,notice_time-dt)
 	shown = minf(text.length(),shown+dt*48)
 	if int(shown)/3!=was/3 and shown<text.length() and text[int(shown)]!=" ":
-		game.sound.cue("tinkle",cast.VOICE[lines[line][0]]*randf_range(.92,1.1),-21)
+		game.sound.cue("tinkle",cast.VOICE[who]*randf_range(.92,1.1),-21)
 	world.tick(dt)
 	tick_wick(dt)
 	page.tick(dt)
 	var hero = game.player.position
-	var f = figure(lines[line][0])
+	var f = figure(who)
 	if f and f!=wick:
 		var gap = Map.flat(f.global_position-hero)
 		if gap.length()>.3: game.spirit.facing = gap.normalized()
@@ -517,7 +749,10 @@ func talk_tick(dt):
 	if f==wick or axis.length()<.6: axis = game.spirit.facing*1.4
 	var centre = hero+axis*.55+Vector3.UP*1.25
 	var side = axis.normalized().cross(Vector3.UP)
-	var goal = centre+side*(3.1+axis.length()*.55)-axis.normalized()*(2.0+axis.length()*.2)+Vector3.UP*1.35
+	# Strong feelings pull the camera in. Every third line changes sides a little.
+	var close = 1.0
+	if not asking() and lines[line].size()>2 and lines[line][2] in ["sad","shock","soft"]: close = .76
+	var goal = centre+(side*(3.1+axis.length()*.55)-axis.normalized()*(2.0+axis.length()*.2)*(1.0 if line%3 else .55)+Vector3.UP*1.35)*close
 	var k = 1-exp(-dt*4.2)
 	cam.position = cam.position.lerp(goal,k)
 	var look = cam.global_transform.looking_at(centre-Vector3.UP*.55,Vector3.UP).basis
@@ -602,7 +837,8 @@ func slip():
 	game.camera.follow(.01,game.player.position,0,false,false,true)
 	game.camera.reset_physics_interpolation()
 	if power()==3 and game.element!=3 and not owns("sky"): bark("wick","WIND! The purple one! It jumps twice! I keep SAYING!")
-	else: bark("wick",Script_.FALLS[falls%Script_.FALLS.size()]%falls)
+	elif wick_here(): bark("wick",Script_.FALLS[falls%Script_.FALLS.size()]%falls)
+	else: bark("vesper",Script_.QUIET_FALLS[falls%Script_.QUIET_FALLS.size()]%falls)
 
 func launch(from,to):
 	flight = {"from":from,"to":to,"age":0.0,"time":clampf(from.distance_to(to)/17.0,.9,2.1)}
@@ -653,8 +889,21 @@ func tick(dt):
 	bark_time = maxf(0,bark_time-dt)
 	bark_rest = maxf(0,bark_rest-dt)
 	letter_time = maxf(0,letter_time-dt)
+	notice_time = maxf(0,notice_time-dt)
+	if held>0:
+		held = maxf(0,held-dt)
+		if held==0: game.sound.cue("shift",.7,-8)
+	else: held_rest = maxf(0,held_rest-dt)
 	if bark_time>0: page.tick(dt)
 	tick_wick(dt)
+	tick_cuts(dt*flow())
+	if banter_wait>0 and arena==null:
+		banter_wait -= dt
+		var talk = Script_.BANTER.get(level,[])
+		if banter_wait<=0 and banter<talk.size():
+			bark(talk[banter][0],talk[banter][1],5.2)
+			banter += 1
+	if is_instance_valid(boss) and boss.has_meta("figure"): act_boss(dt)
 	if flight: return
 	if arena:
 		if wave_delay>0:
@@ -677,6 +926,59 @@ func tick(dt):
 		if item.kind=="finish" and item.p.distance_to(hero)<1.5:
 			use(item)
 			return
+
+func flow(): return .05 if held>0 else 1.0
+
+func hold_minute():
+	if not "hold" in bonds or held>0 or held_rest>0 or game.mode!="play" or flight: return
+	held = HOLD
+	held_rest = HOLD_REST
+	flags["held"] = true
+	game.sound.cue("open",.6,-5)
+	game.camera.shake = maxf(game.camera.shake,.06)
+	for i in 3: game.battle.pulse(game.player.position+Vector3.UP*(.2+.5*i),"fff2c0",16.0-3*i)
+
+# A champion with a face acts out what it is about to do.
+func act_boss(dt):
+	var f = boss.get_meta("figure")
+	f.mood = "sad" if boss.dazed>0 else ("shock" if boss.stagger>0 or boss.stun>0 else ("angry" if boss.state!="sleep" else "proud"))
+	f.pose = "slump" if boss.dazed>0 else ("cheer" if boss.state=="tell" else ("point" if boss.release>0 or boss.state=="charge" else ""))
+	f.talking = 0
+	f.tick(dt*2.0)
+
+# Scissors: a dotted line right across the ring, then the snip.
+func cut(at,angle,delay):
+	var n = kit.node(self,Vector3(at.x,at.y+.16,at.z))
+	n.rotation.y = angle
+	var span = (arena.radius if arena else 9.0)*2
+	for i in int(span/.9): kit.part(n,"box",Vector3(0,0,-span*.5+(i+.5)*.9),Vector3(.2,.03,.52),"ff4d68",1)
+	n.hide()
+	cuts.append({"node":n,"age":-delay,"at":at,"dir":Vector3(sin(angle),0,cos(angle)),"span":span})
+
+func drop_cuts():
+	for c in cuts: c.node.queue_free()
+	cuts.clear()
+
+func tick_cuts(dt):
+	for i in range(cuts.size()-1,-1,-1):
+		var c = cuts[i]
+		var was = c.age
+		c.age += dt
+		if c.age<0: continue
+		c.node.show()
+		if was<0: game.sound.cue_at("warn",c.at,1.7,-9)
+		if was<.95 and c.age>=.95:
+			for part in c.node.get_children(): part.scale = Vector3(.5,.06,1.0)
+			var gap = Map.flat(game.player.position-c.at)
+			var off = (gap-c.dir*gap.dot(c.dir)).length()
+			game.sound.cue_at("plate",c.at,1.9,-2)
+			game.camera.shake = maxf(game.camera.shake,.1)
+			for k in 9: game.burst(c.at+c.dir*(k-4)*c.span*.11+Vector3.UP*.4,"fff3dc",5,3)
+			if off<.85 and game.spirit.position.y<1.5: game.test_hit(game.player.position,.6,INF,0.0,boss if is_instance_valid(boss) else null)
+		if c.age>.95: c.node.scale = Vector3(1+2.6*(c.age-.95)/.25,1+9*sin(PI*minf(1,(c.age-.95)/.25)),1)
+		if c.age>1.2:
+			c.node.queue_free()
+			cuts.remove_at(i)
 
 func use(item):
 	match item.kind:
@@ -710,6 +1012,7 @@ func interact():
 
 func chat(item):
 	if item.who=="wick": return
+	if not Script_.CHAT.has(item.who): return
 	var pages = Script_.CHAT[item.who]
 	var list = pages[mini(done,pages.size()-1)]
 	var n = item.get("spoken",0)
@@ -741,31 +1044,33 @@ func medals():
 	return [true,level_falls<=3,level_time<=Script_.CHAPTERS[level].par]
 
 func to_hub():
-	var closing = level==4 and not read("epilogue",false)
+	var closing = level==LAST
+	var kind = chosen
 	enter(HUB)
-	if closing:
-		game.config.set_value("story","epilogue",true)
-		play("epilogue")
+	if closing and Script_.SCENES.has("epilogue_"+kind):
+		play("epilogue_"+kind)
 		save()
 
 func track():
 	# Regional score for the hour: see audio.gd.
-	return [5,2,3,4,6][level] if level>=0 else 3
+	return [5,2,3,4,6,3,6][level] if level>=0 else 3
 
-const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffc98f",3:"8f9bc4",4:"6a5aa8"}
-const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"b0713f",3:"39406f",4:"150f33"}
-const AMBIENT = {-1:"ffe0c9",0:"ffd9e2",1:"fff4dc",2:"ffe3bd",3:"b9c4ea",4:"b2a2ee"}
+const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffc98f",3:"8f9bc4",4:"6a5aa8",5:"f4efe6",6:"d98a86"}
+const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"b0713f",3:"39406f",4:"150f33",5:"c3cbe0",6:"4a2350"}
+const AMBIENT = {-1:"ffe0c9",0:"ffd9e2",1:"fff4dc",2:"ffe3bd",3:"b9c4ea",4:"b2a2ee",5:"dfe4f4",6:"f0b4b4"}
 
 func paint_sky(fx):
 	if fx.last_band==100+level: return
 	fx.last_band = 100+level
-	fx.palette.set_shader_parameter("horizon",Color(HORIZON[level]))
-	fx.palette.set_shader_parameter("zenith",Color(ZENITH[level]))
-	fx.palette.set_shader_parameter("dusk",{3:.35,4:.4}.get(level,0.0))
-	game.island.environment.ambient_light_color = Color(AMBIENT[level])
-	var ground = Color(HORIZON[level]).lerp(Color(world.look.rock),.55)
-	RenderingServer.global_shader_parameter_set("story_haze",Color(HORIZON[level]))
-	RenderingServer.global_shader_parameter_set("story_sky",Color(AMBIENT[level]).lerp(Color(ZENITH[level]).lightened(.35),.35))
+	# A day that has been torn out leaves white paper behind.
+	var tone = 5 if level==4 and has("torn") else level
+	fx.palette.set_shader_parameter("horizon",Color(HORIZON[tone]))
+	fx.palette.set_shader_parameter("zenith",Color(ZENITH[tone]))
+	fx.palette.set_shader_parameter("dusk",{3:.35,4:.4,6:.35}.get(tone,0.0))
+	game.island.environment.ambient_light_color = Color(AMBIENT[tone])
+	var ground = Color(HORIZON[tone]).lerp(Color(world.look.rock),.55)
+	RenderingServer.global_shader_parameter_set("story_haze",Color(HORIZON[tone]))
+	RenderingServer.global_shader_parameter_set("story_sky",Color(AMBIENT[tone]).lerp(Color(ZENITH[tone]).lightened(.35),.35))
 	RenderingServer.global_shader_parameter_set("story_ground",ground)
 
 # --- Menus and input ------------------------------------------------------
@@ -790,7 +1095,6 @@ func activate(choice):
 		"Start the story over": game.mode = "story_confirm"
 		"Keep my story": game.mode = "story"
 		"Erase and start over":
-			game.config.set_value("story","epilogue",false)
 			begin(false)
 		"Back to title": game.mode = "title"
 		"Return to lantern":

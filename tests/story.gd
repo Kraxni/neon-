@@ -53,8 +53,20 @@ func tick(n=1):
 		if g.mode=="talk":
 			hold([])
 			while g.mode=="talk":
-				press(KEY_ENTER)
+				if s.asking(): answer()
+				else: press(KEY_ENTER)
 				spoken += 1
+
+# Which answer to give: the first one, unless a test asks for something else.
+var want = {}
+func answer():
+	var list = s.options()
+	check(list.size()>=2,"a question offers a real choice")
+	var pick = 0
+	for i in list.size():
+		if want.has(list[i][1]): pick = i
+	while g.slot!=pick: press(KEY_S)
+	press(KEY_ENTER)
 
 func toward(p,slack=.16):
 	var gap = Map.flat(p-g.player.position)
@@ -134,11 +146,20 @@ func approach(plat):
 	var dir = gap.normalized()
 	var probe = hero+dir*.62
 	var floor_ = w.footing(probe,hero.y)
-	if floor_ and floor_.p.y>=hero.y-w.STEP:
+	# Keys only steer in eight directions, so check the corner being cut as well.
+	var corner = w.footing(hero+Vector3(signf(gap.x)*.34*float(absf(gap.x)>.12),0,signf(gap.z)*.34*float(absf(gap.z)>.12)),hero.y)
+	if floor_ and corner and floor_.p.y>=hero.y-w.STEP:
 		toward(goal,.12)
 		tick()
 		return
 	hold([])
+	if plat.travel!=Vector3.ZERO and plat.period<2:
+		# Too quick to read: hold the minute while it is close.
+		if s.held<=0:
+			if s.held_rest<=0 and Map.flat(w.nearest(plat,hero)-hero).length()<2.6: press(KEY_V)
+			else: tick()
+			return
+		if s.held<1.2: return tick()
 	if will_hold(plat) and gap.length()<reach: fly(plat)
 	else: tick()
 
@@ -177,6 +198,7 @@ func reach_plat(target,label):
 					break
 		approach(next)
 		g.health = maxi(g.health,3)
+	if trace_log and s.stand: print("  stuck: stand ",s.stand.p-w.O," wear ",target.wear," on ",target.on," jump ",g.jump," rooted ",s.rooted," slips ",s.level_falls," mode ",g.mode," arena ",s.arena!=null," held ",s.held_rest)
 	check(false,"%s: reach platform at %s from %s"%[label,target.p-w.O,g.player.position-w.O])
 	return false
 
@@ -410,6 +432,9 @@ func mechanics():
 	check(g.blade.streak>=4,"hit counter")
 	g.blade.reset()
 	tick(50)
+	foe.position = g.player.position+Vector3(0,0,-1.2)
+	foe.lift = 0
+	foe.flung = Vector3.ZERO
 	before = foe.hp
 	signal_key(KEY_SPACE,true)
 	tick(14)
@@ -419,6 +444,12 @@ func mechanics():
 	tick(16)
 	check(not g.blade.plunging and foe.hp<before,"plunge lands and strikes")
 	g.blade.reset()
+	arsenal(foe)
+	g.blade.reset()
+	g.element = 0
+	g.spirit.position.y = 0
+	g.jump = 0
+	foe.position = g.player.position+Vector3(0,0,-1.5)
 	g.invincible = 0
 	var hearts = g.health
 	press(KEY_H)
@@ -456,6 +487,77 @@ func mechanics():
 	g.battle.clear()
 	g.quiet = true
 	Map.arenas.pop_back()
+
+# Every weapon chains to its own last word, has an art, and can be relayed into.
+func arsenal(foe):
+	var chapter = g.chapter
+	var arms = s.arms
+	g.chapter = 3
+	s.arms = [0]
+	g.attune(1,false)
+	g.blade.arm()
+	check(g.blade.tool==0,"a school without a weapon borrows the Bellblade")
+	s.arms = [0,1,2,3]
+	for el in 4:
+		g.blade.reset()
+		g.attune(el,false)
+		tick(2)
+		check(g.blade.tool==el and g.blade.tools[el].visible,"weapon %d follows its school"%el)
+		var before = foe.hp
+		var seen = {}
+		for i in 160:
+			if i%4==0: press(KEY_H)
+			foe.position = g.player.position+Vector3(0,0,-1.5)
+			foe.lift = 0
+			foe.rise = 0
+			foe.flung = Vector3.ZERO
+			foe.dazed = 0
+			foe.daze = 0
+			tick()
+			if g.blade.step>=0: seen[g.blade.step] = true
+		check(seen.size()==g.blade.moves().size(),"weapon %d reaches its last stroke"%el)
+		check(before-foe.hp>120,"weapon %d deals damage (%d)"%[el,before-foe.hp])
+		g.blade.reset()
+		foe.position = g.player.position+Vector3(0,0,-2.2)
+		foe.flung = Vector3.ZERO
+		foe.lift = 0
+		foe.rise = 0
+		before = foe.hp
+		press(KEY_G)
+		check(g.blade.act==el and g.blade.rests[el]>0,"weapon %d has an art"%el)
+		for i in 130:
+			# Off the arena there is no floor to pull it across, so hold it in place.
+			if el==3: foe.position = g.player.position+Vector3(0,0,-2.2)
+			tick()
+		check(g.blade.act<0 and foe.hp<before,"art %d ends and hurts (%d)"%[el,before-foe.hp])
+		foe.lift = 0
+		foe.rise = 0
+		foe.flung = Vector3.ZERO
+		foe.hp = 5000
+	g.blade.reset()
+	g.attune(0,false)
+	foe.position = g.player.position+Vector3(0,0,-1.5)
+	press(KEY_H)
+	tick(8)
+	press(KEY_2)
+	press(KEY_H)
+	for i in 20:
+		if g.blade.tool==1 and g.blade.step==4: break
+		tick()
+	check(g.blade.tool==1 and g.blade.step==4,"changing weapons mid phrase opens with the last stroke")
+	g.blade.reset()
+	foe.dazed = 3
+	foe.position = g.player.position+Vector3(0,0,-1.8)
+	var hp = foe.hp
+	press(KEY_H)
+	tick(30)
+	check(hp-foe.hp>200 and foe.dazed==0,"a dazed foe can be finished")
+	foe.flung = Vector3.ZERO
+	foe.lift = 0
+	foe.hp = 5000
+	s.arms = arms
+	g.chapter = chapter
+	g.attune(0,false)
 
 func resume():
 	# Leave from the middle of an hour, come back, then lose a fight.
@@ -498,7 +600,7 @@ func run():
 	check(s.active and s.level==0,"story starts from the menu")
 	tick(3)
 	check(spoken>0,"the prologue is spoken")
-	# Each hour can run in its own process: -- --hour=3. Without it, all five.
+	# Each hour can run in its own process: -- --hour=3. Without it, all seven.
 	var only = -1
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--hour="): only = int(a.trim_prefix("--hour="))
@@ -509,7 +611,7 @@ func run():
 	if only>0:
 		s.done = only
 		s.enter(only)
-	for i in (range(5) if only<0 else [only]):
+	for i in (range(7) if only<0 else [only]):
 		var began = spoken
 		play_chapter(i)
 		if g.mode!="tally": break
@@ -521,7 +623,7 @@ func run():
 		tick(3)
 		check(s.level==s.HUB and g.mode=="play","back in the Waiting Room")
 		if i==0: hub()
-		if i==4 or only>=0: continue
+		if i==6 or only>=0: continue
 		for item in s.world.props:
 			if item.kind=="door" and item.index==i+1:
 				g.player.position = item.p
@@ -530,9 +632,10 @@ func run():
 				tick(1)
 				break
 		check(s.level==i+1,"the next door opens")
-	if only>=0 and only<4: return finish()
-	check(s.done==5,"the story ends")
-	check(s.flags.has("seen:epilogue"),"the epilogue plays once")
+	if only>=0 and only<6: return finish()
+	check(s.done==7,"the story ends")
+	check(s.flags.has("seen:epilogue_back"),"the epilogue follows the choice")
+	conclusions()
 	queue()
 	var seen = s.wallet
 	s.close()
@@ -542,8 +645,37 @@ func run():
 	tick(30)
 	check(g.stage==0 and g.battle.enemies.size()==2 and g.max_hearts()==5,"classic journey still starts")
 	g.saga.begin(true)
-	check(s.wallet==seen and s.done==5 and s.level==s.HUB,"story progress reloads")
+	check(s.wallet==seen and s.done==7 and s.level==s.HUB,"story progress reloads")
 	finish()
+
+# Every way for Tuesday to end, and what each of them needs.
+func conclusions():
+	s.enter(6)
+	s.bonds = ["hold"]
+	s.letters = 0
+	want = {"end:gold":true}
+	s.play("final7",s.decide)
+	tick(3)
+	check(not "gold" in s.endings and s.chosen=="back" and g.mode=="tally","a minute cannot be made out of nothing")
+	s.enter(6)
+	s.bonds = ["hold","nettle","tock","bombazine","vesper","self"]
+	s.letters = 31
+	check(s.minute()==60,"five friends and five letters make sixty seconds")
+	s.play("final7",s.decide)
+	tick(3)
+	check("gold" in s.endings and g.mode=="tally","the new minute")
+	s.to_hub()
+	tick(3)
+	check(s.has("seen:epilogue_gold") and s.world.props.any(func(q): return q.kind=="person" and q.who=="morning"),"Morning and Evening meet")
+	s.enter(6)
+	want = {"end:keep":true}
+	s.play("final7",s.decide)
+	tick(3)
+	check("keep" in s.endings,"Tuesday can be kept")
+	s.to_hub()
+	tick(3)
+	check(s.has("seen:epilogue_keep"),"and it is Tuesday again")
+	want = {}
 
 func finish():
 	print("%d checks, %d failed"%[checks,failed])

@@ -2,12 +2,12 @@ extends RefCounted
 ## Patterns are shared motifs. The regional sentries teach them separately,
 ## then the Keeper plays its own four arrangements in the final arena.
 const Map = preload("res://game/chart.gd")
-enum { RUSH, VOLLEY, WHEEL, RAIN, FAN, PULSE, STAFF, DOUBLE, CROSS }
+enum { RUSH, VOLLEY, WHEEL, RAIN, FAN, PULSE, STAFF, DOUBLE, CROSS, CUT }
 const NAMES = ["","The Copper Diver","The Petal Weaver","The Cloud Drummer","The Hollow Keeper"]
 const CALL = [
 	"Sidestep the charge", "Move between the paths", "Slip between the spokes",
 	"Leave the circles", "Dodge the fan", "Jump the pulse",
-	"Pass between the lanterns", "Jump both pulses", "Move between circles"]
+	"Pass between the lanterns", "Jump both pulses", "Move between circles", "Step off the dotted line"]
 const PAGES = [
 	[],
 	[[RAIN,RAIN],[CROSS,STAFF,RAIN]],
@@ -134,7 +134,7 @@ func choose():
 	return action
 
 func windup():
-	return [.92,.88,1.04,.78,.84,.81,.71,.79,.82][foe.attack]-.031*foe.phase
+	return [.92,.88,1.04,.78,.84,.81,.71,.79,.82,.62][foe.attack]-.031*foe.phase
 
 func shift_if_due():
 	if foe.phase>=phase_count-1: return
@@ -194,6 +194,11 @@ func strike():
 		PULSE,DOUBLE:
 			spells.ring(pos,0,foe)
 			if foe.attack==DOUBLE: spells.ring(pos,1.09,foe)
+		CUT:
+			# First straight at you, then the ways you might run.
+			var angle = atan2(dir.x,dir.z)
+			game.saga.cut(target,angle,0.0)
+			for j in mini(3,foe.phase+1): game.saga.cut(target+game.speed.limit_length(5)*.3*j,angle+[PI/2,.8,-.8][j],.42*(j+1))
 		STAFF:
 			spells.score_wall(foe,dir,foe.strafe)
 		_: return false

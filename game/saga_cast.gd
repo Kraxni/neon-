@@ -29,6 +29,16 @@ static func skin(scenery=false):
 		skins[scenery] = mat
 	return skins[scenery]
 
+# The same clay for a figure that brings its own painted texture.
+static func painted(texture):
+	if not skins.has(texture):
+		var mat = ShaderMaterial.new()
+		mat.shader = CLAY
+		mat.set_shader_parameter("textured",true)
+		mat.set_shader_parameter("picture",texture)
+		skins[texture] = mat
+	return skins[texture]
+
 class Figure extends Node3D:
 	var who = ""
 	var body
@@ -93,7 +103,8 @@ class Figure extends Node3D:
 			"cheer": return [Vector3(-2.7,0,-.4+.16*sin(clock*9)),Vector3(-2.7,0,.4-.16*sin(clock*9))]
 			"clasp": return [Vector3(-.85,.55,0),Vector3(-.85,-.55,0)]
 			"salute": return [Vector3.ZERO,Vector3(-2.35,-.4,.5)]
-			"offer": return [Vector3.ZERO,Vector3(-1.15,-.25,.05)]
+			"offer": return [Vector3(-1.15,.25,-.05),Vector3.ZERO]
+			"cut": return [Vector3(-1.2,.3,-.2),Vector3(-1.4+.5*sin(clock*8),-.2,.2)]
 			"hide": return [Vector3(-1.9,.6,0),Vector3(-1.9,-.6,0)]
 			"slump": return [Vector3(-.16,0,.05),Vector3(-.16,0,-.05)]
 			"bow": return [Vector3(.5,0,-.3),Vector3(-1.0,-.7,.2)]

@@ -41,6 +41,7 @@ var pearl_target
 var serial = 0
 var life_sap = 0
 var arts = preload("res://game/forge_arts.gd").new()
+var brawl = preload("res://game/brawl.gd").new()
 var refrain = preload("res://game/refrain.gd").new()
 
 func setup(world):
@@ -54,6 +55,7 @@ func setup(world):
 	refrain.setup(world)
 	add_child(arts)
 	arts.setup(world)
+	brawl.setup(world)
 
 func begin_charge():
 	if heavy_rest>0 or heavy_ready or game.dash>0: return
@@ -85,12 +87,15 @@ func reset_chain():
 	challenger = null
 
 func opportunity(source):
+	brawl.slow_motion(.95)
+	brawl.flourish("dodge",.7)
 	arts.dodge()
 	counter = .95
 	cooldown = 0.0
 	challenger = source if is_instance_valid(source) else null
 
 func clear():
+	brawl.reset()
 	locked = null
 	flick_armed = true
 	reticle = 0.
@@ -314,6 +319,8 @@ func strike(foe,s):
 	var el = s.element
 	s.hits.append(foe)
 	arts.impact(foe,s)
+	brawl.dazzle(foe,.2 if s.finisher else .06) if brawl.live() else null
+	brawl.flourish("cast%d"%el,.4 if s.finisher else .16)
 	surge = minf(1, surge+(.09 if el==1 else .16))
 	if s.riposte:
 		if game.archive.board.pearl and s.primary and not s.get("echoed",false):
@@ -507,13 +514,17 @@ func tick(dt,shooting):
 	if chain_time<=0: combo = 0
 	cooldown -= dt
 	arts.tick(dt)
-	refrain.tick(dt)
-	for foe in enemies: foe.step(dt,enemies)
+	brawl.tick(dt)
+	# A perfect read slows everyone except the hero.
+	var pace = dt*(brawl.SLOW if brawl.warp>0 else 1.0)*game.saga.flow()
+	refrain.tick(pace)
+	# Champions are too large to stop altogether.
+	for foe in enemies: foe.step(maxf(pace,dt*.35) if foe.guardian else pace,enemies)
 	acquire()
 	if (heavy_ready or (shooting and not charging)) and game.mode=="play" and game.dash<=0: shoot()
 	for i in range(shots.size()-1,-1,-1):
 		var s = shots[i]
-		advance(dt,s)
+		advance(pace if s.enemy else dt,s)
 		if s.left<=0:
 			s.node.queue_free()
 			shots.remove_at(i)

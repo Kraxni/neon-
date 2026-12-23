@@ -1,183 +1,493 @@
 extends RefCounted
-## Every spoken line of The Missing Tuesday. [speaker, words]
-## Morning and Evening share one sky and have never met. They write.
+## Every spoken line of The Missing Tuesday.
+## A line is [speaker, words, mood, pose]; the last two are optional.
+## A choice is {"ask", "options": [[label, what is remembered, reply lines]]}.
+## {"if" or "unless": something remembered, "say": lines} depends on the past.
+## A line may end in a stage cue: see stage_cue() in saga.gd.
+##
+## Morning and Evening share one sky and have never met, so they write.
+## One letter goes astray, a day is hidden, and a very tidy person decides the
+## week would look better without it. Underneath all of that, somebody stopped
+## a clock to save a friend and paid with the memory of having done so.
 const TITLE = "The Missing Tuesday"
 const CHAPTERS = [
-	{"name":"Six in the Morning","sub":"The hour that still has sleep in its eyes","par":330,"power":0},
-	{"name":"Noon, More or Less","sub":"Where every shadow is standing on itself","par":420,"power":1},
-	{"name":"Half Past Three","sub":"The hour nobody has ever stayed awake for","par":420,"power":2},
-	{"name":"The Five O’Clock Storm","sub":"Everything is trying to get home at once","par":420,"power":3},
-	{"name":"One Minute to Midnight","sub":"The day is nearly over. It has been for weeks.","par":600,"power":3}]
+	{"name":"Six in the Morning","sub":"The hour that still has sleep in its eyes","par":420,"power":0},
+	{"name":"Noon, More or Less","sub":"Where every shadow is standing on itself","par":540,"power":1},
+	{"name":"Half Past Three","sub":"The hour nobody has ever stayed awake for","par":540,"power":2},
+	{"name":"The Five O’Clock Storm","sub":"Everything is trying to get home at once","par":540,"power":3},
+	{"name":"One Minute to Midnight","sub":"The day is nearly over. It has been for weeks.","par":720,"power":3},
+	{"name":"Thirteen O’Clock","sub":"Where they put the things that do not fit","par":600,"power":3},
+	{"name":"The Last Minute","sub":"There is one left. It is yours.","par":780,"power":3}]
+
+# Who may be holding ten seconds for you by the end, and what earned them.
+const KEEPERS = {
+	"nettle":["Dame Nettle","who taught you, and never said"],
+	"tock":["Tock","who was told it was not his fault"],
+	"bombazine":["Bombazine","who was allowed to find his own nerve"],
+	"vesper":["The Evening","whose letter you did not read"],
+	"self":["You","who would not sign for it"]}
 
 const SCENES = {
 "prologue":[
-	["wick","Hello! Don’t scream. I screamed already, on behalf of both of us."],
+	["wick","Hello! Don’t scream. I screamed already, on behalf of both of us.","happy"],
 	["wick","Quick question. What day was yesterday?"],
 	["hero","( Monday. )"],
 	["wick","And what day is today?"],
 	["hero","( Wednesday. )"],
-	["wick","SEE? Nobody else noticed! Somebody has stolen TUESDAY. The whole thing! With the lunches still in it!"],
-	["wick","I’m Wick. I’m from Tuesday. I fell out through a gap at the edge, and I am coping extremely well."],
-	["wick","If we climb back in we can walk through it, hour by hour, and find whoever took it."],
-	["wick","I should mention I keep a list of every time we nearly die. It is currently at zero. I believe in us."]],
+	["wick","SEE? You’re the first one who’s stopped to think about it! Everybody else just had two breakfasts and carried on!","shock"],
+	["wick","Somebody has stolen TUESDAY. The whole thing. With the lunches still in it.","angry"],
+	["wick","I’m Wick. I’m from Tuesday. I fell out through a gap at the edge, and I am coping extremely well.","proud"],
+	{"ask":"The spark is shaking quite a lot.","options":[
+		["Are you all right?","",[["wick","Nobody’s asked me that. In my whole life. Which is one day long, but still.","soft"]]],
+		["Which way in?","",[["wick","Straight to business! Good! If we stop I’ll start thinking about it!","scared"]]]]},
+	["wick","If we climb back in, we can walk through it hour by hour and find whoever took it."],
+	["wick","I should mention I keep a list of every time we nearly die. It is currently at zero. I believe in us.","happy"]],
 "arrive1":[
-	["wick","Six in the morning! Smell that? That’s dew. And toast, from very far away."],
-	["wick","Hours are PLACES in here. Somebody pulled the day apart to see what was inside."],
-	["wick","Follow the loose seconds. The blue twinkly ones. Pick them up, they’re just lying about, it’s a disgrace."]],
+	["wick","Six in the morning! Smell that? That’s dew. And toast, from very far away.","happy"],
+	["wick","Hours are PLACES in here. You can walk about in them. You’re not supposed to, there’s usually a rope."],
+	["wick","Somebody pulled the day apart to see what was inside. Look, all the seconds have come loose.","sad"],
+	["wick","Pick them up, would you? The blue twinkly ones. Somebody will want those back."]],
+"arm1":[
+	["tock","Oh, marvellous, you found it! High Tide. I built it to unblock a drain. It unblocked the drain, the wall and the neighbours.","happy"],
+	["tock","Change to Water and it comes to your hand. Change back, and there is your sword again."],
+	["tock","Change in the MIDDLE of a fight and, well. Do stand well back from yourself.","sly"],
+	["wick","He means press the number while you’re swinging! The new weapon starts with its BEST hit!","happy"]],
+"arm2":[
+	["wick","It’s a hammer. It’s asleep. The HAMMER is asleep, look, it’s breathing.","soft"],
+	["hero","( It is very heavy, and seems to have been hoping for company. )"],
+	["wick","The label says The Long Nap. “Whoever it meets lies down.” I think this is how they used to do bedtime.","shock"]],
+"arm3":[
+	["wick","Two little swords! No, wait. They’re second hands. Off a clock. The very fast hand, twice."],
+	["wick","Every clock in this station is missing one. That’s why nobody here knows how late they are.","sad"],
+	["hero","( They are already ticking in your grip. You are not sure who is keeping up with whom. )"]],
 "nettle1":[
-	["nettle","Halt. State your hour."],
-	["wick","Six o’clock! And... a guest?"],
-	["nettle","Dame Nettle. Champion of Noon. I came to six o’clock to train. Nobody here to disappoint me."],
-	["nettle","That is a Bellblade on your back. You carry it like an umbrella."],
+	["nettle","Halt. State your hour.","angry"],
+	["wick","Six o’clock! And... a guest?","scared"],
+	["nettle","Dame Nettle. Champion of Noon. I came to six o’clock to train. There is nobody here to disappoint me.","proud"],
+	["nettle","That is a Bellblade on your back."],
+	["hero","( You found it in your hand on Wednesday morning. It was warm. )"],
+	["nettle","...Did you. Hm. You carry it like an umbrella.","sly"],
 	["nettle","Swing it. Three crates. They have wronged me."]],
 "nettle1b":[
-	["nettle","Hm. The crates are sorry."],
-	["nettle","Four strokes make a sentence. The last one is the full stop. Hit hard with that."],
-	["nettle","Swing just as a blow lands, and you turn it aside. That is called manners."],
-	["nettle","And if you are in the air, come down like you mean it."],
-	["wick","She’s wonderful. I’m terrified. Can we keep her?"]],
+	["nettle","Hm. The crates are sorry.","sly"],
+	["nettle","Four strokes make a sentence. The last one is the full stop. It LIFTS. Leave the ground after them, and keep talking."],
+	["nettle","Hit somebody until they see stars, and then finish it. Or hit them off the edge. I am a champion, not a saint."],
+	["nettle","Swing just as a blow lands and you turn it aside. That is called manners."],
+	["wick","She’s wonderful. I’m terrified. Can we keep her?","happy"]],
 "husks1":[
-	["wick","Husks! Those aren’t from Tuesday. Those are what’s left when an hour gets emptied out."],
-	["wick","You do the hitting. I’ll do the shouting. We all have gifts."]],
+	["wick","Inklings! They come up through the cracks when an hour’s been emptied. They’re what’s left in the pen.","scared"],
+	["wick","You do the hitting. I’ll do the shouting. We all have gifts.","proud"]],
 "tock_tease":[
 	["wick","Two crystals and no bridge. Classic six in the morning. Nothing’s open yet."],
 	["wick","They look like they’d wake up for a bit of Fire. Throw some, or go and hit them."]],
+"mem1":[
+	["hero","( You have been here before. You are sure of it. You were running. )","sad"],
+	["wick","You’ve gone quiet. You’re already very quiet, so that’s saying something."],
+	["hero","( You were carrying something small, and it was so frightened that it buzzed. )"],
+	["wick","Well, if you remember anything, tell me. I’ve got a list for that too. It’s blank. Page one’s torn out, actually. That’s odd.","shock"]],
 "duel1":[
-	["nettle","You are late. I walked, and I am a tortoise."],
-	["wick","How did you even get PAST us?"],
+	["nettle","You are late. I walked, and I am a tortoise.","proud"],
+	["wick","How did you even get PAST us?","shock"],
 	["nettle","Confidence. Now. One examination. Swords up."],
-	["nettle","When I lunge, do not run. Swing as I arrive. If you flinch, I will know, and I will tell people."]],
+	["nettle","When I lunge, do not run. Swing as I arrive. If you flinch I will know, and I will tell people.","angry"]],
 "duel1b":[
-	["nettle","...Hm. I yield. Mildly."],
-	["wick","YOU BEAT HER! I’m putting that in a list! I’m starting a second list!"],
-	["nettle","It has been forty years since anyone turned my blade. The last one was my own shadow."],
+	["nettle","...Hm. I yield. Mildly.","shock"],
+	["wick","YOU BEAT HER! I’m putting that in a list! I’m starting a second list!","happy"],
+	["nettle","That turn of the wrist. High, then home. Nobody parries like that. Nobody was ever taught to.","sly"],
+	["nettle","Except by one person. Who is me. And I have never had a pupil."],
+	{"ask":"She is looking at your hands.","options":[
+		["I don’t remember learning it.","nettle",[["nettle","No. Neither do I remember teaching it. And yet there it is, in your wrist, with my bad habits on it.","soft"],["nettle","That was an honest answer. People usually try to impress me. I shall keep something by for you."]]],
+		["I taught myself.","",[["nettle","Then you have excellent taste in teachers.","proud"],["nettle","Hm. Come back to me when you have thought about that answer."]]]]},
 	["nettle","I will be in the Waiting Room. Resting. Not because of you."]],
 "end1":[
-	["bombazine","STAND BACK! You are in the presence of BOMBAZINE! Explorer! Pathfinder! Discoverer of eleven oceans!"],
+	["bombazine","STAND BACK! You are in the presence of BOMBAZINE! Explorer! Pathfinder! Discoverer of eleven oceans!","proud"],
 	["wick","There are only four oceans."],
-	["bombazine","I discovered some of them TWICE, madam."],
-	["bombazine","I am not lost. I have been in this precise bush for nine days entirely on purpose."],
-	["wick","What’s in the bag?"],
-	["bombazine","NOTHING! Maps! Sandwiches! It is not a postman’s bag, if that is what you were going to say!"],
+	["bombazine","I discovered some of them TWICE, madam.","proud"],
+	["bombazine","I am not lost. I have been in this precise bush for three weeks entirely on purpose."],
+	["wick","What’s in the bag?","sly"],
+	["bombazine","NOTHING! Maps! Sandwiches! It is not a postman’s bag, if that is what you were going to say!","scared"],
 	["wick","...I wasn’t."],
-	["bombazine","Splendid! Then I shall ALLOW you to escort me to the Waiting Room. It is where lost things go. So I have heard. From lost people."],
-	["wick","One hour back. Look, up there, six o’clock is lit again! Only the rest of the day to go."]],
+	["bombazine","Splendid! Then I shall ALLOW you to escort me to the Waiting Room. It is where lost things go. So I have heard. From lost people.","happy"],
+	["wick","Look up! Six o’clock is lit again! One hour back, and nobody died. The list stands.","happy"]],
+
+"hub1":[
+	["tock","Oh, hello! Take a ticket. Welcome to the Waiting Room. It is where things go when they are between things.","happy"],
+	["wick","What are YOU between?"],
+	["tock","Appointments. I have been between the same two since spring."],
+	["nettle","The doors go to the hours. The hours go to whoever took them. Sit down or do not. I am having the good chair.","proud"]],
+
 "arrive2":[
-	["tock","Good evening! It is precisely noon. There is a one hundred and fourteen percent chance you are here to rescue me."],
+	["tock","Good evening! It is precisely noon. There is a one hundred and fourteen percent chance you are here to rescue me.","happy"],
 	["wick","Is that... more than certain?"],
-	["tock","I am a very accurate clock. I am right twice a day, and I have used both."],
-	["tock","This is my orchard. It grows minutes. Something has wound it too tight and now it has opinions."],
-	["tock","Noon always kept its Water cool. Here. Take it. Do mind the pistons, they are also awake."]],
+	["tock","I am a very accurate clock. I am right twice a day, and I have used both.","proud"],
+	["tock","This is my orchard. It grows minutes. Something has wound it too tight and now it has opinions.","sad"],
+	["wick","You’ve only got one hand."],
+	["tock","Hm? Oh! So I have. I had two on Monday. I assumed I’d put it down somewhere. One does.","shock"],
+	["tock","There is a spear of mine by the edge, for drains. Do mind the pistons. They are also awake."]],
 "bombs2":[
-	["tock","Ah. Fusewicks. Do not let them hug you. There is a nine percent chance of explosion."],
-	["wick","ONLY nine?"],
+	["tock","Ah. Fusewicks. Do not let them hug you. There is a nine percent chance of explosion.","scared"],
+	["wick","ONLY nine?","happy"],
 	["tock","The remaining ninety-one percent is also explosion. Swat them at each other!"]],
+"tall2":[
+	["wick","Have you noticed how neat it is? Up ahead. Somebody’s been through here with a ruler."],
+	["almanac","They have, and thank you for noticing. One so rarely is.","happy"],
+	["almanac","Almanac. Miss. Keeper of the Calendar. Fifty-two weeks, seven columns, no smudges. I am here about the mess.","proud"],
+	["wick","Are you looking for Tuesday too?","happy"],
+	["almanac","My dear little spark. I have been looking AT Tuesday for years.","soft"],
+	["almanac","Carry on. Do relight the hours, it makes them so much easier to count. I shall be just behind you with a dustpan.","happy"],
+	["wick","I like her! Do I like her? She smelled of pencils.","shock"]],
 "boss2":[
-	["tock","The Overwinder. I built it to keep noon running on time. I may have used too much key."],
+	["tock","The Overwinder. I built it to keep noon running on time. I may have used too much key.","scared"],
 	["wick","How much is too much?"],
 	["tock","It has not blinked since."]],
 "end2":[
-	["tock","Noon is lit! Listen, it is ticking! I had almost forgotten the...  oh dear. I must tell you something."],
-	["tock","He asked for a jar. A gentleman in a tall hat. Very polite. ‘Could one build a jar’, he said, ‘large enough for a day?’"],
-	["tock","It was such an interesting problem. I never asked what it was for. One should always ask what the jar is for."],
-	["wick","Did he give a name?"],
-	["tock","He signed the invoice ‘Yours, as ever, the Evening’."],
-	["nettle","The Evening. Tall. Sad shoes. I know him. He used to watch the noon duels from the far edge of the sky."],
-	["nettle","He never stayed. He is not permitted in the afternoon."]],
+	["tock","Noon is lit! Listen, it is ticking! I had almost forgotten the... oh dear. I must tell you something.","sad"],
+	["tock","He asked me for a jar. A gentleman in a tall hat. Very polite, very out of breath. “Could one build a jar,” he said, “large enough for a day?”"],
+	["tock","He had it in his arms, you see. The day. It was coming apart. It was dripping on my floor.","sad"],
+	["wick","Coming apart BEFORE the jar? Who’d already broken it?","shock"],
+	["tock","I did not ask. It was such an interesting problem. One should always ask what the jar is for."],
+	{"ask":"Tock’s one hand is going round and round.","options":[
+		["You couldn’t have known.","tock",[["tock","That is statistically generous of you.","shock"],["tock","I shall put something aside. A clock ought to have a little time saved up for people who say things like that.","soft"]]],
+		["You should have asked.","",[["tock","Yes. That is the correct answer. It is the only one I have had all year.","sad"]]]]},
+	["nettle","Tall hat. Sad shoes. That is the Evening. He used to watch the noon duels from the far edge of the sky."],
+	["nettle","He never stayed. He is not permitted in the afternoon.","soft"]],
+
+"hub2":[
+	["almanac","Ah, the restoration committee. Two hours in and hardly a scorch mark. I have brought a form.","happy","offer"],
+	["almanac","It simply says that whatever is found of Tuesday will be returned to the proper authority. There is only the one. It’s me."],
+	["wick","What happens to it then?"],
+	["almanac","It gets put where it belongs, dear.","soft"],
+	{"ask":"She has already uncapped the pen. There are sixty loose seconds in it for you.","options":[
+		["Sign it","signed",[["almanac","How lovely. So few people can write inside the box.","happy"],["wick","You didn’t read it. Did you read it? I don’t think you read it.","scared"]]],
+		["Put the pen down","self",[["almanac","Hm. You read the small print. I had it done specially small.","sly"],["almanac","Never mind. Nothing is ever personal. I checked."]]]]},
+	["nettle","I have fought a great many people. I have never been smiled at like that by any of them.","angry"]],
+
 "arrive3":[
-	["wick","Half past three. Oh no. Nobody has ever stayed awake through all of half past three."],
+	["wick","Half past three. Oh no. Nobody has ever stayed awake through all of half past three.","scared"],
 	["wick","Even the books are snoring. Tread softly, or bounce softly. The mushrooms are rather keen."],
-	["wick","Take the afternoon’s Nature. It was growing on a windowsill. And do NOT sit down."]],
+	["wick","And do NOT sit down. I sat down once at half past three and it was still half past three for a YEAR.","shock"]],
 "echo3":[
-	["wick","Lullaby bells! They sing in their sleep. Strike one, listen, and sing it back in the same order."]],
+	["wick","Lullaby bells! They sing in their sleep. Strike one, listen, and sing it back in the same order.","soft"]],
+"sketch3":[
+	["wick","Somebody’s been drawing in the margins. It’s a hero! It’s got your ears! And a little dot next to them.","happy"],
+	["hero","( The dot has been drawn very carefully. It is on fire. It is laughing. )"],
+	["wick","It’s dated Tuesday. But I hadn’t met you on Tuesday. I met you on WEDNESDAY.","shock"],
+	["wick","...Lots of people know a spark with a friend with ears. It’s a coincidence. I’m putting it on the coincidence list.","scared"]],
 "library3":[
-	["wick","A post book! Every letter ever sent on a Tuesday. Look at this one, same line every week..."],
-	["wick","‘From: the Evening. To: the Morning.’ And under it, ‘From: the Morning. To: the Evening.’"],
-	["wick","They WRITE to each other! Of course they do. They’ve never been in the sky at the same time."],
-	["wick","And the last line. Three Tuesdays ago. ‘Morning to Evening. Given to the postman.’ And then nothing. It never arrived."],
-	["wick","...Who was the postman?"]],
+	["wick","A post book! Every letter ever sent on a Tuesday. Look at this one, the same line every week..."],
+	["wick","“From: the Evening. To: the Morning.” And under it, “From: the Morning. To: the Evening.”","soft"],
+	["wick","They WRITE to each other! Of course they do. They’ve never been in the sky at the same time.","shock"],
+	["wick","Look, he asks what birds are like. He’s only ever seen them going home.","soft"],
+	["wick","And she asks what stars are like, and he says... he says “rather like you, only further off, and there are more of them, which I have always felt was a mistake.”"],
+	["wick","I’m fine. I’m a flame, we always look like this.","sad"],
+	["wick","Here’s the last line. Three Tuesdays ago. “Morning to Evening. Given to the postman.” And then nothing. It never arrived."],
+	["wick","...Who was the postman?","sly"]],
 "boss3":[
-	["wick","That’s the Hushkeeper. It eats the ends of stories so nobody has to be sad about them."],
-	["wick","I had a favourite story once. I only remember it as far as ‘and then’."]],
+	["wick","That’s the Hushkeeper. It eats the ends of stories so nobody has to be sad about them.","scared"],
+	["wick","I had a favourite story once. I only remember it as far as “and then”.","sad"]],
 "end3":[
-	["nettle","The library is awake. I do not care for it. I was having a nap."],
-	["bombazine","Marvellous work! I would have helped, but I was guarding the... rear. Of a different island."],
+	["nettle","The library is awake. I do not care for it. I was having a nap.","angry"],
+	["bombazine","Marvellous work! I would have helped, but I was guarding the... rear. Of a different island.","happy"],
 	["wick","Bombazine. There’s a book in there that says a postman lost a letter."],
-	["bombazine","HA! Ha. Postmen! Unreliable fellows. Large. Handsome. I have never met one."],
-	["wick","You’re sweating."],
-	["bombazine","I am a MARINE ANIMAL, madam! ...I believe I hear an ocean. Good day!"]],
+	["bombazine","HA! Ha. Postmen! Unreliable fellows. Large. Handsome. I have never met one.","scared"],
+	["wick","You’re sweating.","sly"],
+	["bombazine","I am a MARINE ANIMAL, madam!","shock"],
+	{"ask":"He is holding the bag with both flippers.","options":[
+		["Say nothing. Let him get there.","bombazine",[["bombazine","...You are not going to ask.","shock"],["bombazine","Well. That is. I believe I hear an ocean.","sad"],["wick","He looked back. Did you see? He looked back twice.","soft"]]],
+		["Open the bag.","",[["bombazine","I shall do no such thing! There is a sandwich in there of a very private nature!","angry"],["bombazine","Good DAY!"]]]]}],
+
+"hub3":[
+	["bombazine","Is it warm in here? It is warm in here. I may step out. For some weeks.","scared"],
+	["almanac","Do sit, Captain. I was just telling the clock about my tidy little idea.","happy"],
+	["almanac","Six days. Two rows of three. Think how it would sit on a wall.","soft"],
+	["tock","But a week has seven.","shock"],
+	["almanac","It has seven NOW, dear.","happy"],
+	["nettle","And which would you leave out?"],
+	["almanac","Oh, I should never choose. That would be cruel. I only asked everybody which one they would miss.","soft"],
+	["almanac","Nobody said Tuesday. Not one. It wasn’t even personal. They’d simply never thought about it.","sad"]],
+
 "arrive4":[
-	["wick","Five o’clock! Everyone’s going home at once, including the weather."],
-	["wick","This is the storm’s own Wind. Jump, and then jump AGAIN, on nothing at all. It’s disgusting and I love it."],
+	["wick","Five o’clock! Everyone’s going home at once, including the weather.","shock"],
+	["wick","This is the storm’s own Wind. Jump, and then jump AGAIN, on nothing at all. It’s disgusting and I love it.","happy"],
 	["wick","If the floor glows yellow, be somewhere else. That’s good advice in general."]],
 "bomb4":[
-	["bombazine","Ah. You found me. I was just... leaving. Heroically. In the other direction."],
-	["wick","Open the bag."],
-	["bombazine","...I was going to deliver it. I want you to know that. It was the most important letter on my round."],
-	["bombazine","But there was a fog, and I took a wrong turn, and I was late. And then I was so late that I was ashamed."],
+	["bombazine","Ah. You found me. I was just... leaving. Heroically. In the other direction.","scared"],
+	["wick","Bombazine."],
+	["bombazine","...I was going to deliver it. I want you to know that. It was the most important letter on my round.","sad"],
+	["bombazine","But there was a fog, and I took a wrong turn, and I was late. And then I was so late that I was ashamed.","sad"],
 	["bombazine","So I said I was an explorer. Nobody asks an explorer why he is not where he should be."],
-	["bombazine","He has been sitting there with the whole day in a jar, waiting for the post. Because of ME."],
-	["wick","Then come with us. We’ll all be late together."],
-	["bombazine","I cannot. I am not brave. I only ever described it. ...Take the letter. Please."],
-	["wick","No. It’s your round, postman. You know where we’ll be."]],
+	["bombazine","He has been sitting up there three weeks, waiting for the post. Because of ME.","sad"],
+	{"ask":"He is holding out a small, very creased envelope.","options":[
+		["It’s your round, postman.","bombazine",[["bombazine","I am not brave. I only ever described it.","sad"],["wick","You described it really well, though. You must have had a good look at it.","soft"],["bombazine","...You know where he is. I know where he is. I shall... consider the route.","shock"]]],
+		["Give me the letter.","",[["bombazine","No! No. I. Hm.","shock"],["bombazine","How odd. I did not know I was going to say that.","soft"]]]]},
+	["wick","We’ll all be late together. That’s practically a party.","happy"]],
+"mem4":[
+	["hero","( The station clock says eleven fifty-nine. It is a painting of a clock. You are very cold all at once. )","scared"],
+	["hero","( Somebody was saying “please”. Over and over. It was a very small voice. )"],
+	["wick","What? What is it? You’re looking at me like I’m about to go out.","scared"]],
 "boss4":[
-	["wick","Old Rush Hour! It’s been stuck in its own traffic for three weeks and it is FURIOUS."],
+	["wick","Old Rush Hour! It’s been stuck in its own traffic for three weeks and it is FURIOUS.","shock"],
 	["wick","Jump when the ground drums!"]],
 "end4":[
 	["wick","That’s five o’clock lit. One left. The dark one."],
-	["wick","Listen, there’s something I ought to say. I told you I’m from Tuesday. I didn’t say which bit."],
+	["wick","Listen, there’s something I ought to say. I told you I’m from Tuesday. I didn’t say which bit.","sad"],
 	["wick","I’m the last minute. Eleven fifty-nine. When I burn down, the day’s over. That’s what I’m for."],
-	["wick","I didn’t fall out through a gap. I ran. I heard midnight coming and I just... didn’t want to be finished."],
-	["wick","So if the day’s stuck, it’s a little bit me as well. I thought you should know who you’re walking with."],
-	["hero","( Still a very important spark. )"],
-	["wick","...That is the nicest thing anyone has ever thought at me. Come on. Before I count to a big number."]],
+	["wick","I didn’t fall out through a gap. I ran. I heard midnight coming and I just... didn’t want to be finished.","scared"],
+	["wick","And somebody was there. I can’t remember who. Isn’t that awful? Somebody helped me and I can’t remember their face."],
+	{"ask":"Wick has burned very low.","options":[
+		["I’d have run too.","",[["wick","Would you? You? You walk into things with TEETH.","shock"],["wick","...That helps. I don’t know why that helps.","soft"]]],
+		["Still a very important spark.","",[["wick","That is the nicest thing anyone has ever said at me.","happy"]]]]},
+	["wick","Come on. Before I count to a big number."]],
+
+"hub4":[
+	["tock","I have done some arithmetic about the jar. I do not like it.","scared"],
+	["tock","The day was already broken when he brought it to me. A clean stop. Eleven fifty-nine. One doesn’t get that from dropping it."],
+	["tock","One gets that by taking hold of the great clock and pulling the hand OFF.","shock"],
+	["wick","Who’d be strong enough to do that?"],
+	["nettle","Somebody who had been taught.","soft"],
+	["nettle","...Finish your tea. We go up together tonight."]],
+
 "arrive5":[
-	["vesper","Good evening. It is always good evening. I have seen to that."],
-	["wick","It’s HIM! Give back Tuesday!"],
-	["vesper","I intend to, little minute. The moment the post arrives. I am certain it is only delayed."],
+	["vesper","Good evening. It is always good evening. I have seen to that.","soft"],
+	["wick","It’s HIM! Give back Tuesday!","angry"],
+	["vesper","I intend to, little minute. The moment the post arrives. I am certain it is only delayed.","proud"],
 	["vesper","If the day ends, you see, then the letter did not come. But it has not ended. So it may still. That is simply logic."],
-	["vesper","Do go home. The floor becomes unreliable after eleven."]],
+	["vesper","And you.","shock"],
+	["vesper","So you came back. I had wondered whether you would remember the way.","sad"],
+	["wick","What does he mean, back?","scared"],
+	["vesper","Do go home. The floor becomes unreliable after eleven.","soft"]],
 "mid5":[
-	["wick","He’s not even angry. I had a whole speech for if he was angry."],
+	["wick","He’s not even angry. I had a whole speech for if he was angry.","sad"],
 	["nettle","Grief with good posture. The most dangerous kind."],
-	["wick","Nettle! You came!"],
-	["nettle","I was asleep nearby. Go on up. I will hold the stairs. They look at me strangely."]],
+	["wick","Nettle! You came!","happy"],
+	["nettle","I was asleep nearby. Go on up. I will hold the stairs. They look at me strangely.","proud"]],
 "boss5":[
-	["vesper","You have come a long way to tell me that it is late."],
-	["vesper","Each day I come in, and the sky is still warm where she was standing. That is all I have ever had of her. Warm sky, and Tuesdays."],
+	["vesper","You have come a long way to tell me that it is late.","soft"],
+	["vesper","Each day I come in, and the sky is still warm where she was standing. That is all I have ever had of her. Warm sky, and Tuesdays.","sad"],
 	["vesper","I will not turn the page on a letter that has not come."],
-	["wick","If you never let the day end, there’s never another morning! You’re the one keeping her out!"],
-	["vesper","...That is not logic. That is only true."],
-	["vesper","En garde."]],
+	["wick","If you never let the day end, there’s never another morning! You’re the one keeping her out!","angry"],
+	["vesper","...That is not logic. That is only true.","shock"],
+	["vesper","En garde.","angry"]],
 "phase5":[
-	["vesper","I remember every sunset I ever made. Allow me to show you some."]],
+	["vesper","I remember every sunset I ever made. Allow me to show you some.","proud"]],
 "rescue5":[
-	["bombazine","POST! POOOOOST! Special delivery! Mind your heads!"],
-	["wick","BOMBAZINE!"],
-	["bombazine","I got lost FOUR times on the way here! I asked for DIRECTIONS! It was the bravest thing I have ever done!"],
+	["bombazine","POST! POOOOOST! Special delivery! Mind your heads!","proud"],
+	["wick","BOMBAZINE!","happy"],
+	["bombazine","I got lost FOUR times on the way here! I asked for DIRECTIONS! It was the bravest thing I have ever done!","happy"],
 	["bombazine","I cannot give it to him while he is swirling about like that. Hold him still, there’s a good hero!"]],
 "ending":[
-	["bombazine","Sir. One letter. Three weeks late. It is entirely my fault and I am not an explorer."],
-	["vesper","...It is her handwriting. The ink still has sunlight in it."],
-	["vesper","‘Dear Evening. Every day I leave the sky warm for you, in case your hands are cold.’"],
-	["vesper","‘You asked if we might ever meet. I have thought about it all week. I think we do, you know. Twice a day. We just call it something else.’"],
-	["vesper","‘I will leave the light on. Same time tomorrow? Yours, as ever, Morning.’"],
-	["vesper","Tomorrow. She asked about tomorrow. And I have been sitting on it."],
-	["wick","So. Somebody has to finish the day. That’s me. That’s my bit."],
-	["hero","( ... )"],
-	["wick","Don’t look like that. I did the counting. Every time we nearly died, we didn’t. That’s a very good list."],
+	["bombazine","Sir. One letter. Three weeks late. It is entirely my fault and I am not an explorer.","sad"],
+	["vesper","...It is her handwriting. The ink still has sunlight in it.","shock"],
+	{"ask":"His hands are shaking too much to open it.","options":[
+		["Turn round. It’s his letter.","vesper",[["hero","( You look at the stars for a while. There are more of them than there need to be. )","soft"],["vesper","...Thank you. I shall tell you one line. She left the light on.","soft"]]],
+		["Ask him to read it out.","",[["vesper","“Dear Evening. Every day I leave the sky warm for you, in case your hands are cold.”","soft"],["vesper","“You asked if we might ever meet. I think we do, you know. Twice a day. We just call it something else.”","sad"]]]]},
+	["vesper","She asks about tomorrow. And I have been sitting on it.","sad"],
+	["wick","So give it back! Open the jar!","happy"],
+	["vesper","I have not been keeping the day in, little minute. I have been keeping it TOGETHER. It was broken when I found it.","sad"],
+	["vesper","Three weeks ago somebody climbed the great clock at one minute to midnight, and tore the long hand out of its face."],
+	["wick","WHO?","shock"],
+	["vesper","I should think it is on their back.","soft"],
+	["hero","( The Bellblade is warm. It has always been warm. It is exactly the length of a minute. )","shock","","picture:clock"],
+	["hero","( You were very high up. Somebody small was saying “please”. You said, “All right.” )","sad"],
+	["wick","It was you.","shock","","picture:"],
+	["wick","You’re who helped me. You stopped the whole day. For ME.","sad"],
+	["vesper","A thing like that has a price. It took the memory of having done it. I thought it kinder not to say.","soft"],
+	["almanac","And I thought it kinder to wait until somebody said it out loud.","happy","point"],
+	["almanac","A confession! In front of witnesses! With the damaged item present, and every hour lit and numbered. You HAVE been thorough.","happy"],
+	{"if":"signed","say":[["almanac","You did sign for it, dear. I have the form here. Everything has been done properly.","soft"]]},
+	["almanac","One day, faulty. Returned to the proper authority. Do stand clear of the perforations.","proud","cut"],
+	["wick","No. No no no, I’m still IN it, I’m the last minute, I’m still","scared","","shake"],
+	["hero","( It makes a very small sound. Like a page. )","shock","","tear"],
+	["hero","( There is no list. There is nobody shouting. It is extremely quiet. )","sad"]],
+
+"hub5":[
+	["vesper","Do come in. Mind the floor, some of it has been filed.","soft"],
+	["hero","( The Waiting Room has never been empty before. There is a thimble on the counter, with tea in it, gone cold. )","sad"],
+	["vesper","Miss Almanac has Tuesday. She has the whole of it, and your friend was in the last minute.","sad"],
+	["vesper","The others went after her. They did not come back. There is only one place they can have been put."],
+	["vesper","It is not on any clock. But I have spent a good deal of time at the end of the day, and I know where the door is.","proud"],
+	["vesper","It opens at thirteen."]],
+
+"arrive6":[
+	["hero","( White. Not snow, not light. Paper. Nobody has written anything here. )","sad","","sad"],
+	["vesper","Do not sit down. If you sit down in a place like this you become a margin.","soft"],
+	["vesper","This is where she files what does not fit. The thirteenth hour. The thirtieth of February. A great many birthdays."],
+	["vesper","I am afraid I have come without being asked. I find I cannot sit and wait for things any more.","soft"],
+	["hero","( You look at your shoulder. There is nobody on it. )","sad"],
+	["vesper","No. She is in what was torn. And what is torn goes to the tower to be shredded, at the end of the week.","sad"],
+	["vesper","It is Saturday. I looked."]],
+"nettle6":[
+	["shadow","You were quicker at noon."],
+	["nettle","I was younger at noon.","angry"],
+	["vesper","It is her shadow. She fought it for forty years, until the day it stopped turning up. I suppose this is where it went."],
+	["nettle","It says I taught nobody. Forty years a champion and I left nothing behind but a good chair.","sad"],
+	{"ask":"The shadow raises its blade. High, then home. So do you.","options":[
+		["You taught me.","nettle",[["nettle","...High, then home.","shock"],["nettle","It was a Tuesday. You came up my hill in the rain and asked how one stops a thing that cannot be stopped. I said: politely.","soft"],["shadow","Hm. That is a good pupil. I shall go in, then. My feet are cold."]]],
+		["Then teach me now.","nettle",[["nettle","Ha! In the middle of a fight? On blank paper?","shock"],["nettle","...Elbow up. There. That is all of it. That is the entire secret.","soft"],["shadow","Hm. I shall go in, then."]]]]},
+	["nettle","Where is the loud one? It is too quiet. I dislike it. Tell me who to hit.","angry"]],
+"shadow6":[
+	["vesper","Things that were left out, all of them. They are not wicked. They would only like to be on a list.","sad"],
+	["nettle","Then we will put them down gently. Swords up."]],
+"tock6":[
+	["hero","( Tock is standing very straight. His key has stopped. His one hand points at nothing. )","sad"],
+	["vesper","He has run down. He must have been winding everybody else.","sad"],
+	["hero","( There is a note pinned to him, in case somebody tidy finds it. “DO NOT FILE. ONLY RESTING.” )"],
+	{"ask":"The key is stiff and very cold.","options":[
+		["Wind him. Slowly. Count for him.","tock",[["tock","...four, five, six! Good evening! I dreamed I was on time. It was awful, nobody was pleased to see me.","happy"],["tock","You counted. I heard you. I shall save you ten of those.","soft"]]],
+		["Give him the Bellblade to hold.","tock",[["tock","Oh! OH! That is my... no. That is not mine at all. That is very much bigger than mine.","shock"],["tock","But thank you for thinking so. It is a kind mistake. I collect those. I shall save you ten seconds.","soft"]]]]},
+	["tock","The bridge out of here is stuck. I believe I can persuade it. I shall ask it what it is FOR."]],
+"hold6":[
+	["tock","If that truly is the long hand of the great clock, then it still has its minute in it. The one you stopped."],
+	["tock","Hold it up and it will do it again! Only for a breath. The day is over, there is nothing left to stop but a second or two.","happy"],
+	["vesper","That is a dangerous thing to teach somebody who misses someone.","sad"],
+	["nettle","That is exactly who should have it."]],
+"bomb6":[
+	["bombazine","LAND HO! I have discovered an entirely blank continent! I am on the very edge of the map! There IS no map!","happy"],
+	["nettle","Are you lost?"],
+	["bombazine","MADAM! I am the only person here who is NOT! I have been lost in better places than this for YEARS!","proud"],
+	{"ask":"Everybody is looking at the postman.","options":[
+		["Lead the way, Captain.","bombazine",[["bombazine","...Nobody has ever. Hm. Something in my eye. It is an ocean.","sad"],["bombazine","RIGHT! Everything that is thrown away is thrown DOWN. So the bin is that way. And above a bin, there is always a desk!","proud"]]],
+		["Which way is the tower?","",[["bombazine","That way! I can smell the pencils! There is always a desk above a bin!","proud"]]]]},
+	["vesper","That is, I am sorry to say, extremely sound."]],
+"boss6":[
+	["vesper","The Unfiled. Every day that was ever left out, all in one coat."],
+	["tock","There is a leap year in there! And somebody’s entire August!","shock"],
+	["bombazine","Is it cross?","scared"],
+	["nettle","You would be."]],
+"end6":[
+	["hero","( Something is stuck to the inside of the last page. A list, in very small, very excited handwriting. )","shock"],
+	["hero","( “TIMES WE NEARLY DIED.” And then, at the bottom: “If found, please return to my friend. They have ears.” )","sad"],
+	["vesper","I do not suppose you need me to say it."],
+	["hero","( You fold it once. You put it where she used to sit. )","angry"],
+	["nettle","Good. Now you look like a pupil of mine."]],
+
+"hub6":[
+	["tock","That is everybody. I counted twice, once in each direction.","soft"],
+	["bombazine","Then let us wait no longer! In the Waiting Room! Ha! That was a joke. I am very frightened.","scared"],
+	["nettle","I will take the noon gate. Tock, the gears. Captain, the letterbox. She will not have thought to lock the letterbox."],
+	["vesper","And I shall hold back the dark. I am, after all, mostly made of it.","proud"],
+	["vesper","You have the only thing she needs, and the only thing we need. Do try not to let go of it.","soft"]],
+
+"arrive7":[
+	["almanac","You are exactly on time. I do admire that, even now.","happy"],
+	["almanac","I want you to understand that nobody is being punished. A day was broken. I am recycling it.","soft"],
+	["hero","( You are holding a list. )","angry"],
+	["almanac","Yes, we found several of those in the wastepaper. Do come up. Mind the edges, they’re very sharp. I am rather proud of them.","proud"],
+	{"if":"signed","say":[["almanac","And I have your signature. Sixty seconds, paid in full. You are, technically, helping.","sly"],
+		{"ask":"She is holding the form up to the light.","options":[
+			["Give the seconds back. Tear it up.","self",[["almanac","That is not how one... you have TORN it. That was a CARBON COPY.","shock"],["hero","( Your name comes away in your hand. It is nice to have it back. )","proud"]]],
+			["It is only a form.","",[["almanac","That is what everybody says. It is why they work so well.","happy"]]]]}]}],
+"gate7":[
+	["nettle","Noon gate. Held. There were forty of them. I asked them to leave.","proud"],
+	["nettle","Go on. And if you get the chance to be merciful, remember that I shall be told about it, and be unbearable."]],
+"gears7":[
+	["tock","I have asked the gears what they are for! They did not know! Nobody had ever asked them!","happy"],
+	["tock","So they have stopped to think about it. You have, I estimate, exactly enough time.","proud"]],
+"post7":[
+	["bombazine","Came in by the letterbox! It was SNUG! I have delivered eleven complaints directly to her desk!","proud"],
+	["bombazine","And I found this under the blotter. She has kept it for years.","soft"],
+	["hero","( A child’s calendar, drawn in crayon. Every square is coloured in but one. “Tues. Nobody came.” )","sad"]],
+"boss7":[
+	["almanac","There. The last one in, and the door shut behind you. That is how it ought to be done.","happy"],
+	["hero","( You put the crayon calendar on the desk between you. )","soft"],
+	["almanac","...That is not yours.","shock"],
+	["almanac","It was my birthday. It was a Tuesday. I had written everybody’s names on little cards.","sad"],
+	["almanac","I sat very straight until it got dark. And I thought: well. If there HAD been no Tuesday, nobody would have forgotten.","soft"],
+	["almanac","So you see, it is not personal.","angry","cut"]],
+"phase7a":[
+	["almanac","Do hold still! You are making it UNTIDY!","angry"]],
+"phase7b":[
+	["wick","HELLO! HELLO! I’M IN THE BIN! IT’S ME! I’M IN THE BIN AND I’VE BEEN COUNTING!","happy","","back"],
+	["hero","( ! )","shock"],
+	["almanac","That minute has been CANCELLED.","angry"]],
+"fall7":[
+	["almanac","But then there will only be... bits. All over the floor. Who is going to put it back in order?","sad"],
+	{"ask":"She has cut herself on the edge of a page. She does not seem to have noticed.","options":[
+		["Whose names were on the cards?","mercy",[["almanac","...I could tell you all of them.","shock"],["almanac","Nobody has ever asked me that. I had an entire column for it.","sad"]]],
+		["It was always personal.","",[["almanac","Yes.","sad"],["almanac","I did check, you know. I checked every year.","sad"]]]]},
+	["wick","You came. You came and got me. You don’t even LIKE paperwork.","happy"],
+	["wick","So. Um. I can see the big clock from here. It’s still got a hole in it.","soft"],
+	["wick","It’s all right. I had a think, in the bin. It’s good for that. I’m not scared of being finished any more. I was only scared of nobody noticing.","soft"]],
+"count7":[
+	["tock","If I may! I have been counting too. A minute is only sixty seconds. It does not say anywhere WHOSE.","happy"],
+	["wick","What does that mean?"],
+	["tock","It means that if enough people had been keeping a few by, for somebody...","soft"]],
+"final7":[
+	{"ask":"The great clock is waiting. The Bellblade is very warm.","options":[
+		["Put the hand back. Let Tuesday end.","end:back",[]],
+		["Keep hold of it. Let it be Tuesday forever.","end:keep",[]],
+		["Make a new minute out of what we saved.","end:gold",[]]]}],
+"short7":[
+	["tock","Oh dear. We have {total}, and it has to be sixty. It has always had to be sixty.","sad"],
+	["wick","It’s all right. It was a lovely idea. Whose was it? I’m putting it on the lovely list.","soft"],
+	["hero","( There are people here you never quite said the right thing to. There are letters still out there. It could be sixty, one day. )","sad"]],
+"endback":[
+	["hero","( It fits. Of course it fits. )","soft","","picture:back"],
+	["wick","Don’t look like that. I did the counting. Every time we nearly died, we didn’t. That’s a very good list.","happy"],
 	["wick","And I worked something out. I’m not the last minute there is. I’m the last minute of TUESDAY."],
-	["wick","They have those every week."],
-	["wick","Fifty-seven. Fifty-eight. Oh, it’s not dark at all. It’s just... quiet. Fifty-nine..."]],
-"epilogue":[
-	["nettle","Wednesday. Hm. Overrated."],
-	["tock","There is a zero percent chance that I am crying. I have used that one already as well."],
-	["bombazine","Postman Bombazine, reporting! I have delivered nine letters today. Two of them to the correct houses!"],
-	["vesper","I have written back. It took all evening. I believe that is what evenings are for."],
-	["wick","PSST! It’s me! It’s next Tuesday! Did you miss me? Don’t answer, I kept count!"],
+	["wick","They have those every week.","soft"],
+	["wick","Fifty-seven. Fifty-eight. Oh, it’s not dark at all. It’s just... quiet. Fifty-nine...","soft"]],
+"endkeep":[
+	["wick","Wait. You’re not going to? Really? We just... keep it?","shock"],
+	["hero","( You are holding it very tightly. )","sad","","picture:keep"],
+	["wick","All right! Tuesday! Again! We could have breakfast! Then we could have it AGAIN!","happy"],
+	["vesper","I know that face. I wore it for three weeks.","sad"],
+	["vesper","I will not stop you. I have not the right. But she will be standing in the warm sky, wondering where I am.","sad"],
+	["wick","...Oh.","sad"],
+	["wick","We can go back up whenever you want, you know. The clock’s not going anywhere. That’s sort of the problem with it.","soft"]],
+"endgold":[
+	{"if":"nettle","say":[["nettle","Ten. From the good chair. I was only going to spend them asleep.","proud"]]},
+	{"if":"tock","say":[["tock","Ten! Saved in a jar. A small one. I asked it what it was for.","happy"]]},
+	{"if":"bombazine","say":[["bombazine","Ten, madam. Delivered BY HAND. On TIME.","proud"]]},
+	{"if":"vesper","say":[["vesper","Ten. They are the last of the light. I should like them to go to somebody who will waste them.","soft"]]},
+	{"if":"self","say":[["hero","( Ten of your own. The ones you had just after you said “All right.” You remember them now. You would do it again. )","happy"]]},
+	["hero","( And out of the envelopes, two at a time, everything that people had meant to say and not got round to. {letters} seconds. )","soft"],
+	["hero","( {total}. )","shock"],
+	["wick","That’s sixty. That’s SIXTY. That’s not eleven fifty-nine, that’s a whole new one, that’s never BEEN before...","shock"],
+	["wick","What do I do with it?","scared"],
+	["nettle","Whatever you like. That is generally the idea.","soft"],
+	["hero","( The hand goes home. Tuesday ends, the way a good day does, all at once and with everybody still talking. )","soft","","picture:gold"],
+	["hero","( And one minute later, there is still somebody on your shoulder. )","happy"]],
+
+"epilogue_back":[
+	["nettle","Wednesday. Hm. Overrated.","proud"],
+	["tock","There is a zero percent chance that I am crying. I have used that one already as well.","sad"],
+	["bombazine","Postman Bombazine, reporting! I have delivered nine letters today. Two of them to the correct houses!","proud"],
+	{"if":"mercy","say":[["almanac","I have been given a job. I am in charge of birthdays. Nobody is to be missed. I have a SYSTEM.","happy"]]},
+	{"unless":"mercy","say":[["tock","Somebody has filled in every birthday on the wall calendar. In very neat pencil. Nobody saw who.","soft"]]},
+	["wick","PSST! It’s me! It’s next Tuesday! Did you miss me? Don’t answer, I kept count!","happy"],
 	["wick","I have the ENTIRE day. Twenty-four hours! And a list with nothing on it yet."],
-	["wick","So. What nearly kills us first?"]]
+	["wick","So. What nearly kills us first?","sly"]],
+"epilogue_keep":[
+	["wick","Good morning! It’s Tuesday!","happy"],
+	["tock","It is precisely the same as yesterday. I have never been so accurate. I do not care for it.","sad"],
+	["nettle","I beat my shadow again. In the same way. At the same time.","sad"],
+	["wick","I’ve been thinking. About the clock. No rush. We’ve got AGES.","soft"],
+	["wick","That’s what I’ve been thinking about.","sad"]],
+"epilogue_gold":[
+	["wick","IT’S WEDNESDAY! I’VE NEVER SEEN ONE! IT’S GOT A COMPLETELY DIFFERENT SMELL!","happy"],
+	["nettle","She has been like this since midnight.","soft"],
+	["bombazine","Post for the spark! First she has ever had! I ran! I was not lost ONCE! I took a map!","proud"],
+	["almanac","I have added a column. It is very thin. It goes between Tuesday and Wednesday and it is one minute wide.","soft"],
+	["almanac","It throws the whole page out. I have decided to like it.","happy"],
+	["tock","And there is somebody at the door. Two somebodies. There is a one hundred percent chance that you should look.","happy"],
+	["morning","Oh! It’s you. You’re much taller than your handwriting.","shock"],
+	["vesper","And you are... yes. Exactly that. That is exactly what I thought.","shock"],
+	["morning","We only have a minute.","soft"],
+	["vesper","I am told it is a very good one.","happy"],
+	["wick","That’s MY minute. I LENT it to them. Look at them. Look.","happy"],
+	["wick","...Right! New list. “Times we nearly lived.” Number one.","proud"]]
 }
+
+# Said along the way without stopping anybody: hour, then lines in order.
+const BANTER = {
+	0:[["wick","That teapot is an ISLAND. Somebody’s having a very big breakfast."],["wick","Don’t look down. I looked down. It’s just more six o’clock."],["wick","Do you hum? You’re humming. I know that one. How do I know that one?"],["wick","If I were a stolen day, I’d hide under a bed. Do days have beds?"]],
+	1:[["wick","No shadows! They’re all underneath us. Mine tickles."],["wick","Tock says these trees grow minutes. I ate one. I feel slightly later."],["tock","I am with you in spirit! My spirit is also running a little behind."],["wick","Nettle fought her own SHADOW for forty years. I can’t even win against a hiccup."]],
+	2:[["wick","Shhh. That book just rolled over."],["wick","If you hear me snoring, hit something. Not me."],["wick","Why would anybody eat the END of a story? That’s where the cake is."],["wick","The pages smell like rain. Did it rain on Tuesday? I ought to know that."]],
+	3:[["wick","Lost umbrella. Lost umbrella. Lost... is that somebody’s TROMBONE?"],["wick","I can see lightning! It’s like me, but with no manners!"],["wick","Everybody’s in such a hurry to get home. I never had to think about what home was."],["wick","One more hour after this one. Then it’s the late one. Then it’s... anyway! Jump!"]],
+	4:[["wick","It’s so quiet up here. You can hear the candles thinking."],["wick","I know these stairs. I came down them very fast."],["wick","If I go a bit dim it’s only the altitude."],["wick","Whatever’s at the top. Thank you. I’m saying it now in case it gets loud."]],
+	5:[["vesper","She talked a great deal, your friend. I find I keep leaving gaps for her."],["nettle","Walk as if the ground is there. Usually it takes the hint."],["tock","I make it exactly thirteen o’clock! I have never been able to say that before!"],["bombazine","Left at the nothing! Straight on past the other nothing!"]],
+	6:[["nettle","Shoulders down. Chin up. You are going to be magnificent, and I shall say I was not watching."],["tock","The third gear from the top would like you to know it is rooting for you."],["bombazine","I am in the WALLS! Do not be alarmed! It is a very large letterbox!"],["vesper","The dark is quite well behaved this evening. I told it who you were."]]}
 
 # Rotating small talk in the Waiting Room, by chapters finished.
 const CHAT = {
@@ -187,21 +497,35 @@ const CHAT = {
 	["The secret of navigation is confidence. The other secret is a map. I have the first one."],
 	["If anyone asks about a letter, you never saw me. If anyone asks about a sandwich, it was like that already."],
 	["...Go on ahead. I am only tying my shoe. It is a very long shoe."],
+	["I keep looking at your shoulder. I expect everybody does. I am sorry. I shall look at your hat."],
+	["I have written my will. It is mostly about sandwiches."],
 	["Ninety-one letters delivered! And one duck. The duck was not addressed. We talked it through."]],
 "nettle":[
 	["Spend your seconds on your sword arm. Seconds spent on hats are wasted.","A shield is just a door you are scared behind."],
 	["At noon nobody has a shadow. I fought mine for forty years. I won when it stopped turning up."],
-	["I am not asleep. I am ambushing a dream."],
-	["You are improving. I dislike how proud I am."],
+	["A knight of paper will block a plain cut all day. So do not send a plain cut. Send the hammer.","I am not asleep. I am ambushing a dream."],
+	["You are improving. I dislike how proud I am.","Change weapons in the middle of a thought. Nobody can parry a thought."],
 	["He will be polite. Do not be fooled. Parry the manners."],
+	["I do not say comforting things. I will be standing next to you. It is the same thing, but taller."],
+	["Eat something. You cannot storm a building on nerves. I have tried. One gets shaky around the second floor."],
 	["The Evening came to watch me duel. He stayed until the end. He clapped."]],
 "tock":[
 	["Welcome to the Waiting Room! Your estimated wait is minus four minutes.","The Endless Queue is through there. It is a fight that does not stop. People find it relaxing."],
 	["I have calculated the odds of success. They are a number."],
-	["I built a jar for a day. I am now building a door for one. It seems only polite."],
-	["Do you know, I have been ‘almost six’ since I was made. It is a hopeful sort of hour."],
+	["The nurses with the lamps mend everybody else. It is very admirable. Hit them first.","I built a jar for a day. I am now building a door for one. It seems only polite."],
+	["Do you know, I have been “almost six” since I was made. It is a hopeful sort of hour."],
 	["Midnight has never once been wound. Whatever is up there has been holding it by hand."],
-	["It is exactly now! I checked. It is my first correct answer and I would like it framed."]]
+	["I have set out her cup. It is a thimble. I know she is not here. The probability of cups is separate."],
+	["If this does not work, it has been a statistically remarkable pleasure."],
+	["It is exactly now! I checked. It is my first correct answer and I would like it framed."]],
+"almanac":[
+	["Do mind the carpet."],["Do mind the carpet."],["Sixty seconds and one little signature. I have never understood why people find it difficult."],["I do so like a queue. It is the only honest shape."],["Up you go, dear. I shall be along to collect."],["..."],["..."],
+	["Your birthday is in the book. I have underlined it. Twice. I am trying not to be strange about it."]],
+"morning":[["I have an hour before sunrise. I thought that for once I would use the front door."]],
+"vesper":[["..."],["..."],["..."],["..."],["..."],
+	["I have never been in a room in the daytime. Everything is so... certain."],
+	["I have left her a note, in case. It says where I have gone. I have never had anywhere to have gone before."],
+	["I have written back. It took all evening. I believe that is what evenings are for."]]
 }
 
 const FALLS = [
@@ -210,7 +534,9 @@ const FALLS = [
 	"That’s %d. For the record, I closed my eyes for most of it.",
 	"%d now. The clouds are starting to recognise us.",
 	"Incident %d. You flapped. It didn’t help, but I respected it."]
-const CHEERS = ["Yes! Hit it again! It’s still a bit there!","I helped! With the shouting!","That’s what you get for being hollow!","Did you see us? I saw us!"]
+# Without Wick, somebody else has to say something.
+const QUIET_FALLS = ["That is %d, I believe. She would have wanted it written down.","Number %d. I have put it on her list. I hope that is all right."]
+const CHEERS = ["Yes! Hit it again! It’s still a bit there!","I helped! With the shouting!","That’s what you get for being hollow!","Did you see us? I saw us!","OFF the edge! Goodbye! Write to us!"]
 const PARRIES = ["MANNERS!","Nettle would nod at that. Slightly.","You can just DO that?!"]
 
 # Shouted across the ring when a champion changes its tune.
@@ -218,7 +544,8 @@ const TAUNTS = {
 	"Dame Nettle":[["nettle","Good. That was the polite half."]],
 	"The Overwinder":[["tock","Oh dear, it has called the Fusewicks! Bat them BACK at it!"],["tock","It is now one hundred and ninety percent wound!"]],
 	"The Hushkeeper":[["wick","It ate the middle of my sentence! It ate the"],["wick","Don’t let it finish! No, DO let it finish! Whichever one is bad for it!"]],
-	"Old Rush Hour":[["wick","It’s brought more traffic!"],["wick","It’s honking! That’s how you know it’s nearly done!"]]}
+	"Old Rush Hour":[["wick","It’s brought more traffic!"],["wick","It’s honking! That’s how you know it’s nearly done!"]],
+	"The Unfiled":[["nettle","It is getting cross. Good. Cross is slow."],["tock","It is mostly Februaries now! Aim for the Februaries!"]]}
 
 # Undelivered post, three for each hour.
 const LETTERS = [
@@ -228,21 +555,27 @@ const LETTERS = [
 	["To the sea","Please return my left boot. I will be needing it for the other foot."],
 	["To Grandmother","I have eaten the emergency cake. It was not an emergency. It is now."],
 	["To Tock","Your warranty expired yesterday. Or will do. We could not tell from your form."],
-	["To the author","Loved it, but why does it end? Could you please write ‘and then’ at the bottom?"],
+	["To the author","Loved it, but why does it end? Could you please write “and then” at the bottom?"],
 	["To my nap","I miss you. Same place tomorrow? I’ll bring the blanket."],
-	["To a ghost","You are welcome to stay, but we’d like the stairs back between two and four."],
+	["To the one with ears","You left your umbrella on my hill. It is still raining. It suits you. N."],
 	["To Number Nine","You keep getting my post, and I keep getting your weather."],
 	["To the thunder","Sorry I shouted back. I was only little."],
 	["To Captain Anybody","I would like to be an explorer. I am large and I get lost easily. Is that enough? B."],
 	["To tomorrow","No rush."],
 	["To the Morning","I thought I saw you today, at the very edge. It was only a window. It was still nice. E."],
-	["To Wick","If you’re reading this, you made it all the way to the end and you didn’t run. Told you. Love, Wick."]]
+	["To Wick","If you’re reading this, you made it all the way to the end and you didn’t run. Told you. Love, Wick."],
+	["To the thirtieth of February","We had the party anyway. There was a hat for you. It is still on the chair."],
+	["To nobody","I expect you get a lot of these. I hope somebody reads them to you."],
+	["To my shadow","You may have four o’clock. I was never using it. Come in when it is cold. N."],
+	["To Miss A.","I am sorry we did not come on Tuesday. We had it down as Wednesday. We felt dreadful. We did not know how to say so."],
+	["To the Evening","If you ever get a minute. M."],
+	["To whoever stopped the clock","Thank you. I didn’t say it at the time. There wasn’t any."]]
 
 const WARES = [
-	{"id":"edge","name":"Long Edge","cost":60,"note":"The Bellblade reaches further."},
+	{"id":"edge","name":"Long Edge","cost":60,"note":"Every weapon reaches further."},
 	{"id":"heart1","name":"Stout Heart","cost":80,"note":"One more heart."},
 	{"id":"magnet","name":"Loose Change","cost":90,"note":"Seconds drift towards you."},
 	{"id":"thanks","name":"Good Manners","cost":120,"note":"A parry restores a heart."},
-	{"id":"wave","name":"Full Stop","cost":150,"note":"The fourth stroke throws an elemental bolt."},
+	{"id":"wave","name":"Full Stop","cost":150,"note":"The last stroke throws an elemental bolt."},
 	{"id":"heart2","name":"Stouter Heart","cost":180,"note":"Another heart."},
 	{"id":"sky","name":"Second Thoughts","cost":220,"note":"Double jump with every element."}]

@@ -76,6 +76,14 @@ var shadow
 var guardian = null
 var veil = 0.0
 var screens = []
+# Written by brawl.gd while a foe is off its feet or seeing stars.
+var lift = 0.0
+var rise = 0.0
+var flung = Vector3.ZERO
+var daze = 0.0
+var dazed = 0.0
+var spiked = false
+var dropping = false
 
 func is_husk():
 	return kind!=2 and kind!=3
@@ -300,7 +308,11 @@ func animate(dt):
 	var flight = sin(PI*clampf(timer/FLIGHT,0,1)) if state=="swoop" else 0.0
 	body.position.y = HEIGHT[kind]+sin(elapsed*3.6)*float_height-.17*squash+.16*snap+.36*flight
 	if not feet.is_empty(): body.position.y += .119*absf(sin(motion))*pace
+	body.position.y += lift
 	body.rotation.x = -.62*recoil-.21*squash+.28*snap+.15*pace
+	if lift>0 or dazed>0:
+		recoil = 1.0 if lift>0 else .55
+		body.rotation.x = -.5*recoil if lift>0 else .22
 	body.rotation.z = sin(elapsed*2)*.06+.25*recoil*sin(elapsed*27)+.42*flight*strafe
 	var stretch = .13*squash-.11*snap-.081*flash/.14
 	body.scale = Vector3(1.0+stretch,1.0-stretch,1.0+stretch)*SIZES[kind]
@@ -352,6 +364,7 @@ func step(dt,others):
 	if mark_timer<=0: mark=-1
 	resolve_time = maxf(0,resolve_time-dt)
 	stagger = maxf(0,stagger-dt)
+	if game.saga.active and game.battle.brawl.carry(self,dt,others): return
 	if stun>0 or stagger>0 or hp<=0: return
 	dt *= .48 if slow>0 else 1.0
 	timer -= dt
@@ -371,6 +384,7 @@ func step(dt,others):
 			return
 		state = "rest"
 		timer = 1.19 if guardian else .4+fmod(elapsed,.7)
+	if think(dt,distance,dir,others): return
 	if state=="tell":
 		# Reproject the warning if Wind displaced its caster during the tell.
 		if trace.visible and Map.flat(trace.start-position).length_squared()>.04:
@@ -432,6 +446,13 @@ func step(dt,others):
 				timer = .16
 				return
 		prepare(dir,distance)
+
+# Story creatures replace everything below the shared reactions.
+func think(_dt,_distance,_dir,_others): return false
+
+func heavyweight(): return false
+
+func parried(): pass
 
 func next_windup():
 	if guardian: return guardian.windup()

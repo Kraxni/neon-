@@ -4,6 +4,9 @@ render_mode cull_disabled, ambient_light_disabled;
 // and one minus glow in alpha. UV.x names the material the sculptor chose:
 // matte, metal, cloth, skin, gloss, paper, stone, leaf.
 uniform bool scenery = false;
+// Figures with a painted texture instead of painted vertices.
+uniform bool textured = false;
+uniform sampler2D picture : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float swell = 0.0;
 uniform float key_gain = 1.0;
 instance uniform float veil = 0.0;
@@ -28,7 +31,7 @@ float noise(vec3 x) {
 
 void vertex() {
 	local = VERTEX;
-	kind = int(UV.x*8.0);
+	kind = textured ? 0 : int(UV.x*8.0);
 	world = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	paint = COLOR;
 	if (kind==7 && swell>0.0) VERTEX += vec3(sin(TIME*1.5+world.z*.7+world.x*.3),0.0,cos(TIME*1.2+world.x*.6))*swell*max(0.0,VERTEX.y);
@@ -47,12 +50,13 @@ void fragment() {
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	// The occlusion is baked into sRGB paint, so a full decode would square it
 	// into black creases. Decode gently and keep a little body in dark dyes.
-	vec3 col = pow(paint.rgb,vec3(1.62));
+	vec4 dye = textured ? vec4(texture(picture,UV).rgb,1.0) : paint;
+	vec3 col = pow(dye.rgb,vec3(1.62));
 	col = mix(vec3(dot(col,vec3(.3,.55,.15))),col,scenery ? .74 : .86);
 	float body = max(col.r,max(col.g,col.b));
 	col *= 1.0+.75*(1.0-smoothstep(.04,.4,body));
 	col = (col*.93+vec3(.04,.035,.05))*wash.rgb;
-	float glow = 1.0-paint.a;
+	float glow = 1.0-dye.a;
 	// Fine surface character, fading out with distance.
 	float near = 1.0-smoothstep(5.0,13.0,-VERTEX.z);
 	float fine = noise(local*(kind==2 ? 95.0 : (kind==6 ? 9.0 : 34.0)))-.5;

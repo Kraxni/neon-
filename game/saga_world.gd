@@ -65,7 +65,7 @@ func island(x,y,z,r,opts={}):
 func slab(x,y,z,w,d,opts={}):
 	var p = O+Vector3(x,y,z)
 	var plat = record(p,Vector2(w,d)*.5,"box",opts)
-	var dynamic = plat.travel!=Vector3.ZERO or plat.orbit!=0 or plat.crumble or plat.beat>0 or plat.need!=""
+	var dynamic = plat.travel!=Vector3.ZERO or plat.orbit!=0 or plat.crumble or plat.beat>0 or plat.need!="" or plat.get("drawn",false)
 	plat.safe = not dynamic
 	var paint = func():
 		var c = Vector3.ZERO if dynamic else p
@@ -141,6 +141,20 @@ func lantern(id,x,y,z):
 	var flame = kit.part(node,"PearLantern",Vector3.ZERO,Vector3(.72,.92,.72),"ffc24e",1)
 	var glow = game.effects.halo(node,Vector3.ZERO,3.4,"ffb347")
 	prop("lantern",p,{"id":id,"node":node,"flame":flame,"glow":glow})
+
+# A weapon asleep on its stand until somebody is brave enough.
+func weapon(el,x,y,z):
+	if saga.armed(el): return
+	var p = O+Vector3(x,y,z)
+	var dressed = {1:["CarvenPier",.9],2:["CarvenPier",.9],3:["CarvenPier",.9]}[el]
+	var post = kit.node(self,p)
+	kit.part(post,dressed[0],Vector3.ZERO,Vector3(1.5,dressed[1],1.5),look.trim)
+	kit.part(post,"hoop",Vector3.UP*.9,Vector3(1.5,.7,1.5),GOLD)
+	var node = kit.node(self,p+Vector3.UP*1.45)
+	kit.part(node,["WpnFire","WpnWater","WpnNature","WpnWind"][el],Vector3.ZERO,Vector3.ONE*1.1,"ffffff",kit.CLAY)
+	var glow = game.effects.halo(node,Vector3.UP*.8,4.6,Map.COLORS[el])
+	prop("weapon",p,{"el":el,"node":node,"glow":glow})
+	goal("arm%d"%el,x,y+2,z,"Take the "+["sword","spear","hammer","two blades"][el],"weapon")
 
 func arena(id,x,y,z,r,waves,rank,opts={}):
 	island(x,y,z,r,{"ring":true})
@@ -274,7 +288,7 @@ func flagpost(flag,x,y,z,r):
 func door(index,x,y,z,angle):
 	var p = O+Vector3(x,y,z)
 	var open = index<=saga.done
-	var tint = ["ffb7a0","ffe272","e89a55","8fa6e8","a07af0"][index]
+	var tint = ["ffb7a0","ffe272","e89a55","8fa6e8","a07af0","fbf6ea","ff7f94"][index]
 	kit.add("LacquerDoor",p+Vector3(-.92*cos(-angle),0,-.92*sin(angle)),Vector3(1.8,2.7,1.2),tint if open else "5b5266",0,Vector3(0,-angle,0))
 	kit.add("RedEaves",p+Vector3.UP*2.85,Vector3(2.7,.8,1.5),look.trim,0,Vector3(0,-angle,0))
 	for s in [-1,1]:
@@ -284,7 +298,7 @@ func door(index,x,y,z,angle):
 	kit.part(node,"disc",Vector3.ZERO,Vector3(.95,.1,.95),"fff3d4",1 if open else 0,Vector3(PI/2,0,0))
 	kit.part(node,"hoop",Vector3.ZERO,Vector3(1.1,1.6,1.1),GOLD,0,Vector3(PI/2,0,0))
 	# Each clock face shows the hour behind the door.
-	var hour = [6.0,12.0,3.5,5.0,11.98][index]
+	var hour = [6.0,12.0,3.5,5.0,11.98,1.0,11.999][index]
 	for hand in [[hour/12.0,.24,.07],[fposmod(hour,1.0),.36,.045]]:
 		var a = hand[0]*TAU
 		kit.part(node,"box",Vector3(sin(a)*hand[1]*.5,cos(a)*hand[1]*.5,.09),Vector3(hand[2],hand[1],.03),"3b2348",0,Vector3(0,0,-a))
@@ -672,6 +686,7 @@ func walls(q,feet):
 	return q
 
 func tick(dt):
+	dt *= saga.flow()
 	clock += dt
 	for plat in movers: move_plat(plat,dt)
 	for item in props:
@@ -724,6 +739,13 @@ func move_plat(plat,dt):
 				plat.node.position = plat.p
 				plat.node.visible = true
 				plat.node.reset_physics_interpolation()
+	elif plat.get("drawn",false):
+		# Blank paper: the way ahead is only drawn as you come to it.
+		var near = plat.p.distance_to(game.player.position)<13.5
+		plat.ink = move_toward(plat.get("ink",0.0),1.0 if near else 0.0,dt*3.2)
+		plat.node.visible = plat.ink>.01
+		plat.node.position = plat.p-Vector3.UP*(1-smoothstep(0,1,plat.ink))*1.6
+		plat.node.scale = Vector3.ONE*maxf(.01,smoothstep(0,1,plat.ink))
 	elif plat.node and is_instance_valid(plat.node):
 		plat.node.position = plat.p-Vector3.UP*(1.0-smoothstep(0,1,plat.rise))*2.5
 		if plat.need!="":
@@ -755,6 +777,15 @@ func tick_prop(item,dt):
 				item.on = false
 				item.node.queue_free()
 				saga.find_letter(item.index,item.p)
+		"weapon":
+			item.node.rotation.y = clock*1.1
+			item.node.rotation.z = .16
+			item.node.position.y = item.p.y+1.45+.12*sin(clock*2)
+			if near and int(clock*9)!=int((clock-dt)*9): game.battle.mote(item.p+Vector3(randf_range(-.8,.8),.9,randf_range(-.8,.8)),Map.COLORS[item.el],Vector3.UP*1.8,.12,.8)
+			if Map.flat(gap).length()<1.7 and absf(gap.y)<1.6 and game.mode=="play":
+				item.on = false
+				item.node.queue_free()
+				saga.take_weapon(item)
 		"lantern":
 			var lit = saga.checkpoint==item.id
 			item.flame.visible = lit
