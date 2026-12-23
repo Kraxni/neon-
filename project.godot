@@ -51,3 +51,15 @@ view_arm={
 "type": "float",
 "value": 7.45
 }
+story_haze={
+"type": "color",
+"value": Color(0.95, 0.72, 0.66, 1)
+}
+story_sky={
+"type": "color",
+"value": Color(0.72, 0.76, 1, 1)
+}
+story_ground={
+"type": "color",
+"value": Color(0.5, 0.36, 0.42, 1)
+}

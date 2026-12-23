@@ -67,8 +67,8 @@ func portrait(who):
 	for key in faces: faces[key].visible = key==who
 	var f = faces[who]
 	f.talking = 1.8
-	var aim = f.head.position+Vector3(0,{"wick":.12,"bombazine":-.12,"nettle":-.02,"tock":-.02,"vesper":.12}[who],0)
-	var distance = {"wick":3.1,"bombazine":4.3,"nettle":2.9,"tock":3.0,"vesper":4.4}[who]
+	var aim = f.head.position+Vector3(0,{"wick":.1,"bombazine":.02,"nettle":.05,"tock":.05}.get(who,.14),0)
+	var distance = {"wick":2.7,"bombazine":3.9,"nettle":2.7,"tock":2.9}.get(who,3.1)
 	eye.position = aim+Vector3(0,.12,distance)
 	eye.look_at_from_position(eye.position,aim,Vector3.UP)
 

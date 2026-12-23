@@ -43,7 +43,7 @@ void fragment() {
 		if (max(dist/(view_arm-.42),length(VERTEX.xy+vec2(0.,1.))/1.73)<.97+grain*.03) discard;
 	}
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
-	vec3 col = pow(paint.rgb,vec3(2.2))*wash.rgb;
+	vec3 col = pow(paint.rgb,vec3(1.92))*wash.rgb;
 	float glow = 1.0-paint.a;
 	// Fine surface character, fading out with distance.
 	float near = 1.0-smoothstep(5.0,13.0,-VERTEX.z);
@@ -57,9 +57,6 @@ void fragment() {
 	float rim = pow(1.0-facing,kind==2 ? 2.2 : 3.4);
 	vec3 sky = mix(story_ground.rgb,story_sky.rgb,smoothstep(-.75,.85,up.y));
 	vec3 extra = vec3(0.0);
-	METALLIC = 0.0;
-	SPECULAR = .4;
-	ROUGHNESS = .62;
 	if (kind==1) {
 		// Brushed metal reflects a painted studio: ground, horizon line, sky.
 		vec3 r = reflect(-VIEW,n);
@@ -67,16 +64,15 @@ void fragment() {
 		float line = smoothstep(-.12,.02,rw.y)*(1.0-smoothstep(.05,.42,rw.y));
 		vec3 room = mix(story_ground.rgb*.55,story_sky.rgb*1.25,smoothstep(-.05,.75,rw.y))+vec3(1.0,.93,.8)*line*.75;
 		extra = col*room*1.05;
-		col *= .55;
-		ROUGHNESS = .3; SPECULAR = .9;
-	} else if (kind==2) { ROUGHNESS = .95; SPECULAR = .1; extra = col*rim*sky*1.3; }
-	else if (kind==3) { ROUGHNESS = .5; SPECULAR = .35; extra = col*vec3(1.0,.42,.3)*pow(1.0-facing,1.6)*.22; }
-	else if (kind==4) { ROUGHNESS = .13; SPECULAR = .8; extra = sky*rim*.5; }
-	else if (kind==5) { ROUGHNESS = .9; SPECULAR = .1; extra = col*.12; }
-	else if (kind==6) { ROUGHNESS = .95; SPECULAR = .1; }
-	else if (kind==7) { ROUGHNESS = .8; SPECULAR = .15; extra = col*vec3(.75,1.0,.4)*max(0.0,up.y)*.1; }
+		col *= .55; 
+	} else if (kind==2) {   extra = col*rim*sky*1.3; }
+	else if (kind==3) {   extra = col*vec3(1.0,.42,.3)*pow(1.0-facing,1.6)*.22; }
+	else if (kind==4) {   extra = sky*rim*.5; }
+	else if (kind==5) {   extra = col*.12; }
+	else if (kind==6) {   }
+	else if (kind==7) {   extra = col*vec3(.75,1.0,.4)*max(0.0,up.y)*.1; }
 	float fog = min(1.0,haze*.9+(scenery ? smoothstep(5.0,40.0,-world.y)*.55 : 0.0));
-	vec3 lit = col*sky*.62+extra+rim*story_sky.rgb*(.07+.2*max(0.0,up.y))*(1.0-glow);
+	vec3 lit = col*(sky*.8+.17)+extra+rim*story_sky.rgb*(.07+.2*max(0.0,up.y))*(1.0-glow);
 	ALBEDO = mix(col*(1.0-glow)*(1.0-fog),vec3(0.0),flash);
 	EMISSION = mix((col*glow*1.25+lit*(1.0-glow))*(1.0-fog)+story_haze.rgb*fog,vec3(1.0,.93,.82),flash);
 	NORMAL = n;
@@ -88,8 +84,8 @@ void light() {
 	float key = smoothstep(soft ? -.34 : -.08,.95,d)*mix(.0,1.0,ATTENUATION);
 	// Skin and wax bleed warm light through the terminator.
 	vec3 bleed = soft ? vec3(.24,.06,.03)*smoothstep(-.4,.1,d)*(1.0-smoothstep(.1,.55,d))*ATTENUATION : vec3(0.0);
-	DIFFUSE_LIGHT += (vec3(key)+bleed)*LIGHT_COLOR*.42*key_gain;
-	vec3 h = normalize(LIGHT+VIEW);
-	float gloss = mix(260.0,10.0,ROUGHNESS);
-	SPECULAR_LIGHT += pow(max(0.0,dot(NORMAL,h)),gloss)*SPECULAR_AMOUNT*step(0.0,d)*ATTENUATION*LIGHT_COLOR*(kind==1 ? .5 : .35);
+	DIFFUSE_LIGHT += (vec3(key)+bleed)*LIGHT_COLOR*.35*key_gain;
+	float spec = pow(max(0.0,dot(NORMAL,normalize(LIGHT+VIEW))),kind==1 ? 48.0 : (kind==4 ? 130.0 : 14.0));
+	float amount = kind==1 ? .8 : (kind==4 ? .85 : (kind==3 ? .07 : (kind==0 ? .045 : 0.0)));
+	SPECULAR_LIGHT += spec*amount*step(0.0,d)*ATTENUATION*LIGHT_COLOR*.32;
 }
