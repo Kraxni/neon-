@@ -117,6 +117,7 @@ func talk(h):
 	var text = saga.words()
 	var who = item[0]
 	var tint = Color(Cast.TINT[who])
+	if saga.picture!="" and plates.get(saga.picture)!=null: return caption(h,who,text,tint)
 	h.band(Vector2(668,566),964,164,tint.darkened(.25),26)
 	h.band(Vector2(668,566),956,157,Color("121831f4"),25)
 	face(h,Vector2(214,552),92,who)
@@ -130,6 +131,20 @@ func talk(h):
 		if left<=0: break
 	if saga.shown>=text.length(): h.diamond(Vector2(1112,622+3*sin(Time.get_ticks_msec()*.007)),8,h.GOLD)
 	h.words("A   Next       B   Skip chatter" if game.pad else "Enter   Next       Esc   Skip chatter",Vector2(1120,702),16,h.DIM)
+
+# Under a picture the words sit in the lower margin and leave the page alone.
+func caption(h,who,text,tint):
+	var rows = fold(text,h.bold,21,1010)
+	h.draw_rect(Rect2(0,606,1280,114),h.NIGHT)
+	h.line(Vector2(0,606),Vector2(1280,606),tint.darkened(.25),2)
+	h.words(Cast.NAMES[who],Vector2(56,646),22,tint,false,h.display)
+	var left = int(saga.shown)
+	for i in rows.size():
+		h.words(rows[i].substr(0,left),Vector2(212,644+i*28),21,h.PEARL,false)
+		left -= rows[i].length()+1
+		if left<=0: break
+	if saga.shown>=text.length(): h.diamond(Vector2(1240,640+3*sin(Time.get_ticks_msec()*.007)),8,h.GOLD)
+	h.words("A   Next" if game.pad else "Enter   Next",Vector2(1204,702),15,h.DIM)
 
 # Your turn to say something.
 func question(h):
@@ -157,7 +172,7 @@ func illustrate(h):
 	var t = Time.get_ticks_msec()*.00012
 	var zoom = 1.05+.02*sin(t)
 	var size = Vector2(1280,720)*zoom
-	h.draw_texture_rect(plate,Rect2((Vector2(1280,720)-size)*.5+Vector2(9*sin(t*1.7),6*cos(t)),size),false)
+	h.draw_texture_rect(plate,Rect2((Vector2(1280,654)-size)*.5+Vector2(9*sin(t*1.7),6*cos(t)),size),false)
 
 func play(h):
 	h.combat()
@@ -200,7 +215,7 @@ func steel(h):
 # The held minute: a clock drawn on the air, running out.
 func stillness(h):
 	if not "hold" in saga.bonds: return
-	var p = Vector2(1236,560)
+	var p = Vector2(1236,536)
 	var ready = saga.held_rest<=0 and saga.held<=0
 	h.circle(p,26,h.NIGHT)
 	h.draw_arc(p,22,-PI/2,-PI/2+TAU*(1-saga.held_rest/saga.HOLD_REST),40,h.GOLD if ready else h.DIM,3.4,true)
@@ -348,7 +363,7 @@ func verdict():
 
 func tally(h):
 	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("0b0d2699"))
-	h.band(Vector2(640,330),760,520,Color("0c1531ee"),50)
+	h.band(Vector2(640,342),760,560,Color("0c1531ee"),50)
 	h.words(saga.place().name,Vector2(640,130),40,h.PAPER,true,h.display)
 	h.words(verdict(),Vector2(640,166),20,h.GOLD)
 	var medals = saga.medals()

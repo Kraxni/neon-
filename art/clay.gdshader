@@ -13,6 +13,7 @@ instance uniform float veil = 0.0;
 instance uniform vec4 wash : source_color = vec4(1.0);
 instance uniform float flash = 0.0;
 global uniform float view_arm;
+global uniform float story_floor;
 global uniform vec4 story_haze : source_color;
 global uniform vec4 story_sky : source_color;
 global uniform vec4 story_ground : source_color;
@@ -42,8 +43,7 @@ void fragment() {
 	float grain = fract(52.982*fract(dot(FRAGCOORD.xy,vec2(0.06711,0.00584))));
 	if (veil>0.01 && grain<veil*.78) discard;
 	// Only what stands between the lens and the hero opens up, never the floor.
-	float floor_line = CAMERA_POSITION_WORLD.y-INV_VIEW_MATRIX[2].y*view_arm-.75;
-	if (scenery && world.y>floor_line && -VERTEX.z<view_arm-.42) {
+	if (scenery && world.y>story_floor+.12 && -VERTEX.z<view_arm-.42) {
 		float dist = -VERTEX.z;
 		if (max(dist/(view_arm-.42),length(VERTEX.xy+vec2(0.,1.))/1.73)<.97+grain*.03) discard;
 	}

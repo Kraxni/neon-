@@ -68,6 +68,12 @@ func hub():
 	var done = w.saga.done
 	w.island(0,0,0,12.5)
 	w.spawn = w.O+Vector3(0,0,7.5)
+	# A station floor: two rings of worn tiles round the clock, and a border.
+	for band in [[7.3,30,.92,["d9a184","c4846e","e6bf92"]],[8.35,36,.86,["a8605a","b8736a"]],[11.55,64,.5,["6b3f5c","e6bf92"]]]:
+		for i in band[1]:
+			var a = TAU*(i+.5*(band[1]%4))/band[1]
+			if band[0]<9 and absf(angle_difference(a,PI))<.1: continue
+			w.put("Tile",w.O+Vector3(sin(a)*band[0],.006,cos(a)*band[0]),Vector3(TAU*band[0]/band[1]*.94,.7,band[2]),band[3][i%band[3].size()],a)
 	w.lounge()
 	for i in 7:
 		var a = lerpf(-1.32,1.32,i/6.0)
@@ -123,6 +129,7 @@ func morning():
 	span("dewfire",4.6)
 	c = isle(0,0,4.0)
 	w.shroom(c.x,c.y,c.z-1.4,12.6)
+	w.scene("mem1",c.x,c.y,c.z+2.4,2.6)
 	w.goal("bounce",c.x,c.y+1.6,c.z-1.4,"Up you go","bounce")
 	c = isle(1.4,2.7,5.0)
 	w.flagpost("bounce",c.x,c.y,c.z,4.6)
@@ -209,6 +216,8 @@ func noon():
 	w.jet(x,y,z+1.7,1.0,3.2,.6)
 	c = isle(1.4,.2,4.6)
 	w.lantern("key",c.x+2.2,c.y,c.z+1.0)
+	w.person("almanac",c.x+1.8,c.y,c.z-1.8,-.5,"tall2")
+	w.scene("tall2",c.x,c.y,c.z+1.2,2.8)
 	side(func():
 		w.shroom(c.x-3.0,c.y,c.z-.4,13.0)
 		w.slab(c.x-7.0,c.y+2.8,c.z-.4,3,3)
@@ -262,6 +271,7 @@ func afternoon():
 	c = isle(0,0,5.0)
 	w.lantern("page",c.x-2.4,c.y,c.z+1.6)
 	w.shroom(c.x,c.y,c.z-2.8,12.8)
+	w.scene("sketch3",c.x,c.y,c.z+1.6,2.6)
 	c = isle(1.6,2.8,3.4,1.0)
 	w.shroom(c.x,c.y,c.z-1.6,13.2)
 	c = isle(1.6,3.0,3.4,-2.0)
@@ -327,6 +337,7 @@ func storm():
 		w.letter(10,x+9.2,y+4.6,z+1.5))
 	c = isle(3.4,.6,7.0)
 	w.lantern("rod",c.x+4.4,c.y,c.z+2.6)
+	w.scene("mem4",c.x,c.y,c.z+3.4,2.8)
 	w.crystal("rods",c.x-4.8,c.y+1.7,c.z+1.0,3,{"limit":13.0})
 	w.crystal("rods",c.x+4.8,c.y+1.7,c.z-2.0,0,{"limit":13.0})
 	w.crystal("rods",c.x,c.y+1.7,c.z-4.8,1,{"limit":13.0})

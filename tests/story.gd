@@ -408,6 +408,50 @@ func play_chapter(index):
 		tick()
 	check(g.mode=="tally","hour %d reaches its result page"%index)
 
+# Each champion's ring trick: the marked floor hurts, the clean floor never does.
+func stagecraft():
+	g.battle.clear()
+	var ring = {"center":s.world.spawn,"radius":9.0}
+	var boss = g.battle.enlist(load("res://game/keeper.gd").new(),4,0,2,Map.CENTERS[4])
+	boss.set_physics_process(false)
+	boss.position = ring.center+Vector3(0,0,-40)
+	boss.phase = 1
+	var hurt = func(title,cast_trick,where,ticks,airborne=false):
+		var act = load("res://game/stagecraft.gd").new()
+		s.add_child(act)
+		act.setup(s,boss,title,ring)
+		cast_trick.call(act)
+		g.health = 5
+		g.invincible = 0
+		g.perfect_window = 0
+		g.dash = 0
+		var before = g.spirit.position.y
+		for i in ticks:
+			g.player.position = ring.center+where.call(act)
+			g.dodge_origin = g.player.position
+			if airborne: g.spirit.position.y = 1.2
+			act.next = 99
+			act.tick(1/60.0)
+		g.spirit.position.y = before
+		act.queue_free()
+		return 5-g.health
+	var book = func(a): a.close_book()
+	check(hurt.call("The Hushkeeper",book,func(a): return a.acts[0].axis*4 if a.acts else Vector3.ZERO,140)==1,"the closing page catches whoever stays on it")
+	check(hurt.call("The Hushkeeper",book,func(a): return a.acts[0].axis*-4 if a.acts else Vector3.ZERO,140)==0,"the bright page is safe")
+	var road = func(a): a.lane(0,0,0)
+	check(hurt.call("Old Rush Hour",road,func(_a): return Vector3.ZERO,130)==1,"traffic runs down whoever stands in the lane")
+	check(hurt.call("Old Rush Hour",road,func(_a): return Vector3(3,0,0),130)==0,"the pavement is safe")
+	var spot = func(a,i): return Vector3((i%3-1)*a.radius*1.36/3,0,(i/3-1)*a.radius*1.36/3)
+	var days = func(a): a.cross_out()
+	check(hurt.call("The Unfiled",days,func(a): return spot.call(a,a.acts[0].bad[0]) if a.acts else Vector3(9,0,9),125)==1,"a crossed out day is really crossed out")
+	check(hurt.call("The Unfiled",days,func(a): return spot.call(a,range(9).filter(func(i): return not i in a.acts[0].bad)[0]) if a.acts else Vector3(9,0,9),125)==0,"a clean day is safe")
+	var still = func(_a): pass
+	check(hurt.call("The Overwinder",still,func(_a): return Vector3(0,0,5),320)>=1,"the clock hands sweep the floor")
+	check(hurt.call("The Overwinder",still,func(_a): return Vector3(0,0,5),320,true)==0,"the clock hands can be jumped")
+	g.health = 5
+	g.battle.clear()
+	stand_at(s.world.spawn,Vector3.FORWARD)
+
 func mechanics():
 	# Blade, parry, plunge, fall and ledge rules on the opening hour.
 	w = s.world
@@ -606,6 +650,7 @@ func run():
 		if a.begins_with("--hour="): only = int(a.trim_prefix("--hour="))
 	if only<=0:
 		mechanics()
+		stagecraft()
 		resume()
 	s.begin(false)
 	if only>0:

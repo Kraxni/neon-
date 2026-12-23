@@ -123,13 +123,19 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/saga_levels.gd` | The layouts, front to back, as gaps and rises |
 | `game/saga_script.gd` | Every spoken line, letters and the shop |
 | `game/saga_cast.gd`, `game/saga_hud.gd` | Character models, portraits and story pages |
-| `game/blade.gd`, `game/fuse.gd` | The Bellblade and the Fusewick |
+| `game/blade.gd`, `game/brawl.gd` | The four weapons, their arts, launches, dazes, finishers and rank |
+| `game/foe.gd`, `game/fuse.gd`, `game/champion.gd` | Story enemies, the Fusewick and the sculpted champions |
+| `game/stagecraft.gd` | What each champion's ring does: clock hands, book, traffic, crossed out days |
+| `game/story_sound.gd` | Score layers and spoken syllables, `audio/story` |
+| `tools/blender/` | `cast`, `foes`, `bosses`, `arms`, `lands`, `props` and `pages`, all built on `forge.py` (Blender 5.3 Python module) |
 
 A jump clears about 4.2 m and rises 1.5 m. The second Wind jump roughly doubles the rise. Story arenas register in `Map.arenas` from index `STORY_BASE`, so enemies, warnings and guardian patterns work there unchanged. Champion stamina and phrases are in `saga.BOSSES`.
 
 Enemies between the lens and the spirit now thin out through the `veil` instance uniform. Their attack warnings stay solid.
 
-`tests/story.gd` plays all five hours. Its fights use scripted damage, so it proves that the story can be finished, not that the fights are well balanced. Balance figures came from a separate bot that takes real damage. No person has yet played the whole mode.
+Story meshes keep painted sRGB with baked occlusion in vertex colour, one minus glow in alpha and a material number in UV.x. `art/clay.gdshader` reads all three.
+
+`tests/story.gd` plays all seven hours. Use `-- --hour=N` in parallel processes to finish in under a minute. Its fights use scripted damage, so it proves that the story can be finished, not that the fights are well balanced. Balance figures came from a separate bot that takes real damage. No person has yet played the whole mode.
 
 ## The Drowned Archive
 

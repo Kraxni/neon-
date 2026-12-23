@@ -521,9 +521,10 @@ func _draw():
 	if game.fading>0: fade()
 
 func toast():
+	var lift = 26 if game.saga.active else 0 # Clears the marker above the element wheel.
 	var w = bold.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+72
-	band(Vector2(640,579),w,36,GLASS,16)
-	words(game.message,Vector2(640,586),19,PAPER)
+	band(Vector2(640,579-lift),w,36,GLASS,16)
+	words(game.message,Vector2(640,586-lift),19,PAPER)
 
 func hurt_veil():
 	draw_texture_rect(damage,Rect2(Vector2.ZERO,MID*2),false,Color(1,1,1,game.spirit.hurt*2.4))

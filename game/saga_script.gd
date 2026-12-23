@@ -35,8 +35,9 @@ const SCENES = {
 	["wick","And what day is today?"],
 	["hero","( Wednesday. )"],
 	["wick","SEE? You’re the first one who’s stopped to think about it! Everybody else just had two breakfasts and carried on!","shock"],
-	["wick","Somebody has stolen TUESDAY. The whole thing. With the lunches still in it.","angry"],
-	["wick","I’m Wick. I’m from Tuesday. I fell out through a gap at the edge, and I am coping extremely well.","proud"],
+	["wick","Somebody has stolen TUESDAY. The whole thing. With the lunches still in it.","angry","","picture:week"],
+	["wick","I’m Wick. I’m from Tuesday. I fell out through a gap at the edge.","shock","","picture:falling"],
+	["wick","And I am coping extremely well.","proud","","picture:"],
 	{"ask":"The spark is shaking quite a lot.","options":[
 		["Are you all right?","",[["wick","Nobody’s asked me that. In my whole life. Which is one day long, but still.","soft"]]],
 		["Which way in?","",[["wick","Straight to business! Good! If we stop I’ll start thinking about it!","scared"]]]]},

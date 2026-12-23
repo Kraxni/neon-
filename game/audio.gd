@@ -28,6 +28,7 @@ var effects_level = 4:
 		for fx in voices+space:
 			if fx.has_meta("level"): fx.volume_db = fx.get_meta("level")+gain_db(effects_level)
 var ending = false
+var story
 var silent_driver = false
 var region_track = -1
 var bird_time = 8.5
@@ -72,6 +73,9 @@ func _ready():
 	environment("breeze",Map.CENTERS[2]+Vector3(-4,3,3),-27,12)
 	environment("undercurrent",T.CENTER+Vector3(-6,4,6),-21,19)
 	environment("undercurrent",T.CENTER+Vector3(7,4,-6),-23,19)
+	story = preload("res://game/story_sound.gd").new()
+	add_child(story)
+	story.setup(silent_driver)
 	play_song(false)
 
 func emitter(unit:float,reach:float):
@@ -105,9 +109,11 @@ func mix(dt,game):
 	if game.garden.inside: region_track = 5
 	if game.hollow.inside and not title: region_track = 2 if game.player.position.x> -42 else 4
 	if game.stage==4 and not game.quiet: region_track = -1
-	if game.saga.active: region_track = game.saga.track()
+	var tale = game.saga.active and not title
+	if tale: region_track = -1
 	if game.archive.inside: region_track=7
 	var music_gain = VOLUMES[music_level]*(.62 if menu else 1.0)
+	story.mix(dt,game,music_gain if tale else 0.0)
 	for i in tracks.size():
 		var goal = 0.0
 		if i==0: goal = 0.0 if boss else (.77 if region_track>=0 else 1.0)
@@ -115,6 +121,7 @@ func mix(dt,game):
 		if i==1 and boss: goal = 1.0
 		if i==region_track: goal = 1.0
 		if i==6 and combat and not boss and not menu: goal = 1.0 if game.guarding else .73
+		if tale: goal = 0.0
 		levels[i] = move_toward(levels[i],goal,dt*(1.24 if i==6 else .76))
 		if silent_driver: continue
 		var layer = tracks[i]
@@ -187,7 +194,7 @@ func mute(value):
 
 func stop_all():
 	ending = true
-	for fx in tracks+voices+space:
+	for fx in tracks+voices+space+story.players.values()+story.talkers:
 		fx.stop()
 		fx.stream = null
 	for item in ambient:

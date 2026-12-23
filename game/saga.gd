@@ -16,13 +16,13 @@ const LETTERS = 21
 # Every hour's champion: stamina, one phrase of attacks per phase, and company
 # that arrives with the later phases as [x, z, kind, element].
 const BOSSES = {
-	"Dame Nettle":{"hp":1500,"pages":[[Guardian.RUSH,Guardian.FAN],[Guardian.RUSH,Guardian.PULSE,Guardian.RUSH]],"company":[[-5,3,7,2],[5,3,7,2]]},
-	"The Overwinder":{"hp":2900,"pages":[[Guardian.RAIN,Guardian.RUSH],[Guardian.CROSS,Guardian.FAN,Guardian.RAIN],[Guardian.PULSE,Guardian.RUSH,Guardian.CROSS]],"company":[[-5,3,6,0],[5,3,6,0],[0,6,7,0]]},
-	"The Hushkeeper":{"hp":3300,"pages":[[Guardian.FAN,Guardian.VOLLEY],[Guardian.STAFF,Guardian.FAN],[Guardian.WHEEL,Guardian.DOUBLE,Guardian.FAN]],"company":[[-6,0,1,3],[6,0,10,3]]},
-	"Old Rush Hour":{"hp":2900,"pages":[[Guardian.PULSE,Guardian.VOLLEY],[Guardian.DOUBLE,Guardian.RUSH],[Guardian.STAFF,Guardian.PULSE,Guardian.CROSS]],"company":[[-6,2,5,2],[6,2,6,2],[0,6,7,2]]},
-	"The Evening":{"hp":2300,"pages":[],"company":[]},
-	"The Unfiled":{"hp":4200,"pages":[[Guardian.RAIN,Guardian.PULSE],[Guardian.RUSH,Guardian.CROSS,Guardian.FAN],[Guardian.DOUBLE,Guardian.RAIN,Guardian.RUSH,Guardian.WHEEL]],"company":[[-6,1,7,1],[6,1,7,0],[0,6,5,2]]},
-	"Miss Almanac":{"hp":5600,"pages":[[Guardian.CUT,Guardian.FAN],[Guardian.CUT,Guardian.RAIN,Guardian.PULSE],[Guardian.STAFF,Guardian.CUT,Guardian.VOLLEY],[Guardian.CUT,Guardian.WHEEL,Guardian.CUT,Guardian.DOUBLE]],"company":[[-6,1,9,2],[6,1,5,3]]}}
+	"Dame Nettle":{"hp":2300,"pages":[[Guardian.RUSH,Guardian.FAN],[Guardian.RUSH,Guardian.PULSE,Guardian.RUSH]],"company":[[-5,3,7,2],[5,3,7,2]]},
+	"The Overwinder":{"hp":5200,"pages":[[Guardian.RAIN,Guardian.RUSH],[Guardian.CROSS,Guardian.FAN,Guardian.RAIN],[Guardian.PULSE,Guardian.RUSH,Guardian.CROSS]],"company":[[-5,3,6,0],[5,3,6,0],[0,6,7,0]]},
+	"The Hushkeeper":{"hp":6200,"pages":[[Guardian.FAN,Guardian.VOLLEY],[Guardian.STAFF,Guardian.FAN],[Guardian.WHEEL,Guardian.DOUBLE,Guardian.FAN]],"company":[[-6,0,1,3],[6,0,10,3]]},
+	"Old Rush Hour":{"hp":5000,"pages":[[Guardian.PULSE,Guardian.VOLLEY],[Guardian.DOUBLE,Guardian.RUSH],[Guardian.STAFF,Guardian.PULSE,Guardian.CROSS]],"company":[[-6,2,5,2],[6,2,6,2],[0,6,7,2]]},
+	"The Evening":{"hp":3600,"pages":[],"company":[]},
+	"The Unfiled":{"hp":6000,"pages":[[Guardian.RAIN,Guardian.PULSE],[Guardian.RUSH,Guardian.CROSS,Guardian.FAN],[Guardian.DOUBLE,Guardian.RAIN,Guardian.RUSH,Guardian.WHEEL]],"company":[[-6,1,7,1],[6,1,7,0],[0,6,5,2]]},
+	"Miss Almanac":{"hp":7200,"pages":[[Guardian.CUT,Guardian.FAN],[Guardian.CUT,Guardian.RAIN,Guardian.PULSE],[Guardian.STAFF,Guardian.CUT,Guardian.VOLLEY],[Guardian.CUT,Guardian.WHEEL,Guardian.CUT,Guardian.DOUBLE]],"company":[[-6,1,9,2],[6,1,5,3]]}}
 const FALL_DEPTH = 8.5
 var game
 var kit
@@ -57,6 +57,7 @@ var wave = 0
 var wave_delay = 0.0
 var boss = null
 var boss_phase = 0
+var ring_trick = null
 var last_letter = -1
 var letter_time = 0.0
 
@@ -444,6 +445,9 @@ func spawn_wave():
 			if card.pages.size()>0: foe.guardian.arrange(card.pages)
 			world.dismiss_guests()
 			game.sound.play_song(true)
+			ring_trick = preload("res://game/stagecraft.gd").new()
+			add_child(ring_trick)
+			ring_trick.setup(self,foe,arena.boss,arena)
 	if boss==null and arena.waves.size()>1 or arena.endless:
 		game.shout("Wave %d"%(wave+1) if arena.endless else "Wave %d of %d"%[wave+1,arena.waves.size()],1.4)
 
@@ -682,6 +686,7 @@ func skip_scene():
 func end_scene():
 	lines = []
 	picture = ""
+	mood_music = ""
 	for item in world.props:
 		if item.kind=="person" and is_instance_valid(item.node):
 			item.node.mood = ""
@@ -708,7 +713,7 @@ func bark(who,text,duration=4.2):
 	page.portrait(who)
 	var f = figure(who)
 	if f: f.talking = 1.8
-	game.sound.cue("answer",cast.VOICE[who],-17)
+	for i in 2: get_tree().create_timer(.12*i).timeout.connect(func(): game.sound.story.say(who,-13+game.sound.gain_db(game.sound.effects_level)))
 
 func figure(who):
 	if who=="wick": return wick
@@ -732,7 +737,7 @@ func talk_tick(dt):
 	notice_time = maxf(0,notice_time-dt)
 	shown = minf(text.length(),shown+dt*48)
 	if int(shown)/3!=was/3 and shown<text.length() and text[int(shown)]!=" ":
-		game.sound.cue("tinkle",cast.VOICE[who]*randf_range(.92,1.1),-21)
+		game.sound.story.say(who,-15+game.sound.gain_db(game.sound.effects_level))
 	world.tick(dt)
 	tick_wick(dt)
 	page.tick(dt)
@@ -874,15 +879,21 @@ func ride(dt):
 
 # --- Per tick -------------------------------------------------------------
 
+# In conversation Wick stays where the lens can see that face, near whoever talks.
 func wick_goal():
 	var s = game.spirit
+	if game.mode=="talk":
+		var view = game.camera.global_basis
+		var side = Map.flat(view.x).normalized()
+		var alone = line<lines.size() and lines[line] is Array and lines[line][0]=="wick"
+		return game.player.position+Vector3.UP*(s.position.y+(1.0 if alone else .95))+side*(1.45 if alone else -1.25)-Map.flat(view.z).normalized()*(.1 if alone else .5)
 	var right = Map.flat(s.facing).cross(Vector3.UP).normalized()
-	return game.player.position+Vector3.UP*(s.position.y+.72)+right*(-1.0 if game.mode=="talk" else .95)-s.facing*(-.35 if game.mode=="talk" else .45)
+	return game.player.position+Vector3.UP*(s.position.y+.72)+right*.95-s.facing*.45
 
 func tick_wick(dt):
 	if wick==null: return
 	wick.position = wick.position.lerp(wick_goal(),1-exp(-dt*6.5))
-	var look = Map.flat(game.player.position-wick.position) if game.mode=="talk" else game.spirit.facing
+	var look = Map.flat(game.player.position-wick.position).normalized()*.55+Map.flat(game.camera.global_basis.z) if game.mode=="talk" else game.spirit.facing
 	if look.length()>.1: wick.rotation.y = lerp_angle(wick.rotation.y,atan2(look.x,look.z),1-exp(-dt*7))
 	wick.tick(dt)
 
@@ -958,10 +969,13 @@ func cut(at,angle,delay):
 	cuts.append({"node":n,"age":-delay,"at":at,"dir":Vector3(sin(angle),0,cos(angle)),"span":span})
 
 func drop_cuts():
+	if ring_trick: ring_trick.queue_free()
+	ring_trick = null
 	for c in cuts: c.node.queue_free()
 	cuts.clear()
 
 func tick_cuts(dt):
+	if ring_trick: ring_trick.tick(dt)
 	for i in range(cuts.size()-1,-1,-1):
 		var c = cuts[i]
 		var was = c.age
@@ -1052,10 +1066,6 @@ func to_hub():
 	if closing and Script_.SCENES.has("epilogue_"+kind):
 		play("epilogue_"+kind)
 		save()
-
-func track():
-	# Regional score for the hour: see audio.gd.
-	return [5,2,3,4,6,3,6][level] if level>=0 else 3
 
 const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffc98f",3:"8f9bc4",4:"6a5aa8",5:"e3d6ea",6:"d98a86"}
 const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"b0713f",3:"39406f",4:"150f33",5:"7f8cc8",6:"4a2350"}

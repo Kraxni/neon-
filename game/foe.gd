@@ -37,7 +37,7 @@ func build(world,index,type,element,p):
 	role = type
 	var card = ROLES[role]
 	super.build(world,index,card[1],element,p)
-	maximum = card[2]+Map.rank(stage)*card[3]
+	maximum = roundi((card[2]+Map.rank(stage)*card[3])*(1.5 if role<INKLING or role>BRUTE else 1.25))
 	hp = maximum
 	radius = card[4]
 	size = card[5]
@@ -322,7 +322,7 @@ func nurse(dt,distance,dir,others):
 				game.sound.cue_at("seed",position,1.4,-6)
 				for other in others:
 					if other==self or other.hp<=0: continue
-					other.hp = mini(other.maximum,other.hp+maxi(8,roundi(other.maximum*.22)))
+					other.hp = mini(other.maximum,other.hp+maxi(8,roundi(other.maximum*(.02 if other.guardian else .22))))
 					game.battle.pulse(other.position+Vector3.UP*.4,"8dffa8",3.4)
 			else:
 				game.hostile_shot(position,charge_dir,false)

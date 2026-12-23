@@ -234,10 +234,10 @@ def lamp(kind,p,energy,color,size=1,at=(0,1,0)):
     o=bpy.data.objects.new(kind,l); bpy.context.scene.collection.objects.link(o)
     o.location=V(p); o.rotation_euler=(V(at)-V(p)).to_track_quat('-Z','Y').to_euler(); return o
 
-def shoot(path,eye,at,lens=50,size=(960,540),samples=24,sky=('2a2350','ff9c7a'),fstop=0,transparent=False):
+def shoot(path,eye,at,lens=50,size=(960,540),samples=24,sky=('2a2350','ff9c7a'),fstop=0,transparent=False,view='AgX'):
     s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.device='CPU'; s.cycles.samples=samples; s.cycles.use_denoising=True
     s.render.resolution_x,s.render.resolution_y=size; s.render.filepath=path; s.render.film_transparent=transparent
-    s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'
+    s.view_settings.view_transform=view; s.view_settings.look='AgX - Medium High Contrast' if view=='AgX' else 'None'
     c=bpy.data.cameras.new('c'); c.lens=lens; o=bpy.data.objects.new('c',c); s.collection.objects.link(o)
     o.location=V(eye); o.rotation_euler=(V(at)-V(eye)).to_track_quat('-Z','Y').to_euler(); s.camera=o
     if fstop: c.dof.use_dof=True; c.dof.focus_distance=(V(at)-V(eye)).length; c.dof.aperture_fstop=fstop

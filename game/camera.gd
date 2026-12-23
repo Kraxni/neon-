@@ -142,6 +142,7 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		else:
 			distance += clampf(displacement,-dt*14.0,dt*6.75)
 	RenderingServer.global_shader_parameter_set("view_arm",distance)
+	RenderingServer.global_shader_parameter_set("story_floor",ground.y)
 	shake = maxf(0,shake-dt*.69)
 	fov_boost = lerpf(fov_boost,3.2 if burst else 1.9*smoothstep(6.0,8.55,velocity.length()),spring)
 	clock += dt
