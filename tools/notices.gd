@@ -13,6 +13,8 @@ func _initialize():
 	for font in ["cinzel","nunito"]:
 		f.store_line("\n"+font.to_upper()+"\n")
 		f.store_line(FileAccess.get_file_as_string("res://art/fonts/"+font+"/OFL.txt"))
+	f.store_line("\nDEBUG MENU\n")
+	f.store_line(FileAccess.get_file_as_string("res://addons/debug_menu/LICENSE.md"))
 	for record in Engine.get_copyright_info():
 		f.store_line("\n"+record.name)
 		for part in record.parts:
