@@ -392,6 +392,7 @@ func run():
 	preload("res://tests/targeting.gd").new().run(self)
 	preload("res://tests/forge_arts.gd").new().run(self)
 	gate_checks()
+	preload("res://tests/archive.gd").new().run(self)
 	var creek = Vector3(g.Map.stream_x(0),0,0)
 	var shore = Vector3(-6,0,0)
 	var channel = g.Flight.ground(creek,0)
@@ -599,7 +600,7 @@ func resonance_checks():
 func audio_checks():
 	g.start(false)
 	var bank = g.sound
-	for i in range(2,7):
+	for i in range(2,8):
 		var sample = bank.tracks[i].stream
 		var seconds = 10.88 if i==6 else 21.76
 		check(absf(sample.get_length()-seconds)<.005 and absf(sample.loop_end/float(sample.mix_rate)-seconds)<.005,"arrangement aligned %d"%i)

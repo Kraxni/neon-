@@ -30,6 +30,7 @@ var gifts = 0
 var loom = preload("res://game/loom.gd").new()
 var mastery = preload("res://game/mastery.gd").new()
 var garden = preload("res://game/garden.gd").new()
+var archive = preload("res://game/archive.gd").new()
 var hollow = preload("res://game/hollow.gd").new()
 var blade = preload("res://game/blade.gd").new()
 var saga = preload("res://game/saga.gd").new()
@@ -86,6 +87,8 @@ func _ready():
 	garden.reset(0)
 	add_child(hollow)
 	hollow.build(self)
+	add_child(archive)
+	archive.build(self)
 	add_child(sound)
 	add_child(battle)
 	battle.setup(self)
@@ -178,6 +181,7 @@ func save_game():
 	config.set_value("profile","gifts",gifts)
 	config.set_value("profile","garden",garden.tier)
 	hollow.save_profile()
+	archive.save_profile()
 	config.set_value("profile","branches",mastery.branches)
 	config.set_value("profile","dye",mastery.dye)
 	config.set_value("profile","forge_arts",mastery.arts)
@@ -200,6 +204,7 @@ func start(resume):
 	gifts = config.get_value("profile","gifts",0) if resume else 0
 	garden.reset(config.get_value("profile","garden",0) if resume else 0)
 	hollow.load_profile(resume)
+	archive.load_profile(resume)
 	mastery.load_profile(self,resume)
 	for i in 3: loom.towers[i][1].material_override=kit.material(Map.GOLD if gifts&(2<<i) else "6bffff",1)
 	quiet = config.get_value("profile","clear",false) if resume else false
@@ -249,6 +254,7 @@ func respawn():
 	stage = chapter
 	garden.reset(garden.tier)
 	hollow.reset()
+	archive.surface()
 	reset_hero(Map.landing(chapter))
 	health = max_hearts()
 	camera.reset_view()
@@ -341,7 +347,7 @@ func ring():
 	if saga.active:
 		saga.interact()
 		return
-	if hollow.interact() or garden.interact(): return
+	if archive.interact() or hollow.interact() or garden.interact(): return
 	if loom.id>0:
 		loom.begin(loom.id)
 		mode="loom"
@@ -588,6 +594,7 @@ func travel(dt):
 		displacement = (prior_speed+speed)*(.5*ramp)+speed*(dt-ramp)+blade.glide()*dt
 	var from = player.position
 	if saga.active: player.position = saga.move(displacement)
+	elif archive.inside: player.position = archive.resolve(player.position+displacement)
 	else: player.position = Flight.resolve(player.position+displacement,island.crossings.passable(opened,player.position),island.blocks,hollow.progress)
 	# Keep the tangential component when the walkable boundary blocks motion.
 	var blocked = Map.flat(displacement-(player.position-from)) if not saga.active else Vector3.ZERO
@@ -611,6 +618,7 @@ func travel(dt):
 				sound.step(underfoot(),true,speed.length())
 	var gap = battle.lock_vector()
 	var friend = hollow.W.BRIN if hollow.inside else garden.C
+	if archive.inside: friend = archive.T.CENTER+archive.T.GUIDE
 	spirit.watch(friend-player.position if gap.is_zero_approx() else gap)
 	spirit.animate(dt,speed,saga.height() if saga.active else spirit.position.y,clampf(dash/DASH_DURATION,0,1),Vector3.ZERO if blade.busy() else gap)
 	blade.pose()
@@ -651,7 +659,7 @@ func _physics_process(dt):
 	if mode in ["play","title","won"]:
 		RenderingServer.global_shader_parameter_set("spirit_pos",player.position+Vector3.UP*spirit.position.y)
 		effects.tick(dt)
-		if not saga.active: island.wonders.tick(dt,player.position,saved_end)
+		if not saga.active and not archive.inside: island.wonders.tick(dt,player.position,saved_end)
 	if mode=="title":
 		title_time+=dt
 		island.tick(dt,0)
@@ -679,13 +687,14 @@ func _physics_process(dt):
 		travel(dt)
 		saga.tick(dt)
 		if mode!="play": return
-	else:
-		travel(dt)
+	else: travel(dt)
+	if not saga.active and not archive.inside:
 		explore()
 		loom.tick(self)
 		garden.tick(dt)
 		hollow.tick(dt)
 		island.tick(dt,opened)
+	if not saga.active: archive.tick(dt)
 	blade.tick(dt)
 	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_J) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
 	queued_cast = .22 if attack_buffer else maxf(0,queued_cast-dt)
@@ -834,9 +843,11 @@ func _unhandled_input(e):
 			return
 		if key in [KEY_RIGHT,KEY_D] or button==JOY_BUTTON_DPAD_RIGHT:
 			if slot==6: slot=0
-			elif garden.tier>0: slot=5
+			elif slot==1 and archive.board.visited: slot=7
+			elif slot!=7 and garden.tier>0: slot=5
 		if key in [KEY_LEFT,KEY_A] or button==JOY_BUTTON_DPAD_LEFT:
 			if slot==5: slot=0
+			elif slot==7: slot=1
 			elif hollow.progress>0: slot=6
 		if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot=mini(4,slot+1) if slot<5 else 0
 		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot=maxi(0,slot-1) if slot<5 else 0
@@ -904,7 +915,7 @@ func _unhandled_input(e):
 	if map_key:
 		battle.cancel_charge()
 		mode="atlas"
-		slot=6 if hollow.inside else stage
+		slot=7 if archive.inside else (6 if hollow.inside else (5 if garden.inside and garden.tier>0 else stage))
 		return
 	if key in [KEY_1,KEY_2,KEY_3,KEY_4]: attune(key-KEY_1)
 	if key==KEY_SPACE or button==JOY_BUTTON_A: leap()
@@ -946,12 +957,14 @@ func warp(index):
 	slot=index
 	var east = index==5 and garden.tier>0
 	var west = index==6 and hollow.progress>0
-	if not quiet or (not east and not west and (index<0 or index>chapter)):
+	var dive = index==7 and archive.board.visited and chapter>=1 and opened>=2
+	if not quiet or (not east and not west and not dive and (index<0 or index>chapter)):
 		sound.cue("warn",1.6,-16)
 		return
 	slot=0
 	mode="play"
-	stage=0 if east or west else index
+	stage=1 if dive else (0 if east or west else index)
+	archive.surface()
 	garden.reset(garden.tier)
 	hollow.reset()
 	player.position=Map.HAVEN+Vector3.LEFT*4.3 if east else Map.landing(stage)
@@ -977,11 +990,15 @@ func warp(index):
 	loom.id=-1
 	effects.reset()
 	camera.reset_view()
+	if dive:
+		battle.clear()
+		archive.enter()
 	if east: camera.heading = -PI/2
 	if west: camera.heading = PI/2
 	camera.follow(.1,player.position,0,false,false,true)
 	camera.reset_physics_interpolation()
 	player.reset_physics_interpolation()
 	sound.cue("chime")
-	shout("Cinderhollow" if west else ("Lamplighter’s Garden" if east else Map.PLACES[stage]))
+	if dive: shout("Nemi    •    Two shells keep your first memory. Light them both." if not archive.board.pearl else "The Drowned Archive",4.2)
+	else: shout("Cinderhollow" if west else ("Lamplighter’s Garden" if east else Map.PLACES[stage]))
 	fading=.54

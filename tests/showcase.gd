@@ -119,6 +119,7 @@ func run():
 	await gait_review()
 	await mastery_review()
 	await gate_review()
+	await archive_review()
 	await benchmark()
 	await sound_check()
 	game.sound.stop_all()
@@ -129,6 +130,72 @@ func run():
 	await process_frame
 	print(captures," rendered views, ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func archive_review():
+	region(2,true)
+	game.warp(1)
+	var a=game.archive
+	var t=a.T
+	game.attune(1,false)
+	game.player.position=t.POOL
+	tick(68)
+	game.camera.reset_physics_interpolation()
+	game.player.reset_physics_interpolation()
+	await capture("east_pool")
+	game.ring()
+	tick(56)
+	await capture("archive")
+	game.message_time=0.
+	await capture("vault",false)
+	var art=a.chamber
+	if not a.inside or not art:
+		failures+=1
+		return
+	game.mode="atlas"
+	await capture("vault_map")
+	game.mode="play"
+	game.player.position=t.CENTER+t.GUIDE+Vector3(-2.04,0,.31)
+	tick(28)
+	game.ring()
+	game.player.reset_physics_interpolation()
+	var face=t.CENTER+art.canopy.position
+	game.camera.position=face+Vector3(-1.69,.22,3.16)
+	game.camera.look_at(face)
+	game.camera.reset_physics_interpolation()
+	await capture("nemi",false)
+	game.player.position=t.CENTER+Vector3(-3.62,0,4.52)
+	tick(40)
+	game.ring()
+	tick(32)
+	game.message_time=.0
+	game.player.reset_physics_interpolation()
+	await capture("optic")
+	game.player.position=t.CENTER+Vector3(-4.06,0,-2.69)
+	tick(35)
+	game.ring()
+	tick(75)
+	await capture("echo")
+	game.camera.position=t.CENTER+Vector3(0,19,8)
+	game.camera.look_at(t.CENTER)
+	game.camera.reset_physics_interpolation()
+	await capture("light_table",false)
+	a.board.facets=[2,1,1,2,2,1]
+	a.board.trace()
+	tick(90)
+	a.board.facets=[2,0,1,2,0,1]
+	a.board.trace()
+	game.player.position=t.CENTER+Vector3(1.21,0,-7.1)
+	tick(108)
+	game.camera.reset_physics_interpolation()
+	game.player.reset_physics_interpolation()
+	await capture("archive_altar")
+	game.player.position=t.CENTER+Vector3(1.,1.32,-11.57)
+	tick(26)
+	game.ring()
+	tick(32)
+	await capture("pearl")
+	a.board.restore(-1,0)
+	game.warp(0)
 
 func gate_review():
 	var gates=game.island.crossings
@@ -463,6 +530,24 @@ func sound_check():
 		printerr("Music did not crossfade ",game.sound.levels)
 		failures += 1
 	print("Crossfade overlap ",overlap," into Copper Baths")
+	game.opened=2
+	game.archive.board.visited=true
+	game.warp(7)
+	var archive_fade=false
+	for step in 7:
+		monitor.clear_buffer()
+		await create_timer(.23).timeout
+		var levels=game.sound.levels
+		if levels[2]>.07 and levels[7]>.07: archive_fade=true
+		var energy=energy_of(monitor)
+		if energy.length()<.0002 or energy.length()>.73: failures+=1
+	if not archive_fade or game.sound.levels[7]<.99 or game.sound.levels[2]>.01:
+		failures+=1
+		printerr("Archive score did not reach full level")
+	print("Archive music crossfade ",archive_fade)
+	game.warp(1)
+	for i in 100: game.sound.mix(1./60.,game)
+	if game.sound.levels[7]>0. or game.sound.levels[2]<.99: failures+=1
 	# Turn down music and ambient sources for an isolated pan check.
 	game.sound.set_process(false)
 	for layer in game.sound.tracks: layer.stop()
@@ -504,7 +589,7 @@ func benchmark():
 	# simulation loops in the other tests. V-sync changes only on this test window.
 	var sync = DisplayServer.window_get_vsync_mode()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	for scenario in range(4):
+	for scenario in range(5):
 		game.low = scenario==2
 		game.video()
 		region(0 if scenario==0 else 3,false)
@@ -513,6 +598,11 @@ func benchmark():
 			game.quiet=true
 			game.hollow.progress=3
 			game.warp(6)
+		if scenario==4:
+			game.battle.clear()
+			game.quiet=true
+			game.archive.board.visited=true
+			game.warp(7)
 		game.invincible = 200
 		var samples = []
 		var last_frame = 0
@@ -532,7 +622,7 @@ func benchmark():
 				peak_triangles = maxi(peak_triangles,Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 			last_frame = now
 		samples.sort()
-		print("Scene ",["Rise","Kitewatch FX","Kitewatch Light","Cinderhollow"][scenario],
+		print("Scene ",["Rise","Kitewatch FX","Kitewatch Light","Cinderhollow","Archive"][scenario],
 			" median ms ",samples[45]," p95 ms ",samples[85]," peak draws ",peak_calls," primitives ",peak_triangles)
 	game.hollow.load_profile(false)
 	DisplayServer.window_set_vsync_mode(sync)

@@ -36,6 +36,8 @@ var counter = 0.0
 var challenger = null
 var cooldown = 0.0
 var surge = 0.0
+var pearl_delay = 0.
+var pearl_target
 var serial = 0
 var life_sap = 0
 var arts = preload("res://game/forge_arts.gd").new()
@@ -73,6 +75,8 @@ func cancel_charge():
 	game.spirit.charge = 0.0
 
 func reset_chain():
+	pearl_delay=0.
+	pearl_target=null
 	cancel_charge()
 	heavy_rest = 0.0
 	combo = 0
@@ -312,6 +316,10 @@ func strike(foe,s):
 	arts.impact(foe,s)
 	surge = minf(1, surge+(.09 if el==1 else .16))
 	if s.riposte:
+		if game.archive.board.pearl and s.primary and not s.get("echoed",false):
+			s.echoed=true
+			pearl_target=foe
+			pearl_delay=.26
 		game.hit_pause = .052
 		surge = minf(1.0,surge+.08)
 		if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.082)
@@ -465,7 +473,25 @@ static func crosses(from,to,center,radius,height):
 	var u = clampf(gap.dot(axis)/maxf(.000001,axis.length_squared()),a,b)
 	return (gap-axis*u).length_squared()<radius*radius
 
+func echo(dt):
+	if pearl_delay<=0: return
+	pearl_delay=maxf(0.,pearl_delay-dt)
+	if pearl_delay>0: return
+	var target=pearl_target
+	pearl_target=null
+	if not is_instance_valid(target) or target.hp<=0 or not enemies.has(target): return
+	var origin=game.player.position+Vector3.UP*(1.76+game.spirit.position.y)
+	var dir=(target.position+Vector3.UP*target.body.position.y-origin).normalized()
+	bolt(origin,dir,1,false,0.,target)
+	var echo_shot=shots.back()
+	echo_shot.power=.76
+	echo_shot.speed*=1.18
+	echo_shot.node.scale=Vector3.ONE*1.32
+	kit.part(echo_shot.node,"ReefDart",Vector3.ZERO,Vector3.ONE*.72,"8df2ff",30,Vector3(0,-PI/2,0))
+	game.sound.cue("tinkle",1.33,-14)
+
 func tick(dt,shooting):
+	echo(dt)
 	reticle = maxf(.0,reticle-dt)
 	heavy_rest = maxf(0,heavy_rest-dt)
 	if charging:

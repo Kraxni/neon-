@@ -50,7 +50,7 @@ func experience(g):
 	var total = g.seed_count()+g.garden.tier*3+mini(5,g.opened)*4
 	for i in range(1,4):
 		if g.gifts&(1<<i): total += 3
-	return total+g.hollow.progress+int(g.hollow.opal)*2
+	return total+int(g.archive.board.pearl)*3+int(g.archive.board.memories&1)+int((g.archive.board.memories>>1)&1)+g.hollow.progress+int(g.hollow.opal)*2
 
 func level(g):
 	return 1+floori(experience(g)/10.0)

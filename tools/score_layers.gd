@@ -201,9 +201,62 @@ func foley():
 	tone(.3,83,.31,.24,"reed")
 	save_track("warble")
 
+func bubbles(at,pitch,size,volume):
+	var start=roundi(at*RATE)
+	var count=roundi(size*RATE)
+	for i in count:
+		var t=float(i)/RATE
+		var f=pitch*TAU*t
+		var progress=t/size
+		var p=f*(.81+.125*progress)+.56*sin(26.*t)
+		var envelope=smoothstep(0.,.012,t)*exp(-6.5*progress)*(1.-smoothstep(.79,1.,progress))
+		mixdown[(start+i)%mixdown.size()]+=(sin(p)+.21*sin(p*2.03))*envelope*volume
+
+func archive_score():
+	# Glass pickups from the previous bar answer a slow viola line. Both
+	# delayed copies wrap into the head of the loop, like the reverberant hall.
+	rng.seed=76134
+	blank(32*BEAT)
+	for bar in 8:
+		var chord=CHORDS[bar]
+		var start=bar*BEAT*4.
+		tone(start,chord[0],3.78,.49,"bow")
+		tone(start+.31,chord[2],3.27,.24,"bow")
+		var phrase=ANSWER[bar]
+		for j in range(2 if bar%2 else 3):
+			var delay=[.17,1.75,2.96][j]*BEAT
+			var note=phrase[2-j]+(12 if j==1 else 0)
+			for k in 3:
+				tone(start+delay+BEAT*.75*k,note,1.86,[.69,.183,.086][k],"glass")
+		if bar in [2,6]: tone(start+1.82,chord[1]+12,2.75,.36,"reed")
+	save_track("tideglass",true)
+	blank(10.88)
+	for i in 21:
+		brush(i*.52,2.6,.69,.0092,.97)
+		brush(i*.52+.17,1.76,.087,.062,1.37)
+	for i in 6:
+		var at=rng.randf()*10.88
+		for j in 4:
+			bubbles(at+.061*j,rng.randf_range(365.,835.)+44*j,.29,.026)
+	save_track("undercurrent",true)
+	blank(.53)
+	tone(0,55,.46,.6,"string")
+	tone(.051,74,.45,.46,"glass")
+	tone(.12,81,.32,.23,"vessel")
+	brush(0,.19,.18,.21,6.)
+	save_track("facet")
+	blank(1.68)
+	for i in 7:
+		bubbles(i*.099,522.-48.*i,.62,.53)
+		brush(.063*i,.88,.65,.044,1.41)
+	tone(.25,38,1.42,.29,"bow")
+	tone(.31,57,1.19,.41,"glass")
+	save_track("dive")
+
 func _initialize():
 	rng.seed=909721
 	instruments()
 	ambience()
 	foley()
+	archive_score()
 	quit(1 if errors else 0)
