@@ -1,6 +1,7 @@
 extends "res://game/keeper.gd"
 ## Fusewicks run at the player and go off. A blade stroke bats them away,
 ## lit, into whoever is standing on the far side.
+const Cast = preload("res://game/saga_cast.gd")
 const FUSE = 1.25
 const BLAST = 2.7
 var fuse = -1.0
@@ -8,6 +9,7 @@ var flying = 0.0
 var heading = Vector3.ZERO
 var flame
 var shell
+var soles = [null,null]
 
 func build(world,index,type,element,p):
 	super.build(world,index,type,element,p)
@@ -15,16 +17,16 @@ func build(world,index,type,element,p):
 	hp = 30
 	radius = .58
 	for n in body.get_children(): n.visible = false
-	shell = kit.node(body,Vector3.DOWN*.18)
-	kit.part(shell,"orb",Vector3.ZERO,Vector3.ONE*1.12,"2c2147")
-	kit.part(shell,"hoop",Vector3.ZERO,Vector3(1.2,1.8,1.2),GOLD)
-	kit.part(shell,"disc",Vector3.UP*.56,Vector3(.42,.2,.42),GOLD)
-	kit.part(shell,"disc",Vector3(.05,.76,0),Vector3(.09,.34,.09),"e8d4b0",0,Vector3(0,0,-.3))
-	flame = kit.part(shell,"drop",Vector3(.12,1.0,0),Vector3(.26,.42,.26),"ffb03a",1)
-	for s in [-1,1]:
-		kit.part(shell,"orb",Vector3(.2*s,.08,.5),Vector3(.24,.28,.1),"fff4d8",1)
-		kit.part(shell,"orb",Vector3(.17*s,.07,.56),Vector3(.1,.14,.07),"2a1430")
-		kit.part(shell,"bud",Vector3(.28*s,-.6,.08),Vector3(.34,.2,.46),GOLD)
+	shell = load("res://art/story/foe_fuse.glb").instantiate()
+	body.add_child(shell)
+	shell.position = Vector3.DOWN*.8
+	shell.scale = Vector3.ONE*1.2
+	for n in shell.find_children("*","Node3D",true,false):
+		if n is MeshInstance3D: n.material_override = Cast.skin()
+		match String(n.name):
+			"flame": flame = n
+			"foot_l": soles[1] = n
+			"foot_r": soles[0] = n
 
 func guarded(): return false
 
@@ -68,7 +70,10 @@ func explode():
 
 func step(dt,others):
 	animate(dt)
-	flame.scale = Vector3(.26,.42,.26)*(1+.35*sin(elapsed*31))
+	flame.scale = Vector3.ONE*(1.05+.3*sin(elapsed*31))*(1.6 if fuse>=0 else 1.0)
+	shell.rotation.z = .16*sin(elapsed*11)
+	for i in 2:
+		if soles[i]: soles[i].rotation.x = .9*sin(elapsed*22+PI*i)
 	shell.rotation.x = 0.0
 	if hp<=0: return
 	if flying>0:

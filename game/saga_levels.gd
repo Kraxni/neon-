@@ -8,7 +8,7 @@ const LOOKS = {
 	2:{"turf":"9a9a4c","trim":"8a4f3a","rock":"6d4a4a","path":"e9c48a","stones":["94604a","b07c58"],"leaf":["b98b3e","7d9a52"],"slab":"b3714a","weak":"a07a6c","ghost":"ffd9a0","glow":"ffc870","banner":"7f5aa0","far":"book"},
 	3:{"turf":"5f8f8a","trim":"46507e","rock":"3f4368","path":"a9b8cc","stones":["59628c","6f7aa3"],"leaf":["5c9a86","7f8fc0"],"slab":"7886b0","weak":"6a6f8c","ghost":"c4e4ff","glow":"ffe67a","banner":"ffb347","far":"sail"},
 	4:{"turf":"4a4a8c","trim":"b8874f","rock":"2a2456","path":"8d7cc4","stones":["443a78","5b4c94"],"leaf":["6f5fc0","a86fc0"],"slab":"5d4f9e","weak":"54497e","ghost":"a7a2ff","glow":"ffd98a","banner":"c86fd0","far":"star"},
-	5:{"turf":"f2ecdf","trim":"8c93ab","rock":"c9cede","path":"fffaf0","stones":["b9bfd2","d5d9e6"],"leaf":["dfe3ee","f6d9d9"],"slab":"f4eee2","weak":"d8d3cb","ghost":"cfe0ff","glow":"ffe9b8","banner":"e2566c","far":"crane"},
+	5:{"turf":"cfc4e8","trim":"5a59a0","rock":"a99dd0","path":"dcd2ef","stones":["8f84bc","b3a8d8"],"leaf":["fff4e2","e8b8d0"],"slab":"e6dcf2","weak":"d8d3cb","ghost":"cfe0ff","glow":"ffe9b8","banner":"e2566c","far":"crane"},
 	6:{"turf":"b86a72","trim":"7a2f45","rock":"4a2440","path":"f0d9c2","stones":["7d3b52","9a5263"],"leaf":["d9808a","f0b48c"],"slab":"d8a48e","weak":"9d6f77","ghost":"ffd0c0","glow":"ffd27a","banner":"ff5c74","far":"clock"}}
 var w
 var x = 0.0
@@ -53,6 +53,7 @@ func build(world,index):
 	w.look = LOOKS[index]
 	w.land = "Land"+("Hub" if index<0 else str(index))
 	w.kit.learn("res://art/story/land_%s.glb"%("hub" if index<0 else str(index)),w.land)
+	w.kit.learn("res://art/story/props.glb","Prop")
 	match index:
 		-1: hub()
 		0: morning()

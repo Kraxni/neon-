@@ -36,6 +36,15 @@ func setup(controller):
 
 func rnd(lo,hi): return game.island.rnd(lo,hi)
 
+# Sculpted props: loose ones are batched, moving ones hang from a node.
+func put(piece,p,size=Vector3.ONE,tint="ffffff",yaw=0.0):
+	kit.add("Prop"+piece,p,size,tint,40,Vector3(0,yaw,0))
+
+func fix(parent,piece,p=Vector3.ZERO,k=1.0,tint="ffffff",rot=Vector3.ZERO):
+	var n = kit.part(parent,"Prop"+piece,p,Vector3.ONE*k,"ffffff",40,rot)
+	if tint!="ffffff": n.set_instance_shader_parameter("wash",Color(tint))
+	return n
+
 func own(builder):
 	# Collect one moving object's pieces under its own transform.
 	var pending = kit.batches
@@ -126,19 +135,16 @@ func coins(x0,y0,z0,x1,y1,z1,n,arch=0.0):
 func letter(index,x,y,z):
 	var p = O+Vector3(x,y+1.0,z)
 	var node = kit.node(self,p)
-	kit.part(node,"box",Vector3.ZERO,Vector3(.95,.62,.07),"fff1d6",1)
-	for s in [-1,1]: kit.part(node,"box",Vector3(.21*s,.1,.045),Vector3(.56,.045,.03),"d9925c",0,Vector3(0,0,.55*s))
-	kit.part(node,"bud",Vector3(0,-.02,.06),Vector3(.2,.2,.08),"ff5a5a",1)
+	fix(node,"Envelope")
 	game.effects.halo(node,Vector3.ZERO,2.4,"ffb45e")
 	prop("letter",p,{"node":node,"index":index})
 
 func lantern(id,x,y,z):
 	var p = O+Vector3(x,y,z)
-	kit.add("CarvenPier",p,Vector3(.8,1.05,.8),look.trim)
-	kit.add("hoop",p+Vector3.UP*.06,Vector3(1.9,.8,1.9),GOLD)
-	var node = kit.node(self,p+Vector3.UP*1.55)
-	kit.part(node,"PearLantern",Vector3.ZERO,Vector3(.7,.9,.7),"58628a")
-	var flame = kit.part(node,"PearLantern",Vector3.ZERO,Vector3(.72,.92,.72),"ffc24e",1)
+	put("LampPost",p)
+	var node = kit.node(self,p+Vector3.UP*1.52)
+	fix(node,"Glass")
+	var flame = fix(node,"GlassLit",Vector3.ZERO,1.04)
 	var glow = game.effects.halo(node,Vector3.ZERO,3.4,"ffb347")
 	prop("lantern",p,{"id":id,"node":node,"flame":flame,"glow":glow})
 
@@ -146,10 +152,7 @@ func lantern(id,x,y,z):
 func weapon(el,x,y,z):
 	if saga.armed(el): return
 	var p = O+Vector3(x,y,z)
-	var dressed = {1:["CarvenPier",.9],2:["CarvenPier",.9],3:["CarvenPier",.9]}[el]
-	var post = kit.node(self,p)
-	kit.part(post,dressed[0],Vector3.ZERO,Vector3(1.5,dressed[1],1.5),look.trim)
-	kit.part(post,"hoop",Vector3.UP*.9,Vector3(1.5,.7,1.5),GOLD)
+	put("Stand",p,Vector3(1.35,1.15,1.35))
 	var node = kit.node(self,p+Vector3.UP*1.45)
 	kit.part(node,["WpnFire","WpnWater","WpnNature","WpnWind"][el],Vector3.ZERO,Vector3.ONE*1.1,"ffffff",kit.CLAY)
 	var glow = game.effects.halo(node,Vector3.UP*.8,4.6,Map.COLORS[el])
@@ -162,8 +165,9 @@ func arena(id,x,y,z,r,waves,rank,opts={}):
 	for j in 10:
 		var d = Vector3.RIGHT.rotated(Vector3.UP,j*TAU/10)
 		if absf(d.x)<.4: continue
-		kit.add("Pennant",p+d*(r-.3)+Vector3.UP*1.5,Vector3(.9,1.5,.9),look.banner,10,Vector3(0,-j*TAU/10,0))
-		kit.add("disc",p+d*(r-.3)+Vector3.UP*1.2,Vector3(.12,2.4,.12),GOLD)
+		var turned = -j*TAU/10-PI/2
+		put("Pole",p+d*(r-.3),Vector3.ONE*1.08,"ffffff",turned)
+		put("FlagDye",p+d*(r-.3),Vector3.ONE*1.08,look.banner,turned)
 	var ring = kit.part(self,"thread",p+Vector3.UP*.12,Vector3(r*1.9,9,r*1.9),"ff6f6a",1)
 	ring.hide()
 	var data = {"id":id,"center":p,"radius":r,"rank":rank,"waves":waves,"ring":ring,"mesh":null,"endless":false,"finale":false,"boss":"","actor":"","intro":"","outro":""}
@@ -175,11 +179,10 @@ func arena(id,x,y,z,r,waves,rank,opts={}):
 
 func crystal(group,x,y,z,el,opts={}):
 	var p = O+Vector3(x,y,z)
-	kit.add("CarvenPier",p-Vector3.UP*1.2,Vector3(.9,.8,.9),look.trim)
+	put("Claw",p)
 	var node = kit.node(self,p)
-	for s in [-1,1]: kit.part(node,"needle",Vector3.UP*.33*s,Vector3(.72,.7,.72),Map.COLORS[el],0,Vector3(PI if s<0 else 0.0,0,0))
-	var lit = kit.part(node,"needle",Vector3.ZERO,Vector3(.86,1.5,.86),Map.COLORS[el],1)
-	kit.part(node,"hoop",Vector3.ZERO,Vector3(1.3,.8,1.3),GOLD)
+	fix(node,"GemDye",Vector3.ZERO,.95,Map.COLORS[el])
+	var lit = kit.part(node,"PropGemDye",Vector3.ZERO,Vector3.ONE*1.05,Map.COLORS[el],1)
 	var glow = game.effects.halo(node,Vector3.ZERO,2.7,Map.COLORS[el])
 	var item = prop("crystal",p,{"node":node,"flame":lit,"glow":glow,"group":group,"el":el,"lit":saga.has(group),"time":0.0,"limit":0.0})
 	item.merge(opts,true)
@@ -187,40 +190,27 @@ func crystal(group,x,y,z,el,opts={}):
 func crate(x,y,z,tag="crate"):
 	var p = O+Vector3(x,y,z)
 	var plat = block(p,1.1,1.05,1.1,"")
-	plat.node = own(func():
-		kit.add("box",Vector3.DOWN*.53,Vector3(1.05,1.02,1.05),"a86440")
-		for s in [-1,1]:
-			kit.add("box",Vector3(0,-.53+s*.44,0),Vector3(1.14,.13,1.14),"e8a75a")
-			kit.add("box",Vector3(s*.5,-.53,0),Vector3(.13,1.05,1.14),"e8a75a")
-		kit.add("bud",Vector3(0,-.5,.56),Vector3.ONE*.24,GOLD,1))
+	plat.node = own(func(): put("Crate",Vector3.DOWN*1.05))
 	plat.node.position = plat.p
 	prop("crate",plat.p-Vector3.UP*.5,{"node":plat.node,"plat":plat,"tag":tag})
 
 func shroom(x,y,z,power):
 	var p = O+Vector3(x,y,z)
 	var node = kit.node(self,p)
-	kit.part(node,"CandleStem",Vector3.ZERO,Vector3(1.7,.55,1.7),"e8dfc4")
-	kit.part(node,"CandleCap",Vector3.UP*.3,Vector3(2.1,.75,2.1),"ff5f86")
-	kit.part(node,"hoop",Vector3.UP*.42,Vector3(1.5,1,1.5),"ffe9a3",1)
+	fix(node,"Pouffe",Vector3.ZERO,1.15)
 	prop("shroom",p,{"node":node,"power":power,"squash":0.0})
 
 func spinner(x,y,z,length,rate,arms=1):
 	var p = O+Vector3(x,y,z)
-	kit.add("bell",p+Vector3.UP*.3,Vector3(1.1,.7,1.1),look.trim)
 	var node = own(func():
-		kit.add("bud",Vector3.ZERO,Vector3.ONE*.62,"ff6157",1)
-		for a in arms:
-			var d = Vector3.RIGHT.rotated(Vector3.UP,a*TAU/arms)
-			kit.beam("disc",d*.2,d*length,.24,"8c2f4e")
-			kit.beam("disc",d*length*.35,d*length*.98,.29,"ff6157",1)
-			kit.add("bud",d*length,Vector3.ONE*.46,"ffd08a",1))
+		put("Hub",Vector3.ZERO)
+		for a in arms: put("Hand",Vector3.ZERO,Vector3(length,1.3,1.5),"ffffff",a*TAU/arms))
 	node.position = p+Vector3.UP*.52
 	prop("spinner",p,{"node":node,"length":length,"rate":rate,"arms":arms,"angle":0.0})
 
 func jet(x,y,z,r,period,phase):
 	var p = O+Vector3(x,y,z)
-	kit.add("disc",p+Vector3.UP*.03,Vector3(r*2,.07,r*2),"3d2c49")
-	kit.add("hoop",p+Vector3.UP*.08,Vector3(r*2,1.4,r*2),"e58a45")
+	put("Burner",p,Vector3(r,1,r))
 	var node = kit.node(self,p)
 	kit.part(node,"drop",Vector3.UP*1.25,Vector3(r*1.5,2.5,r*1.5),"ff7a3d",13)
 	kit.part(node,"drop",Vector3.UP*.95,Vector3(r*.9,1.9,r*.9),"ffe58c",1)
@@ -244,9 +234,8 @@ func tube(id,x,y,z,tx,ty,tz,need=""):
 	var gap = to-p
 	node.rotation.y = atan2(gap.x,gap.z)
 	barrel.rotation.x = .75
-	kit.part(barrel,"HollowUrn",Vector3.ZERO,Vector3(1.4,1.9,1.4),"c96a3c")
-	kit.part(barrel,"hoop",Vector3.UP*1.75,Vector3(1.5,2.4,1.5),GOLD)
-	for s in [-1,1]: kit.part(node,"CopperWheel",Vector3(s*.8,.5,0),Vector3(1,1.6,1),"8b4a4e",0,Vector3(0,0,PI/2))
+	fix(barrel,"Barrel",Vector3.UP*.15,1.05)
+	for s in [-1,1]: fix(node,"Wheel",Vector3(s*.78,.56,-.1),1.05)
 	prop("tube",p,{"id":id,"node":node,"to":to,"need":need})
 
 func person(who,x,y,z,yaw,scene):
@@ -261,10 +250,9 @@ func scene(id,x,y,z,r,need=""):
 
 func finish(x,y,z):
 	var p = O+Vector3(x,y,z)
-	kit.add("LaurelArch",p+Vector3(-2.2,.31,0),Vector3(.95,.8,.6),"5a7f7a")
+	put("GateFoot",p)
 	var node = kit.node(self,p+Vector3.UP*1.7)
-	kit.part(node,"line",Vector3.ZERO,Vector3(2.6,3,2.6),GOLD,1,Vector3(PI/2,0,0))
-	kit.part(node,"line",Vector3.ZERO,Vector3(2.1,3,2.1),"fff3c2",1,Vector3(PI/2,0,0))
+	fix(node,"Gate")
 	game.effects.halo(node,Vector3.ZERO,5,"ffcf6b")
 	prop("finish",p,{"node":node})
 
@@ -275,6 +263,14 @@ func guest(who,p,yaw,quiet=false):
 	model.rotation.y = yaw
 	prop("person",p,{"node":model,"who":who,"scene":"","guest":true})
 	if not quiet: game.burst(p+Vector3.UP,"ffe2a4",26,4)
+
+# Anybody who only stepped in to say something steps out again.
+func see_off():
+	for item in props.duplicate():
+		if not item.get("passing",false): continue
+		game.burst(item.node.position+Vector3.UP,"ffe2a4",16,3)
+		item.node.queue_free()
+		props.erase(item)
 
 func dismiss_guests():
 	for item in props.filter(func(q): return q.get("guest",false)):
@@ -288,30 +284,29 @@ func flagpost(flag,x,y,z,r):
 func door(index,x,y,z,angle):
 	var p = O+Vector3(x,y,z)
 	var open = index<=saga.done
-	var tint = ["ffb7a0","ffe272","e89a55","8fa6e8","a07af0","fbf6ea","ff7f94"][index]
-	kit.add("LacquerDoor",p+Vector3(-.92*cos(-angle),0,-.92*sin(angle)),Vector3(1.8,2.7,1.2),tint if open else "5b5266",0,Vector3(0,-angle,0))
-	kit.add("RedEaves",p+Vector3.UP*2.85,Vector3(2.7,.8,1.5),look.trim,0,Vector3(0,-angle,0))
-	for s in [-1,1]:
-		var q = p+Vector3(cos(angle)*1.12*s,0,sin(angle)*1.12*s)
-		kit.add("CarvenPier",q,Vector3(.4,2.9,.4),GOLD)
-	var node = kit.node(self,p+Vector3.UP*3.7)
-	kit.part(node,"disc",Vector3.ZERO,Vector3(.95,.1,.95),"fff3d4",1 if open else 0,Vector3(PI/2,0,0))
-	kit.part(node,"hoop",Vector3.ZERO,Vector3(1.1,1.6,1.1),GOLD,0,Vector3(PI/2,0,0))
+	var tint = ["ffb7a0","ffe272","e89a55","8fa6e8","a07af0","e8e2ff","ff7f94"][index]
+	var facing = Basis(Vector3.UP,-angle)
+	put("Door",p,Vector3.ONE,"ffffff",-angle)
+	var ajar = .75 if open else 0.0
+	var leaf = p+facing*(Vector3(-.88,0,.02)+Basis(Vector3.UP,-ajar)*Vector3(.88,0,0))
+	put("DoorDye",leaf,Vector3.ONE,tint if open else "6b6280",-angle-ajar)
+	put("DoorKnob",leaf,Vector3.ONE,"ffffff",-angle-ajar)
+	if open: kit.add("box",p+facing*Vector3(0,1.5,-.07),Vector3(1.74,2.8,.03),Color(tint).lightened(.35).to_html(false),1,Vector3(0,-angle,0))
 	# Each clock face shows the hour behind the door.
-	var hour = [6.0,12.0,3.5,5.0,11.98,1.0,11.999][index]
-	for hand in [[hour/12.0,.24,.07],[fposmod(hour,1.0),.36,.045]]:
-		var a = hand[0]*TAU
-		kit.part(node,"box",Vector3(sin(a)*hand[1]*.5,cos(a)*hand[1]*.5,.09),Vector3(hand[2],hand[1],.03),"3b2348",0,Vector3(0,0,-a))
+	var node = kit.node(self,p+Vector3.UP*3.72)
 	node.rotation.y = -angle
+	var hour = [6.0,12.0,3.5,5.0,11.98,1.0,11.999][index]
+	for hand in [[hour/12.0,.2,.06],[fposmod(hour,1.0),.31,.04]]:
+		var a = hand[0]*TAU
+		kit.part(node,"box",Vector3(sin(a)*hand[1]*.5,cos(a)*hand[1]*.5,.17),Vector3(hand[2],hand[1],.03),"3b2348",0,Vector3(0,0,-a))
 	if open: game.effects.halo(node,Vector3.DOWN*2.2,3.6,tint)
+	for k in 5: put("Tile",p+facing*Vector3(.12*sin(k*2.3),.02,1.75+k*1.02),Vector3(1.25-.05*k,1,.86),look.path if k%2 else look.trim,-angle+.09*sin(k*3.1))
 	prop("door",p,{"index":index})
 
 func shop(x,y,z):
 	var p = O+Vector3(x,y,z)
 	block(p,2.6,1.0,1.0,"")
-	kit.add("box",p+Vector3.UP*.5,Vector3(2.6,1.0,1.0),"8a4a4c")
-	kit.add("box",p+Vector3.UP*1.02,Vector3(2.9,.12,1.25),GOLD)
-	for i in 3: kit.add(["PearLantern","ChaliceBell","HollowUrn"][i],p+Vector3(-.8+i*.8,1.35-.3*int(i==2),0),Vector3.ONE*.5,["ffc24e","ff8f6b","6fd3e8"][i],1 if i==0 else 0)
+	put("Counter",p,Vector3.ONE,"ffffff",PI)
 	prop("shop",p+Vector3(-.2,0,-1.1),{})
 
 func lounge():
@@ -321,19 +316,17 @@ func lounge():
 		var p = O+Vector3(cos(a)*5.4,0,sin(a)*5.4-1.4)
 		if i==3: continue
 		block(p,.9,.5,.9,"")
-		kit.add("bud",p+Vector3.UP*.3,Vector3(1.05,.55,1.05),["d9566b","4f9aa8","e2a03f"][i%3])
-		kit.add("box",p+Vector3(cos(a)*.42,.72,sin(a)*.42),Vector3(.95,.8,.18),["a83d58","37747f","b87a2c"][i%3],0,Vector3(0,PI/2-a,0))
-	kit.add("Colonnade",O+Vector3(0,1.6,0),Vector3(1.5,3.2,1.5),look.trim)
+		put("SeatDye",p,Vector3.ONE,["e8606c","55b0bf","f0b048"][i%3],-PI/2-a)
+		put("SeatLegs",p,Vector3.ONE,"ffffff",-PI/2-a)
+	put("Tower",O)
 	block(O,1.5,3.2,1.5,"")
 	var node = kit.node(self,O+Vector3.UP*4.1)
+	fix(node,"TowerHead")
 	for k in 4:
 		var face = kit.node(node)
 		face.rotation.y = k*PI/2
-		kit.part(face,"disc",Vector3(0,0,.72),Vector3(1.5,.1,1.5),"fff3d4",1,Vector3(PI/2,0,0))
-		kit.part(face,"hoop",Vector3(0,0,.76),Vector3(1.75,2,1.75),GOLD,0,Vector3(PI/2,0,0))
-		var a = k*1.7+.4
-		kit.part(face,"box",Vector3(sin(a)*.24,cos(a)*.24,.8),Vector3(.09,.5,.03),"3b2348",0,Vector3(0,0,-a))
-	kit.part(node,"RedEaves",Vector3.UP*.75,Vector3(2.3,1,2.3),"7d3f5f")
+		for hand in [[k*1.7+.4,.42,.07],[k*2.9+1.1,.3,.09]]:
+			kit.part(face,"box",Vector3(sin(hand[0])*hand[1]*.5,cos(hand[0])*hand[1]*.5,.8),Vector3(hand[2],hand[1],.03),"3b2348",0,Vector3(0,0,-hand[0]))
 	prop("sign",O+Vector3.UP*4.1,{"node":node})
 	kit.add("disc",O+Vector3.UP*.03,Vector3(8.4,.05,8.4),"8a4460")
 	kit.add("line",O+Vector3.UP*.08,Vector3(7.8,1,7.8),GOLD)
@@ -341,8 +334,7 @@ func lounge():
 func lectern(x,y,z):
 	var p = O+Vector3(x,y,z)
 	block(p,1.0,1.1,.8,"")
-	kit.add("CarvenPier",p,Vector3(.9,1.1,.9),look.trim)
-	for s in [-1,1]: kit.add("box",p+Vector3(.36*s,1.24,0),Vector3(.74,.1,.95),"fff2d8",1,Vector3(0,0,.17*s))
+	put("Lectern",p)
 
 func shelves(x,y,z):
 	# Tall cases down both sides, books leaning every which way.
@@ -350,11 +342,7 @@ func shelves(x,y,z):
 		for j in 3:
 			var p = O+Vector3(x+5.45*s,y,z+3.0-j*3.0)
 			block(p,.8,3.2,2.4,"")
-			kit.add("box",p+Vector3.UP*1.6,Vector3(.7,3.2,2.4),"5f3430")
-			for shelf in 4:
-				kit.add("box",p+Vector3(-.12*s,.1+shelf*.82,0),Vector3(.8,.09,2.5),"d18a4a")
-				for b in 7:
-					kit.add("box",p+Vector3(-.3*s,.46+shelf*.82,-1.0+b*.33),Vector3(.34,rnd(.44,.66),.2),["d9566b","4f9aa8","e2a03f","7f5aa0","86a45c"][(b+shelf*3+j)%5],0,Vector3(rnd(-.12,.12),0,0))
+			put("Shelf",p,Vector3.ONE,"ffffff",PI if s>0 else 0.0)
 
 func great_clock(x,y,z):
 	var p = O+Vector3(x,y+9,z)
@@ -457,32 +445,24 @@ func slider(id,x,y,z,rows):
 		for i in rows[j].length():
 			var p = origin+Vector3(i,0,j)*CELL
 			var c = rows[j][i]
-			kit.add("box",p+Vector3.UP*.02,Vector3(CELL-.08,.05,CELL-.08),look.path if (i+j)%2 else look.trim)
+			put("Tile",p+Vector3.UP*.01,Vector3(CELL-.04,1,CELL-.04),look.path if (i+j)%2 else look.stones[1])
 			match c:
 				"#":
 					item.walls[Vector2i(i,j)] = true
 					block(p,CELL-.1,.8,CELL-.1,"")
-					kit.add("box",p+Vector3.UP*.38,Vector3(CELL-.12,.78,CELL-.12),look.stones[0])
-					kit.add("box",p+Vector3.UP*.8,Vector3(CELL-.02,.12,CELL-.02),GOLD)
+					put("WallDye",p,Vector3(CELL-.1,1,CELL-.1),Color(look.stones[0]).lightened(.25).to_html(false))
 				"x":
 					item.plates.append(Vector2i(i,j))
-					kit.add("box",p+Vector3.UP*.06,Vector3(1.34,.06,1.34),"5ef0d2",1)
-					kit.add("box",p+Vector3.UP*.08,Vector3(1.04,.06,1.04),"1c3557")
-					kit.add("box",p+Vector3.UP*.1,Vector3(.52,.06,.52),"5ef0d2",1,Vector3(0,PI/4,0))
+					put("Plate",p+Vector3.UP*.03,Vector3(1.05,1,1.05))
 				"B":
 					var plat = block(p,1.35,1.2,1.35,"")
-					plat.node = own(func():
-						kit.add("box",Vector3.DOWN*.6,Vector3(1.32,1.16,1.32),"4e6fb0")
-						for s in [-1,1]: kit.add("box",Vector3(0,-.6+s*.5,0),Vector3(1.4,.16,1.4),GOLD)
-						for a in 4:
-							var d = Vector3.BACK.rotated(Vector3.UP,a*PI/2)
-							kit.add("box",Vector3.DOWN*.6+d*.67,Vector3(.4,.4,.06),"9ff3ff",1,Vector3(0,a*PI/2,PI/4)))
+					plat.node = own(func(): put("Trunk",Vector3.DOWN*1.2))
 					plat.node.position = plat.p
 					item.blocks.append({"plat":plat,"cell":Vector2i(i,j),"start":Vector2i(i,j)})
 	var bell = origin+Vector3(-1.05,0,n-1)*CELL
 	item.reset = bell
-	kit.add("CarvenPier",bell,Vector3(.6,.75,.6),look.trim)
-	kit.add("ChaliceBell",bell+Vector3.UP*1.1,Vector3.ONE*.65,"ff9d6b")
+	put("BellPost",bell,Vector3.ONE*.8)
+	put("BellDye",bell+Vector3.UP*1.12,Vector3.ONE*.72,"ffb37a")
 	if saga.has(id):
 		for k in item.blocks.size(): place_block(item,item.blocks[k],item.plates[k%item.plates.size()],true)
 	return item
@@ -529,10 +509,10 @@ func echo(id,x,y,z,lengths):
 	for el in 4:
 		var p = O+Vector3(x,y,z)+Vector3([-3.0,-1.05,1.05,3.0][el],0,[.5,-.9,-.9,.5][el])
 		var node = kit.node(self,p)
-		kit.part(node,"CarvenPier",Vector3.ZERO,Vector3(.8,.7,.8),look.trim)
-		var bell = kit.node(node,Vector3.UP*1.35)
-		kit.part(bell,"ChaliceBell",Vector3.ZERO,Vector3(1.1,1,1.1),Map.COLORS[el])
-		var lit = kit.part(bell,"ChaliceBell",Vector3.ZERO,Vector3(1.24,1.12,1.24),Map.COLORS[el],1)
+		fix(node,"BellPost")
+		var bell = kit.node(node,Vector3.UP*1.9)
+		fix(bell,"BellDye",Vector3.DOWN*.52,1.0,Map.COLORS[el])
+		var lit = kit.part(bell,"PropBellDye",Vector3.DOWN*.52,Vector3.ONE*1.06,Map.COLORS[el],1)
 		var glow = game.effects.halo(bell,Vector3.ZERO,3.0,Map.COLORS[el])
 		lit.hide()
 		glow.hide()
@@ -599,18 +579,16 @@ func beam(id,x,y,z,rows):
 			var p = origin+Vector3(i,0,j)*CELL
 			var cell = Vector2i(i,j)
 			block(p,.9,1.7,.9,"")
-			kit.add("CarvenPier",p,Vector3(.95,.8,.95),look.trim)
+			put("Stand",p)
 			if c=="S":
 				item.source = cell
-				kit.add("OtterSpout",p+Vector3.UP*.7,Vector3(1.1,1,1),"e8a24e",0,Vector3(0,PI/2,0))
-				kit.add("bud",p+Vector3.UP*1.2,Vector3.ONE*.5,"fff3a6",1)
+				put("Projector",p)
 			elif c=="R":
 				item.cells[cell] = {"type":"R"}
 				item.receiver = kit.part(self,"DuskOpal",p+Vector3.UP*1.25,Vector3.ONE*.95,"6a5a8a")
 			else:
 				var node = kit.node(self,p+Vector3.UP*1.2)
-				kit.part(node,"box",Vector3.ZERO,Vector3(1.25,.85,.09),"d8fbff",1)
-				kit.part(node,"box",Vector3.BACK*.0,Vector3(1.36,.96,.06),GOLD)
+				fix(node,"Mirror",Vector3.UP*.12,.78)
 				item.cells[cell] = {"type":"M","slash":c=="/","node":node,"p":p}
 	cast_beam(item)
 	return item
@@ -835,7 +813,7 @@ func tick_prop(item,dt):
 			item.glow.visible = item.lit
 			if item.lit and item.limit>0 and not saga.has(item.group):
 				item.time -= dt
-				item.flame.scale = Vector3(.86,1.5,.86)*(.45+.55*clampf(item.time/item.limit,0,1))
+				item.flame.scale = Vector3.ONE*1.05*(.45+.55*clampf(item.time/item.limit,0,1))
 				if item.time<=0:
 					item.lit = false
 					game.sound.cue_at("shift",item.p,.7,-8)

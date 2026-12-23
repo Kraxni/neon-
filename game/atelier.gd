@@ -50,9 +50,9 @@ func _init():
 
 func learn(path,prefix):
 	# Sculpted sets are large, so each story hour brings only its own.
-	if meshes.has(prefix+"Ring"): return
+	if meshes.has(prefix+("Crate" if prefix=="Prop" else "Ring")): return
 	for key in meshes.keys():
-		if key.begins_with("Land"): meshes.erase(key)
+		if prefix!="Prop" and key.begins_with("Land"): meshes.erase(key)
 	var library = load(path).instantiate()
 	for piece in library.find_children("*","MeshInstance3D",true,false): meshes[prefix+String(piece.name).get_slice("_",0)] = piece.mesh
 	library.free()

@@ -180,19 +180,12 @@ func dress(foe,title):
 	foe.guardian.name_tag = title
 	var b = foe.body
 	match title:
-		"The Overwinder":
-			var key = kit.node(b,Vector3(0,.1,-.86))
-			kit.part(key,"CopperWheel",Vector3.ZERO,Vector3(1.7,2.4,1.7),"ffc85e",0,Vector3(PI/2,0,0))
-			kit.part(key,"box",Vector3.BACK*-.2,Vector3(1.9,.3,.16),"e0893f")
-			for s in [-1,1]: kit.part(b,"disc",Vector3(.25*s,.05,.72),Vector3(.4,.07,.4),"fff3d4",1,Vector3(PI/2,0,0))
-		"The Hushkeeper":
-			for s in [-1,1]:
-				for k in 5: kit.part(b,"box",Vector3((.5+.05*k)*s,.74+.05*k,-.05*k),Vector3(.86,.05,1.1),"fff2d8" if k%2 else "d9566b",0,Vector3(0,.1*k*s,(.2+.13*k)*s))
-			kit.part(b,"box",Vector3(0,-.2,.78),Vector3(.1,.5,.06),"ffe9a3",1)
-		"Old Rush Hour":
-			for k in 3:
-				kit.part(b,"box",Vector3([-.5,.45,0][k],.72+.3*k,-.1),Vector3(.8,.46,.5),["b8693f","4f7f9a","d9566b"][k],0,Vector3(0,.4*k,[.2,-.24,.08][k]))
-				kit.part(b,"hoop",Vector3([-.5,.45,0][k],.98+.3*k,-.1),Vector3(.3,.6,.3),"ffc85e",0,Vector3(PI/2,.4*k,0))
+		"The Overwinder","The Hushkeeper","Old Rush Hour","The Unfiled":
+			for n in b.get_children(): n.visible = false
+			var model = load("res://game/champion.gd").new()
+			foe.add_child(model)
+			model.setup(foe,title)
+			foe.set_meta("figure",model)
 		"The Evening","Dame Nettle","Miss Almanac":
 			for n in b.get_children(): n.visible = false
 			var model = make({"The Evening":"vesper","Dame Nettle":"nettle","Miss Almanac":"almanac"}[title],foe)

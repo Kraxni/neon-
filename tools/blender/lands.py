@@ -11,12 +11,12 @@ HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'../../ar
 B='d9566b'; BOOKS=['c94f5f','3f8f9e','dd9a3a','7a559c','7f9f55','e8d9b8']
 LOOK={
  'hub':dict(turf='b9775f',turf2='8f5548',rock='6a4a72',rock2='3f2c50',path='e8c79c',path2='c99a78',trim='6b3f5c',leaf=['d98a5e','eab56c'],glow='ffd27a'),
- '0':dict(turf='86cf9f',turf2='4fa58a',rock='a07fb0',rock2='5f4a7c',path='fbe6cf',path2='e9bfae',trim='d78f8b',leaf=['74c795','a6e2ae','ffd0a6'],glow='ffe0a0'),
- '1':dict(turf='b4cf4a',turf2='7da33a',rock='a8694c',rock2='6a3b38',path='f8dc92',path2='e2ac5e',trim='c9713c',leaf=['93c247','c9d84e','e8b83c'],glow='fff0a0'),
+ '0':dict(turf='86cf9f',turf2='4fa58a',rock='a07fb0',rock2='5f4a7c',path='eec9ae',path2='d0979a',trim='d78f8b',leaf=['74c795','a6e2ae','ffd0a6'],glow='ffe0a0'),
+ '1':dict(turf='b4cf4a',turf2='7da33a',rock='a8694c',rock2='6a3b38',path='ecc676',path2='cf8f4a',trim='c9713c',leaf=['93c247','c9d84e','e8b83c'],glow='fff0a0'),
  '2':dict(turf='a3a052',turf2='74713f',rock='7d5750',rock2='4a3340',path='eac88e',path2='b98354',trim='8a4f3a',leaf=['b98b3e','8ba656','d8a94e'],glow='ffc870'),
  '3':dict(turf='5f9a90',turf2='3f7078',rock='4c5180',rock2='2c2f55',path='b4c2d6',path2='8392b4',trim='46507e',leaf=['5fa590','7f9fc8'],glow='ffe67a'),
  '4':dict(turf='54549c',turf2='3a377c',rock='3a3270',rock2='201b48',path='9d8cd4',path2='6f60b0',trim='b8874f',leaf=['7a69cc','b076cc'],glow='ffd98a'),
- '5':dict(turf='f4efe4',turf2='d9d2cc',rock='e4ddd8',rock2='b9adc0',path='fffdf6',path2='e6dfe0',trim='9aa0c4',leaf=['ffffff','dfe3f2'],glow='bfe0ff'),
+ '5':dict(turf='cfc4e8',turf2='a094ca',rock='c0b4de',rock2='6d61a2',path='dcd2ef',path2='a99dd4',trim='4a4994',leaf=['fff4e2','c8b6f0'],glow='bfe0ff'),
  '6':dict(turf='c8a56a',turf2='94703f',rock='6d4a4a',rock2='3a2636',path='f2e2bd',path2='cfa566',trim='7c3040',leaf=['d9b464','a8733e'],glow='ffd98a')}
 PIECES={}; HOUR='0'; L=LOOK['0']
 def piece(hour,*names):

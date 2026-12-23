@@ -556,6 +556,7 @@ func begin_line():
 		if plat==null and stand: spot = world.nearest(stand,spot,.9)
 		spot.y = hero.y
 		world.guest(item[0],spot,atan2(hero.x-spot.x,hero.z-spot.z))
+		world.props.back().passing = true
 		f = figure(item[0])
 	if f:
 		f.talking = minf(3.4,item[1].length()*.028)
@@ -685,6 +686,7 @@ func end_scene():
 		if item.kind=="person" and is_instance_valid(item.node):
 			item.node.mood = ""
 			item.node.pose = ""
+	world.see_off()
 	if wick:
 		wick.mood = ""
 		wick.pose = ""
@@ -1055,9 +1057,9 @@ func track():
 	# Regional score for the hour: see audio.gd.
 	return [5,2,3,4,6,3,6][level] if level>=0 else 3
 
-const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffc98f",3:"8f9bc4",4:"6a5aa8",5:"f4efe6",6:"d98a86"}
-const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"b0713f",3:"39406f",4:"150f33",5:"c3cbe0",6:"4a2350"}
-const AMBIENT = {-1:"ffe0c9",0:"ffd9e2",1:"fff4dc",2:"ffe3bd",3:"b9c4ea",4:"b2a2ee",5:"dfe4f4",6:"f0b4b4"}
+const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffc98f",3:"8f9bc4",4:"6a5aa8",5:"e3d6ea",6:"d98a86"}
+const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"b0713f",3:"39406f",4:"150f33",5:"7f8cc8",6:"4a2350"}
+const AMBIENT = {-1:"ffe0c9",0:"ffd9e2",1:"fff4dc",2:"ffe3bd",3:"b9c4ea",4:"b2a2ee",5:"c6c8e8",6:"f0b4b4"}
 
 func paint_sky(fx):
 	if fx.last_band==100+level: return
