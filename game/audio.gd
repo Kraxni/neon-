@@ -171,8 +171,7 @@ func surface(stage,p):
 		return "timber"
 	return "cobble" if absf(v.x)<1.58 or stage==4 else "soil"
 
-func step(stage,p,landing,speed):
-	var id = surface(stage,p)
+func step(id,landing,speed):
 	var pitch = rng.randf_range(.93,1.11)*(.72 if landing else 1.0)
 	cue(id,pitch,(-14 if landing else -22)+minf(2.0,speed*.26))
 

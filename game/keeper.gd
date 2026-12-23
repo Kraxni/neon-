@@ -221,6 +221,13 @@ func screen(dt):
 	for n in screens:
 		if is_instance_valid(n): n.set_instance_shader_parameter("veil",veil)
 
+# Batted by the blade, or caught in a Fusewick blast. Fusewicks override both.
+func swat(_dir): return false
+
+func blasted(power,dir):
+	break_guard()
+	take_hit(power,0,dir)
+
 func set_element(element):
 	affinity = element
 	# Fire beats Nature, Water beats Fire, Nature beats Wind, Wind beats Water.

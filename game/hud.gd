@@ -497,18 +497,26 @@ func _draw():
 	if game.mode!="play":
 		menu()
 		return
-	if game.spirit.hurt>0: draw_texture_rect(damage,Rect2(Vector2.ZERO,MID*2),false,Color(1,1,1,game.spirit.hurt*2.4))
+	if game.spirit.hurt>0: hurt_veil()
 	combat()
 	objective()
 	stats()
 	constellations()
 	surge_meter()
 	wheel()
-	if game.message_time>0:
-		var w = bold.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+72
-		band(Vector2(640,579),w,36,GLASS,16)
-		words(game.message,Vector2(640,586),19,PAPER)
-	if game.fading>0: draw_rect(Rect2(Vector2.ZERO,MID*2),Color(NIGHT,game.fading*1.85))
+	if game.message_time>0: toast()
+	if game.fading>0: fade()
+
+func toast():
+	var w = bold.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+72
+	band(Vector2(640,579),w,36,GLASS,16)
+	words(game.message,Vector2(640,586),19,PAPER)
+
+func hurt_veil():
+	draw_texture_rect(damage,Rect2(Vector2.ZERO,MID*2),false,Color(1,1,1,game.spirit.hurt*2.4))
+
+func fade():
+	draw_rect(Rect2(Vector2.ZERO,MID*2),Color(NIGHT,game.fading*1.85))
 
 func settings():
 	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0b0d26c2"))

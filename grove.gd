@@ -209,11 +209,38 @@ func start(resume):
 	respawn()
 	save_game()
 
+# Stand still at p with every motion, input buffer and pose cleared.
+func reset_hero(p):
+	blade.reset()
+	player.position = p
+	spirit.position.y = 0
+	spirit.facing = Vector3.FORWARD
+	spirit.face = PI
+	spirit.hurt = 0
+	spirit.reset_pose()
+	speed = Vector3.ZERO
+	jump = 0
+	jump_buffer = 0.0
+	short_hop = false
+	double_jump = false
+	dash = 0
+	dash_buffer = 0.0
+	recovery = 0
+	perfect_window = 0.0
+	queued_cast = 0.0
+	attack_buffer = false
+	use_buffer = false
+	hit_pause = 0
+	player.reset_physics_interpolation()
+	spirit.reset_physics_interpolation()
+
+func underfoot():
+	return saga.surface() if saga.active else sound.surface(stage,player.position)
+
 func respawn():
 	if saga.active:
 		saga.respawn()
 		return
-	blade.reset()
 	effects.reset()
 	island.wonders.ray.scale=Vector3.ONE
 	loom.id=-1
@@ -222,36 +249,17 @@ func respawn():
 	stage = chapter
 	garden.reset(garden.tier)
 	hollow.reset()
-	player.position = Map.landing(chapter)
+	reset_hero(Map.landing(chapter))
 	health = max_hearts()
-	jump_buffer = 0.0
-	short_hop = false
-	jump = 0
-	double_jump = false
-	spirit.position.y = 0
-	spirit.facing = Vector3.FORWARD
-	spirit.face = PI
-	spirit.hurt = 0
-	spirit.reset_pose()
-	perfect_window = 0.0
-	queued_cast = 0.0
-	speed = Vector3.ZERO
 	camera.reset_view()
 	camera.follow(.01,player.position,0,false,false,true)
-	dash = 0
-	dash_buffer = 0.0
-	recovery = 0
 	invincible = 1.25
-	attack_buffer = false
-	use_buffer = false
-	hit_pause = 0
 	played = 0
 	fading = .48
 	island.crossings.snap(opened)
 	for i in gems.size(): gems[i][0].visible = not has_seed(i)
 	attune(mini(chapter,3),false)
 	wake()
-	player.reset_physics_interpolation()
 	camera.reset_physics_interpolation()
 	if not guarding: shout(Map.STORY[chapter] if opened<=chapter else "The way is open.",3.4)
 
@@ -600,7 +608,7 @@ func travel(dt):
 			blade.land()
 			if air>0:
 				burst(player.position+Vector3.UP*.19,"ffe7b9",6,.84)
-				sound.step(stage,player.position,true,speed.length())
+				sound.step(underfoot(),true,speed.length())
 	var gap = battle.lock_vector()
 	var friend = hollow.W.BRIN if hollow.inside else garden.C
 	spirit.watch(friend-player.position if gap.is_zero_approx() else gap)
@@ -611,7 +619,7 @@ func travel(dt):
 			var waterline = player.position+Vector3.UP*(.15 if stage==0 else .07)
 			battle.pulse(waterline,"b0ffff",1.45)
 			burst(waterline,"a9edf6",5,.93)
-		sound.step(stage,player.position,false,speed.length())
+		sound.step(underfoot(),false,speed.length())
 	camera.follow(dt,player.position,spirit.position.y,dash>0,saga.boss!=null if saga.active else stage==4 and not quiet,false,speed,gap)
 
 func title_camera():
@@ -636,6 +644,7 @@ func finale_camera(dt):
 
 func _physics_process(dt):
 	hud.queue_redraw()
+	fading = maxf(0,fading-dt)
 	if mode=="lost":
 		spirit.defeat(dt)
 		return
@@ -665,7 +674,6 @@ func _physics_process(dt):
 	elapsed+=dt
 	message_time -= dt
 	last_save -= dt
-	fading = maxf(0,fading-dt)
 	if saga.active:
 		saga.world.tick(dt)
 		travel(dt)

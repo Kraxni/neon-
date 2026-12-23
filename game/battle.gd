@@ -108,18 +108,12 @@ func clear():
 
 func wave(i):
 	for entry in WAVES[i]:
-		var foe = Keeper.new()
-		add_child(foe)
-		foe.build(game,i,entry[2],entry[3],Map.CENTERS[i]+Vector3(entry[0],0,entry[1]))
-		enemies.append(foe)
+		enlist(Keeper.new(),i,entry[2],entry[3],Map.CENTERS[i]+Vector3(entry[0],0,entry[1]))
 
 func guard(i):
-	var foe=Keeper.new()
-	add_child(foe)
 	var p=Map.CENTERS[i]+Vector3.FORWARD*5.9
 	if i==2: p.x-=2.6
-	foe.build(game,i,3,[2,0,3,1][i],p)
-	enemies.append(foe)
+	var foe=enlist(Keeper.new(),i,3,[2,0,3,1][i],p)
 	burst(p,Map.COLORS[foe.affinity],26,3.5)
 	game.sound.cue("warn",.78)
 	game.shout(["","The diver    •    Dodge falling shards","The weaver    •    Evade its volleys","The drummer    •    Jump the pulse"][i],3.4)

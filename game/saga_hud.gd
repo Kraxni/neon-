@@ -6,23 +6,23 @@ const Text = preload("res://game/saga_script.gd")
 const Cast = preload("res://game/saga_cast.gd")
 const TIPS = {
 	"blade":["H or right click     Swing the Bellblade","X     Swing the Bellblade"],
-	"parry":["Swing just as a blow lands to parry it","Swing just as a blow lands to parry it"],
-	"plunge":["Jump, then swing in the air to plunge","Jump, then swing in the air to plunge"],
+	"parry":"Swing just as a blow lands to parry it",
+	"plunge":"Jump, then swing in the air to plunge",
 	"fire":["Cast with left click, or strike with the blade","Cast with RT, or strike with the blade"],
 	"water":["Press 2 for Water, then cast or strike","RB for Water, then cast or strike"],
 	"nature":["Press 3 for Nature. The high lamp needs a cast from below","RB for Nature. The high lamp needs a cast from below"],
-	"bounce":["Hop onto the mushroom","Hop onto the mushroom"],
-	"swat":["Bat the Fusewicks at the other husks","Bat the Fusewicks at the other husks"],
-	"slide":["Strike a block to send it sliding. Ring the bell to reset","Strike a block to send it sliding. Ring the bell to reset"],
+	"bounce":"Hop onto the mushroom",
+	"swat":"Bat the Fusewicks at the other husks",
+	"slide":"Strike a block to send it sliding. Ring the bell to reset",
 	"mirror":["Strike a mirror, or press F, to turn it","Strike a mirror, or press Y, to turn it"],
-	"echo":["Strike a bell to begin, then repeat the song","Strike a bell to begin, then repeat the song"],
-	"trace":["Step on every tile once to light the path","Step on every tile once to light the path"],
-	"chord":["Mix elements on one foe for reactions","Mix elements on one foe for reactions"],
-	"switch":["Watch the icon beside each foe for its weakness","Watch the icon beside each foe for its weakness"],
-	"weak":["Use the element shown under the name","Use the element shown under the name"],
-	"draft":["Jump into the rising air. Wind jumps twice","Jump into the rising air. Wind jumps twice"],
+	"echo":"Strike a bell to begin, then repeat the song",
+	"trace":"Step on every tile once to light the path",
+	"chord":"Mix elements on one foe for reactions",
+	"switch":"Watch the icon beside each foe for its weakness",
+	"weak":"Use the element shown under the name",
+	"draft":"Jump into the rising air. Wind jumps twice",
 	"tube":["Press F at the tube","Press Y at the tube"],
-	"timed":["Wind, then Fire, then Water. Be quick","Wind, then Fire, then Water. Be quick"]}
+	"timed":"Wind, then Fire, then Water. Be quick"}
 var saga
 var game
 var viewport
@@ -59,7 +59,8 @@ func open_viewport():
 
 func portrait(who):
 	shown = who
-	if who=="hero" or viewport==null: return
+	if who=="hero": return
+	if viewport==null: open_viewport()
 	if not faces.has(who):
 		faces[who] = saga.cast.make(who,viewport)
 		faces[who].rotation.y = -.22
@@ -71,19 +72,21 @@ func portrait(who):
 	eye.position = aim+Vector3(0,.12,distance)
 	eye.look_at_from_position(eye.position,aim,Vector3.UP)
 
-func show_viewport(value):
-	if value and viewport==null: open_viewport()
-	if viewport: viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if value else SubViewport.UPDATE_DISABLED
-
 func tick(dt):
 	if faces.has(shown): faces[shown].tick(dt)
 
-static func fold(text,font,px,width):
+var folded = []
+var fold_key = ""
+func fold(text,font,px,width):
+	var key = "%s/%d/%d"%[text,px,width]
+	if key==fold_key: return folded
 	var rows = [""]
 	for word in text.split(" "):
 		var trial = word if rows.back()=="" else rows.back()+" "+word
 		if font.get_string_size(trial,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width and rows.back()!="": rows.append(word)
 		else: rows[-1] = trial
+	fold_key = key
+	folded = rows
 	return rows
 
 func face(h,p,r,who):
@@ -91,7 +94,10 @@ func face(h,p,r,who):
 	h.circle(p,r+5,h.NIGHT)
 	h.circle(p,r,tint.darkened(.62))
 	if who=="hero": h.star(p,r*.62,h.GOLD)
-	elif viewport: h.draw_texture_rect(viewport.get_texture(),Rect2(p-Vector2.ONE*r*1.08,Vector2.ONE*r*2.16),false)
+	elif viewport:
+		# Drawn faces ask for one fresh frame, so nothing renders behind a menu.
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		h.draw_texture_rect(viewport.get_texture(),Rect2(p-Vector2.ONE*r*1.08,Vector2.ONE*r*2.16),false)
 	h.rim(p,r+3,tint,3)
 
 func talk(h):
@@ -126,10 +132,7 @@ func play(h):
 		var pop = 1.0+.25*maxf(0,b.streak_time-2.35)
 		h.words("%d hits"%b.streak,Vector2(1130,330),roundi(34*pop),h.GOLD,true,h.display,7)
 		h.line(Vector2(1070,346),Vector2(1070+120*b.streak_time/2.6,346),h.GOLD,3)
-	if game.message_time>0 and saga.letter_time<=0:
-		var w = h.bold.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+72
-		h.band(Vector2(640,579),w,36,h.GLASS,16)
-		h.words(game.message,Vector2(640,586),19,h.PAPER)
+	if game.message_time>0 and saga.letter_time<=0: h.toast()
 
 func next_goal():
 	for g in saga.world.goals:
@@ -148,7 +151,8 @@ func marker(h):
 	if goal==null or not game.battle.enemies.is_empty(): return
 	h.mark(goal.p,-1)
 	if TIPS.has(goal.hint) and goal.p.distance_to(game.player.position)<13 and found==null:
-		var tip = TIPS[goal.hint][int(game.pad)]
+		var tip = TIPS[goal.hint]
+		if tip is Array: tip = tip[int(game.pad)]
 		h.band(Vector2(640,532),h.bold.get_string_size(tip,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+70,38,h.GLASS)
 		h.words(tip,Vector2(640,538),18,h.PEARL)
 
@@ -171,7 +175,7 @@ func corner(h):
 	var goal = next_goal()
 	var task = goal.text if goal else ("Choose an hour" if saga.level<0 else "")
 	if saga.arena:
-		if saga.arena.id=="queue": task = "Wave %d     Best %d"%[saga.wave+1,saga.queue_best]
+		if saga.arena.endless: task = "Wave %d     Best %d"%[saga.wave+1,saga.queue_best]
 		elif saga.boss==null: task = "%d left in this wave"%game.battle.enemies.size()
 	h.band(Vector2(1070,57),378,71,h.GLASS,22)
 	h.words(saga.place().name,Vector2(1070,51),20,h.GOLD,true,h.display)
@@ -199,7 +203,7 @@ func note(h):
 	h.band(p,562,tall-16,Color("fff1d6",fade),4)
 	h.words(item[0],p+Vector2(0,-tall*.5+44),24,Color("8a3d36",fade),true,h.display)
 	for i in rows.size(): h.words(rows[i],p+Vector2(0,-tall*.5+78+i*27),20,Color("3b2545",fade))
-	h.words("Undelivered letter     %d / 15"%saga.letter_count(),p+Vector2(0,tall*.5-14),15,Color("a0705a",fade))
+	h.words("Undelivered letter     %d / 15"%bits(saga.letters),p+Vector2(0,tall*.5-14),15,Color("a0705a",fade))
 
 func buttons(h,items,centre,gap=58):
 	for j in items.size():
@@ -245,8 +249,7 @@ func tally(h):
 		var p = Vector2(640+(i-1)*150,236)
 		h.star(p,38,h.GOLD if medals[i] else Color("3c3f5c"))
 		h.words(names[i],p+Vector2(0,60),17,h.PEARL if medals[i] else h.DIM)
-	var found = 0
-	for i in 3: found += (saga.letters>>(saga.level*3+i))&1
+	var found = bits((saga.letters>>(saga.level*3))&7)
 	var par = saga.place().par
 	var rows = [["Seconds found",str(saga.earned)],["Letters",("%d / 3"%found)],["Falls","%d     3 or fewer for a star"%saga.level_falls],
 		["Time","%d:%02d     under %d:%02d for a star"%[int(saga.level_time)/60,int(saga.level_time)%60,par/60,par%60]]]
@@ -278,8 +281,8 @@ func draw(h):
 		"talk": talk(h)
 		"play":
 			if not saga.active: return false
-			if game.spirit.hurt>0: h.draw_texture_rect(h.damage,Rect2(Vector2.ZERO,h.MID*2),false,Color(1,1,1,game.spirit.hurt*2.4))
+			if game.spirit.hurt>0: h.hurt_veil()
 			play(h)
 		_: return false
-	if game.fading>0: h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color(h.NIGHT,game.fading*1.85))
+	if game.fading>0: h.fade()
 	return true

@@ -19,9 +19,11 @@ var storm = null
 var strikes = []
 var storm_time = 1.5
 var spawn = O
-var finish_at = O
 var optional = false
 var route = []
+# Filled by seal(): the few records that need work every tick or every bolt.
+var movers = []
+var crystals = []
 
 # --- Building -------------------------------------------------------------
 
@@ -81,6 +83,7 @@ func slab(x,y,z,w,d,opts={}):
 	var p = O+Vector3(x,y,z)
 	var plat = record(p,Vector2(w,d)*.5,"box",opts)
 	var dynamic = plat.travel!=Vector3.ZERO or plat.orbit!=0 or plat.crumble or plat.beat>0 or plat.need!=""
+	plat.safe = not dynamic
 	var paint = func():
 		var c = Vector3.ZERO if dynamic else p
 		var tint = look.slab
@@ -106,21 +109,12 @@ func slab(x,y,z,w,d,opts={}):
 		plat.rise = 1.0 if plat.on else 0.0
 	return plat
 
-func mover(x,y,z,w,d,travel,period,phase=0.0):
-	return slab(x,y,z,w,d,{"travel":travel,"period":period,"phase":phase,"safe":false})
-
 func orbiter(x,y,z,w,radius,period,phase):
-	return slab(x,y,z,w,w,{"orbit":radius,"period":period,"phase":phase,"safe":false})
-
-func crumble(x,y,z,w):
-	return slab(x,y,z,w,w,{"crumble":true,"safe":false})
-
-func blink(x,y,z,w,phase,need=""):
-	return slab(x,y,z,w,w,{"beat":4.4,"phase":phase,"safe":false,"need":need})
+	return slab(x,y,z,w,w,{"orbit":radius,"period":period,"phase":phase})
 
 # A deck that unfolds when its flag is earned. Runs along Z only.
 func bridge(need,x,y,z0,z1,w=3.2):
-	return slab(x,y,(z0+z1)*.5,w,absf(z1-z0)+.6,{"need":need,"safe":false})
+	return slab(x,y,(z0+z1)*.5,w,absf(z1-z0)+.6,{"need":need})
 
 func block(p,w,h,d,tint,opts={}):
 	# A solid prop measured from its base.
@@ -173,7 +167,7 @@ func arena(id,x,y,z,r,waves,rank,opts={}):
 		kit.add("disc",p+d*(r-.3)+Vector3.UP*1.2,Vector3(.12,2.4,.12),GOLD)
 	var ring = kit.part(self,"line",p+Vector3.UP*.1,Vector3(r*1.9,30,r*1.9),"ff5d6c",1)
 	ring.hide()
-	var data = {"id":id,"center":p,"radius":r,"rank":rank,"waves":waves,"ring":ring,"mesh":null,"boss":"","actor":"","intro":"","outro":""}
+	var data = {"id":id,"center":p,"radius":r,"rank":rank,"waves":waves,"ring":ring,"mesh":null,"endless":false,"finale":false,"boss":"","actor":"","intro":"","outro":""}
 	data.merge(opts,true)
 	arenas.append(data)
 	if not optional: route.append({"arena":data})
@@ -233,14 +227,14 @@ func jet(x,y,z,r,period,phase):
 	kit.part(node,"drop",Vector3.UP*.95,Vector3(r*.9,1.9,r*.9),"ffe58c",1)
 	prop("jet",p,{"node":node,"r":r,"period":period,"phase":phase})
 
-func updraft(x,y,z,r,height):
+func updraft(x,y,z,r,height,need=""):
 	var p = O+Vector3(x,y,z)
 	var node = kit.node(self,p)
 	for j in 6:
 		var ring = kit.part(node,"line",Vector3.UP*j,Vector3(r*2,2,r*2),"d9c8ff",1)
 		ring.name = "Ring%d"%j
 	kit.add("Windrose",p+Vector3.UP*.1,Vector3(r*.7,r*.7,1),"b48cf0",0,Vector3(PI/2,0,0))
-	prop("updraft",p,{"node":node,"r":r,"height":height})
+	prop("updraft",p,{"need":need,"node":node,"r":r,"height":height})
 
 # Pneumatic post. Parcels, letters and small spirits only.
 func tube(id,x,y,z,tx,ty,tz,need=""):
@@ -267,17 +261,13 @@ func scene(id,x,y,z,r,need=""):
 	prop("scene",O+Vector3(x,y,z),{"id":id,"r":r,"need":need})
 
 func finish(x,y,z):
-	finish_at = O+Vector3(x,y,z)
-	kit.add("LaurelArch",finish_at+Vector3(-2.2,.31,0),Vector3(.95,.8,.6),"5a7f7a")
-	var node = kit.node(self,finish_at+Vector3.UP*1.7)
+	var p = O+Vector3(x,y,z)
+	kit.add("LaurelArch",p+Vector3(-2.2,.31,0),Vector3(.95,.8,.6),"5a7f7a")
+	var node = kit.node(self,p+Vector3.UP*1.7)
 	kit.part(node,"line",Vector3.ZERO,Vector3(2.6,3,2.6),GOLD,1,Vector3(PI/2,0,0))
 	kit.part(node,"line",Vector3.ZERO,Vector3(2.1,3,2.1),"fff3c2",1,Vector3(PI/2,0,0))
 	game.effects.halo(node,Vector3.ZERO,5,"ffcf6b")
-	prop("finish",finish_at,{"node":node})
-
-func side_start(): optional = true
-
-func side_end(): optional = false
+	prop("finish",p,{"node":node})
 
 func guest(who,p,yaw,quiet=false):
 	# Late arrivals step in while the chapter is running.
@@ -295,10 +285,6 @@ func dismiss_guests():
 # Reaching this ground settles a movement objective.
 func flagpost(flag,x,y,z,r):
 	prop("flagpost",O+Vector3(x,y,z),{"id":flag,"r":r})
-
-func updraft_need(flag,x,y,z,r,height):
-	updraft(x,y,z,r,height)
-	props.back().need = flag
 
 func door(index,x,y,z,angle):
 	var p = O+Vector3(x,y,z)
@@ -396,6 +382,8 @@ func trail():
 
 func seal():
 	trail()
+	movers = plats.filter(func(q): return q.node!=null)
+	crystals = props.filter(func(q): return q.kind=="crystal")
 	for plat in plats.duplicate():
 		if plat.shape=="disc" and plat.size.x>=4.3: decorate(plat)
 	scenery()
@@ -749,7 +737,6 @@ func cast_beam(item):
 	if result[1]:
 		item.receiver.material_override = kit.material("ffe27a",1)
 		if not saga.has(item.id): saga.earn(item.id,"The light finds its way")
-	return result[1]
 
 # --- Simulation -----------------------------------------------------------
 
@@ -790,20 +777,20 @@ func walls(q,feet):
 
 func tick(dt):
 	clock += dt
-	for plat in plats: move_plat(plat,dt)
+	for plat in movers: move_plat(plat,dt)
 	for item in props:
 		if item.on: tick_prop(item,dt)
 	for shot in game.battle.shots:
 		if shot.enemy or shot.left<=0: continue
 		guide(shot,dt)
-		if struck(shot.node.position,.55,shot.element,shot.direction,true): shot.left = 0
+		if struck(shot.node.position,.55,shot.element,shot.direction,crystals): shot.left = 0
 	if storm: tick_storm(dt)
 
 # Bolts bend towards a sleeping crystal of their own element.
 func guide(shot,dt):
 	if is_instance_valid(shot.target): return
-	for item in props:
-		if item.kind!="crystal" or item.lit or item.el!=shot.element: continue
+	for item in crystals:
+		if item.lit or item.el!=shot.element: continue
 		var gap = item.p-shot.node.position
 		if gap.length()<8 and Map.flat(gap).normalized().dot(Map.flat(shot.direction).normalized())>.72:
 			shot.direction = shot.direction.lerp(gap.normalized(),1-exp(-dt*16)).normalized()
@@ -852,6 +839,7 @@ func tick_prop(item,dt):
 	var hero = game.player.position+Vector3.UP*game.spirit.position.y
 	var gap = item.p-hero
 	var near = gap.length_squared()<1600
+	if not near and item.kind in ["coin","letter","person"]: return
 	match item.kind:
 		"coin":
 			item.node.rotation.y = clock*2.6+item.p.z
@@ -906,7 +894,7 @@ func tick_prop(item,dt):
 			item.node.scale = Vector3(1,1,1)*(smoothstep(0,.05,beat) if hot else .22+.05*sin(clock*40))
 			if hot and beat>.03 and Map.flat(gap).length()<item.r+.1 and hero.y-item.p.y<2.1 and hero.y-item.p.y>-.5: game.hurt_player()
 		"updraft":
-			item.node.visible = not item.has("need") or saga.has(item.need)
+			item.node.visible = item.need=="" or saga.has(item.need)
 			if not item.node.visible: return
 			for j in 6: item.node.get_child(j).position.y = fposmod(j*item.height/6.0+clock*4.5,item.height)
 			if Map.flat(gap).length()<item.r and hero.y>item.p.y-3 and hero.y<item.p.y+item.height:
@@ -928,7 +916,6 @@ func tick_prop(item,dt):
 			for b in item.blocks:
 				if not b.has("goal"): continue
 				b.plat.p = b.plat.p.move_toward(b.goal,dt*13)
-			if gap.length()>18 and not saga.has(item.id): return
 		"echo":
 			for bell in item.bells:
 				bell.ring = maxf(0,bell.ring-dt)
@@ -975,9 +962,10 @@ func tick_prop(item,dt):
 			item.node.scale = Vector3.ONE*(1+.05*sin(clock*3))
 
 # Something elemental or sharp touched the scenery at p.
-func struck(p,radius,el,dir,shot=false):
+func struck(p,radius,el,dir,among=props):
+	var shot = is_same(among,crystals)
 	var used = false
-	for item in props:
+	for item in among:
 		if not item.on: continue
 		match item.kind:
 			"crate":

@@ -8,7 +8,6 @@ const CHAPTERS = [
 	{"name":"Half Past Three","sub":"The hour nobody has ever stayed awake for","par":420,"power":2},
 	{"name":"The Five O’Clock Storm","sub":"Everything is trying to get home at once","par":420,"power":3},
 	{"name":"One Minute to Midnight","sub":"The day is nearly over. It has been for weeks.","par":600,"power":3}]
-const NEWS = ["You begin with Fire","Noon returns Water","The afternoon returns Nature","The storm returns Wind, and your double jump","All four elements answer"]
 
 const SCENES = {
 "prologue":[

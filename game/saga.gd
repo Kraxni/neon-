@@ -7,23 +7,16 @@ const World = preload("res://game/saga_world.gd")
 const Levels = preload("res://game/saga_levels.gd")
 const Keeper = preload("res://game/keeper.gd")
 const Fuse = preload("res://game/fuse.gd")
+const Guardian = preload("res://game/guardian.gd")
+const FUSEWICK = 6
 const HUB = -1
 # Every hour's champion: stamina, one phrase of attacks per phase, and company
 # that arrives with the later phases as [x, z, kind, element].
-const RUSH = 0
-const VOLLEY = 1
-const WHEEL = 2
-const RAIN = 3
-const FAN = 4
-const PULSE = 5
-const STAFF = 6
-const DOUBLE = 7
-const CROSS = 8
 const BOSSES = {
-	"Dame Nettle":{"hp":1500,"pages":[[RUSH,FAN],[RUSH,PULSE,RUSH]],"company":[]},
-	"The Overwinder":{"hp":2900,"pages":[[RAIN,RUSH],[CROSS,FAN,RAIN],[PULSE,RUSH,CROSS]],"company":[[-5,3,6,0],[5,3,6,0]]},
-	"The Hushkeeper":{"hp":3300,"pages":[[FAN,VOLLEY],[STAFF,FAN],[WHEEL,DOUBLE,FAN]],"company":[[-6,0,1,3],[6,0,1,3]]},
-	"Old Rush Hour":{"hp":2900,"pages":[[PULSE,VOLLEY],[DOUBLE,RUSH],[STAFF,PULSE,CROSS]],"company":[[-6,2,5,2],[6,2,6,2]]},
+	"Dame Nettle":{"hp":1500,"pages":[[Guardian.RUSH,Guardian.FAN],[Guardian.RUSH,Guardian.PULSE,Guardian.RUSH]],"company":[]},
+	"The Overwinder":{"hp":2900,"pages":[[Guardian.RAIN,Guardian.RUSH],[Guardian.CROSS,Guardian.FAN,Guardian.RAIN],[Guardian.PULSE,Guardian.RUSH,Guardian.CROSS]],"company":[[-5,3,6,0],[5,3,6,0]]},
+	"The Hushkeeper":{"hp":3300,"pages":[[Guardian.FAN,Guardian.VOLLEY],[Guardian.STAFF,Guardian.FAN],[Guardian.WHEEL,Guardian.DOUBLE,Guardian.FAN]],"company":[[-6,0,1,3],[6,0,1,3]]},
+	"Old Rush Hour":{"hp":2900,"pages":[[Guardian.PULSE,Guardian.VOLLEY],[Guardian.DOUBLE,Guardian.RUSH],[Guardian.STAFF,Guardian.PULSE,Guardian.CROSS]],"company":[[-6,2,5,2],[6,2,6,2]]},
 	"The Evening":{"hp":2300,"pages":[],"company":[]}}
 const FALL_DEPTH = 8.5
 var game
@@ -45,7 +38,6 @@ var flags = {}
 var checkpoint = ""
 var best = {}
 var queue_best = 0
-var finished = false
 
 # Chapter in progress
 var earned = 0
@@ -56,7 +48,6 @@ var wave = 0
 var wave_delay = 0.0
 var boss = null
 var boss_phase = 0
-var leaving = false
 var last_letter = -1
 var letter_time = 0.0
 
@@ -94,7 +85,7 @@ func exists():
 func save():
 	var c = game.config
 	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],
-		["level",level],["flags",flags.keys()],["checkpoint",checkpoint],["best",best],["queue",queue_best],["finished",finished],["earned",earned],["time",level_time],["slips",level_falls]]:
+		["level",level],["flags",flags.keys()],["checkpoint",checkpoint],["best",best],["queue",queue_best],["earned",earned],["time",level_time],["slips",level_falls]]:
 		c.set_value("story",pair[0],pair[1])
 	game.save_failed = c.save(game.save_path)!=OK
 	if not game.save_failed: game.last_save = 1.4
@@ -111,7 +102,6 @@ func begin(resume):
 	owned = Array(read("owned",[])) if resume else []
 	best = read("best",{}) if resume else {}
 	queue_best = read("queue",0) if resume else 0
-	finished = read("finished",false) if resume else false
 	if resume: here = clampi(read("level",HUB),HUB,mini(4,done))
 	active = true
 	enter(here,resume)
@@ -124,7 +114,6 @@ func neutral():
 	game.gifts = 0
 	game.garden.reset(0)
 	game.hollow.load_profile(false)
-	game.hollow.reset()
 	game.loom.id = -1
 	game.mastery.load_profile(game,false)
 	game.guarding = false
@@ -137,7 +126,6 @@ func neutral():
 	game.effects.last_band = -1.0
 
 func enter(index,resume=false):
-	leaving = false
 	bark_time = 0
 	level = index
 	flags = {}
@@ -191,7 +179,6 @@ func close():
 	boss = null
 	flight = null
 	bark_time = 0
-	portraits_on(false)
 	if wick: wick.hide()
 	game.spirit.spark.show()
 	game.camera.obstacles = game.island.blocks
@@ -245,33 +232,12 @@ func respawn():
 		wick.reset_physics_interpolation()
 
 func place_hero(p):
-	game.player.position = p
-	game.spirit.position.y = 0
-	game.spirit.facing = Vector3.FORWARD
-	game.spirit.face = PI
-	game.spirit.hurt = 0
-	game.spirit.reset_pose()
-	game.speed = Vector3.ZERO
-	game.jump = 0
-	game.jump_buffer = 0
-	game.dash = 0
-	game.dash_buffer = 0
-	game.recovery = 0
-	game.perfect_window = 0
-	game.queued_cast = 0
-	game.double_jump = false
-	game.short_hop = false
-	game.attack_buffer = false
-	game.use_buffer = false
-	game.hit_pause = 0
-	game.blade.reset()
+	game.reset_hero(p)
 	stand = world.footing(p,p.y+.1)
 	safe_plat = stand
 	safe_point = p
 	rooted = true
 	coyote = .1
-	game.player.reset_physics_interpolation()
-	game.spirit.reset_physics_interpolation()
 
 func max_hearts():
 	return 5+int(owns("heart1"))+int(owns("heart2"))
@@ -304,11 +270,6 @@ func find_letter(index,p):
 	game.sound.cue("chime",.9,-5)
 	game.burst(p,"ffd28a",22,3)
 	save()
-
-func letter_count():
-	var n = 0
-	for i in 15: n += int((letters>>i)&1)
-	return n
 
 func smashed(tag):
 	if tag=="crate" or has(tag): return
@@ -381,21 +342,25 @@ func enter_arena(a):
 	else: spawn_wave()
 
 func queue_wave():
-	var kinds = [0,1,4,5,6]
+	var kinds = [0,1,4,5,FUSEWICK]
 	var list = []
 	for i in mini(7,2+floori(wave*.7)):
 		var a = i*TAU/7+wave
 		list.append([5*sin(a),5*cos(a),kinds[(i*3+wave)%mini(5,2+floori(wave*.5))],(i+wave)%4])
 	return list
 
+# One foe from level data: [x, z, kind, element, guardian theme].
+func summon(e):
+	var bomb = e[2]==FUSEWICK
+	var foe = Fuse.new() if bomb else Keeper.new()
+	if e.size()>4: foe.theme = e[4]
+	return game.battle.enlist(foe,arena_index(),0 if bomb else e[2],e[3],arena.center+Vector3(e[0],0,e[1]))
+
 func spawn_wave():
 	if arena==null: return
-	var list = arena.waves[wave] if arena.id!="queue" else queue_wave()
-	var index = arena_index()
+	var list = queue_wave() if arena.endless else arena.waves[wave]
 	for e in list:
-		var foe = Fuse.new() if e[2]==6 else Keeper.new()
-		if e.size()>4: foe.theme = e[4]
-		game.battle.enlist(foe,index,0 if e[2]==6 else e[2],e[3],arena.center+Vector3(e[0],0,e[1]))
+		var foe = summon(e)
 		game.burst(foe.position+Vector3.UP,Map.COLORS[e[3]],14,2.6)
 		if foe.guardian:
 			boss = foe
@@ -407,18 +372,18 @@ func spawn_wave():
 			if card.pages.size()>0: foe.guardian.arrange(card.pages)
 			world.dismiss_guests()
 			game.sound.play_song(true)
-	if boss==null and arena.waves.size()>1 or arena.id=="queue":
-		game.shout("Wave %d"%(wave+1) if arena.id=="queue" else "Wave %d of %d"%[wave+1,arena.waves.size()],1.4)
+	if boss==null and arena.waves.size()>1 or arena.endless:
+		game.shout("Wave %d"%(wave+1) if arena.endless else "Wave %d of %d"%[wave+1,arena.waves.size()],1.4)
 
 func wave_done():
 	if arena==null: return
 	wave += 1
-	if arena.id=="queue":
+	if arena.endless:
 		pay(3+wave,game.player.position+Vector3.UP)
 		if wave>queue_best:
 			queue_best = wave
 			save()
-	if arena.id=="queue" or wave<arena.waves.size():
+	if arena.endless or wave<arena.waves.size():
 		wave_delay = 1.1
 		return
 	var a = arena
@@ -426,14 +391,14 @@ func wave_done():
 	boss = null
 	a.ring.hide()
 	host(a)
-	if a.id=="evening":
+	if a.finale:
 		if not world.props.any(func(q): return q.kind=="person" and q.who=="bombazine" and q.get("guest",false)): world.guest("bombazine",a.center+Vector3(-3.4,0,-1),PI/2)
 	game.quiet = true
 	game.heal()
 	game.sound.play_song(false)
 	game.sound.cue("win",1.15,-9)
 	earn(a.id,"The hour breathes again" if a.boss else "Clear")
-	if a.outro!="": play(a.outro,complete if a.id=="evening" else Callable())
+	if a.outro!="": play(a.outro,complete if a.finale else Callable())
 
 # A champion with a face waits in the ring, and stays once the fight is over.
 func host(a):
@@ -443,9 +408,7 @@ func boss_shift():
 	boss_phase = boss.phase
 	game.heal()
 	var title = boss.guardian.name_tag
-	for e in BOSSES[title].company:
-		var foe = Fuse.new() if e[2]==6 else Keeper.new()
-		game.battle.enlist(foe,arena_index(),0 if e[2]==6 else e[2],e[3],arena.center+Vector3(e[0],0,e[1]))
+	for e in BOSSES[title].company: summon(e)
 	if title!="The Evening":
 		var words = Script_.TAUNTS[title]
 		bark_rest = 0
@@ -475,7 +438,6 @@ func speak(list,then=Callable()):
 	game.blade.reset()
 	game.speed = Vector3.ZERO
 	game.mode = "talk"
-	portraits_on(true)
 	begin_line()
 
 func begin_line():
@@ -501,13 +463,9 @@ func end_scene():
 	game.attack_buffer = false
 	game.use_buffer = false
 	game.invincible = maxf(game.invincible,.7)
-	portraits_on(false)
 	var then = after
 	after = Callable()
 	if then.is_valid(): then.call()
-
-func portraits_on(value):
-	page.show_viewport(value)
 
 func bark(who,text,duration=4.2):
 	if bark_rest>0 or not active or game.mode!="play": return
@@ -515,7 +473,6 @@ func bark(who,text,duration=4.2):
 	bark_text = text
 	bark_time = duration
 	bark_rest = 2.0
-	portraits_on(true)
 	page.portrait(who)
 	var f = figure(who)
 	if f: f.talking = 1.8
@@ -542,7 +499,6 @@ func talk_tick(dt):
 	shown = minf(text.length(),shown+dt*48)
 	if int(shown)/3!=was/3 and shown<text.length() and text[int(shown)]!=" ":
 		game.sound.cue("tinkle",cast.VOICE[lines[line][0]]*randf_range(.92,1.1),-21)
-	game.fading = maxf(0,game.fading-dt)
 	world.tick(dt)
 	tick_wick(dt)
 	page.tick(dt)
@@ -570,6 +526,8 @@ func talk_tick(dt):
 # --- Moving ---------------------------------------------------------------
 
 func grounded(): return rooted
+
+func surface(): return "soil" if stand and stand.shape=="disc" else "timber"
 
 func airborne():
 	rooted = false
@@ -621,7 +579,7 @@ func fall(dt):
 				game.double_jump = false
 				if not was_rooted:
 					game.burst(pos+Vector3.UP*.19,"ffe7b9",6,.84)
-					game.sound.step(4,pos,true,game.speed.length())
+					game.sound.step(surface(),true,game.speed.length())
 	var below = stand if rooted else world.footing(pos,feet-world.STEP)
 	over_ground = below!=null
 	var ground = below.p.y if below else minf(pos.y,feet)
@@ -638,9 +596,7 @@ func slip():
 	level_falls += 1
 	if game.health>1: game.health -= 1
 	game.sound.cue("fall",1.3,-8)
-	var hearts = game.health
 	place_hero(world.nearest(safe_plat,safe_point,1.0) if safe_plat else spawn_point())
-	game.health = hearts
 	game.invincible = 1.6
 	game.fading = .4
 	game.camera.follow(.01,game.player.position,0,false,false,true)
@@ -697,8 +653,7 @@ func tick(dt):
 	bark_time = maxf(0,bark_time-dt)
 	bark_rest = maxf(0,bark_rest-dt)
 	letter_time = maxf(0,letter_time-dt)
-	if bark_time<=0: portraits_on(false)
-	else: page.tick(dt)
+	if bark_time>0: page.tick(dt)
 	tick_wick(dt)
 	if flight: return
 	if arena:
@@ -746,8 +701,6 @@ func use(item):
 			game.slot = 0
 			game.battle.cancel_charge()
 		"finish":
-			if leaving: return
-			leaving = true
 			play("end%d"%(level+1),complete)
 
 func interact():
@@ -770,10 +723,9 @@ func complete():
 	var stars = medals()
 	for j in 3:
 		if stars[j] and not old.get("star%d"%j,false): pay(15,game.player.position+Vector3.UP)
-	best[key] = {"time":minf(level_time,old.get("time",INF)),"falls":mini(level_falls,old.get("falls",9999)),"seconds":maxi(earned,old.get("seconds",0)),
-		"star0":true,"star1":stars[1] or old.get("star1",false),"star2":stars[2] or old.get("star2",false)}
+	best[key] = {}
+	for j in 3: best[key]["star%d"%j] = stars[j] or old.get("star%d"%j,false)
 	done = maxi(done,i+1)
-	if i==4: finished = true
 	flags = {}
 	checkpoint = ""
 	game.sound.cue("win")
@@ -789,7 +741,7 @@ func medals():
 	return [true,level_falls<=3,level_time<=Script_.CHAPTERS[level].par]
 
 func to_hub():
-	var closing = level==4 and finished and not read("epilogue",false)
+	var closing = level==4 and not read("epilogue",false)
 	enter(HUB)
 	if closing:
 		game.config.set_value("story","epilogue",true)

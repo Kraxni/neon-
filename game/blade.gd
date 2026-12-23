@@ -180,7 +180,7 @@ func contact(center,reach,half,power,finisher):
 			if foe.guardian: foe.guardian.interrupt(el,false)
 			else: foe.interrupt()
 		var dir = gap.normalized() if gap.length()>.01 else facing
-		if foe.has_method("swat") and foe.swat(dir):
+		if foe.swat(dir):
 			hits += 1
 			continue
 		foe.take_hit(roundi(power*(1.35 if game.battle.counter>0 else 1.0))+game.battle.mark_hit(foe,el),el,dir)

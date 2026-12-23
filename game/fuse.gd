@@ -39,6 +39,8 @@ func swat(dir):
 	game.burst(position+Vector3.UP*.7,"ffd27a",14,3)
 	return true
 
+func blasted(_power,_dir): fuse = .2 if fuse<0 else minf(fuse,.2)
+
 func take_hit(damage,el,dir):
 	if hp<=0: return
 	# Bolts light the fuse early instead of popping it on the spot.
@@ -61,10 +63,7 @@ func explode():
 		if foe==self or foe.hp<=0: continue
 		var gap = Map.flat(foe.position-position)
 		if gap.length()>BLAST+foe.radius: continue
-		if foe.has_method("swat"): foe.fuse = minf(foe.fuse if foe.fuse>=0 else .2,.2)
-		else:
-			foe.break_guard()
-			foe.take_hit(70 if batted else 34,0,gap.normalized())
+		foe.blasted(70 if batted else 34,gap.normalized())
 	if not batted and absf(game.spirit.position.y)<1.6: game.test_hit(position,BLAST,INF,0.0,self)
 
 func step(dt,others):

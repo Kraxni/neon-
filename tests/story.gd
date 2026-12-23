@@ -100,7 +100,7 @@ func helper_near(plat):
 	var near = 30.0
 	for item in w.props:
 		if not item.kind in ["shroom","updraft"]: continue
-		if item.has("need") and not s.has(item.need): continue
+		if item.get("need","")!="" and not s.has(item.need): continue
 		var d = Map.flat(item.p-g.player.position).length()+Map.flat(w.nearest(plat,item.p)-item.p).length()*.4
 		if d<near:
 			near = d
@@ -121,7 +121,7 @@ func approach(plat):
 		if lift.kind=="shroom" and dist<1.75 or lift.kind=="updraft" and dist<3.1:
 			signal_key(KEY_SPACE,true)
 			for i in 420:
-				var above = hero.y if false else g.player.position.y+g.spirit.position.y
+				var above = g.player.position.y+g.spirit.position.y
 				if above>plat.p.y+.35 or (lift.kind=="shroom" and i>45 and g.jump<9 and above>plat.p.y-1.2): toward(spot(plat),.12)
 				else: toward(lift.p,.12)
 				tick()
@@ -337,7 +337,7 @@ func fight(a):
 			if foe.guardian:
 				phases[foe.phase] = true
 				if i%8==0: foe.take_hit(240,foe.weak,Vector3.FORWARD)
-			elif foe.has_method("swat"): foe.explode()
+			elif foe.has_method("explode"): foe.explode()
 			elif i%6==0: foe.take_hit(60,foe.weak,Vector3.FORWARD)
 	check(s.has(a.id) or g.mode=="tally","arena %s cleared"%a.id)
 	if a.boss: check(phases.size()>=2,"%s changes its pattern"%a.boss)
@@ -531,7 +531,7 @@ func run():
 				break
 		check(s.level==i+1,"the next door opens")
 	if only>=0 and only<4: return finish()
-	check(s.finished and s.done==5,"the story ends")
+	check(s.done==5,"the story ends")
 	check(s.flags.has("seen:epilogue"),"the epilogue plays once")
 	queue()
 	var seen = s.wallet
@@ -580,7 +580,7 @@ func queue():
 		tick(3)
 		for foe in g.battle.enemies.duplicate():
 			if is_instance_valid(foe) and foe.hp>0:
-				if foe.has_method("swat"): foe.explode()
+				if foe.has_method("explode"): foe.explode()
 				else: foe.take_hit(400,foe.weak,Vector3.ZERO)
 	check(s.queue_best>=3,"the queue keeps score")
 	s.respawn()
