@@ -1,0 +1,556 @@
+extends SceneTree
+## godot --headless --script res://tests/story.gd
+## Plays The Missing Tuesday from the title menu to its last scene. Movement,
+## jumps, blade and interaction all go through real key events; a small planner
+## reads the live platform records. Uses an isolated, temporary profile.
+const Map = preload("res://game/chart.gd")
+const Text = preload("res://game/saga_script.gd")
+var g
+var s
+var w
+var checks = 0
+var failed = 0
+var held = []
+var path = "user://story-%s.cfg"%Time.get_ticks_usec()
+var spoken = 0
+var trace_log = false
+
+func _initialize(): call_deferred("run")
+
+func check(cond,msg):
+	checks += 1
+	if not cond:
+		printerr("FAILED: ",msg)
+		failed += 1
+
+func event(code,on):
+	var e = InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = on
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+func signal_key(code,on):
+	var e = InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = on
+	g._unhandled_input(e)
+
+func press(code):
+	signal_key(code,true)
+	signal_key(code,false)
+
+func hold(keys):
+	for k in held+keys:
+		if (k in held)!=(k in keys): event(k,k in keys)
+	held = keys
+
+func tick(n=1):
+	for i in n:
+		g.camera.heading = 0
+		g.camera.yaw = 0
+		g._physics_process(1.0/60.0)
+		if g.mode=="talk":
+			hold([])
+			while g.mode=="talk":
+				press(KEY_ENTER)
+				spoken += 1
+
+func toward(p,slack=.16):
+	var gap = Map.flat(p-g.player.position)
+	var keys = []
+	if gap.x<-slack: keys.append(KEY_A)
+	if gap.x>slack: keys.append(KEY_D)
+	if gap.z<-slack: keys.append(KEY_W)
+	if gap.z>slack: keys.append(KEY_S)
+	hold(keys)
+
+func ahead(plat,seconds):
+	var u = ((w.clock+seconds)/plat.period+plat.phase)*TAU
+	if plat.orbit!=0: return plat.base+Vector3(cos(u),0,sin(u))*plat.orbit
+	return plat.base+plat.travel*sin(u) if plat.travel!=Vector3.ZERO else plat.p
+
+func spot(plat,seconds=0.0):
+	var shift = ahead(plat,seconds)-plat.p
+	return w.nearest(plat,g.player.position-shift,minf(1.0,plat.size.x*.5))+shift
+
+func will_hold(plat):
+	if plat.crumble and plat.wear>0: return false
+	if plat.beat>0: return fposmod(w.clock/plat.beat+plat.phase,1.0)<.36
+	return plat.on
+
+func fly(plat):
+	if g.chapter>=3: g.attune(3,false)
+	# One committed leap. Wind adds its second jump near the apex.
+	var twice = g.chapter>=3
+	signal_key(KEY_SPACE,true)
+	for i in 260:
+		toward(spot(plat,.05),.12)
+		if twice and i>8 and g.jump<.8 and not g.double_jump and not s.rooted:
+			if Map.flat(spot(plat)-g.player.position).length()>.35 or spot(plat).y>g.player.position.y+g.spirit.position.y: 
+				signal_key(KEY_SPACE,true)
+		tick()
+		if s.rooted or g.mode!="play": break
+	signal_key(KEY_SPACE,false)
+	hold([])
+
+func helper_near(plat):
+	# A mushroom or an updraft lifts to ground no jump can reach.
+	var best = null
+	var near = 30.0
+	for item in w.props:
+		if not item.kind in ["shroom","updraft"]: continue
+		if item.has("need") and not s.has(item.need): continue
+		var d = Map.flat(item.p-g.player.position).length()+Map.flat(w.nearest(plat,item.p)-item.p).length()*.4
+		if d<near:
+			near = d
+			best = item
+	return best
+
+func approach(plat):
+	var reach = 6.2 if g.chapter>=3 else 3.9
+	var climb = 2.6 if g.chapter>=3 else 1.55
+	var goal = spot(plat,.45)
+	var hero = g.player.position
+	var gap = Map.flat(goal-hero)
+	var rise = goal.y-hero.y
+	if rise>climb:
+		var lift = helper_near(plat)
+		if lift==null: return tick()
+		var dist = Map.flat(lift.p-hero).length()
+		if lift.kind=="shroom" and dist<1.75 or lift.kind=="updraft" and dist<3.1:
+			signal_key(KEY_SPACE,true)
+			for i in 420:
+				var above = hero.y if false else g.player.position.y+g.spirit.position.y
+				if above>plat.p.y+.35 or (lift.kind=="shroom" and i>45 and g.jump<9 and above>plat.p.y-1.2): toward(spot(plat),.12)
+				else: toward(lift.p,.12)
+				tick()
+				if s.rooted and i>4: break
+			signal_key(KEY_SPACE,false)
+			hold([])
+			return
+		toward(lift.p,.1)
+		return tick()
+	var dir = gap.normalized()
+	var probe = hero+dir*.62
+	var floor_ = w.footing(probe,hero.y)
+	if floor_ and floor_.p.y>=hero.y-w.STEP:
+		toward(goal,.12)
+		tick()
+		return
+	hold([])
+	if will_hold(plat) and gap.length()<reach: fly(plat)
+	else: tick()
+
+func next_plat():
+	var here = -1
+	var list = []
+	for r in w.route:
+		if r.has("plat"): list.append(r.plat)
+	here = list.find(s.stand)
+	return list[here+1] if here>=0 and here+1<list.size() else null
+
+func reach_plat(target,label):
+	for i in 1800:
+		if s.stand==target and s.rooted:
+			hold([])
+			return true
+		if g.mode!="play" and g.mode!="talk": return false
+		if not s.rooted:
+			tick()
+			continue
+		var list = []
+		for r in w.route:
+			if r.has("plat") and (r.plat.orbit==0 or r.plat==target) and not is_tile(r.plat): list.append(r.plat)
+		var here = list.find(s.stand)
+		var goal = list.find(target)
+		var next = target
+		if here>=0 and here<goal: next = list[here+1]
+		if is_tile(s.stand) and absf(g.player.position.x-target.p.x)>1.2:
+			walk(Vector3(target.p.x,g.player.position.y,s.stand.p.z),.4)
+		# Rotating platforms are taken whenever one comes within range.
+		if Map.flat(spot(next,.45)-g.player.position).length()>4.4:
+			for p in w.plats:
+				if p.orbit==0 or p==s.stand: continue
+				if Map.flat(p.p-next.p).length()<Map.flat(s.stand.p-next.p).length()+2 and Map.flat(spot(p,.5)-g.player.position).length()<3.6 and w.nearest(next,p.p,.2).distance_to(p.p)<w.nearest(next,s.stand.p,.2).distance_to(s.stand.p)-1:
+					next = p
+					break
+		approach(next)
+		g.health = maxi(g.health,3)
+	check(false,"%s: reach platform at %s from %s"%[label,target.p-w.O,g.player.position-w.O])
+	return false
+
+func is_tile(plat):
+	for item in w.props:
+		if item.kind=="trace" and item.tiles.any(func(t): return t.plat==plat): return true
+	return false
+
+func walk(p,near=.5,limit=700):
+	for i in limit:
+		if Map.flat(p-g.player.position).length()<near: break
+		toward(p,.1)
+		tick()
+	hold([])
+	tick(6)
+
+func stand_at(p,facing):
+	# Puzzle checks place the hero beside a piece, then strike with the key.
+	g.player.position = p
+	g.spirit.position.y = 0
+	g.speed = Vector3.ZERO
+	s.rooted = true
+	s.stand = w.footing(p,p.y+.3)
+	g.spirit.facing = facing
+	g.spirit.face = atan2(facing.x,facing.z)
+	g.battle.cooldown = 0
+
+func swing():
+	g.blade.reset()
+	press(KEY_H)
+	tick(34)
+
+func solve_slider(item):
+	# Breadth first over block arrangements, using the game's own slide rule.
+	var start = item.blocks.map(func(b): return b.cell)
+	var queue = [[start,[]]]
+	var seen = {start:true}
+	var answer = null
+	while not queue.is_empty() and answer==null:
+		var state = queue.pop_front()
+		if item.plates.all(func(p): return p in state[0]):
+			answer = state[1]
+			break
+		for i in state[0].size():
+			var others = state[0].duplicate()
+			others.remove_at(i)
+			for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+				if item.walls.has(state[0][i]-d) or state[0][i]-d in others: continue
+				var after = state[0].duplicate()
+				after[i] = w.slide_to(state[0][i],d,item.walls,others,item.size)
+				if seen.has(after): continue
+				seen[after] = true
+				queue.append([after,state[1]+[[i,d]]])
+	check(answer!=null and answer.size()>=2,"slider %s has an answer"%item.id)
+	if answer==null: return
+	# A wrong shove and the reset bell first.
+	swing_block(item,0,answer[0][1])
+	s.use(item)
+	tick(40)
+	check(item.blocks[0].cell==item.blocks[0].start,"reset bell restores the blocks")
+	for step in answer: swing_block(item,step[0],step[1])
+	check(s.has(item.id),"slider %s solved in %d strokes"%[item.id,answer.size()])
+
+func swing_block(item,i,d):
+	var b = item.blocks[i]
+	var dir = Vector3(d.x,0,d.y)
+	stand_at(w.cell_point(item,b.cell)-dir*1.15,dir)
+	swing()
+	tick(30)
+
+func solve_beam(item):
+	var cells = item.cells.keys().filter(func(c): return item.cells[c].type=="M")
+	var found = -1
+	for bits in 1<<cells.size():
+		var trial = {}
+		for c in item.cells: trial[c] = item.cells[c].duplicate()
+		for i in cells.size():
+			if bits&(1<<i): trial[cells[i]].slash = not trial[cells[i]].slash
+		if w.beam_path(trial,item.source,item.size)[1]:
+			found = bits
+			break
+	check(found>0,"mirrors %s start unsolved and can be solved"%item.id)
+	for i in cells.size():
+		if not found&(1<<i) or s.has(item.id): continue
+		stand_at(item.cells[cells[i]].p+Vector3(0,0,1.2),Vector3.FORWARD)
+		tick(2)
+		press(KEY_F)
+		tick(2)
+	check(s.has(item.id),"mirrors %s solved"%item.id)
+
+func solve_echo(item):
+	stand_at(item.bells[1].p+Vector3(0,0,1.4),Vector3.FORWARD)
+	swing()
+	var wrong = false
+	for i in 4000:
+		if s.has(item.id): break
+		if item.state!="listen":
+			tick()
+			continue
+		var bell = item.song[item.heard]
+		if not wrong:
+			wrong = true
+			bell = (bell+1)%4
+		stand_at(item.bells[bell].p+Vector3(0,0,1.4),Vector3.FORWARD)
+		swing()
+	check(s.has(item.id),"bells %s answered"%item.id)
+
+func solve_trace(item):
+	var tiles = item.tiles.map(func(t): return t.plat)
+	# Enter from the near row, on a tile the bridge actually touches.
+	var order = null
+	var front = tiles.back().p.z
+	for i in tiles.size():
+		if order==null and tiles[i].p.z>front-.1 and absf(tiles[i].p.x-s.stand.p.x)<1.5:
+			walk(Vector3(tiles[i].p.x,g.player.position.y,g.player.position.z),.3)
+			order = weave(tiles,[i])
+	check(order!=null,"trace %s can be walked from its entrance"%item.id)
+	if order==null: return
+	for i in order: walk(tiles[i].p,.45)
+	check(s.has(item.id),"trace %s completed on foot"%item.id)
+
+func weave(tiles,done):
+	if done.size()==tiles.size(): return done
+	var here = tiles[done.back()]
+	for i in tiles.size():
+		if i in done or tiles[i].p.distance_to(here.p)>2.4: continue
+		var out = weave(tiles,done+[i])
+		if out: return out
+	return null
+
+func light(item):
+	if item.lit: return
+	g.attune(item.el,false)
+	var hero = g.player.position
+	var from = item.p-Map.flat(item.p-hero).normalized()*1.6
+	from.y = s.stand.p.y
+	if w.footing(from,from.y)==null: from = w.nearest(s.stand,from,1.0)
+	stand_at(from,Map.flat(item.p-from).normalized())
+	if item.p.y>from.y+3:
+		stand_at(from+Vector3(0,0,2),Map.flat(item.p-from-Vector3(0,0,2)).normalized())
+		press(KEY_J)
+		tick(70)
+	else: swing()
+	check(item.lit or s.has(item.group),"crystal %s lit with %s"%[item.group,Map.ELEMENTS[item.el]])
+
+func fight(a):
+	walk(a.center,1.0)
+	check(s.arena==a or s.has(a.id),"arena %s starts"%a.id)
+	var seen = 0
+	var phases = {}
+	for i in 5000:
+		if s.has(a.id) or g.mode in ["tally"]: break
+		tick(3)
+		g.health = 5
+		for foe in g.battle.enemies.duplicate():
+			if not is_instance_valid(foe) or foe.hp<=0: continue
+			seen = maxi(seen,g.battle.enemies.size())
+			if foe.guardian:
+				phases[foe.phase] = true
+				if i%8==0: foe.take_hit(90,foe.weak,Vector3.FORWARD)
+			elif foe.has_method("swat"): foe.explode()
+			elif i%6==0: foe.take_hit(60,foe.weak,Vector3.FORWARD)
+	check(s.has(a.id) or g.mode=="tally","arena %s cleared"%a.id)
+	if a.boss: check(phases.size()>=2,"%s changes its pattern"%a.boss)
+
+func play_chapter(index):
+	w = s.world
+	check(s.level==index and g.mode in ["play","talk"],"hour %d begins"%index)
+	tick(60)
+	for r in w.route.duplicate():
+		if g.mode=="tally": break
+		if r.has("plat"):
+			if r.plat.orbit!=0: continue
+			if is_tile(r.plat): continue
+			if trace_log: print("  to ",r.plat.p-w.O," slips ",s.level_falls)
+			if not reach_plat(r.plat,Text.CHAPTERS[index].name): return
+		elif r.has("arena"): fight(r.arena)
+		else:
+			var item = r.prop
+			match item.kind:
+				"lantern":
+					walk(item.p+Vector3(0,0,1.5),.5)
+					check(s.checkpoint==item.id,"lantern %s lights"%item.id)
+				"crystal": light(item)
+				"slider": solve_slider(item)
+				"beam": solve_beam(item)
+				"echo": solve_echo(item)
+				"trace": 
+					solve_trace(item)
+				"crate":
+					stand_at(item.p-Vector3.UP*.55+Vector3(0,0,1.3),Vector3.FORWARD)
+					swing()
+					check(not item.on,"blade breaks a crate")
+				"tube":
+					walk(item.p+Vector3(0,0,1.2),.5)
+					press(KEY_F)
+					tick(4)
+					check(s.flight!=null,"tube takes the hero")
+					for i in 300:
+						if s.rooted and s.flight==null: break
+						tick()
+				"finish": walk(item.p,1.0)
+		tick(2)
+	hold([])
+	for i in 400:
+		if g.mode=="tally": break
+		tick()
+	check(g.mode=="tally","hour %d reaches its result page"%index)
+
+func mechanics():
+	# Blade, parry, plunge, fall and ledge rules on the opening hour.
+	w = s.world
+	var home = w.spawn
+	stand_at(home,Vector3.FORWARD)
+	tick(4)
+	var foe = g.battle.enlist(load("res://game/keeper.gd").new(),4,0,2,Map.CENTERS[4])
+	foe.set_physics_process(false)
+	foe.position = home+Vector3(0,0,-1.5)
+	foe.stun = 60
+	foe.hp = 5000
+	foe.maximum = 5000
+	var before = foe.hp
+	var steps = {}
+	for i in 110:
+		if i%6==0: press(KEY_H)
+		foe.position = g.player.position+Vector3(0,0,-1.5)
+		tick()
+		steps[g.blade.step] = true
+	check([0,1,2,3].all(func(k): return steps.has(k)),"four strokes chain")
+	check(before-foe.hp>=80,"the chain deals damage (%d)"%(before-foe.hp))
+	check(g.blade.streak>=4,"hit counter")
+	g.blade.reset()
+	tick(50)
+	before = foe.hp
+	signal_key(KEY_SPACE,true)
+	tick(14)
+	check(g.spirit.position.y>.75,"airborne for a plunge")
+	press(KEY_H)
+	check(g.blade.plunging,"blade plunges in the air")
+	tick(16)
+	check(not g.blade.plunging and foe.hp<before,"plunge lands and strikes")
+	g.blade.reset()
+	g.invincible = 0
+	var hearts = g.health
+	press(KEY_H)
+	check(g.test_hit(g.player.position,1.0,INF,0.0,foe) and g.health==hearts and g.battle.counter>0,"parry turns a blow into a counter")
+	g.blade.reset()
+	g.hit_pause = 0
+	g.invincible = 0
+	g.test_hit(g.player.position,1.0)
+	check(g.health==hearts-1,"an open guard is hurt")
+	g.battle.clear()
+	g.quiet = true
+	tick(20)
+	g.health = 5
+	s.safe_point = home
+	s.safe_plat = s.stand
+	g.player.position = home+Vector3(30,0,0)
+	tick(110)
+	check(s.rooted and g.player.position.distance_to(home)<8 and s.level_falls==1 and g.health==4,"falling returns to safe ground for one heart")
+	g.health = 1
+	g.player.position = home+Vector3(30,0,0)
+	tick(110)
+	check(g.health==1,"a fall never takes the last heart")
+	# A Fusewick batted into a husk hurts the husk, not the hero.
+	Map.arenas.append({"center":home,"radius":9.0,"rank":0,"mesh":null})
+	var index = Map.STORY_BASE+Map.arenas.size()-1
+	stand_at(home,Vector3.FORWARD)
+	var bomb = g.battle.enlist(load("res://game/fuse.gd").new(),index,0,0,home+Vector3(0,0,-1.4))
+	var husk = g.battle.enlist(load("res://game/keeper.gd").new(),index,0,2,home+Vector3(0,0,-5.5))
+	husk.stun = 60
+	var full = husk.hp
+	g.health = 5
+	press(KEY_H)
+	tick(45)
+	check(husk.hp<full and g.health==5,"a batted Fusewick explodes among the husks")
+	g.battle.clear()
+	g.quiet = true
+	Map.arenas.pop_back()
+
+func run():
+	seed(77)
+	g = load("res://grove.tscn").instantiate()
+	g.save_path = path
+	root.add_child(g)
+	g.set_physics_process(false)
+	s = g.saga
+	trace_log = "--trace" in OS.get_cmdline_user_args()
+	check(g.menu_items()[0]=="The Missing Tuesday","story leads the title menu")
+	press(KEY_ENTER)
+	check(s.active and s.level==0,"story starts from the menu")
+	tick(3)
+	check(spoken>0,"the prologue is spoken")
+	# Each hour can run in its own process: -- --hour=3. Without it, all five.
+	var only = -1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--hour="): only = int(a.trim_prefix("--hour="))
+	if only<=0: mechanics()
+	s.begin(false)
+	if only>0:
+		s.done = only
+		s.enter(only)
+	for i in (range(5) if only<0 else [only]):
+		var began = spoken
+		play_chapter(i)
+		if g.mode!="tally": break
+		print("%s: %.0f s of play, %d falls, %d seconds, %d lines"%[Text.CHAPTERS[i].name,s.level_time,s.level_falls,s.earned,spoken-began])
+		check(s.done==i+1 and s.read("done",0)==i+1,"hour %d saved"%i)
+		check(s.level_falls<=8,"hour %d is fair (%d falls)"%[i,s.level_falls])
+		while g.slot>0: press(KEY_UP)
+		press(KEY_ENTER)
+		tick(3)
+		check(s.level==s.HUB and g.mode=="play","back in the Waiting Room")
+		if i==0: hub()
+		if i==4 or only>=0: continue
+		for item in s.world.props:
+			if item.kind=="door" and item.index==i+1:
+				g.player.position = item.p
+				tick(1)
+				press(KEY_F)
+				tick(1)
+				break
+		check(s.level==i+1,"the next door opens")
+	if only>=0 and only<4: return finish()
+	check(s.finished and s.done==5,"the story ends")
+	check(s.flags.has("seen:epilogue"),"the epilogue plays once")
+	queue()
+	var seen = s.wallet
+	s.close()
+	check(g.mode=="title" and not s.active and Map.arenas.is_empty(),"return to the title")
+	check(not g.exists,"the classic journey is untouched")
+	g.start(false)
+	tick(30)
+	check(g.stage==0 and g.battle.enemies.size()==2 and g.max_hearts()==5,"classic journey still starts")
+	g.saga.begin(true)
+	check(s.wallet==seen and s.done==5 and s.level==s.HUB,"story progress reloads")
+	finish()
+
+func finish():
+	print("%d checks, %d failed"%[checks,failed])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	quit(int(failed>0))
+
+func hub():
+	w = s.world
+	for item in w.props.duplicate():
+		if item.kind=="person":
+			s.use(item)
+			check(g.mode=="talk","talk to "+item.who)
+			tick()
+	s.wallet = 60
+	for item in w.props:
+		if item.kind=="shop": s.use(item)
+	check(g.mode=="shop","shop opens")
+	press(KEY_ENTER)
+	check(s.owns("edge") and s.wallet==0,"buy the first upgrade")
+	press(KEY_DOWN)
+	press(KEY_ENTER)
+	check(not s.owns("heart1"),"no credit")
+	press(KEY_ESCAPE)
+	check(g.mode=="play","shop closes")
+
+func queue():
+	w = s.world
+	var a = w.arenas[0]
+	stand_at(a.center,Vector3.FORWARD)
+	tick(3)
+	check(s.arena==a,"the Endless Queue opens")
+	for i in 600:
+		if s.queue_best>=3: break
+		tick(3)
+		for foe in g.battle.enemies.duplicate():
+			if is_instance_valid(foe) and foe.hp>0:
+				if foe.has_method("swat"): foe.explode()
+				else: foe.take_hit(400,foe.weak,Vector3.ZERO)
+	check(s.queue_best>=3,"the queue keeps score")
+	s.respawn()

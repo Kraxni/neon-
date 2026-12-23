@@ -34,8 +34,8 @@ func setup(host,source,dir,side):
 	origin = p-direction*reach
 	gap = side*2.48
 	# Favor the inboard side when a player is hugging the outer edge.
-	var off = Map.flat(p-Map.CENTERS[stage])
-	if off.dot(cross_axis)*gap>0 and (off+cross_axis*gap).length()>Map.RADII[stage]-1.76:
+	var off = Map.flat(p-Map.center(stage))
+	if off.dot(cross_axis)*gap>0 and (off+cross_axis*gap).length()>Map.radius(stage)-1.76:
 		gap = -gap
 	length = reach+7.0
 	paint = host.overlay(self,origin,1,stage)
@@ -61,15 +61,15 @@ func setup(host,source,dir,side):
 
 func at_surface(axis,along):
 	var p = origin+cross_axis*axis+direction*along
-	p.y = Map.CENTERS[stage].y
+	p.y = Map.center(stage).y
 	return Map.on_land(stage,p)+Vector3.UP*.115
 
 func update_sheet():
 	mesh.clear_surfaces()
-	var center = Map.CENTERS[stage]
+	var center = Map.center(stage)
 	var delta = Map.flat(center-origin)
 	var near = delta.dot(direction)-distance
-	var radius = Map.RADII[stage]
+	var radius = Map.radius(stage)
 	var width = sqrt(maxf(0,radius*radius-near*near))
 	var line = delta.dot(cross_axis)
 	var progress = smoothstep(-LEAD,.08,age)
@@ -100,7 +100,7 @@ func danger(p,was):
 	if absf(q.dot(cross_axis)-gap)<=OPEN: return false
 	var front = q.dot(direction)
 	if front<was-HALF or front>distance+HALF: return false
-	return Map.flat(p-Map.CENTERS[stage]).length()<Map.RADII[stage]
+	return Map.flat(p-Map.center(stage)).length()<Map.radius(stage)
 
 func tick(dt):
 	var was = distance

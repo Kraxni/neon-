@@ -63,11 +63,18 @@ func walk(to,limit=400):
 	tick(10)
 	check(g.player.position.distance_to(to)<.65,"path to %s reached %s"%[to,g.player.position])
 
+# Moves the title cursor with real keys until the named row is selected.
+func pick(label):
+	for i in g.menu_items().size():
+		if g.menu_items()[g.slot]==label: break
+		key(KEY_DOWN)
+	check(g.menu_items()[g.slot]==label,"select "+label)
+	key(KEY_ENTER)
+
 func run():
 	spawn()
 	check(g.mode=="title" and not g.exists,"clean title")
-	key(KEY_DOWN)
-	key(KEY_ENTER)
+	pick("Controls")
 	check(g.mode=="help","help entry")
 	key(KEY_ESCAPE)
 	check(g.mode=="title","return from help")
@@ -80,7 +87,7 @@ func run():
 	check(g.low and not g.island.sun.shadow_enabled,"light renderer")
 	g.activate(g.menu_items()[3])
 	key(KEY_ESCAPE)
-	key(KEY_ENTER)
+	pick("Begin journey")
 	tick(2)
 	check(g.mode=="play" and g.chapter==0 and g.health==5,"enter campaign")
 	key(KEY_ESCAPE)
@@ -209,7 +216,7 @@ func run():
 			await process_frame
 			spawn()
 			check(g.exists,"saved file reopens")
-			key(KEY_ENTER)
+			pick("Continue")
 			check(g.quiet and g.opened==1 and g.seed_count()==1,"resume without replay")
 		g.player.position=Map.exit_point(i)-Map.forward(i)*2
 		walk(Map.exit_point(i))

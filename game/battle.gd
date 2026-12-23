@@ -124,6 +124,12 @@ func guard(i):
 	game.sound.cue("warn",.78)
 	game.shout(["","The diver    •    Dodge falling shards","The weaver    •    Evade its volleys","The drummer    •    Jump the pulse"][i],3.4)
 
+func enlist(foe,index,kind,element,p):
+	add_child(foe)
+	foe.build(game,index,kind,element,p)
+	enemies.append(foe)
+	return foe
+
 func toggle_lock():
 	if locked:
 		locked = null
@@ -502,6 +508,7 @@ func tick(dt,shooting):
 		if challenger==foe: challenger=null
 		enemies.remove_at(i)
 		if game.gifts&8: game.heal()
+		game.saga.on_kill(foe)
 		game.sound.cue("chime",1.46,-13)
 		if enemies.is_empty():
 			refrain.reset()

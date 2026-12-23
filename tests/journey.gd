@@ -53,6 +53,7 @@ func run():
 	g.save_path="user://walkthrough-%d.cfg"%Time.get_ticks_usec()
 	root.add_child(g)
 	g.set_physics_process(false)
+	while g.menu_items()[g.slot]!="Begin journey": press(KEY_DOWN)
 	press(KEY_ENTER)
 	for i in 5:
 		for j in 3600:

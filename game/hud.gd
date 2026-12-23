@@ -136,7 +136,7 @@ func logo(p):
 func menu():
 	var title = game.mode=="title"
 	var x = 342 if title else 640
-	var y = 393 if title else 446
+	var y = 376 if title else 446
 	if title:
 		draw_texture_rect(menu_shade,Rect2(Vector2.ZERO,MID*2),false)
 		logo(Vector2(x,151))
@@ -152,10 +152,11 @@ func menu():
 		match game.mode:
 			"pause":
 				caption = "Paused"
-				context = Map.PLACES[game.stage]
+				context = game.saga.place().name if game.saga.active else Map.PLACES[game.stage]
+				if game.saga.active: y = 300
 			"lost":
 				caption = "Faded into mist"
-				context = "Your sunseeds and restored chimes are safe."
+				context = "Wick is adding this one to the list." if game.saga.active else "Your sunseeds and restored chimes are safe."
 				y = 383
 			"confirm":
 				caption = "Start over?"
@@ -167,25 +168,28 @@ func menu():
 				y = 586
 				var azerty=DisplayServer.keyboard_get_keycode_from_physical(KEY_W)==KEY_Z
 				var keys = ["ZQSD  /  Arrows" if azerty else "WASD  /  Arrows","Right drag  /  A E" if azerty else "Right drag  /  Q E","Wheel  /  C","Space  /  Shift","Hold click  /  J","1 – 4  /  Tab","F   /   R","M  /  F11"]
-				if game.pad: keys = ["Left stick","Right stick","Press right stick","A  /  B","Hold X or RT","LB  /  RB","Y  /  Left stick press","Menu"]
+				if game.pad: keys = ["Left stick","Right stick","Press right stick","A  /  B","Hold RT","LB  /  RB","Y  /  Left stick press","Menu"]
 				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dodge on impact","Chain 3 casts / Counter","Switch elements","Play shrine note  /  Nova","Mute  /  Full screen"]
 				if game.pad:
 					lines[2]="Reset camera"
 					lines[7]="Pause"
 				keys.append("D-pad up  /  LT" if game.pad else "L  /  K  /  Ctrl")
 				lines.append("Charge  /  Sprint" if game.pad else "Charge  /  Sprint  /  Walk")
+				keys.append("X" if game.pad else "H  /  G  /  Right click")
+				lines.append("Bellblade  /  Parry  /  Plunge")
 				keys.append("D-pad down" if game.pad else "T  /  Middle click")
 				lines.append("Lock   /   Flick stick to switch" if game.pad else "Lock   /   X to switch")
 				band(MID+Vector2(0,44),632,304,GLASS,24)
 				for i in keys.size():
-					words(keys[i],Vector2(414,279+i*28),19,GOLD,false)
-					words(lines[i],Vector2(647,279+i*28),19,PEARL,false)
+					words(keys[i],Vector2(414,272+i*26),19,GOLD,false)
+					words(lines[i],Vector2(647,272+i*26),19,PEARL,false)
 		star(Vector2(x,117),23,GOLD)
 		words(caption,Vector2(x,195),48,PAPER,true,display,6)
 		words(context,Vector2(x,235),21,PEARL,true,bold,5)
 	var choices = game.menu_items()
+	var pitch = 50 if title else 58
 	for j in choices.size():
-		var p = Vector2(x,y+j*58)
+		var p = Vector2(x,y+j*pitch)
 		var bright = game.slot==j
 		hitboxes.append(Rect2(p-Vector2(155,24),Vector2(310,48)))
 		band(p,326,49,GOLD if bright else Color("ba9b7488"),21)
@@ -281,8 +285,10 @@ func wheel():
 		if active:
 			draw_arc(p,r+3,-PI*.5,TAU*(1-clampf(game.recovery/game.recovery_length,0,.9999))-PI*.5,64,PEARL,2.6,true)
 	words(Map.ELEMENTS[game.element],center+Vector2(0,53),18,PEARL,true,bold,5)
-	words("X   Cast    /    Y   Chime" if game.pad else "Left click   Cast    /    F   Chime",Vector2(37,686),17,PEARL,false,bold,5)
-	words("View   Map   /   Right   Mastery" if game.pad else "V   Map    /    P   Mastery    /    Esc   Pause",Vector2(1068,686),17,PEARL,true,bold,5)
+	var use = "Use" if game.saga.active else "Chime"
+	words("X   Blade   /   RT   Cast   /   Y   "+use if game.pad else "Click   Cast   /   H   Blade   /   F   "+use,Vector2(37,686),17,PEARL,false,bold,5)
+	if game.saga.active: words("Menu   Pause" if game.pad else "Esc   Pause",Vector2(1200,686),17,PEARL,true,bold,5)
+	else: words("View   Map   /   Right   Mastery" if game.pad else "V   Map    /    P   Mastery    /    Esc   Pause",Vector2(1068,686),17,PEARL,true,bold,5)
 
 func mark(point,el,danger=false):
 	var cam = game.camera
@@ -361,7 +367,7 @@ func cadence():
 	var p = Vector2(640,492) if b.counter>0 else Vector2(343,618)
 	if b.counter>0:
 		band(p,254,43,GLASS,18)
-		words("Perfect   /   %s  Counter"%("X" if game.pad else "J"),p+Vector2(0,4),18,GOLD)
+		words("Perfect   /   %s  Counter"%("RT" if game.pad else "J"),p+Vector2(0,4),18,GOLD)
 		line(p+Vector2(-97,13),p+Vector2(-97+194*b.counter/.95,13),GOLD,3)
 	elif b.combo>0 and not b.enemies.is_empty():
 		var tint = Color(Map.COLORS[b.last_element])
@@ -469,6 +475,7 @@ func combat():
 func _draw():
 	hitboxes.clear()
 	draw_texture_rect(shade,Rect2(Vector2.ZERO,MID*2),false)
+	if game.saga.page.draw(self): return
 	if game.mode=="won":
 		finale()
 		return

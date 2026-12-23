@@ -29,6 +29,20 @@ const STORY = [
 	"The keeper swallowed her final note. Sing it free."
 ]
 
+# Story arenas are flat discs registered at run time. They follow the five
+# islands in the index, so the same enemies and hazards fight on either.
+const STORY_BASE = 5
+static var arenas = []
+
+static func center(i):
+	return CENTERS[i] if i<STORY_BASE else arenas[i-STORY_BASE].center
+
+static func radius(i):
+	return RADII[i] if i<STORY_BASE else arenas[i-STORY_BASE].radius
+
+static func rank(i):
+	return i if i<STORY_BASE else arenas[i-STORY_BASE].rank
+
 static func flat(v):
 	return Vector3(v.x,0,v.z)
 
@@ -73,7 +87,7 @@ static func stream_x(z:float) -> float:
 	return 5.8+sin(z*.61)*.8+sin(z*.29)*.49
 
 static func relief(i:int,x:float,z:float) -> float:
-	if i==4 or absf(x)<1.45: return 0.0
+	if i>=4 or absf(x)<1.45: return 0.0
 	var edge = RADII[i]-sqrt(x*x+z*z)
 	if edge<=.65: return 0.0
 	var gain = smoothstep(.65,3.4,edge)*smoothstep(1.45,4.65,absf(x))
@@ -89,10 +103,12 @@ static func relief(i:int,x:float,z:float) -> float:
 	return h
 
 static func on_land(i:int,p:Vector3) -> Vector3:
+	if i>=STORY_BASE: return p
 	var q = p-CENTERS[i]
 	return p+Vector3.UP*relief(i,q.x,q.z)
 
 static func wet_feet(i:int,p:Vector3) -> bool:
+	if i>1: return false
 	var q = p-CENTERS[i]
 	if i==0: return absf(q.z)<9.2 and absf(q.x-stream_x(q.z))<.85
 	if i==1: return Vector2(absf(q.x)-6.25,q.z+1).length()<2.94

@@ -32,8 +32,8 @@ func overlay(parent,point,shape,index):
 	mat.set_shader_parameter("center",Vector2(point.x,point.z))
 	var plate = MeshInstance3D.new()
 	parent.add_child(plate)
-	plate.mesh = game.island.landscape.surfaces[index]
-	plate.global_position = Map.CENTERS[index]+Vector3.UP*.147
+	plate.mesh = game.saga.floor_mesh(index) if index>=Map.STORY_BASE else game.island.landscape.surfaces[index]
+	plate.global_position = Map.center(index)+Vector3.UP*.147
 	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plate.material_override = mat
 	return mat
@@ -47,15 +47,15 @@ func score_wall(source,dir,side):
 
 func ring(at,delay=0.0,source=null):
 	var n = kit.node(self,at)
-	var island = source.stage if source else game.chapter
+	var island = source.stage if source else game.saga.arena_index()
 	var mat = overlay(n,at,0,island)
 	n.visible = delay<=0
 	rings.append({"node":n,"age":-delay,"hit":false,"mat":mat,"owner":source,"island":island})
 
 func rain_at(point,delay,source=null):
-	var index = source.stage if source else game.chapter
-	var center = Map.CENTERS[index]
-	var ground = Map.on_land(index,center+Map.flat(point-center).limit_length(Map.RADII[index]-1.29))
+	var index = source.stage if source else game.saga.arena_index()
+	var center = Map.center(index)
+	var ground = Map.on_land(index,center+Map.flat(point-center).limit_length(Map.radius(index)-1.29))
 	var n = kit.node(self,ground)
 	var mat = overlay(n,ground,2,index)
 	var shard = kit.part(n,"Prism",Vector3.UP*4,Vector3(.31,1.19,.31),RED,1,Vector3(PI,0,0))
@@ -83,9 +83,9 @@ func tick(dt):
 		if prev<0: game.sound.cue_at("downbeat",n.position,1.24,-10)
 		entry.mat.set_shader_parameter("travel",radius)
 		if not entry.hit and game.spirit.position.y<.45:
-			var inside = Map.flat(game.player.position-Map.CENTERS[entry.island]).length()<Map.RADII[entry.island]
+			var inside = Map.flat(game.player.position-Map.center(entry.island)).length()<Map.radius(entry.island)
 			if inside and game.test_hit(n.position,.48,INF,radius,entry.owner): entry.hit = true
-		if radius>Map.RADII[entry.island]+Map.flat(n.position-Map.CENTERS[entry.island]).length()+.7:
+		if radius>Map.radius(entry.island)+Map.flat(n.position-Map.center(entry.island)).length()+.7:
 			n.queue_free()
 			rings.remove_at(i)
 	for i in range(rain.size()-1,-1,-1):

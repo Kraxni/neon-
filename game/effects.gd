@@ -107,13 +107,13 @@ func tick(dt):
 		if gem.visible:
 			gem.scale = Vector3.ONE*game.camera.collectible_scale(gem.position,hero)
 	var water = Map.wet_feet(game.stage,hero)
-	var center = Map.CENTERS[game.stage]
+	var center = Map.flat(hero)+Vector3.UP*(hero.y-1.4) if game.saga.active else Map.CENTERS[game.stage]
 	var q = hero-center
 	var height_now = Map.relief(game.stage,q.x,q.z)
 	var slope = Vector3(height_now-Map.relief(game.stage,q.x+.16,q.z),.16,height_now-Map.relief(game.stage,q.x,q.z+.16))
 	contact.quaternion = Quaternion(Vector3.UP,slope.normalized())
 	contact.position.y = .092 if absf(q.x)<2.45 else .066
-	contact.visible = not water and game.hollow.riding==0
+	contact.visible = not water and game.hollow.riding==0 and (not game.saga.active or game.saga.over_ground)
 	contact.scale = Vector3(1,.1,.84)*(.78-.1*air)
 	ripple.visible=air>.02 or game.dash>0
 	ripple.material_override=game.kit.material(Map.COLORS[el],1)
@@ -137,6 +137,9 @@ func tick(dt):
 		n.position=center+Vector3(sin(j*2.48)*9+sin(life*5)+life*5-2,6.6-6.4*life,cos(j*5.42)*8.7)
 		n.rotation=Vector3(time*2+j,time*1.56+j*5,time+j)
 		n.visible=not game.low
+	if game.saga.active:
+		game.saga.paint_sky(self)
+		return
 	# Blend the light of adjacent islands while crossing their bridge.
 	var band = 0.0
 	for i in 4: band += smoothstep(-Map.CENTERS[i].z+11.0,-Map.CENTERS[i+1].z-10.0,-hero.z)

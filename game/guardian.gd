@@ -34,12 +34,12 @@ func bind(actor):
 	foe = actor
 	game = actor.game
 	kit = actor.kit
-	name_tag = NAMES[foe.stage]
-	phase_count = PAGES[foe.stage].size()
+	name_tag = NAMES[foe.theme]
+	phase_count = PAGES[foe.theme].size()
 	intro = 1.7
 	# Suspended armor and instruments pivot independently of the body.
 	var tint = Map.COLORS[foe.affinity]
-	match foe.stage:
+	match foe.theme:
 		1:
 			for side in [-1,1]:
 				var shell = kit.node(foe.body,Vector3(.68*side,.037,.15))
@@ -102,7 +102,7 @@ func pose(dt):
 		var n = pieces[j]
 		var side = j*2-1
 		var flutter = sin(clock*2.4+j*.85)
-		match foe.stage:
+		match foe.theme:
 			1:
 				n.rotation.z = -side*(.19+.18*flutter+foe.ready_blend*.72+flare)
 				n.rotation.y = side*(.26+.131*flutter+.63*foe.ready_blend)
@@ -121,7 +121,7 @@ func pose(dt):
 				n.visible = j>=foe.phase
 
 func choose():
-	var phrase = PAGES[foe.stage][foe.phase]
+	var phrase = PAGES[foe.theme][foe.phase]
 	var action = phrase[foe.attack_index%phrase.size()]
 	caption = CALL[action]
 	show_call = 1.86

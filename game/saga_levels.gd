@@ -1,0 +1,385 @@
+extends RefCounted
+## The hours, laid out front to back. A cursor sits on the far edge of the last
+## platform; each helper leaves a stated gap, so a jump is always a number.
+const LOOKS = {
+	-1:{"turf":"c98a72","trim":"6b3f5c","rock":"5a3d66","path":"e6bf92","stones":["8c5f78","a87684"],"leaf":["e38f6a","f2b46b"],"slab":"b97a63","weak":"9a7484","ghost":"a5d8e8","glow":"ffd27a","banner":"e86f6a","far":"clock"},
+	0:{"turf":"8fd0a4","trim":"d78f8b","rock":"8d6f9e","path":"f7dcc4","stones":["b68cae","d3a5b3"],"leaf":["7cc79a","f5a8b4","ffd0a6"],"slab":"f0c3a8","weak":"c99aa6","ghost":"bfe9f2","glow":"ffe0a0","banner":"ff9d8a","far":"kettle"},
+	1:{"turf":"a9c94e","trim":"c9713c","rock":"8c5a45","path":"f6d98c","stones":["b9764a","d49a5c"],"leaf":["8fbf45","e8b83c"],"slab":"e2a052","weak":"b98a58","ghost":"9fe6ee","glow":"fff0a0","banner":"e2553f","far":"gear"},
+	2:{"turf":"9a9a4c","trim":"8a4f3a","rock":"6d4a4a","path":"e9c48a","stones":["94604a","b07c58"],"leaf":["b98b3e","7d9a52"],"slab":"b3714a","weak":"a07a6c","ghost":"ffd9a0","glow":"ffc870","banner":"7f5aa0","far":"book"},
+	3:{"turf":"5f8f8a","trim":"46507e","rock":"3f4368","path":"a9b8cc","stones":["59628c","6f7aa3"],"leaf":["5c9a86","7f8fc0"],"slab":"7886b0","weak":"6a6f8c","ghost":"c4e4ff","glow":"ffe67a","banner":"ffb347","far":"sail"},
+	4:{"turf":"4a4a8c","trim":"b8874f","rock":"2a2456","path":"8d7cc4","stones":["443a78","5b4c94"],"leaf":["6f5fc0","a86fc0"],"slab":"5d4f9e","weak":"54497e","ghost":"a7a2ff","glow":"ffd98a","banner":"c86fd0","far":"star"}}
+var w
+var x = 0.0
+var y = 0.0
+var z = 0.0
+
+func isle(gap,dy,r,dx=0.0):
+	x += dx
+	y += dy
+	var c = z-gap-r
+	z = c-r
+	var plat = w.island(x,y,c,r)
+	return Vector3(x,y,c)
+
+func step(gap,dy,width,depth,dx=0.0,opts={}):
+	x += dx
+	y += dy
+	var c = z-gap-depth*.5
+	z = c-depth*.5
+	w.slab(x,y,c,width,depth,opts)
+	return Vector3(x,y,c)
+
+func ring(gap,dy,r,id,waves,rank,opts={}):
+	y += dy
+	var c = z-gap-r
+	z = c-r
+	w.arena(id,x,y,c,r,waves,rank,opts)
+	return Vector3(x,y,c)
+
+func span(flag,length,width=3.2):
+	w.bridge(flag,x,y,z+.3,z-length-.3,width)
+	z -= length
+
+func side(builder):
+	# Optional ground: skipped by objectives and by the route test.
+	w.optional = true
+	builder.call()
+	w.optional = false
+
+func build(world,index):
+	w = world
+	w.look = LOOKS[index]
+	match index:
+		-1: hub()
+		0: morning()
+		1: noon()
+		2: afternoon()
+		3: storm()
+		4: midnight()
+
+func hub():
+	w.island(0,0,0,12.5)
+	w.spawn = w.O+Vector3(0,0,7.5)
+	w.lounge()
+	for i in 5:
+		var a = lerpf(-1.05,1.05,i/4.0)
+		w.door(i,sin(a)*9.6,0,-cos(a)*9.6,a)
+	w.person("bombazine",-7.6,0,3.2,1.2,"")
+	w.person("nettle",7.4,0,3.4,-1.2,"")
+	w.shop(4.4,0,7.6)
+	w.person("tock",6.0,0,7.0,-1.6,"")
+	w.side_start()
+	w.slab(-14.6,0,6.4,4.0,3.4)
+	w.slab(-19.0,0,6.4,3.6,3.0)
+	w.arena("queue",-29.6,0,6.4,8.6,[[]],1)
+	w.side_end()
+	if w.saga.done>=5: w.person("vesper",0,0,-2.2,0,"")
+
+func morning():
+	var c = isle(0,0,7.0)
+	w.spawn = w.O+c+Vector3(0,0,3.5)
+	w.scene("prologue",c.x,c.y,c.z+3.5,3)
+	w.scene("arrive1",c.x,c.y,c.z-2.5,2.6)
+	w.coins(0,y,c.z,0,y,z+1,4)
+	step(.8,0,3.6,3.2)
+	step(1.7,.35,3.4,3.2,.8)
+	c = isle(1.6,.35,6.4,-.8)
+	w.coins(0,y-.35,z+14.6,0,y,z+12,3,1.0)
+	w.person("nettle",c.x+2.8,c.y,c.z-1.6,-.6,"nettle1")
+	w.scene("nettle1",c.x,c.y,c.z+2.4,3.4)
+	for i in 3: w.crate(c.x-3+i*1.7,c.y,c.z-2.4-.5*(i%2),"crates")
+	w.scene("nettle1b",c.x,c.y,c.z,9,"crates")
+	w.goal("crates",c.x-1.3,c.y+1,c.z-2.4,"Dame Nettle’s lesson","blade")
+	side(func(): 
+		w.slab(-10.0,y+.6,c.z,3,3)
+		w.letter(0,-10.0,y+.6,c.z))
+	span("crates",4.0)
+	c = ring(0,0,8.0,"husks1",[[[-2,-3,0,2],[2.5,-2,0,2]],[[-3,-3,0,2],[3,-3,1,2],[0,-5,0,2]]],0,{"intro":"husks1"})
+	w.goal("husks1",c.x,c.y+1,c.z,"Clear the emptied hour","parry")
+	step(1.6,.4,3.2,3.2,1.6)
+	step(1.8,.7,3.0,3.0,-2.0)
+	step(1.8,.7,3.0,3.0,2.0)
+	w.coins(-.4,y-.7,z+7.5,1.6,y,z+1.5,5,.8)
+	c = isle(1.6,.4,6.6,-1.6)
+	w.lantern("dew",c.x+2.6,c.y,c.z+2.4)
+	w.crystal("dewfire",c.x-4.0,c.y+1.7,c.z-2.2,0)
+	w.crystal("dewfire",c.x+4.2,c.y+1.7,c.z-2.4,0)
+	w.scene("tock_tease",c.x,c.y,c.z+1.2,2.6)
+	w.goal("dewfire",c.x,c.y+2,c.z-2.4,"Wake the two crystals","fire")
+	w.crate(c.x-4.4,c.y,c.z+2.6)
+	w.crate(c.x-3.0,c.y,c.z+3.6)
+	span("dewfire",4.6)
+	c = isle(0,0,4.0)
+	w.shroom(c.x,c.y,c.z-1.4,12.6)
+	w.goal("bounce",c.x,c.y+1.6,c.z-1.4,"Up you go","bounce")
+	c = isle(1.4,2.7,5.0)
+	w.flagpost("bounce",c.x,c.y,c.z,4.6)
+	side(func():
+		w.shroom(c.x+3.4,c.y,c.z,13.2)
+		w.slab(c.x+7.6,c.y+2.9,c.z,3,3)
+		w.letter(1,c.x+7.6,c.y+2.9,c.z)
+		w.coins(c.x+6.8,c.y+2.9,c.z-1,c.x+8.4,c.y+2.9,c.z-1,3))
+	step(1.8,0,3.4,3.4,0,{"travel":Vector3(2.6,0,0),"period":5.0,"safe":false})
+	step(1.8,.3,3.4,3.4,0,{"travel":Vector3(-2.6,0,0),"period":5.0,"phase":.25,"safe":false})
+	w.coins(-1.5,y,z+1.7,1.5,y,z+1.7,3)
+	c = isle(1.6,.2,4.6)
+	w.lantern("toast",c.x-2.4,c.y,c.z+1.4)
+	for i in 4:
+		step(1.0 if i else 1.2,.2,2.5,2.5,[-.9,1.2,-1.2,.9][i],{"crumble":true,"safe":false})
+	w.coins(0,y-.6,z+13,0,y,z+1,7,.4)
+	c = ring(1.3,.2,8.4,"husks2",[[[-3,-3,0,2],[3,-3,0,2],[0,-5,1,2]],[[-4,-2,1,2],[4,-2,1,2],[0,-5,4,2]]],0)
+	w.goal("husks2",c.x,c.y+1,c.z,"Clear the emptied hour","plunge")
+	side(func():
+		w.slab(c.x-11.6,c.y+.8,c.z,3,3)
+		w.letter(2,c.x-11.6,c.y+.8,c.z))
+	c = isle(1.4,.2,6.0)
+	w.person("bombazine",c.x-3.2,c.y,c.z-1.2,.9,"end1")
+	w.finish(c.x,c.y,c.z-3.4)
+	w.goal("done",c.x,c.y+2,c.z-3.4,"Step through six o’clock","")
+
+func noon():
+	var c = isle(0,0,7.0)
+	w.spawn = w.O+c+Vector3(0,0,4)
+	w.person("tock",c.x+2.6,c.y,c.z-.6,-.5,"arrive2")
+	w.scene("arrive2",c.x,c.y,c.z+1.4,2.8)
+	w.crate(-4.2,0,c.z-1)
+	w.crate(-4.6,0,c.z+.6)
+	c = isle(1.7,.3,6.0)
+	w.spinner(c.x,c.y,c.z,4.2,1.35)
+	w.coins(-3.4,c.y,c.z,3.4,c.y,c.z,5)
+	step(1.5,.3,3.2,3.2)
+	w.jet(x,y,z+1.6,1.0,3.6,0)
+	step(1.6,.3,3.2,3.2)
+	w.jet(x,y,z+1.6,1.0,3.6,.4)
+	c = isle(1.4,.2,6.2)
+	w.lantern("fig",c.x-3.2,c.y,c.z+2.4)
+	w.crystal("coolant",c.x-4.0,c.y+1.7,c.z-2,1)
+	w.crystal("coolant",c.x,c.y+1.7,c.z-4.2,1)
+	w.crystal("coolant",c.x+4.0,c.y+1.7,c.z-2,1)
+	w.goal("coolant",c.x,c.y+2,c.z-2,"Cool the three crystals","water")
+	side(func():
+		w.slab(c.x+9.6,c.y+.5,c.z,3,3,{"travel":Vector3(0,1.0,0),"period":4.5,"safe":false})
+		w.slab(c.x+13.6,c.y+1.4,c.z,3,3)
+		w.letter(3,c.x+13.6,c.y+1.4,c.z))
+	span("coolant",4.4)
+	c = ring(0,0,8.6,"bombs2",[[[-3,-4,6,0],[3,-4,6,0]],[[0,-5,4,0],[-4,-3,6,0],[4,-3,6,0]],[[-4,-4,0,0],[4,-4,0,0],[0,-6,1,0],[0,-3,6,0]]],1,{"intro":"bombs2"})
+	w.goal("bombs2",c.x,c.y+1,c.z,"Clear the Fusewicks","swat")
+	step(1.6,.3,3.2,3.2,0,{"travel":Vector3(3.0,0,0),"period":4.6,"safe":false})
+	step(1.7,.5,3.2,3.2,0,{"travel":Vector3(0,1.1,0),"period":4.2,"safe":false})
+	w.coins(0,y-.5,z+5,0,y+.8,z+1.5,4)
+	c = step(1.8,.7,15,14)
+	w.lantern("press",c.x+6.2,c.y,c.z+4.8)
+	w.slider("press1",c.x,c.y,c.z-.4,[".#x...","....##","......","......","..#...","..B.#."])
+	w.goal("press1",c.x,c.y+1.6,c.z,"Slide the block onto the plate","slide")
+	span("press1",4.0)
+	c = isle(0,0,5.6)
+	w.spinner(c.x,c.y,c.z,4.4,-1.6,2)
+	w.coins(-3,c.y,c.z-1,3,c.y,c.z-1,4)
+	for i in 3: step(1.2,.3,2.6,2.6,[1.4,-1.8,.4][i],{"crumble":true,"safe":false})
+	c = step(1.3,.2,15,12)
+	w.lantern("mirror",c.x-6.2,c.y,c.z+3.6)
+	w.beam("mirrors2",c.x,c.y,c.z-.6,["./.../.",".......",".R.....","S....\\.","......."])
+	w.goal("mirrors2",c.x,c.y+2,c.z,"Turn the mirrors to guide the light","mirror")
+	side(func():
+		w.slab(c.x-10.6,c.y+.8,c.z,2.8,2.8,{"crumble":true,"safe":false})
+		w.slab(c.x-14.4,c.y+1.2,c.z,3,3)
+		w.letter(4,c.x-14.4,c.y+1.2,c.z))
+	span("mirrors2",4.0)
+	step(.4,.3,3.4,3.4)
+	w.jet(x,y,z+1.7,1.0,3.2,.2)
+	step(1.5,.4,3.2,3.2,0,{"travel":Vector3(3.2,0,0),"period":4.0,"safe":false})
+	step(1.6,.4,3.4,3.4)
+	w.jet(x,y,z+1.7,1.0,3.2,.6)
+	c = isle(1.4,.2,4.6)
+	w.lantern("key",c.x+2.2,c.y,c.z+1.0)
+	side(func():
+		w.shroom(c.x-3.0,c.y,c.z-.4,13.0)
+		w.slab(c.x-7.0,c.y+2.8,c.z-.4,3,3)
+		w.letter(5,c.x-7.0,c.y+2.8,c.z-.4))
+	c = ring(1.4,.2,10.5,"overwinder",[[[0,-5,3,0,1]]],1,{"intro":"boss2","boss":"The Overwinder"})
+	w.goal("overwinder",c.x,c.y+1,c.z,"Stop the Overwinder","weak")
+	c = isle(1.2,0,6.0)
+	w.person("tock",c.x+2.8,c.y,c.z-.6,-.6,"end2")
+	w.person("nettle",c.x-2.8,c.y,c.z-.6,.6,"end2")
+	w.finish(c.x,c.y,c.z-3.4)
+	w.goal("done",c.x,c.y+2,c.z-3.4,"Step through noon","")
+
+func afternoon():
+	var c = isle(0,0,7.0)
+	w.spawn = w.O+c+Vector3(0,0,4)
+	w.scene("arrive3",c.x,c.y,c.z+2.2,3)
+	w.shroom(c.x,c.y,c.z-4.6,12.4)
+	w.coins(c.x,c.y+1.5,c.z-4.6,c.x,c.y+3.2,c.z-7.6,4,.6)
+	c = isle(1.8,2.6,5.2)
+	step(1.6,.3,3.0,3.0,-1.0,{"beat":4.4,"phase":0.0,"safe":false})
+	step(1.4,.3,3.0,3.0,2.0,{"beat":4.4,"phase":.8,"safe":false})
+	step(1.4,.3,3.0,3.0,-1.0,{"beat":4.4,"phase":.6,"safe":false})
+	c = isle(1.4,.3,7.0)
+	w.lantern("nap",c.x+4.2,c.y,c.z+2.4)
+	w.scene("echo3",c.x,c.y,c.z+2.0,2.8)
+	w.echo("lullaby",c.x,c.y,c.z-2.6,[3,4,5])
+	w.goal("lullaby",c.x,c.y+2.4,c.z-3,"Sing the lullaby back","echo")
+	side(func():
+		w.shroom(c.x-5.2,c.y,c.z+1.4,13.0)
+		w.slab(c.x-9.4,c.y+2.9,c.z+1.4,3,3)
+		w.letter(6,c.x-9.4,c.y+2.9,c.z+1.4))
+	span("lullaby",4.4)
+	c = ring(0,0,8.6,"sleepers",[[[-3,-4,1,3],[3,-4,1,3],[0,-5,4,3]],[[-4,-2,5,3],[4,-2,5,3],[0,-4,6,3]],[[-4,-4,4,3],[4,-4,4,3],[0,-6,5,3],[0,-2,6,3]]],2)
+	w.goal("sleepers",c.x,c.y+1,c.z,"Wake the reading room","chord")
+	step(1.6,.3,3.0,3.0,1.2)
+	c = step(1.6,.3,12,13)
+	w.scene("library3",c.x,c.y,c.z+3.6,4)
+	w.lectern(c.x+3.6,c.y,c.z+3.2)
+	w.lantern("index",c.x-3.6,c.y,c.z+3.8)
+	w.shelves(c.x,c.y,c.z)
+	w.crystal("shelf",c.x-4.4,c.y+1.7,c.z-3.6,2)
+	w.crystal("shelf",c.x+4.4,c.y+1.7,c.z-3.6,2)
+	w.crystal("shelf",c.x,c.y+4.6,c.z-5.4,2)
+	w.goal("shelf",c.x,c.y+2.2,c.z-3.6,"Wake the reading lamps","nature")
+	span("shelf",3.6)
+	w.trace("dream",x,y,z-4.8,["....","....",".#..","...."])
+	w.goal("dream",x,y+1.4,z-4.8,"Cross every tile exactly once","trace")
+	z -= 9.2
+	span("dream",3.6)
+	c = isle(0,0,5.0)
+	w.lantern("page",c.x-2.4,c.y,c.z+1.6)
+	w.shroom(c.x,c.y,c.z-2.8,12.8)
+	c = isle(1.6,2.8,3.4,1.0)
+	w.shroom(c.x,c.y,c.z-1.6,13.2)
+	c = isle(1.6,3.0,3.4,-2.0)
+	side(func():
+		w.slab(c.x-6.0,c.y+.4,c.z,2.8,2.8,{"beat":4.4,"phase":0.0,"safe":false})
+		w.slab(c.x-10.0,c.y+.8,c.z,3,3)
+		w.letter(7,c.x-10.0,c.y+.8,c.z))
+	for i in 4: step(1.3,.2,2.9,2.9,[1.6,-1.4,1.6,-.8][i],{"beat":4.4,"phase":[0.0,.78,.56,.34][i],"safe":false})
+	w.coins(0,y-.6,z+15,0,y,z+1,6,.5)
+	c = isle(1.4,.2,5.0)
+	w.lantern("late",c.x+2.4,c.y,c.z+1.6)
+	side(func():
+		w.crate(c.x-3.4,c.y,c.z)
+		w.slab(c.x-7.8,c.y+.9,c.z,2.8,2.8)
+		w.letter(8,c.x-7.8,c.y+.9,c.z))
+	c = ring(1.4,.2,10.5,"hushkeeper",[[[0,-5,3,3,2]]],2,{"intro":"boss3","boss":"The Hushkeeper"})
+	w.goal("hushkeeper",c.x,c.y+1,c.z,"Let the stories finish","weak")
+	c = isle(1.2,0,6.0)
+	w.person("nettle",c.x+2.9,c.y,c.z-.4,-.6,"end3")
+	w.person("bombazine",c.x-3.1,c.y,c.z-.8,.7,"end3")
+	w.finish(c.x,c.y,c.z-3.4)
+	w.goal("done",c.x,c.y+2,c.z-3.4,"Step through half past three","")
+
+func storm():
+	var c = isle(0,0,7.0)
+	w.spawn = w.O+c+Vector3(0,0,4)
+	w.scene("arrive4",c.x,c.y,c.z+1.8,3)
+	w.storm = [c.z-6,0.0,2.7]
+	step(4.2,1.2,3.4,3.4)
+	w.coins(0,.6,z+7.6,0,y,z+2,5,1.6)
+	c = isle(3.8,1.0,5.0)
+	w.updraft(c.x,c.y,z-2.4,1.9,8.0)
+	w.goal("rise",c.x,c.y+1.5,z-2.4,"Ride the updraft","draft")
+	c = isle(4.8,6.4,5.4)
+	w.flagpost("rise",c.x,c.y,c.z,5.0)
+	w.lantern("mast",c.x+2.6,c.y,c.z+1.6)
+	side(func():
+		w.slab(c.x-9.8,c.y+1.4,c.z,3,3)
+		w.letter(9,c.x-9.8,c.y+1.4,c.z))
+	w.orbiter(c.x,c.y+.3,z-6.2,3.2,3.3,6.4,0.0)
+	w.orbiter(c.x,c.y+.3,z-6.2,3.2,3.3,6.4,.5)
+	w.coins(-1.5,y+.3,z-6.2,1.5,y+.3,z-6.2,3)
+	z -= 12.2
+	c = ring(0,.3,8.8,"gulls",[[[-4,-3,5,2],[4,-3,5,2],[0,-5,6,2]],[[-4,-4,0,2],[4,-4,0,2],[-2,-6,5,2],[2,-6,5,2]],[[0,-5,4,2],[-4,-3,4,2],[4,-3,1,2],[0,-2,6,2]]],3)
+	w.goal("gulls",c.x,c.y+1,c.z,"Clear the evening traffic","switch")
+	w.tube("post1",c.x,c.y,c.z-6.2,c.x,c.y+4.0,c.z-26.0,"gulls")
+	w.goal("posted",c.x,c.y+1.6,c.z-6.2,"Post yourself","tube")
+	y += 4.0
+	z = c.z-20.5
+	c = isle(0,0,5.5)
+	w.flagpost("posted",c.x,c.y,c.z,5.0)
+	w.lantern("post",c.x-2.8,c.y,c.z+1.2)
+	w.person("bombazine",c.x+2.4,c.y,c.z-1.6,-.4,"bomb4")
+	w.scene("bomb4",c.x,c.y,c.z,3.0)
+	step(3.6,.8,3.0,3.0,2.0)
+	step(3.8,1.4,3.0,3.0,-4.0)
+	step(3.8,1.0,3.0,3.0,2.0)
+	w.coins(-2,y-1,z+8,0,y,z+2,5,1.2)
+	side(func():
+		w.updraft(x+4.4,y-1,z+1.5,1.7,7.0)
+		w.slab(x+9.2,y+4.6,z+1.5,3,3)
+		w.letter(10,x+9.2,y+4.6,z+1.5))
+	c = isle(3.4,.6,7.0)
+	w.lantern("rod",c.x+4.4,c.y,c.z+2.6)
+	w.crystal("rods",c.x-4.8,c.y+1.7,c.z+1.0,3,{"limit":13.0})
+	w.crystal("rods",c.x+4.8,c.y+1.7,c.z-2.0,0,{"limit":13.0})
+	w.crystal("rods",c.x,c.y+1.7,c.z-4.8,1,{"limit":13.0})
+	w.goal("rods",c.x,c.y+2.4,c.z,"Light all three before they fade","timed")
+	span("rods",4.2)
+	c = step(0,0,13,12)
+	w.beam("mirrors4",c.x,c.y,c.z-.4,["R..../..","........","../..\\..","..../...","S.\\.....","........"])
+	w.goal("mirrors4",c.x,c.y+2,c.z,"Carry the light across","mirror")
+	side(func():
+		w.slab(c.x+11.4,c.y+1.0,c.z,3,3)
+		w.letter(11,c.x+11.4,c.y+1.0,c.z))
+	w.updraft_need("mirrors4",x,y-1.0,z-2.6,1.9,8.0)
+	c = isle(5.0,5.6,5.0)
+	w.lantern("eye",c.x+2.4,c.y,c.z+1.4)
+	for i in 3: step([2.6,3.0,3.0][i],.5,2.8,2.8,[1.6,-2.6,1.0][i],{"crumble":true,"safe":false})
+	c = ring(2.8,.4,10.5,"rushhour",[[[0,-5,3,2,3]]],3,{"intro":"boss4","boss":"Old Rush Hour"})
+	w.goal("rushhour",c.x,c.y+1,c.z,"Clear the jam","weak")
+	w.storm[1] = c.z+11.5
+	c = isle(1.2,0,6.0)
+	w.scene("nothing",0,-99,0,0)
+	w.finish(c.x,c.y,c.z-3.0)
+	w.goal("done",c.x,c.y+2,c.z-3.0,"Step through five o’clock","")
+
+func midnight():
+	var c = isle(0,0,7.0)
+	w.spawn = w.O+c+Vector3(0,0,4)
+	w.person("vesper",c.x,c.y,c.z-3.4,0,"arrive5")
+	w.scene("arrive5",c.x,c.y,c.z+1.4,2.8)
+	for i in 4: step([1.6,2.6,2.6,2.6][i],.7,2.9,2.9,[-1.4,2.6,-2.6,1.4][i],{"beat":4.4,"phase":[0.0,.78,.56,.34][i],"safe":false})
+	w.coins(0,y-2,z+16,0,y,z+1,6,.6)
+	c = isle(2.4,.5,6.0)
+	w.lantern("eleven",c.x+3.0,c.y,c.z+2.0)
+	w.spinner(c.x,c.y,c.z-1.2,3.9,1.9,2)
+	side(func():
+		w.slab(c.x-9.6,c.y+1.4,c.z,3,3)
+		w.letter(12,c.x-9.6,c.y+1.4,c.z))
+	c = ring(1.6,.3,9.0,"shadows",[[[-4,-3,0,0],[4,-3,0,1],[0,-5,5,2],[0,-2,6,3]],[[-4,-4,4,0],[4,-4,4,1],[0,-6,1,3]],[[-5,-2,5,3],[5,-2,5,2],[-3,-5,4,1],[3,-5,0,0],[0,-3,6,0]]],3)
+	w.goal("shadows",c.x,c.y+1,c.z,"Clear the shadows","chord")
+	c = step(1.6,.4,15,14)
+	w.lantern("vault",c.x+6.2,c.y,c.z+4.6)
+	w.person("nettle",c.x-6.0,c.y,c.z+4.8,.8,"mid5")
+	w.scene("mid5",c.x,c.y,c.z+5.2,4)
+	w.slider("vault5",c.x,c.y,c.z-1.0,[".#....","#.....","x.....","..##..","#..B..",".#...."])
+	w.goal("vault5",c.x,c.y+1.6,c.z,"Open the vault of minutes","slide")
+	span("vault5",4.0)
+	c = isle(0,0,5.0)
+	w.updraft(c.x,c.y,z-2.4,1.9,8.0)
+	c = isle(4.8,6.2,6.6)
+	w.lantern("stars",c.x+3.6,c.y,c.z+2.4)
+	w.echo("nocturne",c.x,c.y,c.z-2.4,[4,5,6])
+	w.goal("nocturne",c.x,c.y+2.4,c.z-3,"Play the nocturne back","echo")
+	side(func():
+		w.shroom(c.x-5.0,c.y,c.z+1.6,13.2)
+		w.slab(c.x-9.4,c.y+3.0,c.z+1.6,3,3)
+		w.letter(13,c.x-9.4,c.y+3.0,c.z+1.6))
+	span("nocturne",3.6)
+	w.trace("constellation",x,y,z-4.8,[".....",".#...","...#.","....."])
+	w.goal("constellation",x,y+1.4,z-4.8,"Draw the constellation","trace")
+	z -= 9.2
+	span("constellation",3.6)
+	c = isle(0,0,4.4)
+	w.lantern("hands",c.x+2.2,c.y,c.z+1.2)
+	w.orbiter(c.x,c.y+.4,z-6.4,3.2,3.4,5.6,0.0)
+	w.orbiter(c.x,c.y+.4,z-6.4,3.2,3.4,5.6,.5)
+	z -= 12.4
+	y += .5
+	c = isle(0,0,4.6)
+	w.lantern("last",c.x-2.4,c.y,c.z+1.0)
+	side(func():
+		w.slab(c.x+8.0,c.y+1.2,c.z,2.8,2.8,{"crumble":true,"safe":false})
+		w.slab(c.x+12.4,c.y+2.0,c.z,3,3)
+		w.letter(14,c.x+12.4,c.y+2.0,c.z))
+	c = ring(1.4,.3,12.5,"evening",[[[0,-6,2,2,4]]],3,{"intro":"boss5","boss":"The Evening","outro":"ending"})
+	w.goal("evening",c.x,c.y+1,c.z,"Let the day end","weak")
+	w.great_clock(c.x,c.y-1,c.z-19)

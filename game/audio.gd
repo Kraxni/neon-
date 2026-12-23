@@ -94,14 +94,15 @@ func _process(dt):
 	mix(dt,get_parent())
 
 func mix(dt,game):
-	var menu = game.mode in ["pause","settings","guide","help","atlas","loom","mastery","lost"]
-	var title = game.mode=="title" or (game.mode in ["guide","help","settings"] and game.previous=="title")
+	var menu = game.mode in ["shop","tally","pause","settings","guide","help","atlas","loom","mastery","lost"]
+	var title = game.mode in ["title","story","story_confirm"] or (game.mode in ["guide","help","settings"] and game.previous=="title")
 	var combat = not title and not game.battle.enemies.is_empty()
 	var boss = battle and combat
 	region_track = -1 if title else REGION[game.stage]
 	if game.garden.inside: region_track = 5
 	if game.hollow.inside and not title: region_track = 2 if game.player.position.x> -42 else 4
 	if game.stage==4 and not game.quiet: region_track = -1
+	if game.saga.active: region_track = game.saga.track()
 	var music_gain = VOLUMES[music_level]*(.62 if menu else 1.0)
 	for i in tracks.size():
 		var goal = 0.0

@@ -31,6 +31,8 @@ var loom = preload("res://game/loom.gd").new()
 var mastery = preload("res://game/mastery.gd").new()
 var garden = preload("res://game/garden.gd").new()
 var hollow = preload("res://game/hollow.gd").new()
+var blade = preload("res://game/blade.gd").new()
+var saga = preload("res://game/saga.gd").new()
 var gems = []
 var health = 5
 var element = 0
@@ -87,6 +89,9 @@ func _ready():
 	add_child(sound)
 	add_child(battle)
 	battle.setup(self)
+	add_child(blade)
+	blade.setup(self)
+	add_child(saga)
 	var layer = CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -103,6 +108,7 @@ func _ready():
 			gems.append([gem,pos])
 	add_child(effects)
 	effects.setup(self)
+	saga.setup(self)
 	player.position = Map.landing(0)
 	spirit.facing = Vector3(.38,0,.92)
 	spirit.face = .38
@@ -159,6 +165,9 @@ func change_setting(index,direction=1):
 	save_failed = config.save(save_path)!=OK
 
 func save_game():
+	if saga.active:
+		saga.save()
+		return
 	config.set_value("profile","started",true)
 	config.set_value("profile","chapter",chapter)
 	config.set_value("profile","open",opened)
@@ -201,6 +210,10 @@ func start(resume):
 	save_game()
 
 func respawn():
+	if saga.active:
+		saga.respawn()
+		return
+	blade.reset()
 	effects.reset()
 	island.wonders.ray.scale=Vector3.ONE
 	loom.id=-1
@@ -250,6 +263,7 @@ func wake():
 	update_runes()
 
 func max_hearts():
+	if saga.active: return saga.max_hearts()
 	return 5+floori(seed_count()/5.0)
 
 func has_seed(i):
@@ -272,7 +286,7 @@ func shout(text,duration=1.8):
 
 func attune(next,announce=true):
 	if next>chapter:
-		shout(Map.ELEMENTS[next]+" awakens at "+Map.PLACES[next])
+		shout(Map.ELEMENTS[next]+" returns in a later hour" if saga.active else Map.ELEMENTS[next]+" awakens at "+Map.PLACES[next])
 		return
 	var change = element!=next
 	element = next
@@ -316,6 +330,9 @@ func close_enough():
 	return target!=null and player.position.distance_to(target.pos)<2.8
 
 func ring():
+	if saga.active:
+		saga.interact()
+		return
 	if hollow.interact() or garden.interact(): return
 	if loom.id>0:
 		loom.begin(loom.id)
@@ -359,6 +376,9 @@ func ring():
 	save_game()
 
 func cleared():
+	if saga.active:
+		saga.wave_done()
+		return
 	quiet = true
 	heal()
 	if chapter==4:
@@ -447,6 +467,7 @@ func test_hit(center,radius,height=INF,ring_radius=0.0,source=null):
 	return test_zone(contact,previous_contact,source)
 
 func test_zone(contact,previous_contact,source=null):
+	if contact and mode=="play" and blade.parry(source): return true
 	if perfect_window>0 and mode=="play" and (contact or previous_contact):
 		perfect_window = 0.0
 		battle.opportunity(source)
@@ -485,8 +506,11 @@ func leap():
 	try_jump()
 
 func try_jump():
-	if spirit.position.y<=.01 or (element==3 and not double_jump):
-		double_jump = spirit.position.y>.01
+	var ready = saga.coyote>0 if saga.active else spirit.position.y<=.01
+	if blade.plunging: return
+	if ready or ((element==3 or saga.owns("sky")) and not double_jump):
+		double_jump = not ready
+		if saga.active: saga.airborne()
 		jump_buffer = 0.0
 		jump = 4.9 if short_hop else 8.4
 		spirit.launch(double_jump)
@@ -499,6 +523,8 @@ func dodge():
 		return
 	dash_buffer = 0.0
 	battle.cancel_charge()
+	if blade.plunging: return
+	blade.step = -1
 	var dir = move_input()
 	lunge = (dir.normalized() if dir.length()>.1 else spirit.facing)*17.0
 	dodge_origin = player.position
@@ -518,7 +544,7 @@ func dash_distance(t):
 	return DASH_DURATION*(1.4*u-.82*u*u*u*(1.0-.5*u))
 
 func travel(dt):
-	if hollow.ride(dt): return
+	if hollow.ride(dt) or saga.ride(dt): return
 	recovery = maxf(0,recovery-dt)
 	if dash_buffer>0 and recovery<=0: dodge()
 	dash_buffer = maxf(0,dash_buffer-dt)
@@ -541,7 +567,7 @@ func travel(dt):
 	else:
 		var sprint = Input.is_physical_key_pressed(KEY_K) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_LEFT)>.5
 		var pace = 2.55 if Input.is_key_pressed(KEY_CTRL) else (8.55 if sprint else 6.0)
-		var desired = move_input()*pace
+		var desired = move_input()*pace*blade.pace()
 		speed = speed.limit_length(8.55)
 		var rate = lerpf(56.0,38.0,smoothstep(0,8.55,speed.length()))
 		if speed.dot(desired)<0: rate = 82.0
@@ -551,11 +577,12 @@ func travel(dt):
 		var ramp = minf(dt,prior_speed.distance_to(desired)/rate)
 		speed = speed.move_toward(desired,rate*dt)
 		if speed.distance_to(desired)<.06: speed = desired
-		displacement = (prior_speed+speed)*(.5*ramp)+speed*(dt-ramp)
+		displacement = (prior_speed+speed)*(.5*ramp)+speed*(dt-ramp)+blade.glide()*dt
 	var from = player.position
-	player.position = Flight.resolve(player.position+displacement,island.crossings.passable(opened,player.position),island.blocks,hollow.progress)
+	if saga.active: player.position = saga.move(displacement)
+	else: player.position = Flight.resolve(player.position+displacement,island.crossings.passable(opened,player.position),island.blocks,hollow.progress)
 	# Keep the tangential component when the walkable boundary blocks motion.
-	var blocked = Map.flat(displacement-(player.position-from))
+	var blocked = Map.flat(displacement-(player.position-from)) if not saga.active else Vector3.ZERO
 	if blocked.length_squared()>.00000001 and blocked.dot(speed)>0:
 		speed -= speed.project(blocked)
 	if dash_before>0 and dash<=0:
@@ -563,25 +590,29 @@ func travel(dt):
 	if jump_buffer>0:
 		try_jump()
 		jump_buffer = maxf(0,jump_buffer-dt)
-	var air = spirit.position.y
-	spirit.position.y = maxf(0,air+(jump-11.75*dt)*dt)
-	jump -= dt*23.5
-	if spirit.position.y<=0:
-		jump = 0
-		if air>0:
-			burst(player.position+Vector3.UP*.19,"ffe7b9",6,.84)
-			sound.step(stage,player.position,true,speed.length())
+	if saga.active: saga.fall(dt)
+	else:
+		var air = spirit.position.y
+		spirit.position.y = maxf(0,air+(jump-11.75*dt)*dt)
+		jump -= dt*23.5
+		if spirit.position.y<=0:
+			jump = 0
+			blade.land()
+			if air>0:
+				burst(player.position+Vector3.UP*.19,"ffe7b9",6,.84)
+				sound.step(stage,player.position,true,speed.length())
 	var gap = battle.lock_vector()
 	var friend = hollow.W.BRIN if hollow.inside else garden.C
 	spirit.watch(friend-player.position if gap.is_zero_approx() else gap)
-	spirit.animate(dt,speed,spirit.position.y,clampf(dash/DASH_DURATION,0,1),gap)
+	spirit.animate(dt,speed,saga.height() if saga.active else spirit.position.y,clampf(dash/DASH_DURATION,0,1),Vector3.ZERO if blade.busy() else gap)
+	blade.pose()
 	if spirit.footfall and dash<=0:
 		if Map.wet_feet(stage,player.position):
 			var waterline = player.position+Vector3.UP*(.15 if stage==0 else .07)
 			battle.pulse(waterline,"b0ffff",1.45)
 			burst(waterline,"a9edf6",5,.93)
 		sound.step(stage,player.position,false,speed.length())
-	camera.follow(dt,player.position,spirit.position.y,dash>0,stage==4 and not quiet,false,speed,gap)
+	camera.follow(dt,player.position,spirit.position.y,dash>0,saga.boss!=null if saga.active else stage==4 and not quiet,false,speed,gap)
 
 func title_camera():
 	camera.fov=48
@@ -611,7 +642,7 @@ func _physics_process(dt):
 	if mode in ["play","title","won"]:
 		RenderingServer.global_shader_parameter_set("spirit_pos",player.position+Vector3.UP*spirit.position.y)
 		effects.tick(dt)
-		island.wonders.tick(dt,player.position,saved_end)
+		if not saga.active: island.wonders.tick(dt,player.position,saved_end)
 	if mode=="title":
 		title_time+=dt
 		island.tick(dt,0)
@@ -623,6 +654,9 @@ func _physics_process(dt):
 		island.tick(dt,opened)
 		battle.animate(dt)
 		return
+	if mode=="talk":
+		saga.talk_tick(dt)
+		return
 	if mode!="play": return
 	if not impact_pause: hit_pause = 0
 	if hit_pause>0:
@@ -632,15 +666,22 @@ func _physics_process(dt):
 	message_time -= dt
 	last_save -= dt
 	fading = maxf(0,fading-dt)
-	travel(dt)
-	explore()
-	loom.tick(self)
-	garden.tick(dt)
-	hollow.tick(dt)
-	island.tick(dt,opened)
-	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_J) or Input.is_joy_button_pressed(PAD,JOY_BUTTON_X) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
+	if saga.active:
+		saga.world.tick(dt)
+		travel(dt)
+		saga.tick(dt)
+		if mode!="play": return
+	else:
+		travel(dt)
+		explore()
+		loom.tick(self)
+		garden.tick(dt)
+		hollow.tick(dt)
+		island.tick(dt,opened)
+	blade.tick(dt)
+	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_J) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
 	queued_cast = .22 if attack_buffer else maxf(0,queued_cast-dt)
-	battle.tick(dt,(held or queued_cast>0) and dash<=0 and hollow.riding==0)
+	battle.tick(dt,(held or queued_cast>0) and dash<=0 and hollow.riding==0 and saga.flight==null and not blade.busy())
 	attack_buffer = false
 	if use_buffer and mode=="play": ring()
 	use_buffer = false
@@ -648,9 +689,14 @@ func _physics_process(dt):
 func menu_items():
 	match mode:
 		"title":
-			if exists: return ["Continue","New journey","Controls","Field notes","Settings"]
-			return ["Begin journey","Controls","Field notes","Settings"]
-		"pause": return ["Resume","Controls","Field notes","Settings","Return to checkpoint","New journey","Quit game"]
+			if exists: return ["The Missing Tuesday","Continue","New journey","Controls","Field notes","Settings"]
+			return ["The Missing Tuesday","Begin journey","Controls","Field notes","Settings"]
+		"pause":
+			if saga.active:
+				var list = ["Resume","Controls","Settings","Return to lantern"]
+				if saga.level>=0: list.append("Leave for the Waiting Room")
+				return list+["Save and return to title","Quit game"]
+			return ["Resume","Controls","Field notes","Settings","Return to checkpoint","New journey","Quit game"]
 		"confirm": return ["Keep my journey","Start over"]
 		"lost": return ["Retry checkpoint"]
 		"won": return ["Explore the isles","New journey"]
@@ -665,10 +711,12 @@ func menu_items():
 				"Effects   /   %d%%"%(25*sound.effects_level),
 				"Invert vertical look   /   "+("On" if invert_y else "Off"),
 				"Impact pause   /   "+("On" if impact_pause else "Off"),"Back"]
-	return []
+	return saga.menu_items(mode)
 
 var previous = "title"
 var confirm_from = "title"
+var right_press = 0
+var right_travel = 0.0
 func activate(choice):
 	if mode=="settings" and choice!="Back":
 		slot=menu_items().find(choice)
@@ -676,6 +724,7 @@ func activate(choice):
 		sound.cue("shift",1.11,-16)
 		return
 	sound.cue("shift",1.24,-13)
+	if saga.activate(choice): return
 	slot = 0
 	match choice:
 		"Begin journey": start(false)
@@ -727,7 +776,8 @@ func _unhandled_input(e):
 		if e.relative.length_squared()>1: pad=false
 		if mode=="play":
 			if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
-				if absf(e.relative.x)>1: battle.locked = null
+				right_travel += e.relative.length()
+				if right_travel>=9 and absf(e.relative.x)>1: battle.locked = null
 				camera.adjust(e.relative.x*.005*sensitivity,e.relative.y*.004*sensitivity*(-1 if invert_y else 1))
 		else:
 			var index = hud.button_at(e.position)
@@ -738,6 +788,9 @@ func _unhandled_input(e):
 		if mode=="play": battle.release_charge()
 		else: battle.cancel_charge()
 	if not e.pressed and mode=="play":
+		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT:
+			# A short right click is a stroke. A longer drag only turns the camera.
+			if Time.get_ticks_msec()-right_press<230 and right_travel<9: blade.press()
 		if (e is InputEventKey and e.physical_keycode==KEY_SPACE) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_A):
 			short_hop = true
 			jump = minf(jump,4.9)
@@ -755,6 +808,10 @@ func _unhandled_input(e):
 	var escape = key==KEY_ESCAPE or button==JOY_BUTTON_START
 	var map_key = key==KEY_V or button==JOY_BUTTON_BACK
 	var skills = key==KEY_P or button==JOY_BUTTON_DPAD_RIGHT
+	if mode=="talk":
+		if escape or button==JOY_BUTTON_B: saga.end_scene()
+		elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_F,KEY_J] or button in [JOY_BUTTON_A,JOY_BUTTON_Y,JOY_BUTTON_X] or mouse==MOUSE_BUTTON_LEFT: saga.advance()
+		return
 	if mode=="mastery":
 		if escape or key==KEY_P or button==JOY_BUTTON_B:
 			mode="play"
@@ -806,6 +863,9 @@ func _unhandled_input(e):
 			if mode=="pause": activate("Resume")
 			elif mode in ["help","guide","settings"]: activate("Back")
 			elif mode=="confirm": activate("Keep my journey")
+			elif mode=="story": activate("Back to title")
+			elif mode=="story_confirm": activate("Keep my story")
+			elif mode=="shop": activate("Leave the counter")
 			return
 		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot = (slot+1)%choices.size()
 		if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot = posmod(slot-1,choices.size())
@@ -826,7 +886,8 @@ func _unhandled_input(e):
 		mode="pause"
 		slot=0
 		return
-	if hollow.riding!=0: return
+	if hollow.riding!=0 or saga.flight: return
+	if saga.active and (skills or map_key): return
 	if skills:
 		battle.cancel_charge()
 		mode="mastery"
@@ -848,7 +909,11 @@ func _unhandled_input(e):
 		camera.reset_view()
 	if key==KEY_F or button==JOY_BUTTON_Y: use_buffer=true
 	if key==KEY_L or button==JOY_BUTTON_DPAD_UP: battle.begin_charge()
-	if key==KEY_J or mouse==MOUSE_BUTTON_LEFT or button==JOY_BUTTON_X: attack_buffer=true
+	if key==KEY_J or mouse==MOUSE_BUTTON_LEFT: attack_buffer=true
+	if key in [KEY_H,KEY_G] or mouse in [MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2] or button==JOY_BUTTON_X: blade.press()
+	if mouse==MOUSE_BUTTON_RIGHT:
+		right_press = Time.get_ticks_msec()
+		right_travel = 0.0
 	if button==JOY_BUTTON_LEFT_SHOULDER: cycle(-1)
 	if button==JOY_BUTTON_RIGHT_SHOULDER or key==KEY_TAB: cycle(1)
 	if mouse in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:

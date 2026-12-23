@@ -32,7 +32,7 @@ func lane(index:int,reach:float,half_width:float,angles:Array,charge:bool):
 			for k in across+1:
 				var u = float(k)/across
 				var local = Vector3((u*2-1)*half_width,0,t*reach).rotated(Vector3.UP,angle)
-				var ground = origin*local-Map.CENTERS[index]
+				var ground = origin*local-Map.center(index)
 				local.y = .142+Map.relief(index,ground.x,ground.z)-ground.y
 				vertices.append(local)
 				uv.append(Vector2(u,t))

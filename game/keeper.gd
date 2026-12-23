@@ -25,6 +25,8 @@ var fins := []
 var halo
 var pulse
 var stage = 0
+# Which sentry costume and score a guardian wears.
+var theme = -1
 var affinity = 0
 var kind = 0
 var hp = 0
@@ -91,6 +93,7 @@ func build(world,index,type,element,p):
 	game = world
 	kit = world.kit
 	stage = index
+	if theme<0: theme = mini(index,4)
 	kind = type
 	position = Map.on_land(index,p)
 	elapsed = absf(p.x)
@@ -98,7 +101,7 @@ func build(world,index,type,element,p):
 	home = position
 	previous = position
 	evade_time = 1.4+fposmod(p.z,1.0)
-	maximum = HEALTH[kind]+stage*GROWTH[kind]
+	maximum = HEALTH[kind]+Map.rank(stage)*GROWTH[kind]
 	hp = maximum
 	body = kit.node(self)
 	shadow = game.effects.shadow_pad(self)
@@ -253,7 +256,7 @@ func push(v):
 		var gap=Map.flat(q-rune.pos)
 		if gap.length()<radius+.53:
 			q=rune.pos+gap.normalized()*(radius+.53)
-	position = Map.on_land(stage,Map.CENTERS[stage]+Map.flat(q-Map.CENTERS[stage]).limit_length(Map.RADII[stage]-radius-1.26))
+	position = Map.on_land(stage,Map.center(stage)+Map.flat(q-Map.center(stage)).limit_length(Map.radius(stage)-radius-1.26))
 
 func animate(dt):
 	elapsed += dt
@@ -276,7 +279,7 @@ func animate(dt):
 	body.rotation.z = sin(elapsed*2)*.06+.25*recoil*sin(elapsed*27)+.42*flight*strafe
 	var stretch = .13*squash-.11*snap-.081*flash/.14
 	body.scale = Vector3(1.0+stretch,1.0-stretch,1.0+stretch)*SIZES[kind]
-	var q = position-Map.CENTERS[stage]
+	var q = position-Map.center(stage)
 	var h = Map.relief(stage,q.x,q.z)
 	var slope = Vector3(h-Map.relief(stage,q.x+.16,q.z),.16,h-Map.relief(stage,q.x,q.z+.16))
 	shadow.quaternion = Quaternion(Vector3.UP,slope.normalized().rotated(Vector3.UP,-rotation.y))
