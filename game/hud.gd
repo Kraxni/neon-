@@ -214,6 +214,13 @@ func stats():
 	rim(Vector2(51,88),10,GOLD,1.6)
 	diamond(Vector2(51,88),7,GOLD)
 	words("%d / 20"%game.seed_count(),Vector2(98,94),17,PAPER)
+	if game.archive.inside:
+		band(Vector2(1085,57),348,71,GLASS,22)
+		words("Drowned Archive",Vector2(1085,51),21,GOLD,true,display)
+		words(game.archive.task(),Vector2(1085,77),18,PEARL)
+		if game.save_failed: words("Save unavailable",Vector2(992,121),16,PAPER,true,bold,4)
+		elif game.last_save>0: words("Saved",Vector2(992,121),16,PAPER,true,bold,4)
+		return
 	if game.garden.inside:
 		band(Vector2(1085,57),348,71,GLASS,22)
 		words("Pip the Lamplighter",Vector2(1085,51),20,GOLD,true,display)
@@ -238,6 +245,7 @@ func stats():
 		elif game.garden.tier<4: task = "Restore Pip’s garden"
 		elif game.hollow.progress<5: task = "Explore Cinderhollow"
 		elif not game.hollow.opal: task = "Find the dusk opal"
+		elif not game.archive.board.pearl: task = "Dive into the east bath"
 		else: task = "All secrets found"
 	elif game.chapter==4:
 		task = "Play the final melody" if game.quiet else "Free the last note"
@@ -309,6 +317,11 @@ func mark(point,el,danger=false):
 	else: star(p,14,color)
 
 func objective():
+	if game.archive.inside or game.archive.at_pool():
+		game.archive.draw(self)
+		return
+	if game.stage==1 and game.quiet and game.opened>1 and not game.archive.board.visited:
+		mark(game.archive.T.POOL+Vector3.UP*2.,1)
 	if game.hollow.inside or game.hollow.nearby==0 or (game.hollow.unlock_time>0 and game.player.position.x< -6):
 		game.hollow.draw(self)
 		return

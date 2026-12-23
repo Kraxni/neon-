@@ -39,7 +39,6 @@ spirit_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
-
 view_arm={
 "type": "float",
 "value": 7.45

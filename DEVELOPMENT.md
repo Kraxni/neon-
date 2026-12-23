@@ -112,6 +112,14 @@ The [lacquer arch](docs/arch0.png), [sluice](docs/pass1.png), [orchard trellis](
 
 525 focused checks, 159 campaign checks, a 4,718-tick control journey and 93 rendered views passed. The renderer covered the closed, opening, open and midpoint views on each bridge. The review led to trimming a tree beside the sluice, raising the drifting lanterns clear of the camera and keeping the path locked until the last finial sinks. Existing saves need no new fields.
 
+## The Drowned Archive
+
+With the second crossing open, Water at the east pool reveals [the Drowned Archive](docs/vault.png). [Nemi](docs/nemi.png) helps recover the ray’s memories. Six mirrors carry light to [two shells](docs/echo.png) and the [northern terrace](docs/archive_altar.png). The Ebb Pearl calls a delayed Water spell after the main counter projectile connects. The two shells and the pearl grant five experience points in total. Existing saves begin with an undiscovered room. The optional `tide_facets` and `tide_archive` fields store all orientations, memories, map access and the reward. Continue still loads the main island checkpoint.
+
+Blender source in tools/tidevault.py creates 19 forms. The room loads on first entry, with a separate environment, camera bounds, reef shaders, swimming fish, spatial ambience, a 32-beat score layer, and original dive and mirror sounds. Geometry, light, collision and the diagram use the same mirror coordinates. After visual review the camera cutaway leaves the floor intact and the diagram clears the two receivers.
+
+590 focused checks, 159 campaign checks, the 4,718-tick journey and 103 rendered views passed. Tests traverse the room with keys and reload twice. Graph tests verify all 729 orientations, reverse turns and reachability of all three shells. Audio capture confirmed overlapping score layers, no silence in either entrance transition, and stereo placement. The archive benchmark on the local RTX 5060 at 1280 × 720 measured a short p95 of 2.81 ms with V-sync off. Godot MCP started the project without diagnostics.
+
 ## Remaining roadmap
 
 1. Refine movement and combat with player feedback, heavy attack balance and camera occlusion.

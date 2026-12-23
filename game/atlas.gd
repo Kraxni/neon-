@@ -66,9 +66,21 @@ static func draw(hud,g):
 		hud.words("Cinderhollow",west-Vector2(133,2),20,hud.PAPER,true,hud.display)
 		var label = "Burn the west vines" if g.hollow.progress==0 else ("%d / 5   •   "%g.hollow.progress+("Opal found" if g.hollow.opal else "Opal hidden"))
 		hud.words(label,west+Vector2(-133,21),16,STARS)
+	var deep=Vector2(929,446)
+	if g.opened>1 and g.chapter>=1:
+		hud.draw_dashed_line(deep-Vector2(73,0),deep,hud.GOLD if g.archive.board.visited else REEF,3,7)
+		hud.circle(deep,24,ENTRY)
+		hud.rim(deep,24,STARS,2)
+		hud.emblem(deep,15,1,STARS)
+		if g.slot==7: hud.rim(deep,31,hud.GOLD,3)
+		hud.words("Drowned Archive",deep+Vector2(139,0),19,hud.PAPER,true,hud.display)
+		var detail="Dive at the east bath" if not g.archive.board.visited else g.archive.task()
+		hud.words(detail,deep+Vector2(139,23),15,STARS)
+		if g.archive.board.visited: hud.hitboxes.append(Rect2(deep-Vector2(38,39),Vector2(299,78)))
 	var point = POINTS[g.stage]
 	var delta = g.player.position-Map.CENTERS[g.stage]
-	if g.hollow.inside: point=Vector2(365,550)
+	if g.archive.inside: point=deep
+	elif g.hollow.inside: point=Vector2(365,550)
 	elif g.garden.inside: point.x+=179
 	elif g.stage in [1,2,3] and delta.dot(Map.side(g.stage))>Map.RADII[g.stage]:
 		point.x+=Map.side(g.stage).x*199
@@ -79,7 +91,9 @@ static func draw(hud,g):
 	hud.circle(point,14,hud.NIGHT)
 	hud.draw_colored_polygon(pts,hud.PEARL)
 	var prompt="Choose a restored island to travel" if g.quiet else "Travel opens when the husks are gone"
-	if g.slot==6:
+	if g.slot==7: prompt="Return to the Drowned Archive" if g.quiet else "Clear the husks to dive"
+	elif g.slot==1 and g.archive.board.visited and g.quiet: prompt="Right   /   Select the Drowned Archive"
+	elif g.slot==6:
 		prompt = "Travel to Brin’s forge" if g.quiet else "Clear the husks to return to Brin"
 	elif g.slot==5:
 		prompt = "Travel to Pip’s garden" if g.quiet else "Clear the husks to return to Pip"

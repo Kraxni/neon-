@@ -2,15 +2,16 @@ extends Node
 ## The exploration piece continues under short, phase-locked arrangements.
 ## The Keeper's faster score uses its own transport and a crossfade.
 const Map = preload("res://game/chart.gd")
+const T = preload("res://game/tidemirrors.gd")
 const W = preload("res://game/west.gd")
-const SCORE = ["isles","guardian","bronze","blossom","kites","returning","procession"]
-const PARTS = ["bronze","blossom","kites","returning","procession","rill","breeze"]
-const BASE_DB = [-13.0,-13.0,-20.0,-23.0,-25.0,-23.0,-18.0]
+const SCORE = ["isles","guardian","bronze","blossom","kites","returning","procession","tideglass"]
+const PARTS = ["bronze","blossom","kites","returning","procession","rill","breeze","tideglass","undercurrent"]
+const BASE_DB = [-13.0,-13.0,-20.0,-23.0,-25.0,-23.0,-18.0,-17.0]
 const REGION = [-1,2,3,4,5]
 const VOLUMES = [0.0,.25,.50,.75,1.0]
 var music
 var tracks = []
-var levels = [1.0,0.0,0.0,0.0,0.0,0.0,0.0]
+var levels = [1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]
 var voices = []
 var space = []
 var ambient = []
@@ -40,7 +41,7 @@ func _ready():
 	silent_driver = DisplayServer.get_name()=="headless"
 	for id in ["isles","guardian","fire","water","nature","wind","jump","dash","hit","ouch","warn","foot","fall","chime","seed","shift","open","win"]:
 		clips[id] = load("res://audio/"+id+".ogg")
-	for id in PARTS+["soil","timber","cobble","wading","tinkle","answer","plate","downbeat","warble"]:
+	for id in PARTS+["soil","timber","cobble","wading","tinkle","answer","plate","downbeat","warble","facet","dive"]:
 		var sample = load("res://audio/"+id+".wav")
 		if id in PARTS:
 			sample.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -69,6 +70,8 @@ func _ready():
 		environment("breeze",Map.CENTERS[3]+Vector3(8*side,4,-6),-22,14.5)
 	environment("breeze",Map.HAVEN+Vector3(2,2,0),-27,12)
 	environment("breeze",Map.CENTERS[2]+Vector3(-4,3,3),-27,12)
+	environment("undercurrent",T.CENTER+Vector3(-6,4,6),-21,19)
+	environment("undercurrent",T.CENTER+Vector3(7,4,-6),-23,19)
 	play_song(false)
 
 func emitter(unit:float,reach:float):
@@ -102,10 +105,12 @@ func mix(dt,game):
 	if game.garden.inside: region_track = 5
 	if game.hollow.inside and not title: region_track = 2 if game.player.position.x> -42 else 4
 	if game.stage==4 and not game.quiet: region_track = -1
+	if game.archive.inside: region_track=7
 	var music_gain = VOLUMES[music_level]*(.62 if menu else 1.0)
 	for i in tracks.size():
 		var goal = 0.0
 		if i==0: goal = 0.0 if boss else (.77 if region_track>=0 else 1.0)
+		if i==0 and region_track==7: goal=.21
 		if i==1 and boss: goal = 1.0
 		if i==region_track: goal = 1.0
 		if i==6 and combat and not boss and not menu: goal = 1.0 if game.guarding else .73
@@ -129,7 +134,7 @@ func mix(dt,game):
 		else:
 			speaker.volume_db = item[1]+gain_db(effects_level)-(6.0 if menu else 0.0)
 			if not speaker.playing: speaker.play(item[2])
-	if combat or menu or title: return
+	if combat or menu or title or game.archive.inside: return
 	bird_time -= dt
 	if bird_time<=0:
 		bird_time = rng.randf_range(7.2,15)
@@ -159,6 +164,7 @@ func cue_at(id,p,pitch=1.0,volume=-8.0):
 	fx.play()
 
 func surface(stage,p):
+	if p.distance_squared_to(T.CENTER)<16.*16.: return "tinkle"
 	if stage==0 and p.x< -19 and p.z> -17:
 		if p.x< -38 and p.x> -44: return "soil"
 		return "tinkle" if p.y>6 else "cobble"
