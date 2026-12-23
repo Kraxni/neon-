@@ -752,7 +752,7 @@ func track():
 	# Regional score for the hour: see audio.gd.
 	return [5,2,3,4,6][level] if level>=0 else 3
 
-const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffc98f",3:"8f9bc4",4:"5a3f86"}
+const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffc98f",3:"8f9bc4",4:"6a5aa8"}
 const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"b0713f",3:"39406f",4:"150f33"}
 const AMBIENT = {-1:"ffe0c9",0:"ffd9e2",1:"fff4dc",2:"ffe3bd",3:"b9c4ea",4:"b2a2ee"}
 
@@ -761,8 +761,12 @@ func paint_sky(fx):
 	fx.last_band = 100+level
 	fx.palette.set_shader_parameter("horizon",Color(HORIZON[level]))
 	fx.palette.set_shader_parameter("zenith",Color(ZENITH[level]))
-	fx.palette.set_shader_parameter("dusk",{3:.35,4:1.0}.get(level,0.0))
+	fx.palette.set_shader_parameter("dusk",{3:.35,4:.4}.get(level,0.0))
 	game.island.environment.ambient_light_color = Color(AMBIENT[level])
+	var ground = Color(HORIZON[level]).lerp(Color(world.look.rock),.55)
+	RenderingServer.global_shader_parameter_set("story_haze",Color(HORIZON[level]))
+	RenderingServer.global_shader_parameter_set("story_sky",Color(AMBIENT[level]).lerp(Color(ZENITH[level]).lightened(.35),.35))
+	RenderingServer.global_shader_parameter_set("story_ground",ground)
 
 # --- Menus and input ------------------------------------------------------
 

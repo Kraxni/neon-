@@ -10,6 +10,7 @@ var game
 var saga
 var kit
 var look = {}
+var land = ""
 var plats = []
 var props = []
 var arenas = []
@@ -57,26 +58,8 @@ func island(x,y,z,r,opts={}):
 	var p = O+Vector3(x,y,z)
 	var plat = record(p,Vector2(r,r),"disc",{"solid":true,"thick":5.0})
 	plat.merge(opts,true)
-	kit.add("disc",p-Vector3.UP*.5,Vector3(r*2,1,r*2),look.turf,2)
-	kit.add("disc",p-Vector3.UP*.8,Vector3(r*2+.22,.42,r*2+.22),look.trim)
-	kit.add("peak",p-Vector3.UP*(1+r*.55),Vector3(2*r,r*1.2,2*r),look.rock,0,Vector3(PI,0,0))
-	kit.add("disc",p+Vector3.UP*.012,Vector3(r*.9,.03,r*.9),look.path)
-	kit.add("line",p+Vector3.UP*.05,Vector3(r*1.02,1,r*1.02),GOLD)
-	# Every island is a clock face.
-	for j in 12:
-		var a = j*TAU/12
-		kit.add("box",p+Vector3(sin(a),0,-cos(a))*r*.41+Vector3.UP*.03,Vector3(.09 if j%3 else .16,.03,r*(.05 if j%3 else .09)),look.trim,0,Vector3(0,-a,0))
-	for j in int(r*3):
-		var a = rnd(0,TAU)
-		var q = p+Vector3(cos(a),0,sin(a))*r*rnd(.56,.9)
-		kit.add("StarBloom" if j%3==0 else "GrassFan",q,Vector3.ONE*(rnd(.4,.62) if j%3==0 else rnd(.35,.6)),look.leaf[j%look.leaf.size()],9 if j%3==0 else 8,Vector3(0,a*3,0))
-	for j in int(r*3.2):
-		var a = j*TAU/int(r*3.2)
-		var d = Vector3(cos(a),0,sin(a))
-		var q = p+d*(r-.15)
-		kit.add("HewnStone",q-Vector3.UP*rnd(1.1,1.9),Vector3(1.5,rnd(1.8,3.4),1.5),look.stones[j%look.stones.size()],0,Vector3(PI,j,0))
-		if absf(d.x)>.45 and j%2==0:
-			kit.add("GrassFan" if j%4 else "TeaBush",q-d*.55,Vector3.ONE*rnd(.5,.9),look.leaf[j%look.leaf.size()],8,Vector3(0,j,0))
+	var shape = "Ring" if opts.get("ring",false) else ("IsleS" if r<5 else "IsleM")
+	kit.add(land+shape,p,Vector3(r,r*.92,r),"ffffff",40,Vector3(0,int(absf(z))%12*TAU/12,0))
 	return plat
 
 func slab(x,y,z,w,d,opts={}):
@@ -89,17 +72,20 @@ func slab(x,y,z,w,d,opts={}):
 		var tint = look.slab
 		if plat.crumble: tint = look.weak
 		elif plat.beat>0: tint = look.ghost
-		kit.add("box",c-Vector3.UP*.17,Vector3(w,.34,d),tint,7 if plat.beat>0 else 0)
-		kit.add("box",c-Vector3.UP*.36,Vector3(w-.3,.16,d-.3),look.trim)
-		for sx in [-1,1]:
-			kit.add("box",c+Vector3(sx*(w*.5-.06),.02,0),Vector3(.13,.1,d),GOLD)
-			for sz in [-1,1]: kit.add("bud",c+Vector3(sx*(w*.5-.08),.07,sz*(d*.5-.08)),Vector3.ONE*.26,look.glow,1)
-		for sz in [-1,1]: kit.add("box",c+Vector3(0,.02,sz*(d*.5-.06)),Vector3(w,.1,.13),GOLD)
-		kit.add("peak",c-Vector3.UP*.95,Vector3(w*.7,1.1,d*.7),look.rock,0,Vector3(PI,0,0))
-		if plat.travel!=Vector3.ZERO or plat.orbit!=0:
-			kit.add("CopperWheel",c-Vector3.UP*.52,Vector3(1.6,1.4,1.6),"e2934a")
-		if plat.crumble:
-			for j in 5: kit.add("box",c+Vector3(rnd(-.3,.3)*w,.012,rnd(-.3,.3)*d),Vector3(rnd(.5,1.1),.02,.07),"3b2545",0,Vector3(0,j*1.3,0))
+		if plat.beat>0:
+			# Decks that only half exist stay glassy.
+			kit.add("box",c-Vector3.UP*.17,Vector3(w,.34,d),tint,7)
+			for sx in [-1,1]:
+				kit.add("box",c+Vector3(sx*(w*.5-.06),.02,0),Vector3(.13,.1,d),GOLD)
+				kit.add("box",c+Vector3(0,.02,sx*(d*.5-.06)),Vector3(w,.1,.13),GOLD)
+			return
+		var piece = land+("SlabCrack" if plat.crumble else ("SlabMove" if plat.travel!=Vector3.ZERO or plat.orbit!=0 else "Slab"))
+		var nx = maxi(1,roundi(w/3.6))
+		var nz = maxi(1,roundi(d/3.6))
+		for i in nx:
+			for j in nz:
+				var q = c+Vector3((i+.5)/nx*w-w*.5,0,(j+.5)/nz*d-d*.5)
+				kit.add(piece,q,Vector3(w/nx/3.2,minf(1.0,w/nx/3.0),d/nz/3.2),"ffffff",40)
 	if dynamic:
 		plat.node = own(paint)
 		plat.node.position = p
@@ -157,15 +143,14 @@ func lantern(id,x,y,z):
 	prop("lantern",p,{"id":id,"node":node,"flame":flame,"glow":glow})
 
 func arena(id,x,y,z,r,waves,rank,opts={}):
-	island(x,y,z,r)
+	island(x,y,z,r,{"ring":true})
 	var p = O+Vector3(x,y,z)
-	kit.add("line",p+Vector3.UP*.07,Vector3(r*1.86,2,r*1.86),"ff7f6e")
 	for j in 10:
 		var d = Vector3.RIGHT.rotated(Vector3.UP,j*TAU/10)
 		if absf(d.x)<.4: continue
 		kit.add("Pennant",p+d*(r-.3)+Vector3.UP*1.5,Vector3(.9,1.5,.9),look.banner,10,Vector3(0,-j*TAU/10,0))
 		kit.add("disc",p+d*(r-.3)+Vector3.UP*1.2,Vector3(.12,2.4,.12),GOLD)
-	var ring = kit.part(self,"line",p+Vector3.UP*.1,Vector3(r*1.9,30,r*1.9),"ff5d6c",1)
+	var ring = kit.part(self,"thread",p+Vector3.UP*.12,Vector3(r*1.9,9,r*1.9),"ff6f6a",1)
 	ring.hide()
 	var data = {"id":id,"center":p,"radius":r,"rank":rank,"waves":waves,"ring":ring,"mesh":null,"endless":false,"finale":false,"boss":"","actor":"","intro":"","outro":""}
 	data.merge(opts,true)
@@ -421,84 +406,10 @@ func decorate(plat):
 		if not free: continue
 		if rim:
 			# Arena fighters need the floor, so its scenery floats beside it.
-			kit.add("peak",q-Vector3.UP*.6,Vector3(2.2,1.2,2.2),look.rock,0,Vector3(PI,0,0))
-			kit.add("disc",q-Vector3.UP*.05,Vector3(2.25,.16,2.25),look.turf,2)
+			kit.add(land+"IsleS",q-Vector3.UP*.12,Vector3(1.35,1.5,1.35),"ffffff",40,Vector3(0,j*1.7,0))
 		else: block(q,.7,2.2,.7,"")
-		furnish(q,j+int(absf(plat.p.z)),atan2(-d.x,-d.z))
-
-func furnish(p,j,yaw):
-	var up = Vector3.UP
-	var out = Vector3(sin(yaw),0,cos(yaw))
-	match look.far:
-		"kettle":
-			match j%3:
-				0: tree(p,["f7a8b8","ffc3a8","f58fa6"][j%2],2.9)
-				1: # A teacup as tall as the hero.
-					kit.add("disc",p+up*.08,Vector3(1.7,.14,1.7),"fff4e8")
-					kit.add("bell",p+up*.68,Vector3(1.35,1.1,1.35),"fff4e8",0,Vector3(PI,0,0))
-					kit.add("hoop",p+up*1.18,Vector3(1.4,1.2,1.4),"ff9d8a")
-					kit.add("disc",p+up*1.16,Vector3(1.14,.05,1.14),"b9744a")
-					kit.add("hoop",p+up*.72+Vector3(.72,0,0),Vector3(.7,1.6,.7),"fff4e8",0,Vector3(PI/2,0,0))
-				2: # Toast in a rack.
-					for k in 3: kit.add("box",p+up*.72+out*(.34*k-.34),Vector3(1.15,1.15,.2),["d99a56","e8b06a"][k%2],0,Vector3(.09*k-.09,yaw,0))
-					kit.add("box",p+up*.1,Vector3(1.4,.14,1.3),GOLD,0,Vector3(0,yaw,0))
-		"gear":
-			match j%3:
-				0:
-					tree(p,"7fae3c",2.7)
-					for k in 4: kit.add("orb",p+Vector3(cos(k*1.7)*.95,2.3+.32*(k%3),sin(k*1.7)*.95),Vector3.ONE*.4,"ffa02e",1)
-				1:
-					kit.add("CopperWheel",p+up*1.0,Vector3(2.0,2.2,2.0),"e2934a",0,Basis.from_euler(Vector3(PI/2,yaw,0)))
-					kit.add("CopperWheel",p+up*2.0+Vector3(.5,0,0),Vector3(1.1,2.2,1.1),"f0bd5a",0,Basis.from_euler(Vector3(PI/2,yaw,.3)))
-				2: # Sundials, all insisting on noon.
-					kit.add("CarvenPier",p,Vector3(.9,.95,.9),look.trim)
-					kit.add("disc",p+up*1.0,Vector3(1.3,.1,1.3),"fff0cf")
-					kit.add("needle",p+up*1.3,Vector3(.16,.62,.5),GOLD)
-		"book":
-			match j%3:
-				0:
-					for k in 5: kit.add("box",p+up*(.16+.3*k),Vector3(1.35-.1*k,.27,1.0),["d9566b","4f9aa8","e2a03f","7f5aa0","86a45c"][(k+j)%5],0,Vector3(0,yaw+rnd(-.35,.35),0))
-				1: # Standing lamp.
-					kit.add("disc",p+up*1.05,Vector3(.1,2.1,.1),GOLD)
-					kit.add("disc",p+up*.05,Vector3(.7,.1,.7),"8a4f3a")
-					kit.add("LampSilk",p+up*2.25,Vector3(1.05,.8,1.05),"ffd58a",1)
-				2: # Armchair under a blanket.
-					kit.add("bud",p+up*.42,Vector3(1.5,.8,1.4),"7f5aa0")
-					kit.add("bud",p-out*.5+up*.95,Vector3(1.4,1.6,.6),"6b4a92",0,Vector3(0,yaw,0))
-					for s in [-1,1]: kit.add("bud",p+out.cross(up)*.68*s+up*.66,Vector3(.42,.7,1.2),"8d68ad",0,Vector3(0,yaw,0))
-					kit.add("bud",p+out*.16+up*.76,Vector3(1.0,.24,.9),"ffcf7a")
-		"sail":
-			match j%3:
-				0: # Umbrella caught mid-commute.
-					kit.add("disc",p+up*1.1,Vector3(.09,2.3,.09),"b8874f",0,Vector3(.12,0,.1))
-					kit.add("CandleCap",p+up*2.0,Vector3(2.2,1.3,2.2),["e8667a","ffb347","7fd0e0"][j%7%3],0,Vector3(.12,0,.1))
-				1:
-					for k in 3: kit.add("box",p+up*(.3+.52*k),Vector3(1.2-.2*k,.48,.7),["b8693f","4f7f9a","d9566b"][k],0,Vector3(0,yaw+[.2,-.3,.4][k],0))
-					kit.add("hoop",p+up*1.68,Vector3(.4,.8,.4),GOLD,0,Vector3(PI/2,yaw,0))
-				2:
-					kit.add("CarvenPier",p,Vector3(.42,2.4,.42),"46507e")
-					kit.add("PearLantern",p+up*2.7,Vector3(.65,.75,.65),"ffe67a",1)
-					kit.add("RedEaves",p+up*3.05,Vector3(.9,.4,.9),"46507e")
-		_:
-			match j%3:
-				0:
-					for k in 4:
-						var q = p+Vector3(cos(k*1.9)*.42,0,sin(k*1.9)*.42)
-						var h = 1.0+.42*((k*3+j)%4)
-						kit.add("CandleStem",q,Vector3(1.5,h,1.5),"efe2ff")
-						kit.add("drop",q+up*(h*.84+.2),Vector3(.2,.38,.2),"ffc65a",1)
-				1:
-					tree(p,"7a5fd0",2.9)
-					for k in 4: kit.add("needle",p+Vector3(cos(k*1.7)*1.05,2.1+.34*(k%3),sin(k*1.7)*1.05),Vector3(.2,.4,.2),"fff0a0",1)
-				2: # Telescope.
-					for k in 3: kit.beam("disc",p+Vector3(cos(k*TAU/3)*.5,0,sin(k*TAU/3)*.5),p+up*1.1,.08,"b8874f")
-					kit.add("disc",p+up*1.4,Vector3(.42,1.7,.42),"443a78",0,Basis.from_euler(Vector3(1.0,yaw+PI,0)))
-					kit.add("hoop",p+up*1.86-out*.7,Vector3(.52,1.2,.52),GOLD,0,Basis.from_euler(Vector3(1.0,yaw+PI,0)))
-
-func tree(p,tint,h):
-	kit.add("Sapwood",p+Vector3.UP*h*.36,Vector3(.95,h*.78,.95),"8a5548")
-	kit.add("CrownCloud",p+Vector3.UP*h*.9,Vector3(2.5,1.7,2.3),tint,6,Vector3(0,p.z,0))
-	kit.add("CrownCloud",p+Vector3(.4,h*.9+.6,.1),Vector3(1.6,1.2,1.6),Color(tint).lightened(.18).to_html(false),6,Vector3(0,p.z+2,0))
+		var pick = (j+int(absf(plat.p.z)))%4
+		kit.add(land+"Decor%d"%pick,q,Vector3.ONE*rnd(.95,1.15),"ffffff",40,Vector3(0,atan2(-d.x,-d.z)+rnd(-.3,.3),0))
 
 func scenery():
 	var low = 0.0
@@ -514,24 +425,9 @@ func scenery():
 			if absf(plat.p.z-O.z-z)<absf(near.p.z-O.z-z): near = plat
 		var p = Vector3(O.x+s*rnd(24,42),near.p.y+rnd(-9,9),O.z+z)
 		var r = rnd(2.5,5.5)
-		kit.add("peak",p,Vector3(r*2,r*2.1,r*2),look.rock,0,Vector3(PI,0,0))
-		kit.add("disc",p+Vector3.UP*r*1.05,Vector3(r*2.05,.6,r*2.05),look.turf,2)
-		var top = p+Vector3.UP*(r*1.05+.3)
-		match look.far:
-			"kettle":
-				kit.add("HollowUrn",top,Vector3(2.8,3.2,2.8),"e88f86")
-				kit.add("hoop",top+Vector3(s*-1.6,1.7,0),Vector3(1.8,2,1.8),GOLD,0,Vector3(PI/2,0,0))
-				for k in 3: kit.add("orb",top+Vector3(.4*k,4+k*1.2,0),Vector3.ONE*(1.1+.5*k),"fff0ea",1)
-			"gear":
-				kit.add("CopperWheel",top+Vector3.UP*2.4,Vector3(5.2,5,5.2),["e2934a","c9713c","f0bd5a"][i%3],0,Vector3(PI/2,.5*s,0))
-			"book":
-				for k in 4: kit.add("box",top+Vector3.UP*(.4+.72*k),Vector3(4.2-.3*k,.62,3.0),["d9566b","4f9aa8","e2a03f","7f5aa0"][(k+i)%4],0,Vector3(0,rnd(-.4,.4),0))
-			"sail":
-				kit.add("disc",top+Vector3.UP*2.6,Vector3(.2,5.2,.2),"b8874f")
-				kit.add("SkySail",top+Vector3.UP*.8,Vector3(6,5,6),["ffb347","e8667a","7fd0e0"][i%3],10,Vector3(0,s*.8,0))
-			"clock","star":
-				kit.add("disc",top+Vector3.UP*2.4,Vector3(3.6,.3,3.6),"fff0cf" if look.far=="clock" else "ffd98a",1,Vector3(PI/2,-.5*s,0))
-				kit.add("hoop",top+Vector3.UP*2.4,Vector3(4.2,4,4.2),GOLD,0,Vector3(PI/2,-.5*s,0))
+		kit.add(land+"IsleM",p,Vector3(r,r*1.25,r)*1.25,"ffffff",40,Vector3(0,i*.9,0))
+		kit.add(land+"Far%d"%(i%3),p,Vector3.ONE*r*.42,"ffffff",40,Vector3(0,-s*(1.05+rnd(-.2,.2)),0))
+		for k in 2: kit.add(land+"Decor%d"%((i+k)%4),p+Vector3(cos(i+k*2.4),0,sin(i+k*2.4))*r*.95,Vector3.ONE*rnd(1.0,1.4),"ffffff",40,Vector3(0,i+k,0))
 
 func goal(flag,x,y,z,text,hint):
 	goals.append({"flag":flag,"p":O+Vector3(x,y,z),"text":text,"hint":hint})

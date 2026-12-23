@@ -171,7 +171,7 @@ class Model:
             for i,v in enumerate(me.vertices):
                 p=v.co+off; n=v.normal
                 g=Vector((p.x,p.z,-p.y)); gn=Vector((n.x,n.z,-n.y))
-                c=paint(g,gn) if callable(paint) else rgb(paint)
+                c=rgb(paint(g,gn) if callable(paint) else paint)
                 if (callable(q['glow']) or q['glow']<.9) and q['ao']>0:
                     rot=n.to_track_quat('Z','X'); hit=0
                     for d in dirs:

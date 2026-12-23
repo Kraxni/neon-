@@ -6,6 +6,7 @@ const HEARTFIRE = preload("res://art/heartfire.gdshader")
 const PAINT = preload("res://art/isles.gdshader")
 const FOLIAGE = preload("res://art/foliage.gdshader")
 const LIBRARIES = [preload("res://art/isle_meshes.glb"),preload("res://art/husk_meshes.glb"),preload("res://art/west_meshes.glb"),preload("res://art/crossings.glb"),preload("res://art/tidevault.glb")]
+const CLAY = 40
 const LIT = 1
 const TURF = 2
 const LEAF = 3
@@ -39,13 +40,22 @@ func _init():
 		m.bottom_radius = 0.5
 		m.height = 1.0
 		meshes[pair[0]] = m
-	for pair in [["hoop",0.41],["line",0.483]]:
+	for pair in [["hoop",0.41],["line",0.483],["thread",0.4955]]:
 		var m = TorusMesh.new()
 		m.inner_radius = pair[1]
 		m.outer_radius = 0.5
-		m.rings = 40
+		m.rings = 72
 		m.ring_segments = 6
 		meshes[pair[0]] = m
+
+func learn(path,prefix):
+	# Sculpted sets are large, so each story hour brings only its own.
+	if meshes.has(prefix+"Ring"): return
+	for key in meshes.keys():
+		if key.begins_with("Land"): meshes.erase(key)
+	var library = load(path).instantiate()
+	for piece in library.find_children("*","MeshInstance3D",true,false): meshes[prefix+String(piece.name).get_slice("_",0)] = piece.mesh
+	library.free()
 
 func node(parent, p = Vector3.ZERO):
 	var n = Node3D.new()
@@ -55,6 +65,12 @@ func node(parent, p = Vector3.ZERO):
 
 func material(tint, mode):
 	var key = str(tint,"/",mode)
+	if not materials.has(key) and mode==CLAY:
+		var clay = ShaderMaterial.new()
+		clay.shader = preload("res://art/clay.gdshader")
+		clay.set_shader_parameter("scenery",true)
+		clay.set_shader_parameter("swell",.035)
+		materials[key] = clay
 	if not materials.has(key):
 		var mat = ShaderMaterial.new()
 		mat.shader = FOLIAGE if mode in [8,9,10,11,23] else PAINT
@@ -104,8 +120,8 @@ func flush(parent, distant = false):
 		n.multimesh = mm
 		n.material_override = material("ffffff",batch[1])
 		if not distant:
-			n.visibility_range_end = 37 if batch[1] in [LEAF,8,9] or batch[0]=="pebble" else 76
-		if distant or batch[1]>=27 or batch[1] in [LIT,LEAF,FALL,SPARK,8,9,19,20,21,22,24] or batch[0] in ["pebble","PathStone"]:
+			n.visibility_range_end = 37 if batch[1] in [LEAF,8,9] or batch[0]=="pebble" else (130 if batch[1]==CLAY else 76)
+		if distant or (batch[1]>=27 and batch[1]!=CLAY) or batch[1] in [LIT,LEAF,FALL,SPARK,8,9,19,20,21,22,24] or batch[0] in ["pebble","PathStone"]:
 			n.cast_shadow = 0
 	batches.clear()
 

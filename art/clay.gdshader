@@ -38,7 +38,9 @@ void vertex() {
 void fragment() {
 	float grain = fract(52.982*fract(dot(FRAGCOORD.xy,vec2(0.06711,0.00584))));
 	if (veil>0.01 && grain<veil*.78) discard;
-	if (scenery && -VERTEX.z<view_arm-.42) {
+	// Only what stands between the lens and the hero opens up, never the floor.
+	float floor_line = CAMERA_POSITION_WORLD.y-INV_VIEW_MATRIX[2].y*view_arm-.75;
+	if (scenery && world.y>floor_line && -VERTEX.z<view_arm-.42) {
 		float dist = -VERTEX.z;
 		if (max(dist/(view_arm-.42),length(VERTEX.xy+vec2(0.,1.))/1.73)<.97+grain*.03) discard;
 	}
@@ -46,7 +48,7 @@ void fragment() {
 	// The occlusion is baked into sRGB paint, so a full decode would square it
 	// into black creases. Decode gently and keep a little body in dark dyes.
 	vec3 col = pow(paint.rgb,vec3(1.62));
-	col = mix(vec3(dot(col,vec3(.3,.55,.15))),col,.86);
+	col = mix(vec3(dot(col,vec3(.3,.55,.15))),col,scenery ? .74 : .86);
 	float body = max(col.r,max(col.g,col.b));
 	col *= 1.0+.75*(1.0-smoothstep(.04,.4,body));
 	col = (col*.93+vec3(.04,.035,.05))*wash.rgb;

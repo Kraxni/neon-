@@ -49,6 +49,8 @@ func side(builder):
 func build(world,index):
 	w = world
 	w.look = LOOKS[index]
+	w.land = "Land"+("Hub" if index<0 else str(index))
+	w.kit.learn("res://art/story/land_%s.glb"%("hub" if index<0 else str(index)),w.land)
 	match index:
 		-1: hub()
 		0: morning()
