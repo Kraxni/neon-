@@ -481,6 +481,31 @@ func enemies():
 		game.camera.reset_physics_interpolation()
 		await capture("enemy%d"%kind,false)
 
+# The story brings its own score. Every hour must be audible and never clip.
+func story_sound_check(monitor):
+	game.saga.begin(false)
+	game.saga.done = 6
+	for level in range(-1,7):
+		game.saga.enter(level)
+		while game.mode=="talk":
+			if game.saga.asking(): game.saga.choose(0)
+			else: game.saga.skip_scene()
+		for i in 150: game.sound.mix(1.0/60,game)
+		monitor.clear_buffer()
+		game.sound.story.say("wick",-13)
+		await create_timer(.45).timeout
+		var data = monitor.get_buffer(monitor.get_frames_available())
+		var peak = 0.0
+		var energy = 0.0
+		for sample in data:
+			energy += sample.length_squared()
+			peak = maxf(peak,maxf(absf(sample.x),absf(sample.y)))
+		var rms = sqrt(energy/maxf(1,2*data.size()))
+		if peak>=1 or rms<.0001:
+			printerr("Unexpected story audio level ",rms," peak ",peak," in hour ",level)
+			failures += 1
+		print("Story ",level," RMS ",snappedf(linear_to_db(rms),.1)," dBFS, peak ",snappedf(linear_to_db(peak),.1)," dBFS")
+
 func sound_check():
 	# Monitor the game's signal upstream of the muted output. This never reads
 	# the microphone or any other application's audio.
@@ -490,7 +515,8 @@ func sound_check():
 	var monitor = AudioEffectCapture.new()
 	monitor.buffer_length = .6
 	AudioServer.add_bus_effect(bus,monitor)
-	for speaker in game.sound.get_children(): speaker.bus = "Review"
+	for speaker in game.sound.get_children()+game.sound.story.get_children():
+		if "bus" in speaker: speaker.bus = "Review"
 	for stage in [0,2,4]:
 		region(stage,stage==0)
 		for i in 75: game.sound.mix(1.0/60,game)
@@ -574,7 +600,9 @@ func sound_check():
 		printerr("Effects mute leaked audio ",silent)
 		failures += 1
 	game.sound.effects_level = 4
-	for speaker in game.sound.get_children(): speaker.bus = "Master"
+	await story_sound_check(monitor)
+	for speaker in game.sound.get_children()+game.sound.story.get_children():
+		if "bus" in speaker: speaker.bus = "Master"
 	AudioServer.remove_bus(bus)
 
 func energy_of(monitor):

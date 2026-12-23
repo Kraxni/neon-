@@ -2,7 +2,7 @@ extends Node
 ## The Missing Tuesday's own score. Each hour keeps two stems running in the
 ## same bar, so the fight joins the tune instead of replacing it.
 const HOURS = {-1:"hub",0:"morning",1:"noon",2:"afternoon",3:"storm",4:"midnight",5:"thirteen",6:"minute"}
-const GAIN = {"tune":-10.0,"fight":-10.5,"solo":-8.5}
+const GAIN = {"tune":-7.0,"fight":-7.5,"solo":-5.5}
 const FADE = {"tune":.8,"fight":2.6,"solo":1.1}
 var players = {}
 var levels = {"tune":0.0,"fight":0.0,"solo":0.0}
