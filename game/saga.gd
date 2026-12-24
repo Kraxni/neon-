@@ -49,6 +49,9 @@ var best = {}
 var queue_best = 0
 # What people remember about you, and how Tuesday has ended so far.
 var bonds = []
+# Lost things: carried ones first, then the ones given back.
+var keeps = []
+var returned = []
 var endings = []
 
 # Chapter in progress
@@ -61,6 +64,7 @@ var wave_delay = 0.0
 var boss = null
 var boss_phase = 0
 var ring_trick = null
+const Gaps = preload("res://game/gaps.gd")
 var direction = preload("res://game/direction.gd").new()
 var spills = preload("res://game/spill.gd").new()
 # Times the hero has gone down in each ring. Friends notice.
@@ -136,7 +140,7 @@ func shelf():
 func save():
 	var c = game.config
 	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],["arms",arms],["forms",forms],
-		["level",level],["flags",flags.keys()],["checkpoint",checkpoint],["best",best],["queue",queue_best],["bonds",bonds],["endings",endings],["earned",earned],["time",level_time],["slips",level_falls]]:
+		["level",level],["flags",flags.keys()],["checkpoint",checkpoint],["best",best],["queue",queue_best],["bonds",bonds],["keeps",keeps],["returned",returned],["endings",endings],["earned",earned],["time",level_time],["slips",level_falls]]:
 		c.set_value(section(volume),pair[0],pair[1])
 	game.save_failed = c.save(game.save_path)!=OK
 	if not game.save_failed: game.last_save = 1.4
@@ -159,6 +163,8 @@ func begin(resume):
 	best = read("best",{}) if resume else {}
 	queue_best = read("queue",0) if resume else 0
 	bonds = Array(read("bonds",[])) if resume else []
+	keeps = Array(read("keeps",[])) if resume else []
+	returned = Array(read("returned",[])) if resume else []
 	endings = Array(read("endings",[])) if resume else []
 	if resume: here = clampi(read("level",HUB),HUB,mini(LAST,done))
 	active = true
@@ -333,7 +339,7 @@ func place_hero(p):
 	coyote = .1
 
 func max_hearts():
-	return 5+helping()+game.options.terms().hearts+int(owns("heart1"))+int(owns("heart2"))
+	return 5+helping()+game.options.terms().hearts+int(owns("heart1"))+int(owns("heart2"))+int(thanked(6))
 
 func armed(el): return el in arms
 
@@ -377,6 +383,58 @@ func find_letter(index,p):
 	letter_time = 7.5
 	game.sound.cue("chime",.9,-5)
 	game.burst(p,"ffd28a",22,3)
+	save()
+
+# --- Between the minutes --------------------------------------------------
+
+func between(): return level!=HUB and game.player.position.x-world.O.x>45
+
+func kept(index): return index in keeps or index in returned
+
+# A thing somebody lost and got back keeps doing you good.
+func thanked(index): return active and index in returned
+
+func owed_to(who):
+	if level!=HUB: return -1
+	for i in keeps:
+		if Gaps.KEEPS[i].who==who: return i
+	return -1
+
+func notice_gap():
+	if "met_gap" in bonds or arena or game.mode!="play" or not wick_here(): return
+	bonds.append("met_gap")
+	bark_rest = 0
+	bark("wick","Psst! There’s a crack in the minute. I came out of one JUST like that. Something’s glinting in there!",6.0)
+
+func step_between(item):
+	game.battle.clear()
+	game.blade.reset()
+	spills.clear()
+	game.fading = .36
+	place_hero(item.to)
+	game.sound.cue("open",1.75 if item.way=="in" else 1.3,-6)
+	game.burst(item.to+Vector3.UP,"c9a4ff",26,4)
+	if item.way=="in": game.shout("Between the minutes    •    "+place().name,2.6)
+
+func find_keep(item):
+	keeps.append(item.index)
+	var thing = Gaps.KEEPS[item.index]
+	pay(20,item.p)
+	game.burst(item.p+Vector3.UP,"ffd98a",40,4)
+	game.sound.flourish("gift",maxi(0,level))
+	game.spirit.acting.rejoice()
+	save()
+	if thing.who=="wick": give_back(item.index)
+	else: play("found%d"%item.index)
+
+func give_back(index):
+	keeps.erase(index)
+	returned.append(index)
+	pay(25,game.player.position+Vector3.UP)
+	play("keep%d"%index,func(): 
+		game.health = max_hearts()
+		game.sound.flourish("gift",3)
+		game.shout(Gaps.KEEPS[index].name+"    •    "+Gaps.KEEPS[index].perk,5.0))
 	save()
 
 func smashed(tag):
@@ -525,7 +583,7 @@ func on_parry():
 
 func on_kill(foe):
 	if not active: return
-	pay(30 if foe.guardian else 2+game.battle.brawl.rank()+(10 if foe.get("elite") else 0),foe.position+Vector3.UP)
+	pay(30 if foe.guardian else 2+int(thanked(3))+game.battle.brawl.rank()+(10 if foe.get("elite") else 0),foe.position+Vector3.UP)
 	if foe.guardian:
 		for other in game.battle.enemies: other.hp = 0
 		var figure = foe.get_meta("figure") if foe.has_meta("figure") else null
@@ -1022,7 +1080,7 @@ func fall(dt):
 func slip():
 	falls += 1
 	level_falls += 1
-	if game.health>1: game.health -= 1
+	if game.health>1 and not (thanked(2) and level_falls==1): game.health -= 1
 	game.sound.cue("fall",1.3,-8)
 	place_hero(world.nearest(safe_plat,safe_point,1.0) if safe_plat else spawn_point())
 	game.invincible = 1.6
@@ -1137,7 +1195,7 @@ func flow(): return .05 if held>0 else 1.0
 
 func hold_minute():
 	if not "hold" in bonds or held>0 or held_rest>0 or game.mode!="play" or flight: return
-	held = HOLD
+	held = HOLD+(1.0 if thanked(4) else 0.0)
 	held_rest = HOLD_REST
 	flags["held"] = true
 	game.sound.cue("open",.6,-5)
@@ -1218,6 +1276,7 @@ func use(item):
 		"person":
 			if level==HUB: chat(item)
 			elif item.scene!="": play(item.scene)
+		"gap": step_between(item)
 		"tube":
 			game.player.position = item.p
 			launch(item.p,item.to)
@@ -1245,6 +1304,9 @@ func interact():
 
 func chat(item):
 	if item.who=="wick": return
+	if owed_to(item.who)>=0:
+		give_back(owed_to(item.who))
+		return
 	if not Script_.CHAT.has(item.who): return
 	var pages = Script_.CHAT[item.who]
 	var list = pages[mini(done,pages.size()-1)]

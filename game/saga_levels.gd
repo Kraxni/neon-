@@ -10,6 +10,7 @@ const LOOKS = {
 	4:{"turf":"4a4a8c","trim":"b8874f","rock":"2a2456","path":"8d7cc4","stones":["443a78","5b4c94"],"leaf":["6f5fc0","a86fc0"],"slab":"5d4f9e","weak":"54497e","ghost":"a7a2ff","glow":"ffd98a","banner":"c86fd0","far":"star"},
 	5:{"turf":"9d92d0","trim":"5a59a0","rock":"a99dd0","path":"d2c4ea","stones":["8f84bc","b3a8d8"],"leaf":["fff4e2","e8b8d0"],"slab":"e6dcf2","weak":"d8d3cb","ghost":"cfe0ff","glow":"ffe9b8","banner":"e2566c","far":"crane"},
 	6:{"turf":"96608c","trim":"7a2f45","rock":"4a2440","path":"f0d9c2","stones":["7d3b52","9a5263"],"leaf":["d9808a","f0b48c"],"slab":"d8a48e","weak":"9d6f77","ghost":"ffd0c0","glow":"ffd27a","banner":"ff5c74","far":"clock"}}
+const Gaps = preload("res://game/gaps.gd")
 var w
 var x = 0.0
 var y = 0.0
@@ -47,6 +48,9 @@ func side(builder):
 	w.optional = true
 	builder.call()
 	w.optional = false
+
+# A crack in the hour: see gaps.gd.
+func gap(index,px,py,pz): Gaps.new().open(self,index,px,py,pz)
 
 func build(world,index):
 	w = world
@@ -153,6 +157,7 @@ func morning():
 		w.letter(2,c.x-11.6,c.y+.8,c.z))
 	c = isle(1.4,.2,4.4)
 	w.lantern("glove",c.x+2.2,c.y,c.z+1.0)
+	gap(0,c.x-2.5,c.y,c.z-.4)
 	c = ring(1.3,.2,9.4,"duel1",[[[0,-4,3,2,1]]],0,{"intro":"duel1","boss":"Dame Nettle","actor":"nettle","outro":"duel1b"})
 	w.goal("duel1",c.x,c.y+1,c.z,"Dame Nettle’s examination","parry")
 	c = isle(1.4,.2,6.0)
@@ -177,6 +182,7 @@ func noon():
 	w.jet(x,y,z+1.6,1.0,3.6,.4)
 	c = isle(1.4,.2,6.2)
 	w.lantern("fig",c.x-3.2,c.y,c.z+2.4)
+	gap(1,c.x+3.8,c.y,c.z+2.0)
 	w.crystal("coolant",c.x-4.0,c.y+1.7,c.z-2,1)
 	w.crystal("coolant",c.x,c.y+1.7,c.z-4.2,1)
 	w.crystal("coolant",c.x+4.0,c.y+1.7,c.z-2,1)
@@ -270,6 +276,7 @@ func afternoon():
 	span("dream",3.6)
 	c = isle(0,0,5.0)
 	w.lantern("page",c.x-2.4,c.y,c.z+1.6)
+	gap(2,c.x+2.9,c.y,c.z+.4)
 	w.shroom(c.x,c.y,c.z-2.8,12.8)
 	w.scene("sketch3",c.x,c.y,c.z+1.6,2.6)
 	c = isle(1.6,2.8,3.4,1.0)
@@ -309,6 +316,7 @@ func storm():
 	c = isle(4.8,6.4,5.4)
 	w.flagpost("rise",c.x,c.y,c.z,5.0)
 	w.lantern("mast",c.x+2.6,c.y,c.z+1.6)
+	gap(3,c.x-3.0,c.y,c.z+.6)
 	side(func():
 		w.slab(c.x-9.8,c.y+1.4,c.z,3,3)
 		w.letter(9,c.x-9.8,c.y+1.4,c.z))
@@ -370,6 +378,7 @@ func thirteenth():
 	w.coins(0,y-1,z+17,0,y,z+1,7,.5)
 	c = isle(1.5,.3,5.4)
 	w.lantern("margin",c.x+2.8,c.y,c.z+1.8)
+	gap(5,c.x-3.0,c.y,c.z+.4)
 	side(func():
 		w.slab(c.x-8.6,c.y+.5,c.z,2.8,2.8,{"drawn":true})
 		w.slab(c.x-12.8,c.y+1.2,c.z,3,3)
@@ -438,6 +447,7 @@ func tower():
 	step(1.6,.5,3.2,3.2,0,{"travel":Vector3(0,1.3,0),"period":3.4})
 	c = isle(1.6,.8,5.0)
 	w.lantern("monday",c.x+2.6,c.y,c.z+1.4)
+	gap(6,c.x-2.8,c.y,c.z+.2)
 	c = ring(1.4,.2,9.6,"noon7",[[[-3,-4,9,0],[3,-4,9,1],[0,-6,1,2],[0,-2,7,3]],[[0,-6,8,2],[-5,-2,5,3],[5,-2,5,1],[-3,1,7,0],[3,1,7,0]],[[0,-6,11,3],[-4,-4,8,0,"late"],[4,-4,12,1],[0,-3,6,2]]],3)
 	w.goal("noon7",c.x,c.y+1,c.z,"Take the noon gate","chord")
 	c = isle(1.4,.2,5.6)
@@ -525,6 +535,7 @@ func midnight():
 	span("constellation",3.6)
 	c = isle(0,0,4.4)
 	w.lantern("hands",c.x+2.2,c.y,c.z+1.2)
+	gap(4,c.x-2.5,c.y,c.z+.2)
 	w.orbiter(c.x,c.y+.4,z-6.4,3.2,3.4,5.6,0.0)
 	w.orbiter(c.x,c.y+.4,z-6.4,3.2,3.4,5.6,.5)
 	z -= 12.4

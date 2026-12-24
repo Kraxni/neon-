@@ -272,6 +272,11 @@ func flair(h):
 			for i in 4: h.diamond(q+Vector2(-21+14*i,-34),5,h.GOLD if foe.daze>i*.25 else h.NIGHT)
 
 func next_goal():
+	if saga.between():
+		for item in saga.world.props:
+			if item.kind=="keep" and item.on: return {"flag":"","p":item.p+Vector3.UP*2,"text":"Something glints at the far end","hint":""}
+		for item in saga.world.props:
+			if item.kind=="gap" and item.way=="out": return {"flag":"","p":item.p+Vector3.UP*2,"text":"Step back into the hour","hint":""}
 	for g in saga.world.goals:
 		if not saga.has(g.flag): return g
 	return null
@@ -444,6 +449,8 @@ func tally(h):
 	for i in rows.size():
 		h.words(rows[i][0],Vector2(400,342+i*30),19,h.DIM,false)
 		h.words(rows[i][1],Vector2(600,342+i*30),19,h.PEARL,false)
+	var kept = saga.kept(saga.level)
+	h.words(saga.Gaps.KEEPS[saga.level].name if kept else "Something is still lost in here",Vector2(690,372),17,h.GOLD if kept else h.DIM,false)
 	if saga.level==saga.LAST: h.words("Seconds kept for you     %d of the 60 a new minute needs"%saga.minute(),Vector2(640,464),18,h.GOLD)
 	buttons(h,game.menu_items(),Vector2(640,506))
 

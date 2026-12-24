@@ -364,10 +364,54 @@ func fight(a):
 	check(s.has(a.id) or g.mode=="tally","arena %s cleared"%a.id)
 	if a.boss: check(phases.size()>=2,"%s changes its pattern"%a.boss)
 
+# The course behind the crack, walked from end to end and back out.
+func between(index):
+	w = s.world
+	var crack = w.props.filter(func(q): return q.kind=="gap" and q.way=="in")
+	check(crack.size()==1 and w.secret.size()>6,"hour %d has a crack in it"%index)
+	if crack.is_empty(): return
+	g.player.position = crack[0].p+Vector3(0,0,.6)
+	s.stand = w.footing(g.player.position,g.player.position.y+.3)
+	check(s.stand!=null,"the crack stands on firm ground")
+	tick(2)
+	press(KEY_F)
+	tick(4)
+	check(w.over(w.secret[0].plat,g.player.position),"the crack leads between the minutes")
+	var main = w.route
+	var slips = s.level_falls
+	w.route = w.secret
+	for r in w.secret.duplicate():
+		if r.has("plat"):
+			if r.plat.orbit!=0: continue
+			if not reach_plat(r.plat,"between %d"%index): break
+		elif r.has("arena"): fight(r.arena)
+		tick(2)
+	w.route = main
+	check(s.level_falls-slips<=6,"the course %d is fair (%d falls)"%[index,s.level_falls-slips])
+	var mine = w.props.filter(func(q): return q.kind=="keep")
+	check(mine.size()==1,"something is lost in hour %d"%index)
+	if mine.is_empty(): return
+	walk(mine[0].p,.6)
+	tick(4)
+	check(s.kept(index),"lost thing %d is picked up"%index)
+	for i in 600:
+		if g.mode=="play": break
+		tick()
+	var ways = w.props.filter(func(q): return q.kind=="gap" and q.way=="out")
+	stand_at(ways[1].p+Vector3(0,0,.8),Vector3.FORWARD)
+	tick(2)
+	press(KEY_F)
+	tick(4)
+	check(s.stand!=null and g.player.position.x-w.O.x<45,"and back into the hour")
+	s.level_falls = slips
+	stand_at(w.spawn,Vector3.FORWARD)
+	tick(10)
+
 func play_chapter(index):
 	w = s.world
 	check(s.level==index and g.mode in ["play","talk"],"hour %d begins"%index)
 	tick(60)
+	between(index)
 	for r in w.route.duplicate():
 		if g.mode=="tally": break
 		if r.has("plat"):
@@ -788,6 +832,20 @@ func finish():
 
 func hub():
 	w = s.world
+	s.keeps = [0,1,2,3]
+	for who in ["nettle","tock","bombazine"]:
+		if not w.props.any(func(q): return q.kind=="person" and q.who==who): continue
+		while s.owed_to(who)>=0:
+			var i = s.owed_to(who)
+			for item in w.props:
+				if item.kind=="person" and item.who==who: s.use(item)
+			check(i in s.returned and s.flags.has("seen:keep%d"%i),"lost thing %d goes home to %s"%[i,who])
+			for k in 900:
+				if g.mode=="play": break
+				tick()
+	check(s.returned.size()>0 and s.read("returned",[]).size()==s.returned.size(),"thanks are remembered")
+	s.keeps = []
+	s.returned = []
 	for item in w.props.duplicate():
 		if item.kind=="person":
 			s.use(item)

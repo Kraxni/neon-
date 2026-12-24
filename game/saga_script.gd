@@ -477,7 +477,58 @@ const SCENES = {
 	["morning","We only have a minute.","soft"],
 	["vesper","I am told it is a very good one.","happy"],
 	["wick","That’s MY minute. I LENT it to them. Look at them. Look.","happy"],
-	["wick","...Right! New list. “Times we nearly lived.” Number one.","proud"]]
+	["wick","...Right! New list. “Times we nearly lived.” Number one.","proud"]],
+"found0":[
+	["wick","A glove! Just the one. It’s got a tiny sword sewn on it.","shock"],
+	["wick","I know somebody who only ever hides ONE hand behind her back.","sly"]],
+"found1":[
+	["wick","It’s a cog. It’s got “41” scratched on it. And a very small smiley face.","soft"],
+	["wick","How many cogs does Tock say he’s got? Forty. He says it a LOT.","shock"]],
+"found2":[
+	["wick","A bookmark! Somebody stopped at page nine. Who stops at page NINE?","shock"],
+	["hero","( It smells of armour polish. On the back, in tiny letters: “No kissing so far.” )","happy"]],
+"found3":[
+	["wick","It’s a map! It’s got one road on it and one house, and an arrow that says HOME, DO NOT LOSE.","shock"],
+	["wick","...Oh, Bombazine.","soft"]],
+"found4":[
+	["hero","( A coat button. When you tip it, a sunset runs round the edge. )","soft"],
+	["wick","He’s been doing his coat up wrong for three weeks and nobody had the heart to say.","soft"]],
+"found5":[
+	["hero","( A red crayon, worn right down. Somebody has bitten the end, thinking hard. )","soft"],
+	["hero","( It is the red of every ring round every Tuesday you have seen so far. )","sad"]],
+"keep0":[
+	["nettle","That is not mine.","angry"],
+	["nettle","It is the left one. I have been telling people it was a style of fencing.","sad"],
+	["nettle","My first pupil sewed that on. The stitching is dreadful. I have never let anybody mend it.","soft"],
+	["nettle","Hold out your hand. No. Like this. NOW wait for the blow. You see? There was always more time than you thought.","proud"]],
+"keep1":[
+	["tock","Forty-one! But that is not possible. I have forty. I count them every night to get to sleep.","shock"],
+	["tock","And I always lie there feeling there is one missing. I assumed that was simply what evenings were like.","sad"],
+	["tock","Oh! Oh, it goes just HERE. Oh, that is much quieter. Give me your weapon, quickly, before I cry on something electrical.","happy"]],
+"keep2":[
+	["nettle","I do not read romances.","angry"],
+	["hero","( You say nothing. You hold out the bookmark. )","happy"],
+	["nettle","...Does he come back for her? On page ten?","scared"],
+	["nettle","Do not tell me. I shall find out like anybody else. Sitting down. With a biscuit.","soft"],
+	["nettle","And you: next time you fall, tuck your shoulder. The first one is free, if you do it properly.","proud"]],
+"keep3":[
+	["bombazine","My map! The one my mother drew! I told everybody I had it by heart!","shock"],
+	["bombazine","I did not have it by heart. I have been living in the letterbox.","sad"],
+	["bombazine","It is only one road! Look! It was only ever one road!","happy"],
+	["bombazine","I shall go for supper. And I shall tell you a postman’s secret: they ALL keep change in the left pocket.","proud"]],
+"keep4":[
+	["vesper","I had wondered about the draught.","shock"],
+	["vesper","It came off the night I ran up the clock tower. I did not notice. One does not, when one is running towards something.","sad"],
+	["vesper","It holds the last few seconds before dark. They are the slow ones. Do borrow them.","soft"]],
+"keep5":[
+	["almanac","Where did you find that? I have looked in every drawer. I have looked under H, for Hurt.","shock"],
+	["almanac","I drew a ring round it, you know. Every year. In case somebody walked past and wondered what it was for.","sad"],
+	["almanac","When is yours? No, do not be modest. Hold still. There. A ring right round it. Now nobody can miss.","happy"]],
+"keep6":[
+	["wick","It’s a candle. A birthday one. It’s never been lit.","shock"],
+	["wick","I’ve never had a birthday. I’ve only had a day.","soft"],
+	["wick","Hold it still. I’m going to be very careful.","soft"],
+	["wick","There! That’s me, that is. That bit’s me. You carry it. Then you’ve always got one more than you thought.","happy"]]
 }
 
 # Said along the way without stopping anybody: hour, then lines in order.

@@ -220,7 +220,7 @@ func art():
 		game.sound.cue("warn",1.7,-20)
 		return false
 	arm()
-	rests[tool] = Arsenal.REST[tool]
+	rests[tool] = Arsenal.REST[tool]*(.8 if game.saga.thanked(1) else 1.0)
 	step = -1
 	buffered = 0
 	hold_time = -1
@@ -269,7 +269,7 @@ func press():
 		dive()
 		return
 	if parry_rest<=0:
-		parry_time = PARRY*game.options.terms().parry
+		parry_time = PARRY*game.options.terms().parry*(1.3 if game.saga.thanked(0) else 1.0)
 		parry_rest = .62
 	if step>=0:
 		if not fresh: crisp = crisp and buffered>0
@@ -435,7 +435,7 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 		var spot = foe.position-dir*foe.radius*.55+Vector3.UP*((1.0 if foe.is_husk() else 1.5)+foe.lift)
 		game.flair.hit(spot,el,facing.lerp(dir,.5),finisher,crisp and step>=0)
 		if foe.has_method("jolt"): foe.jolt(dir,1.5 if finisher else .8)
-		foe.take_hit(roundi(power*bite*(1.35 if game.battle.counter>0 else 1.0)*(1.3 if crisp and step>=0 else 1.0))+game.battle.mark_hit(foe,el),el,dir)
+		foe.take_hit(roundi(power*bite*(1.35 if game.battle.counter>0 else 1.0)*((1.5 if game.saga.thanked(5) else 1.3) if crisp and step>=0 else 1.0))+game.battle.mark_hit(foe,el),el,dir)
 		if foe.is_husk() and is_instance_valid(foe) and foe.hp>0: foe.push(dir*(.95 if finisher else .22))
 		game.battle.brawl.struck(foe,dealt,dir)
 		hits += 1

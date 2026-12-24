@@ -1,6 +1,7 @@
 extends Node3D
 ## One story chapter. Platforms are plain records with a top surface, so the
 ## same data drives rendering, footing, walls, carrying and the route tests.
+const Stages = preload("res://game/stages.gd")
 const Map = preload("res://game/chart.gd")
 const O = Vector3(420,0,0)
 const STEP = .38
@@ -20,6 +21,8 @@ var storm = null
 var strikes = []
 var storm_time = 1.5
 var spawn = O
+# The way through the crack in this hour, kept apart from the hour's own route.
+var secret = []
 var optional = false
 var route = []
 # Filled by seal(): the few records that need work every tick or every bolt.
@@ -373,6 +376,10 @@ func seal():
 	crystals = props.filter(func(q): return q.kind=="crystal")
 	for plat in plats.duplicate():
 		if plat.shape=="disc" and plat.size.x>=4.3: decorate(plat)
+	optional = true
+	for a in arenas:
+		if not a.endless: Stages.new().dress(self,saga.level,a)
+	optional = false
 	scenery()
 	var bands = {}
 	for key in kit.batches:
@@ -417,6 +424,7 @@ func scenery():
 	var low = 0.0
 	var levels = []
 	for plat in plats:
+		if plat.p.x-O.x>45: continue
 		low = minf(low,plat.p.z-O.z)
 		if plat.shape=="disc": levels.append(plat)
 	for i in int(-low/7.5)+6:
@@ -765,6 +773,17 @@ func tick_prop(item,dt):
 				item.on = false
 				item.node.queue_free()
 				saga.take_weapon(item)
+		"gap":
+			item.node.rotation.y = .5*sin(clock*.9)
+			item.node.scale = Vector3(1+.12*sin(clock*3.1),1+.06*sin(clock*2.3+1),1)
+			if item.way=="in" and gap.length()<6.5: saga.notice_gap()
+		"keep":
+			item.node.rotation.y = clock*1.4
+			item.node.position.y = item.p.y+1.7+.12*sin(clock*2.2)
+			if Map.flat(gap).length()<1.6 and absf(gap.y)<1.6 and game.mode=="play":
+				item.on = false
+				item.node.queue_free()
+				saga.find_keep(item)
 		"lantern":
 			var lit = saga.checkpoint==item.id
 			item.flame.visible = lit
@@ -863,6 +882,7 @@ func tick_prop(item,dt):
 			item.node.tick(dt,-gap)
 		"flagpost":
 			if not saga.has(item.id) and saga.grounded() and Map.flat(gap).length()<item.r and absf(gap.y)<1: saga.earn(item.id)
+		"turner": item.node.rotate(item.axis,dt*item.rate)
 		"sign": item.node.rotation.y = clock*.18
 		"finish":
 			item.node.scale = Vector3.ONE*(1+.05*sin(clock*3))
@@ -936,6 +956,7 @@ func turn_mirror(item):
 func tick_storm(dt):
 	var hero = game.player.position
 	storm_time -= dt
+	if hero.x-O.x>45: return
 	if storm_time<=0 and hero.z-O.z<storm[0] and hero.z-O.z>storm[1] and saga.stand:
 		storm_time = storm[2]
 		var p = hero+Map.flat(game.speed)*.55
@@ -973,12 +994,15 @@ func usable():
 		var p = item.p
 		var text = ""
 		match item.kind:
-			"person": text = "Talk to "+saga.cast.NAMES[item.who] if item.scene!="" or saga.level==saga.HUB else ""
+			"person":
+				text = "Talk to "+saga.cast.NAMES[item.who] if item.scene!="" or saga.level==saga.HUB else ""
+				if saga.owed_to(item.who)>=0: text = "Give something back"
 			"tube": text = "Post yourself" if item.need=="" or saga.has(item.need) else ""
 			"slider":
 				p = item.reset
 				if not saga.has(item.id): text = "Reset the blocks"
 			"finish": text = "Step through"
+			"gap": text = "Step between the minutes" if item.way=="in" else "Step back into the hour"
 			"shop": text = "Browse the counter"
 			"door": text = "Enter "+saga.Script_.CHAPTERS[item.index].name if item.index<=saga.done else "Not open yet"
 			"beam":
