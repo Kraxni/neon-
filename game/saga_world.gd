@@ -672,6 +672,7 @@ func tick(dt):
 	for shot in game.battle.shots:
 		if shot.enemy or shot.left<=0: continue
 		guide(shot,dt)
+		if saga.arena and not shot.enemy: saga.spills.touch(shot.node.position,.1,shot.element,shot.direction)
 		if struck(shot.node.position,.55,shot.element,shot.direction,crystals): shot.left = 0
 	if storm: tick_storm(dt)
 

@@ -62,6 +62,9 @@ var springs = 0
 var dive_soon = false
 var prey = null
 const GLINT = [.13,.27]
+# Blows that a reworked weapon still owes: [seconds, what].
+var debts = []
+var tally = 0
 
 func setup(world):
 	game = world
@@ -110,14 +113,54 @@ func arm():
 	for n in [hand,sheath]:
 		for i in 5: n.get_child(i).visible = not story
 	twin.visible = story and tool==3 and drawn>0
+	if story:
+		var tone = [Color(1,1,1),Color(1.0,.80,.52),Color(.72,.92,1.0)][form()+1]
+		for n in [tools[tool],back[tool],twin.get_child(0)]: n.set_instance_shader_parameter("wash",tone)
 
 func moves():
 	return Arsenal.MOVES[tool] if game.saga.active else STROKES
+
+# Which rework the weapon in hand is wearing: 0, 1, or -1 for none.
+func form(): return game.saga.forms[tool] if game.saga.active else -1
+
+func later(seconds,what): debts.append([seconds,what])
+
+func settle(dt):
+	for i in range(debts.size()-1,-1,-1):
+		debts[i][0] -= dt
+		if debts[i][0]>0: continue
+		var what = debts[i][1]
+		debts.remove_at(i)
+		what.call()
+
+# The last word of a phrase, said the weapon's own way.
+func signature(at):
+	match [tool,form()]:
+		[0,0]:
+			if game.saga.arena==null: return
+			for i in 3:
+				var to = Map.on_land(game.saga.arena_index(),at+game.spirit.facing*(1.4+1.7*i))
+				later(.07*i,func(): game.saga.spills.ember(to,1.25,2.2))
+		[1,0]:
+			game.flair.wave(at,"7fe4ff",6.0,.4)
+			game.sound.cue("water",.6,-7)
+			for foe in game.battle.enemies:
+				var gap = Map.flat(at-foe.position)
+				if foe.hp<=0 or gap.length()>7.5 or not game.battle.brawl.throwable(foe): continue
+				foe.push(gap.normalized()*maxf(0,gap.length()-1.9))
+				foe.stun = maxf(foe.stun,.5)
+		[2,0]:
+			later(.38,func():
+				contact(at,5.0,PI,24,true,"quake")
+				game.flair.quake(at,2,1.5)
+				game.camera.punch(Vector3.DOWN,.4)
+				game.sound.cue("plate",.45,-7))
 
 func rest_ratio(i): return clampf(rests[i]/Arsenal.REST[i],0,1)
 
 func reset():
 	act = -1
+	debts.clear()
 	hold_time = -1
 	relay = 0
 	chase = 0
@@ -378,6 +421,7 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 		if not is_instance_valid(foe) or foe.hp<=0: continue
 		var gap = Map.flat(foe.position-center)
 		if gap.length()>reach+foe.radius: continue
+		var bite = 1.45 if tool==1 and form()==1 and kind in ["cut","thrust"] and gap.length()>2.7+foe.radius else 1.0
 		if half<PI and gap.length()>foe.radius+.35 and absf(facing.signed_angle_to(gap.normalized(),Vector3.UP))>half: continue
 		if finisher:
 			foe.break_guard()
@@ -391,11 +435,17 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 		var spot = foe.position-dir*foe.radius*.55+Vector3.UP*((1.0 if foe.is_husk() else 1.5)+foe.lift)
 		game.flair.hit(spot,el,facing.lerp(dir,.5),finisher,crisp and step>=0)
 		if foe.has_method("jolt"): foe.jolt(dir,1.5 if finisher else .8)
-		foe.take_hit(roundi(power*(1.35 if game.battle.counter>0 else 1.0)*(1.3 if crisp and step>=0 else 1.0))+game.battle.mark_hit(foe,el),el,dir)
+		foe.take_hit(roundi(power*bite*(1.35 if game.battle.counter>0 else 1.0)*(1.3 if crisp and step>=0 else 1.0))+game.battle.mark_hit(foe,el),el,dir)
 		if foe.is_husk() and is_instance_valid(foe) and foe.hp>0: foe.push(dir*(.95 if finisher else .22))
 		game.battle.brawl.struck(foe,dealt,dir)
 		hits += 1
 	reached = hits
+	if hits>0 and tool==3 and form()==1:
+		tally += hits
+		if tally>=15:
+			tally = 0
+			game.heal()
+			game.battle.numbers.append({"pos":center+Vector3.UP*2.8,"text":"An extra hour","life":.9,"strong":true})
 	if hits>0: game.saga.repay(hits if kind!="cut" or act<0 else .3)
 	if game.saga.struck(center+facing*reach*.5,reach*.62 if half<PI else reach,el,facing): hits += 1
 	if hits>0:
@@ -576,6 +626,7 @@ func tick(dt):
 			art()
 	arm()
 	if act>=0: perform(dt)
+	settle(dt)
 	parry_time = maxf(0,parry_time-dt)
 	parry_rest = maxf(0,parry_rest-dt)
 	chain = maxf(0,chain-dt)
@@ -592,7 +643,7 @@ func tick(dt):
 		game.flair.add(game.flair.LINE,above+Vector3(randf_range(-.5,.5),0,randf_range(-.5,.5)),game.flair.PALE[game.element],.05,.2,Vector3.UP*3,1,0,0,20)
 		if int(game.elapsed*30)%2==0: game.flair.echo(tint(),.55,.2)
 	if step<0: return
-	age += dt
+	age += dt*(1.28 if tool==2 and form()==1 else 1.0)
 	if landed and not glinted and game.saga.active and age-move[1]>=GLINT[0]-.02:
 		glinted = true
 		if step<moves().size()-1 or stance>=7: game.flair.add(game.flair.STAR,point(),"fffbe6",.34,.16,Vector3.ZERO,.5,0)
@@ -603,9 +654,21 @@ func tick(dt):
 			var into = game.player.position+game.spirit.facing*1.7
 			if game.spirit.position.y<.4 and blow!="quake": game.flair.quake(into,game.element,.62 if stance==3 else 1.1)
 		if stance==6: game.flair.add(game.flair.WAVE,game.player.position+Vector3.UP*.07,"fff2dc",.4,.36,Vector3.ZERO,4,0)
-		var hits = contact(game.player.position,move[2],move[3],move[4],blow in ["thrust","heavy","quake"],blow)
+		var hits = contact(game.player.position,move[2]+(1.1 if tool==1 and form()==1 else 0.0),move[3],move[4],blow in ["thrust","heavy","quake"],blow)
 		if blow=="quake": quake()
 		if hits>0: game.sound.cue("hit",[1.1,1.25,.95,.72,1.35,.9,.8,1.3,.6][stance]*(.7 if tool==2 else 1.0),-10)
+		if game.saga.active:
+			act_dir = game.spirit.facing
+			var spot = game.player.position
+			if step==moves().size()-1 or move==STOP: signature(spot)
+			if crisp and tool==0 and form()==1:
+				game.battle.bolt(spot+Vector3.UP,act_dir,0)
+				game.battle.shots.back().power = 1.1
+			if hits>0 and tool==3 and form()==0:
+				var again = [move[2],move[3],move[4]*.45]
+				later(.17,func():
+					contact(game.player.position,again[0],again[1],again[2],false,"cut")
+					game.flair.echo("b99bff",.55,.22))
 		if step==moves().size()-1 and game.saga.owns("wave"):
 			var from = game.player.position+Vector3.UP
 			game.battle.bolt(from,game.spirit.facing,game.element)

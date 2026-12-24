@@ -538,6 +538,10 @@ const FALLS = [
 # Without Wick, somebody else has to say something.
 const QUIET_FALLS = ["That is %d, I believe. She would have wanted it written down.","Number %d. I have put it on her list. I hope that is all right."]
 const CHEERS = ["Yes! Hit it again! It’s still a bit there!","I helped! With the shouting!","That’s what you get for being hollow!","Did you see us? I saw us!","OFF the edge! Goodbye! Write to us!"]
+const MEETINGS = {
+	"met11":"An umbrella! Nothing hurts them under there. Hit the one HOLDING it!",
+	"met12":"It’s spilling on PURPOSE! Don’t stand in the ink. Fire lights it. Under THEM, I mean!",
+	"met_late":"That one’s wearing a crown. They only give you that for staying late. It won’t flinch!"}
 const PARRIES = ["MANNERS!","Nettle would nod at that. Slightly.","You can just DO that?!"]
 
 # Shouted across the ring when a champion changes its tune.

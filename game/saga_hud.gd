@@ -4,6 +4,7 @@ extends RefCounted
 const Map = preload("res://game/chart.gd")
 const Text = preload("res://game/saga_script.gd")
 const Cast = preload("res://game/saga_cast.gd")
+const Arsenal = preload("res://game/arsenal.gd")
 const TIPS = {
 	"blade":["Left click or {H}     Swing the Bellblade","X     Swing the Bellblade"],
 	"parry":"Swing just as a blow lands to parry it",
@@ -368,15 +369,15 @@ func shop(h):
 	h.words("Tock’s counter",Vector2(640,98),40,h.PAPER,true,h.display)
 	shard(h,Vector2(596,132),9)
 	h.words("%d seconds"%saga.wallet,Vector2(616,139),20,h.PEARL,false)
-	for i in Text.WARES.size()+1:
-		var p = Vector2(640,190+i*56)
+	for i in Text.WARES.size()+2:
+		var p = Vector2(640,184+i*54)
 		var bright = game.slot==i
 		h.hitboxes.append(Rect2(p-Vector2(370,25),Vector2(740,50)))
 		if bright: h.band(p,744,50,h.GOLD,18)
 		else: h.line(p+Vector2(-350,27),p+Vector2(350,27),Color("343650"),1)
 		var ink = h.NIGHT if bright else h.PAPER
-		if i==Text.WARES.size():
-			h.words("Leave the counter",p+Vector2(0,7),21,ink)
+		if i>=Text.WARES.size():
+			h.words(["The workbench","Leave the counter"][i-Text.WARES.size()],p+Vector2(0,7),21,ink)
 			continue
 		var ware = Text.WARES[i]
 		h.words(ware.name,p+Vector2(-346,7),21,ink,false,null,0,186)
@@ -385,6 +386,39 @@ func shop(h):
 		else:
 			shard(h,p+Vector2(284,0),7)
 			h.words(str(ware.cost),p+Vector2(322,7),20,ink if saga.wallet>=ware.cost or bright else Color("d97a84"))
+
+# Every weapon can be taken apart and put back together two ways.
+func smith(h):
+	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("0b0d26a8"))
+	h.band(h.MID,1120,640,Color("0c1531f0"),50)
+	h.words("The workbench",Vector2(640,98),40,h.PAPER,true,h.display)
+	shard(h,Vector2(596,132),9)
+	h.words("%d seconds"%saga.wallet,Vector2(616,139),20,h.PEARL,false)
+	for i in 8:
+		var arm = i/2
+		var known = arm in saga.arms
+		var p = Vector2(612+(i%2)*358,202+arm*112)
+		var bright = game.slot==i
+		var form = Arsenal.FORMS[arm][i%2]
+		var mine = "form%d%d"%[arm,i%2] in saga.owned
+		var worn = saga.forms[arm]==i%2
+		if i%2==0:
+			h.emblem(Vector2(148,p.y),24,arm,Color(Map.COLORS[arm]) if known else h.DIM)
+			h.words(Arsenal.NAMES[arm] if known else "Not yet found",Vector2(184,p.y+8),22,h.PAPER if known else h.DIM,false,h.display,0,220)
+		h.hitboxes.append(Rect2(p-Vector2(172,48),Vector2(344,96)))
+		h.band(p,344,96,h.GOLD if bright else (Color("26406a") if worn else Color("1a2348")),14)
+		var ink = h.NIGHT if bright else (h.PAPER if known else h.DIM)
+		h.words(form[0],p+Vector2(-150,-14),21,ink,false,null,0,180)
+		h.words(form[1],p+Vector2(-150,16),15,h.NIGHT if bright else h.DIM,false,null,0,300)
+		if worn: h.words("In hand",p+Vector2(150-h.measure("In hand",15),-14),15,ink,false)
+		elif mine: h.words("Yours",p+Vector2(150-h.measure("Yours",15),-14),15,ink,false)
+		elif known:
+			shard(h,p+Vector2(100,-20),6)
+			h.words(str(Arsenal.FORM_COST),p+Vector2(114,-14),16,ink if saga.wallet>=Arsenal.FORM_COST or bright else Color("d97a84"),false)
+	var q = Vector2(640,642)
+	h.hitboxes.append(Rect2(q-Vector2(170,22),Vector2(340,44)))
+	if game.slot==8: h.band(q,344,44,h.GOLD,14)
+	h.words("Back to the counter",q+Vector2(0,7),20,h.NIGHT if game.slot==8 else h.PAPER)
 
 func verdict():
 	if saga.level==4: return "Tuesday is gone"
@@ -436,6 +470,7 @@ func draw(h):
 	match game.mode:
 		"story","story_confirm","stories": story(h)
 		"shop": shop(h)
+		"smith": smith(h)
 		"tally": tally(h)
 		"talk": talk(h)
 		"play":

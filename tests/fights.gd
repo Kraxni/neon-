@@ -1,0 +1,304 @@
+extends SceneTree
+## The story's late additions to a fight: umbrellas, ink, crowns, reworked
+## weapons, a helping hand, and how the hero carries all of it.
+const PATH = "user://test-fights.cfg"
+const Arsenal = preload("res://game/arsenal.gd")
+const Map = preload("res://game/chart.gd")
+var checks = 0
+var failed = 0
+var g
+
+func check(ok,what):
+	checks += 1
+	if not ok:
+		failed += 1
+		print("FAIL ",what)
+
+func _initialize(): run.call_deferred()
+
+func ticks(n):
+	for i in n:
+		g._physics_process(1/60.0)
+		if g.mode=="talk": g.saga.end_scene()
+
+func ring():
+	# The ring only opens when a wave falls, so it is swept rather than beaten.
+	g.saga.arena = g.saga.world.arenas[0]
+	g.battle.clear()
+	g.saga.spills.clear()
+	g.saga.wave = 0
+	g.saga.wave_delay = 0
+	g.health = 5
+	g.invincible = 0
+	g.blade.reset()
+	g.saga.place_hero(g.saga.arena.center)
+	g.spirit.facing = Vector3.FORWARD
+	g.spirit.face = PI
+
+func foe(role,x,z,late=false):
+	var f = g.saga.summon([x,z,role,2]+(["late"] if late else []))
+	f.state = "rest"
+	f.timer = 99
+	return f
+
+func strokes(n):
+	# Press until n strokes have landed.
+	for i in n*40:
+		if g.blade.step<0: g.blade.press()
+		ticks(1)
+		if g.blade.step==n-1 and g.blade.landed: return true
+	return false
+
+func run():
+	DirAccess.remove_absolute(PATH)
+	g = load("res://grove.tscn").instantiate()
+	g.save_path = PATH
+	root.add_child(g)
+	g.set_physics_process(false)
+	g.options.level = 1
+	g.saga.begin(false)
+	g.saga.done = 6
+	g.saga.enter(0)
+	g.saga.end_scene()
+	g.saga.arms = [0,1,2,3]
+	g.chapter = 3
+	var a = g.saga.world.arenas[0]
+	g.saga.place_hero(a.center)
+	for i in 6: ticks(1)
+	check(g.saga.arena!=null,"the ring closes")
+	umbrella()
+	ink()
+	crown()
+	weapons()
+	bench()
+	mercy()
+	acting()
+	print("%d fight checks, %d failed"%[checks,failed])
+	g.free()
+	DirAccess.remove_absolute(PATH)
+	quit(1 if failed else 0)
+
+func umbrella():
+	ring()
+	var ward = foe(0,2,-3)
+	var bare = ward.hp
+	ward.take_hit(20,0,Vector3.FORWARD)
+	bare -= ward.hp
+	var holder = foe(11,3,-4)
+	check(holder.sheltering() and ward.covered(),"an open umbrella covers its neighbour")
+	var before = ward.hp
+	ward.take_hit(20,0,Vector3.FORWARD)
+	check(before-ward.hp<bare*.5,"covered foes shrug most of it off")
+	before = holder.hp
+	holder.take_hit(20,0,Vector3.FORWARD)
+	check(before-holder.hp>=20,"whoever holds the umbrella is not covered")
+	holder.interrupt()
+	check(holder.folded>0 and not ward.covered(),"a heavy blow folds it")
+	holder.stagger = 0
+	for i in 200: holder.folded = maxf(0,holder.folded-1/60.0)
+	check(ward.covered(),"and it opens again")
+	holder.position = ward.position+Vector3(6,0,0)
+	check(not ward.covered(),"it only reaches so far")
+
+func ink():
+	ring()
+	var s = g.saga.spills
+	var p = g.player.position
+	s.pour(p)
+	ticks(20)
+	check(s.wading() and s.drag()<1,"ink drags at the feet")
+	var hearts = g.health
+	ticks(70)
+	check(g.health==hearts-1,"standing in it costs a heart")
+	g.health = 5
+	g.invincible = 0
+	s.clear()
+	s.pour(p+Vector3(3,0,0))
+	ticks(90)
+	check(g.health==5 and not s.wading(),"ink elsewhere is harmless")
+	for el in 4:
+		s.clear()
+		s.pour(p+Vector3(0,0,-3))
+		var near = foe(0,0,-3)
+		near.position = p+Vector3(0,0,-3)
+		var hp = near.hp
+		ticks(1)
+		s.touch(p+Vector3(0,0,-3),.5,el,Vector3.FORWARD)
+		if el==0:
+			check(s.pools.size()==1 and s.pools[0].fire>0,"fire lights ink")
+			for i in 40: s.tick(1/60.0)
+			check(near.hp<hp,"burning ink hurts whoever stands in it")
+			g.player.position = p+Vector3(0,0,-3)
+			check(not s.wading(),"the hero's own fire is friendly")
+			g.player.position = p
+		else: check(s.pools.is_empty(),"%s clears ink"%Map.ELEMENTS[el])
+		if el==3: check(near.hp<hp,"wind throws ink at them")
+		near.hp = 0
+	ring()
+	var pot = foe(12,0,-6)
+	pot.timer = 0
+	var seen = false
+	for i in 200:
+		ticks(1)
+		g.invincible = 1
+		if not s.pools.is_empty(): seen = true
+	check(seen,"an inkwell improves the floor")
+	s.clear()
+	pot.bow_out()
+	check(s.pools.size()==1,"and leaves a puddle when it goes")
+	g.saga.respawn()
+	check(s.pools.is_empty(),"a fresh start is a dry one")
+	g.saga.place_hero(g.saga.world.arenas[0].center)
+	ticks(4)
+
+func crown():
+	ring()
+	var plain = foe(9,-3,-3)
+	var late = foe(9,3,-3,true)
+	check(late.elite and late.hp>plain.hp*1.7,"a crowned foe has the stamina for it")
+	late.state = "tell"
+	late.interrupt()
+	check(late.state=="tell","it does not flinch at one blow")
+	late.interrupt()
+	late.interrupt()
+	check(late.state!="tell","the third one tells")
+	late.take_hit(int(late.maximum*.6),late.affinity,Vector3.ZERO)
+	check(late.furious,"half way down it starts to hurry")
+	var purse = g.saga.wallet
+	g.saga.on_kill(late)
+	check(g.saga.wallet>=purse+12,"and it pays better")
+
+func weapons():
+	var s = g.saga
+	for arm in 4:
+		for kind in 2:
+			ring()
+			g.attune(arm,false)
+			s.forms = [-1,-1,-1,-1]
+			s.forms[arm] = kind
+			g.blade.arm()
+			check(g.blade.tool==arm and g.blade.form()==kind,"%s is worn"%Arsenal.FORMS[arm][kind][0])
+			var far = 4.9 if arm==1 and kind==1 else (4.5 if arm==1 else 1.9)
+			var f = foe(8,0,-far)
+			f.hp = 4000
+			f.maximum = 4000
+			var hp = f.hp
+			match [arm,kind]:
+				[0,0]:
+					check(strokes(4),"four strokes")
+					ticks(20)
+					check(s.spills.pools.any(func(p): return p.fire>0),"Long Flame leaves fire")
+				[0,1]:
+					g.blade.begin()
+					g.blade.crisp = true
+					var shots = g.battle.shots.size()
+					for i in 12: ticks(1)
+					check(g.battle.shots.size()>shots,"Second Spark throws one")
+				[1,0]:
+					var weed = foe(0,0,-6)
+					weed.hp = 900
+					var gap = weed.position.distance_to(g.player.position)
+					g.blade.signature(g.player.position)
+					check(weed.position.distance_to(g.player.position)<gap-2,"Undertow pulls")
+				[1,1]:
+					g.blade.chase = 0
+					f.position = g.player.position+Vector3(0,0,-far)
+					g.spirit.facing = Vector3.FORWARD
+					var hits = g.blade.contact(g.player.position,3.6+1.1,.36,20,false,"cut")
+					var reached = hp-f.hp
+					hp = f.hp
+					f.position = g.player.position+Vector3(0,0,-2.0)
+					g.blade.contact(g.player.position,3.6+1.1,.36,20,false,"cut")
+					check(hits>0 and reached>hp-f.hp,"Riptide bites at the tip")
+				[2,0]:
+					g.blade.signature(g.player.position)
+					ticks(30)
+					check(f.hp<hp,"Aftershock lands again")
+				[2,1]:
+					var t = 0
+					g.blade.begin()
+					while g.blade.step>=0 and t<90:
+						ticks(1)
+						t += 1
+					check(t<.54*60*.9,"Early Riser hurries")
+				[3,0]:
+					g.blade.begin()
+					for i in 6: ticks(1)
+					var after = f.hp
+					g.blade.step = -1
+					g.blade.buffered = 0
+					ticks(14)
+					check(after<hp and f.hp<after,"Echo lands twice")
+				[3,1]:
+					g.health = 2
+					for i in 15:
+						f.position = g.player.position+Vector3(0,0,-1.9)
+						g.blade.contact(g.player.position,3.0,PI,1,false,"cut")
+					check(g.health>2,"Extra Hour gives a heart back")
+	s.forms = [-1,-1,-1,-1]
+	g.attune(0,false)
+
+func bench():
+	var s = g.saga
+	s.wallet = Arsenal.FORM_COST+10
+	s.owned = []
+	g.mode = "smith"
+	check(g.menu_items().size()==9,"eight reworks and a way out")
+	g.activate("Second Spark")
+	check(s.forms[0]==1 and s.wallet==10 and "form01" in s.owned,"a rework is bought and worn")
+	g.activate("Long Flame")
+	check(s.forms[0]==1 and s.wallet==10,"nobody gives credit")
+	g.activate("Second Spark")
+	check(s.forms[0]==-1 and s.wallet==10,"it comes off for nothing")
+	g.activate("Second Spark")
+	check(s.read("forms",[])[0]==1,"and is written down")
+	g.activate("Back to the counter")
+	check(g.mode=="shop","back to the counter")
+	g.activate("Leave the counter")
+	s.forms = [-1,-1,-1,-1]
+
+func mercy():
+	ring()
+	var id = g.saga.arena.id
+	g.saga.stumbles = {id:1}
+	check(g.saga.helping()==0,"one fall is only a fall")
+	g.saga.stumbles[id] = 2
+	check(g.saga.helping()==1 and g.saga.max_hearts()==6,"after two, a friend helps")
+	g.options.level = 2
+	check(g.saga.helping()==0,"nobody helps on Fierce")
+	g.options.level = 1
+	g.saga.stumbles[id] = 9
+	check(g.saga.helping()==2,"help has a limit")
+	g.saga.stumbles = {}
+
+func acting():
+	ring()
+	var act = g.spirit.acting
+	g.hurt_player(Vector3(0,0,-1))
+	check(act.flinch>0 and act.blow.length()>.9,"a blow is felt from where it came")
+	for i in 60: g.spirit.animate(1/60.0,Vector3.ZERO,0,0)
+	check(act.flinch==0,"and shaken off")
+	act.rejoice()
+	var high = 0.0
+	for i in 126:
+		g.spirit.animate(1/60.0,Vector3.ZERO,0,0)
+		high = maxf(high,g.spirit.body.position.y)
+	check(high>.45 and act.joy<.02,"victory is jumped for (%.2f, %.2f)"%[high,act.joy])
+	for i in 3:
+		act.bored = 6.1
+		g.spirit.animate(1/60.0,Vector3.ZERO,0,0)
+		check(act.idle(),"left alone, the hero finds something to do")
+		for j in 170: g.spirit.animate(1/60.0,Vector3.ZERO,0,0)
+		for part in [g.spirit.body,g.spirit.head]: check(part.transform.is_finite(),"poses stay whole")
+	act.bored = 6.1
+	g.spirit.animate(1/60.0,Vector3.ZERO,0,0)
+	g.spirit.animate(1/60.0,Vector3(0,0,-5),0,0)
+	check(not act.idle(),"and stops when needed")
+	for tool in Arsenal.MOVES.size():
+		for i in Arsenal.MOVES[tool].size():
+			g.blade.tool = tool
+			g.blade.step = i
+			g.blade.move = Arsenal.MOVES[tool][i]
+			g.blade.stance = Arsenal.MOVES[tool][i][6]
+			check(g.blade.figure.KEYS.has(g.blade.posture()),"stroke %d of %s has a pose"%[i+1,Arsenal.NAMES[tool]])
+	g.blade.reset()

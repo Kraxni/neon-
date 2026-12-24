@@ -570,7 +570,7 @@ func travel(dt):
 	else:
 		var sprint = Keys.down(KEY_K) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_LEFT)>.5
 		var pace = 2.55 if Keys.down(KEY_CTRL) else (8.55 if sprint else 6.0)
-		var desired = move_input()*pace*blade.pace()
+		var desired = move_input()*pace*blade.pace()*(saga.spills.drag() if saga.active else 1.0)
 		speed = speed.limit_length(8.55)
 		var rate = lerpf(56.0,38.0,smoothstep(0,8.55,speed.length()))
 		if speed.dot(desired)<0: rate = 82.0
@@ -919,6 +919,15 @@ func _unhandled_input(e):
 		if mode=="keys":
 			var side = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
 			if side: slot = clampi(slot+12*side,0,choices.size()-1)
+		if mode=="smith" and slot<8:
+			# Two cards to a row.
+			if key in [KEY_D,KEY_RIGHT,KEY_A,KEY_LEFT] or button in [JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_LEFT]: slot ^= 1
+			elif key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN:
+				slot = mini(8,slot+2)
+				return
+			elif key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP:
+				slot = slot-2 if slot>1 else 8
+				return
 		if escape or button==JOY_BUTTON_B:
 			if mode=="pause": activate("Resume")
 			elif mode in ["help","guide","settings","keys","stories"]: activate("Back")
@@ -926,6 +935,7 @@ func _unhandled_input(e):
 			elif mode=="story": activate("Back to title")
 			elif mode=="story_confirm": activate("Keep my story")
 			elif mode=="shop": activate("Leave the counter")
+			elif mode=="smith": activate("Back to the counter")
 			return
 		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot = (slot+1)%choices.size()
 		if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot = posmod(slot-1,choices.size())

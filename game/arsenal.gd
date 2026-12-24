@@ -16,3 +16,11 @@ const MOVES = [
 	[[.34,.09,3.6,.36,13,2.2,4,"cut"],[.34,.085,3.6,.36,13,2.2,4,"cut"],[.44,.14,3.3,PI,17,.6,2,"spin"],[.34,.09,3.8,.36,15,2.6,4,"cut"],[.50,.18,4.3,.5,36,4.6,3,"heavy"]],
 	[[.54,.19,2.6,1.6,31,2.2,0,"heavy_side"],[.54,.18,2.6,1.6,33,2.2,1,"heavy_side"],[.72,.29,3.5,PI,58,2.6,3,"quake"]],
 	[[.26,.065,2.1,1.2,8,2.8,0,"cut"],[.26,.065,2.1,1.2,8,2.8,0,"cut"],[.26,.065,2.1,1.2,9,2.8,0,"cut"],[.26,.065,2.1,1.2,9,2.8,0,"cut"],[.34,.10,2.5,PI,13,2.0,2,"spin"],[.44,.14,2.8,1.4,27,4.4,5,"heavy"]]]
+
+# Two ways to have each weapon reworked. One is worn at a time.
+const FORMS = [
+	[["Long Flame","The last stroke leaves a fire on the floor."],["Second Spark","A stroke on the dot throws a spark."]],
+	[["Undertow","The last stroke drags everybody in."],["Riptide","Thrusts go further, and bite at the tip."]],
+	[["Aftershock","The great blow lands a second time, wider."],["Early Riser","Every swing is a quarter faster."]],
+	[["Echo","Every cut lands again, a moment late."],["Extra Hour","Every fifteenth hit gives back a heart."]]]
+const FORM_COST = 120

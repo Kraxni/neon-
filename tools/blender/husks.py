@@ -320,7 +320,68 @@ def fuse():
     m.add('body',Sketch().torus((0,.27,0),.40,.035,(0,0,.06)),brass())
     two(lambda s_,k:(m.add('foot_'+k,Sketch().limb([(.2*s_,.24,.03,.08),(.22*s_,.1,.05,.07)],10).ball((.22*s_,.07,.11),(.22,.14,.34)),wax,fuse=.022,smooth=3,tris=400,kind='skin'))); return m
 
-ALL={f.__name__:f for f in(blot,inkling,quill,beetle,brute,crane,knight,glass,fuse)}
+def brolly():
+    # It was told to keep everybody dry. It has never been told to stop.
+    m=Model('brolly'); b=m.pivot; b('body','root',(0,.6,0)); b('head','body',(0,1.3,.03)); b('hem','body',(0,.74,0))
+    two(lambda s,k:(b('arm_'+k,'body',(.25*s,1.2,.03)),b('foot_'+k,'root',(.13*s,.34,0)))); b('canopy','arm_r',(-.12,2.34,.1))
+    A='e9b63a'; body=ink('8a6320',.1,1.4)
+    s=Sketch().lathe([(0,.66),(.25,.68),(.31,.86),(.3,1.06),(.24,1.24),(.12,1.36),(0,1.38)],seg=36,squash=.88); m.add('body',s,body,kind='cloth')
+    cloak(m,'hem',[(.25,.92,0),(.31,.76,0),(.38,.56,0),(.45,.36,-.02),(.52,.16,-.03)],body,8,.15,squash=.9,seed=7,fold=.06)
+    # A raincoat with a proper collar, buttoned to the top.
+    s=Sketch().lathe([(.32,.8),(.36,.96),(.35,1.12),(.27,1.28),(.17,1.36),(.27,1.45),(.3,1.44),(.19,1.33)],seg=40,squash=.9); m.add('body',s,lambda p,n: mix('b87d1c','f6cd58',clamp((p.y-.8)*1.7)),kind='gloss')
+    for y in(.88,1.02,1.16): m.add('body',Sketch().ball((0,y,.325-.05*(y>1.1)),(.055,.055,.03),seg=14),bone,ao=0)
+    m.add('head',Sketch().ball((0,1.58,-.02),(.5,.54,.48)),body,kind='cloth')
+    Mask((0,1.56,.1),.25,.27,.16).build(m,'head',[(.1,-.0,.05,.075,-.18)],'ffe07a',ticks=12,crack=((-.3,.85),(-.15,.5),(-.35,.25)),pin=False)
+    # A sou'wester, for the drips that get through.
+    s=Sketch().lathe([(0,1.95),(.14,1.93),(.24,1.83),(.27,1.71),(.4,1.62),(.43,1.6),(.4,1.585),(.25,1.67)],(0,0,-.05),(-.16,0,0),40); m.add('head',s,lambda p,n: mix('9a6a18',A,clamp(.45+.6*n.y)),kind='gloss')
+    def side(s_,k):
+        P=[(.26*s_,1.2,.03,.085),(.4*s_,1.06,.12,.07),(.18*s_ if s_<0 else .42*s_,1.16 if s_<0 else .84,.32 if s_<0 else .16,.06)]
+        s=Sketch().limb(P,12); m.add('arm_'+k,s,lambda p,n: mix('7a5414',A,clamp(.4+.6*n.y)),fuse=.02,smooth=4,tris=700,kind='gloss'); q=P[-1]; m.add('arm_'+k,Sketch().ball(q[:3],(.16,.15,.16)),body,kind='cloth')
+        s=Sketch().limb([(.13*s_,.36,0,.06),(.14*s_,.14,0,.06)],10).ball((.15*s_,.08,.07),(.18,.15,.32)); m.add('foot_'+k,s,lambda p,n: mix('7a2a2a','d2503a',clamp(.4+.6*n.y)),fuse=.02,smooth=4,tris=500,kind='gloss')
+    two(side)
+    # The umbrella: eight ribs, striped, with weights in the hem.
+    x,z=-.18,.32; m.add('arm_r',Sketch().tube([(x,.92,z,.026),(x+.01,1.5,z-.05,.024),(-.12,2.36,.1,.022)],10),'5a3626',kind='gloss')
+    m.add('arm_r',Sketch().tube(curve((x,.94,z),(x-.01,.76,z+.02),(x+.13,.8,z),.034,.03,8),10),brass())
+    N=8; R=1.08; s=Sketch(); g=[]; c=Vector((-.12,2.34,.1))
+    for r in range(11):
+        t=r/10; row=[]
+        for i in range(N*8):
+            a=tau*i/(N*8); f=abs(((i/8)%1)*2-1); rad=R*sin(t*1.42)*(1-.075*(1-f**2)*t**2); y=.56*cos(t*1.5)-.05+.075*(1-f**2)*t**3
+            row.append(s.bm.verts.new(TO@(c+Vector((rad*cos(a),y,rad*sin(a))))))
+        g.append(row)
+    for a_,b_ in zip(g,g[1:]):
+        for i in range(N*8): j=(i+1)%(N*8); s.bm.faces.new((a_[i],b_[i],b_[j],a_[j]))
+    bmesh.ops.remove_doubles(s.bm,verts=s.bm.verts,dist=1e-4)
+    stripe=lambda p,n: mix(A if int((math.atan2(p.z-c.z,p.x-c.x)/tau%1)*N)%2 else 'fff3dc','6b3a4a',.55*clamp((c.y+.12-p.y)*1.6)+(.35 if n.y<0 else 0))
+    m.add('canopy',s,stripe,kind='cloth',ao=.35)
+    for i in range(N):
+        a=tau*i/N; m.add('canopy',Sketch().tube([(c.x+R*sin(t*1.42)*cos(a),c.y+.56*cos(t*1.5)-.075,c.z+R*sin(t*1.42)*sin(a),.012) for t in [j/8 for j in range(1,9)]],6),brass())
+        q=(c.x+R*.99*cos(a),c.y-.06,c.z+R*.99*sin(a)); m.add('canopy',Sketch().ball(q,(.075,.1,.075),seg=12),brass())
+    m.add('canopy',Sketch().lathe([(0,.24),(.025,.2),(.03,.08),(.07,.05),(.07,.0)],(c.x,c.y+.48,c.z),seg=18),brass()); return m
+
+def spiller():
+    # A full bottle, and no lid. Mind the floor.
+    m=Model('spiller'); b=m.pivot; b('body','root',(0,.44,0)); b('head','body',(0,.98,0)); two(lambda s,k:(b('arm_'+k,'body',(.46*s,.86,.06)),b('foot_'+k,'root',(.24*s,.26,.02))))
+    A='3f74ff'; body=ink('2b3f9a',.1,1.2)
+    glassy=lambda p,n: mix(mix('0f1440','2a45b8',clamp((p.y-.2)*1.4)),'bcd8ff',clamp(1.5*abs(n.x)-.9)+.35*clamp(n.y))
+    s=Sketch().lathe([(0,.2),(.4,.2),(.5,.26),(.54,.4),(.54,.78),(.48,.92),(.3,1.02),(.24,1.08),(.24,1.18),(.3,1.2),(.31,1.27),(.22,1.27),(.2,1.16)],seg=48,wave=lambda a,y:1+.045*cos(a*4)*(y<.95)); m.add('body',s,glassy,kind='gloss',glow=lambda p,n:.22*clamp((p.y-.3)*2))
+    m.add('head',Sketch().ball((0,1.2,0),(.42,.12,.42)),A,kind='gloss',glow=.5)
+    # The paper label is where the face is.
+    Mask((0,.62,.47),.31,.28,.15,lambda a:1+.04*cos(4*a)).build(m,'body',[(.13,.0,.05,.09,.22)],'8fc0ff',ticks=12,crack=((.2,.85),(.1,.5),(.32,.2)),pin=True)
+    m.add('body',Sketch().torus((0,1.05,0),.255,.035),brass()); m.add('body',Sketch().torus((0,.27,0),.5,.03),brass())
+    # Ink climbing out over the rim.
+    s=Sketch()
+    for a,l in((.4,.34),(1.5,.5),(2.7,.28),(3.9,.42),(5.1,.3)): s.limb([(.18*cos(a),1.24,.18*sin(a),.07),(.32*cos(a),1.22,.32*sin(a),.06),(.37*cos(a),1.18-l*.5,.37*sin(a),.045),(.5*cos(a),1.02-l,.5*sin(a),.06)],10)
+    m.add('body',s,ink('2b3f9a',.4,1.3,'0c1030'),fuse=.022,smooth=4,tris=1400,kind='gloss')
+    s=Sketch().limb([(0,1.2,0,.17),(.02,1.42,-.02,.11),(-.06,1.6,.02,.07),(.05,1.74,.06,.02)]); m.add('head',s,ink('3f74ff',1.1,1.8,'0c1030'),fuse=.022,smooth=5,tris=700,kind='gloss')
+    def side(s_,k):
+        s=Sketch().limb([(.46*s_,.86,.06,.09),(.68*s_,.7,.16,.065),(.66*s_,.52,.32,.07)],12); m.add('arm_'+k,s,body,fuse=.02,smooth=4,tris=700,kind='cloth'); claw(m,'arm_'+k,(.66*s_,.5,.35),s_,1.0)
+        s=Sketch().limb([(.24*s_,.28,.02,.09),(.25*s_,.12,.03,.075)],10).ball((.26*s_,.07,.1),(.2,.14,.34)); m.add('foot_'+k,s,body,fuse=.02,smooth=4,tris=500,kind='cloth')
+    two(side)
+    # A ladle, naturally.
+    m.add('arm_r',Sketch().tube([(-.66,.36,.22,.022),(-.66,.54,.4,.022),(-.64,1.05,.78,.02)],8),brass()); m.add('arm_r',Sketch().lathe([(.02,-.13),(.12,-.1),(.17,0),(.18,.03),(.15,.03),(.1,-.06),(0,-.09)],(-.64,1.12,.86),(.3,0,0),26),brass()); m.add('arm_r',Sketch().ball((-.64,1.12,.86),(.28,.07,.28)),A,glow=.6); return m
+
+ALL={f.__name__:f for f in(blot,inkling,quill,beetle,brute,crane,knight,glass,fuse,brolly,spiller)}
 if __name__=='__main__':
     shots=sys.argv[sys.argv.index('--shots')+1] if '--shots' in sys.argv else None
     for name in [a for a in sys.argv[1:] if a in ALL] or list(ALL):

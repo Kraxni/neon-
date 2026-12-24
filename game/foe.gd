@@ -7,12 +7,17 @@ const INKLING = 7
 const BRUTE = 8
 const KNIGHT = 9
 const NURSE = 10
+const BROLLY = 11
+const SPILLER = 12
+# How far an umbrella reaches, and how little gets through.
+const SHELTER = 3.9
+const DRY = .25
 # look, which classic row it borrows, stamina, growth, radius, size
 const ROLES = {
 	0:["blot",0,72,20,.6,1.04],1:["quill",1,58,17,.6,.94],4:["beetle",4,96,20,.72,1.0],5:["crane",5,56,16,.62,1.0],
-	7:["inkling",0,24,6,.42,.74],8:["brute",0,250,46,.98,1.3],9:["knight",0,128,24,.62,1.04],10:["glass",1,74,16,.55,1.0]}
+	7:["inkling",0,24,6,.42,.74],8:["brute",0,250,46,.98,1.3],9:["knight",0,128,24,.62,1.04],10:["glass",1,74,16,.55,1.0],11:["brolly",0,96,18,.6,1.0],12:["spiller",1,84,17,.62,1.04]}
 # Where each one's face is: height, and how far in front.
-const FACES = {0:[.98,.5],1:[1.6,.3],4:[.64,.9],5:[1.75,.95],7:[.52,.42],8:[1.16,.66],9:[1.82,.3],10:[1.82,.28]}
+const FACES = {0:[.98,.5],1:[1.6,.3],4:[.64,.9],5:[1.75,.95],7:[.52,.42],8:[1.16,.66],9:[1.82,.3],10:[1.82,.28],11:[1.56,.3],12:[.62,.62]}
 var role = 0
 var model
 var joints = {}
@@ -37,13 +42,20 @@ var tips = {}
 var strode = 0.0
 var landing = 0.0
 var was_up = false
-const INKS = {0:"2c2468",1:"1f5f62",4:"6a4a22",5:"8a2a42",7:"6a2a6a",8:"5a2338",9:"2a3f86",10:"2a7a62"}
+const INKS = {0:"2c2468",1:"1f5f62",4:"6a4a22",5:"8a2a42",7:"6a2a6a",8:"5a2338",9:"2a3f86",10:"2a7a62",11:"8a6320",12:"2438a8"}
 # Joints swing on springs towards the pose of the moment, so everything that
 # winds up also follows through.
 var swings = {}
 var spent = 0.0
 var struck = false
 var ember = 1.0
+# Kept late: twice the stamina, a crown, and no manners about being hit.
+var elite = false
+var poise = 0
+var furious = false
+var folded = 0.0
+var open = 1.0
+var roof
 
 static var stock = {}
 
@@ -58,7 +70,10 @@ func build(world,index,type,element,p):
 	maximum = roundi((card[2]+Map.rank(stage)*card[3])*(1.85 if role<INKLING or role>BRUTE else 1.35))
 	hp = maximum
 	radius = card[4]
-	size = card[5]
+	size = card[5]*(1.16 if elite else 1.0)
+	if elite:
+		maximum = roundi(maximum*1.9)
+		radius *= 1.1
 	for n in body.get_children(): n.visible = false
 	model = fetch(card[0])
 	add_child(model)
@@ -73,6 +88,8 @@ func build(world,index,type,element,p):
 	if role!=4:
 		for id in ["arm_l","arm_r"]:
 			if joints.has(id+"_mesh"): tips[id] = furthest(joints[id+"_mesh"].mesh)
+	if elite: crown_it()
+	if role==BROLLY: roof = kit.part(self,"thread",Vector3.UP*.1,Vector3(1,1,1)*SHELTER,"f2c53d",1)
 	arrive = .42
 	animate(0)
 	if game.flair:
@@ -89,6 +106,23 @@ func furthest(mesh):
 
 func is_husk(): return true
 
+func crown_it():
+	for n in model.find_children("*","MeshInstance3D",true,false): n.set_instance_shader_parameter("wash",Color(1.0,.86,.55))
+	var face = FACES[role]
+	var top = kit.node(joints.head,Vector3(0,face[0]+(.62 if role in [0,8,12] else .46),0)-rests.body-rests.head)
+	kit.part(top,"hoop",Vector3.ZERO,Vector3(.52,.7,.52),"ffcf5a",.35)
+	for i in 5:
+		var a = TAU*i/5
+		kit.part(top,"needle",Vector3(sin(a)*.24,.14,cos(a)*.24),Vector3(.11,.34,.11),"ffdf7a",.35)
+	game.battle.numbers.append({"pos":position+Vector3.UP*3,"text":"Working late","life":1.4,"strong":true})
+
+# Somebody under an open umbrella.
+func covered():
+	if role==BROLLY: return false
+	return game.battle.enemies.any(func(q): return q!=self and q.get("role")==BROLLY and q.sheltering() and Map.flat(q.position-position).length()<SHELTER)
+
+func sheltering(): return role==BROLLY and hp>0 and folded<=0 and lift<=0 and dazed<=0 and stun<=0 and state!="charge"
+
 func jolt(dir,amount):
 	last_blow = dir
 	recoil_speed += dir.rotated(Vector3.UP,-rotation.y)*amount*11.0
@@ -97,6 +131,7 @@ func shudder():
 	if model: model.position.x = randf_range(-.07,.07)
 
 func bow_out():
+	if role==SPILLER and not dropping: game.saga.spills.pour(position,1.6)
 	game.flair.farewell(self,last_blow,INKS.get(role,"3b2a9c"))
 
 func heavyweight(): return role==BRUTE and dazed<=0
@@ -132,8 +167,17 @@ func push(v): super.push(v*(.18 if heavyweight() else (1.35 if role==INKLING els
 
 func interrupt():
 	if heavyweight(): return
+	if elite and dazed<=0:
+		# It takes three to make this one lose its place.
+		poise += 1
+		if poise<3: return
+		poise = 0
 	hop = 0
 	plan = ""
+	if role==BROLLY and folded<=0:
+		folded = 2.8
+		game.battle.numbers.append({"pos":position+Vector3.UP*2.7,"text":"Folded","life":.8,"strong":true})
+		game.sound.cue_at("plate",position,1.25,-9)
 	super.interrupt()
 
 # Turning a blow aside costs whoever threw it.
@@ -143,7 +187,18 @@ func parried():
 func take_hit(damage,el,dir):
 	if hp>0 and role==BRUTE and dazed<=0 and state!="rest": damage = maxi(1,roundi(damage*.7))
 	if state=="stuck": damage = roundi(damage*1.5)
+	if hp>0 and covered():
+		damage = maxi(1,roundi(damage*DRY))
+		if block_feedback<=0:
+			game.battle.numbers.append({"pos":position+Vector3.UP*2.3,"text":"Kept dry","life":.7,"strong":false})
+			block_feedback = .7
 	super.take_hit(damage,el,dir)
+	if elite and hp>0 and hp<maximum*.5 and not furious:
+		furious = true
+		timer = minf(timer,.3)
+		game.battle.numbers.append({"pos":position+Vector3.UP*3,"text":"Overtime","life":1.0,"strong":true})
+		game.flair.wave(position,"ffcf5a",4.4,.45)
+		game.sound.cue_at("warn",position,.6,-6)
 
 func next_windup():
 	return super.next_windup()*.8
@@ -154,7 +209,7 @@ func strike():
 
 func show_tell(seconds,sound=1.0):
 	state = "tell"
-	timer = seconds*game.options.terms().tell
+	timer = seconds*game.options.terms().tell*(.78 if furious else (.9 if elite else 1.0))
 	windup = timer
 	tell.show()
 	tell.scale = Vector3.ONE*(1+radius*.82)
@@ -188,6 +243,8 @@ func think(dt,distance,dir,others):
 		BRUTE: brute(dt,distance,dir,others)
 		KNIGHT: knight(dt,distance,dir,others)
 		NURSE: nurse(dt,distance,dir,others)
+		BROLLY: brolly(dt,distance,dir,others)
+		SPILLER: spiller(dt,distance,dir,others)
 	return true
 
 # Close work: two quick bites. Further off, a pounce that leaves it winded.
@@ -531,6 +588,89 @@ func nurse(dt,distance,dir,others):
 				game.hostile_shot(position,charge_dir,false)
 				game.battle.shots.back().owner = self
 
+# It stands between the hero and whoever is most in need of an umbrella.
+func brolly(dt,distance,dir,others):
+	folded = maxf(0,folded-dt)
+	match state:
+		"rest":
+			face_to(dir)
+			var ward = null
+			for other in others:
+				if other==self or other.hp<=0 or other.get("role")==BROLLY or other.has_method("explode"): continue
+				if ward==null or Map.flat(other.position-game.player.position).length()<Map.flat(ward.position-game.player.position).length(): ward = other
+			if ward:
+				var spot = ward.position+Map.flat(ward.position-game.player.position).normalized()*1.5
+				var gap = Map.flat(spot-position)
+				if gap.length()>.4: push(gap.normalized()*dt*(3.6 if folded<=0 else 1.8))
+			elif distance>2.6: push((dir+dir.cross(Vector3.UP)*strafe*.4).normalized()*dt*3.2)
+			apart(others,dt)
+			if timer<=0 and distance<(3.6 if ward else 5.4) and not crowded(others):
+				charge_dir = dir
+				trace.lane(stage,4.4,1.0,[0.0],true)
+				show_tell(.66,1.05)
+		"tell":
+			shrink_tell()
+			if trace.visible: trace.sweep(clampf(1-timer/windup,0,1))
+			if timer<=0:
+				tell.hide()
+				trace.hide()
+				state = "charge"
+				timer = .42
+				game.sound.cue_at("wind",position,1.25,-8)
+		"charge":
+			push(charge_dir*dt*9.4)
+			if int(elapsed*24)%2==0: game.flair.add(game.flair.CURL,position+Vector3.UP*1.1+charge_dir,"ffe9a8",.5,.22,charge_dir*2,1.4,2)
+			if game.test_hit(position+charge_dir*.7,1.15,2.0,0.0,self): timer = 0
+			if timer<=0 and state=="charge":
+				state = "rest"
+				timer = 1.9
+				strafe *= -1
+
+# It improves the floor.
+func spiller(dt,distance,dir,others):
+	match state:
+		"rest":
+			face_to(dir)
+			var side = dir.cross(Vector3.UP)*strafe
+			if distance<4.6: push((-dir+side*.6).normalized()*dt*2.7)
+			elif distance>7.8: push((dir+side*.3).normalized()*dt*2.7)
+			else: push(side*dt*1.6)
+			apart(others,dt)
+			if timer<=0 and distance<10 and not crowded(others):
+				attack_index += 1
+				plan = "tip" if distance<2.6 else ("shower" if attack_index%3==0 else "ladle")
+				charge_dir = dir
+				show_tell(.62 if plan=="tip" else .8,.8)
+		"tell":
+			face_to(dir)
+			shrink_tell()
+			if timer<=0:
+				tell.hide()
+				release = .29
+				state = "rest"
+				timer = 2.5
+				strafe *= -1
+				var from = position+Vector3.UP*1.4
+				var aim_at = Map.on_land(stage,game.player.position+game.speed.limit_length(6)*.35)
+				if plan=="tip":
+					game.saga.spills.pour(position+dir*.8)
+					recoil_speed += Vector3.BACK*6
+					state = "swoop"
+					timer = .3
+					leap = -dir*9
+				else:
+					game.saga.spills.lob(from,aim_at,stage)
+					if plan=="shower":
+						for i in 2: game.saga.spills.lob(from,Map.on_land(stage,aim_at+dir.rotated(Vector3.UP,PI*.5+PI*i)*3.4),stage)
+				game.sound.cue_at("jump",position,.6,-8)
+		"swoop":
+			push(leap*dt)
+			hop = .7*sin(PI*clampf(timer/.3,0,1))
+			if timer<=0:
+				hop = 0
+				state = "rest"
+				timer = 1.6
+
 # One damped spring per joint. Stiff for a blow, loose for cloth.
 func swing_to(id,goal,dt,k=130.0,c=15.0):
 	var s = swings.get(id)
@@ -738,6 +878,29 @@ func animate(dt):
 				squash = -.07*coil
 				lean.x = -.12*coil
 				arms = [Vector3(-2.5*coil,0,-.5*coil),Vector3(-2.5*coil,0,.5*coil)] if plan=="mend" else [Vector3(-.3,0,-.5),Vector3(-1.9*coil,0,.1)]
+		BROLLY:
+			arms[0] = Vector3(.06*breath+.10*stepping*pace,0,.03*sin(elapsed*1.9))
+			if telling:
+				arms[0] = Vector3(1.35*coil,0,0)
+				lean = Vector3(-.16*coil,-.5*coil,.02*tremble)
+			elif state=="charge":
+				arms[0] = Vector3(1.55,0,0)
+				lean = Vector3(.30,.2,0)
+				feet = [Vector3(.8*sin(elapsed*34),0,0),Vector3(-.8*sin(elapsed*34),0,0)]
+			elif folded>0:
+				arms[0] = Vector3(.9+.1*sin(elapsed*9),0,-.5)
+				head.x += .3
+		SPILLER:
+			lean.z += .10*sin(elapsed*3.2)
+			if telling:
+				squash = .22*coil
+				arms = [Vector3(1.1*coil,0,-.4*coil),Vector3(-.4*coil,0,.6*coil)] if plan!="tip" else [Vector3(-2.2*coil,0,-.5),Vector3(-2.2*coil,0,.5)]
+				lean = Vector3(-.28*coil,0,.03*tremble)
+			elif release>0:
+				lean = Vector3(.62,0,0)
+				arms = [Vector3(-1.7,0,.1),Vector3(.5,0,.4)]
+				stiff = 700
+				damp = 40
 	if tumble:
 		stiff = 90
 		damp = 9
@@ -815,6 +978,16 @@ func animate(dt):
 	turn("hem",hem-Vector3(held.x,held.y,held.z)*.45+drag,dt,75,7)
 	turn("tail",plume+drag*1.4+Vector3(0,.35*sin(elapsed*(3+5*pace)),0),dt,70,6)
 	turn("crest",plume+drag*1.2,dt,85,6.5)
+	if role==BROLLY:
+		open = move_toward(open,.22 if folded>0 else 1.0,dt*(7 if folded>0 else 3.2))
+		joints.canopy.scale = Vector3(open,lerpf(2.3,1.0,open),open)
+		joints.canopy.rotation = Vector3(0,joints.canopy.rotation.y+dt*(26 if state=="charge" else .7),0)
+		roof.visible = sheltering() and not tumble
+		roof.scale = Vector3.ONE*SHELTER*(1.0+.012*sin(elapsed*5))
+		if sheltering() and int(elapsed*60)%5==0:
+			for ally in game.battle.enemies:
+				if ally!=self and ally.hp>0 and ally.is_husk() and not ally.has_method("explode") and ally.get("role")!=BROLLY and Map.flat(ally.position-position).length()<SHELTER:
+					game.battle.mote(ally.position+Vector3(sin(elapsed*3)*.7,2.1,cos(elapsed*3)*.7),"ffe07a",Vector3.DOWN*.5,.1,.5)
 	if joints.has("key"):
 		var wound = joints.key.rotation.y+dt*(1.2+15*coil+(9.0 if state=="charge" else 0.0))
 		joints.key.rotation = Vector3(0,wound,0)

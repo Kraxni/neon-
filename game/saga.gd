@@ -40,6 +40,8 @@ var wallet = 0
 var letters = 0
 var falls = 0
 var owned = []
+# The rework each weapon wears, or -1.
+var forms = [-1,-1,-1,-1]
 var arms = [0]
 var flags = {}
 var checkpoint = ""
@@ -59,6 +61,9 @@ var wave_delay = 0.0
 var boss = null
 var boss_phase = 0
 var ring_trick = null
+var spills = preload("res://game/spill.gd").new()
+# Times the hero has gone down in each ring. Friends notice.
+var stumbles = {}
 var last_letter = -1
 var letter_time = 0.0
 
@@ -104,6 +109,8 @@ func setup(world_game):
 	cast.kit = kit
 	cast.game = game
 	page.setup(self)
+	game.add_child(spills)
+	spills.setup(game)
 	volume = clampi(game.config.get_value("prefs","story_book",0),0,2)
 
 # --- Save and session -----------------------------------------------------
@@ -123,7 +130,7 @@ func shelf():
 
 func save():
 	var c = game.config
-	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],["arms",arms],
+	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],["arms",arms],["forms",forms],
 		["level",level],["flags",flags.keys()],["checkpoint",checkpoint],["best",best],["queue",queue_best],["bonds",bonds],["endings",endings],["earned",earned],["time",level_time],["slips",level_falls]]:
 		c.set_value(section(volume),pair[0],pair[1])
 	game.save_failed = c.save(game.save_path)!=OK
@@ -140,6 +147,7 @@ func begin(resume):
 	falls = read("falls",0) if resume else 0
 	owned = Array(read("owned",[])) if resume else []
 	arms = Array(read("arms",[0])) if resume else [0]
+	forms = Array(read("forms",[-1,-1,-1,-1])) if resume else [-1,-1,-1,-1]
 	# Saves from before the weapons: an hour that is behind you left you its own.
 	for i in range(1,4):
 		if done>i and not i in arms: arms.append(i)
@@ -279,6 +287,8 @@ func spawn_point():
 	return world.spawn
 
 func respawn():
+	if arena and game.health<=0: stumbles[arena.id] = stumbles.get(arena.id,0)+1
+	spills.clear()
 	arena = null
 	boss = null
 	flight = null
@@ -317,7 +327,7 @@ func place_hero(p):
 	coyote = .1
 
 func max_hearts():
-	return 5+game.options.terms().hearts+int(owns("heart1"))+int(owns("heart2"))
+	return 5+helping()+game.options.terms().hearts+int(owns("heart1"))+int(owns("heart2"))
 
 func armed(el): return el in arms
 
@@ -395,6 +405,30 @@ func buy(index):
 
 # --- Combat hooks ---------------------------------------------------------
 
+# Pay once for a rework. After that it can be worn or taken off for nothing.
+func rework(i):
+	var arm_ = i/2
+	var kind = i%2
+	var id = "form%d%d"%[arm_,kind]
+	if not arm_ in arms:
+		game.sound.cue("warn",1.4,-12)
+		return
+	if not id in owned:
+		var cost = preload("res://game/arsenal.gd").FORM_COST
+		if wallet<cost:
+			game.sound.cue("warn",1.4,-12)
+			bark("tock" if done!=5 else "vesper","You are %d seconds short. I counted twice, and got two answers."%(cost-wallet))
+			return
+		wallet -= cost
+		owned.append(id)
+		forms[arm_] = kind
+		game.sound.cue("plate",1.25,-9)
+	else:
+		forms[arm_] = -1 if forms[arm_]==kind else kind
+		game.sound.cue("shift",1.2,-10)
+	game.blade.arm()
+	save()
+
 func arena_index():
 	return Map.STORY_BASE+maxi(0,world.arenas.find(arena)) if active else game.chapter
 
@@ -468,6 +502,7 @@ func floor_mesh(index):
 func reach_bonus(): return .55 if owns("edge") else 0.0
 
 func struck(center,radius,el,facing):
+	if active and arena: spills.touch(center,radius*.8,el,facing)
 	return active and world.struck(center+Vector3.UP*.6,radius,el,facing)
 
 func on_parry():
@@ -476,13 +511,22 @@ func on_parry():
 
 func on_kill(foe):
 	if not active: return
-	pay(30 if foe.guardian else 2+game.battle.brawl.rank(),foe.position+Vector3.UP)
+	pay(30 if foe.guardian else 2+game.battle.brawl.rank()+(10 if foe.get("elite") else 0),foe.position+Vector3.UP)
 	if foe.guardian:
 		for other in game.battle.enemies: other.hp = 0
 	if randf()<.16: bark("wick",Script_.CHEERS.pick_random())
 
+# Twice beaten in the same ring, the third try starts a little kinder. Never on Fierce.
+func helping():
+	if arena==null or game.options.terms().hp>1.0: return 0
+	return clampi(stumbles.get(arena.id,0)-1,0,2)
+
 func enter_arena(a):
 	arena = a
+	if helping()>0:
+		game.health += helping()
+		bark_rest = 0
+		bark("wick","Again? Right. Take some of mine. I was only using it to be warm.")
 	bruises = 0
 	fight_time = 0.0
 	game.battle.brawl.best = 0
@@ -495,11 +539,12 @@ func enter_arena(a):
 	else: spawn_wave()
 
 func queue_wave():
-	var kinds = [7,0,1,FUSEWICK,4,9,5,8,10]
+	var kinds = [7,0,1,FUSEWICK,4,9,12,5,11,8,10]
 	var list = []
 	for i in mini(8,3+floori(wave*.6)):
 		var a = i*TAU/7+wave
-		list.append([5*sin(a),5*cos(a),kinds[(i*3+wave)%mini(9,2+floori(wave*.6))],(i+wave)%4])
+		list.append([5*sin(a),5*cos(a),kinds[(i*3+wave)%mini(11,2+floori(wave*.6))],(i+wave)%4])
+		if wave>=5 and i==0 and list[0][2]!=FUSEWICK: list[0].append("late")
 	return list
 
 # One foe from level data: [x, z, kind, element, guardian theme].
@@ -507,7 +552,15 @@ func summon(e):
 	var role = e[2]
 	var bomb = role==FUSEWICK
 	var foe = Fuse.new() if bomb else (Foe.new() if Foe.ROLES.has(role) else Keeper.new())
-	if e.size()>4: foe.theme = e[4]
+	if e.size()>4:
+		if e[4] is String: foe.elite = true
+		else: foe.theme = e[4]
+	# A word of advice the first time each new sort turns up.
+	var tag = "met_late" if foe.get("elite") else "met%d"%role
+	if not tag in bonds and Script_.MEETINGS.has(tag) and wick_here() and level!=HUB:
+		bonds.append(tag)
+		bark_rest = 0
+		bark("wick",Script_.MEETINGS[tag],5.6)
 	return game.battle.enlist(foe,arena_index(),0 if bomb else e[2],e[3],arena.center+Vector3(e[0],0,e[1]))
 
 func spawn_wave():
@@ -544,6 +597,8 @@ func wave_done():
 		wave_delay = 1.1
 		return
 	var a = arena
+	stumbles.erase(a.id)
+	spills.clear()
 	arena = null
 	boss = null
 	a.ring.hide()
@@ -553,6 +608,7 @@ func wave_done():
 		if not world.props.any(func(q): return q.kind=="person" and q.who=="bombazine" and q.get("guest",false)): world.guest("bombazine",a.center+Vector3(-3.4,0,-1),PI/2)
 	game.quiet = true
 	game.heal()
+	game.health = mini(game.health,max_hearts())
 	game.sound.play_song(false)
 	game.sound.flourish("triumph" if a.boss else "clear",level)
 	game.spirit.acting.rejoice()
@@ -1023,6 +1079,7 @@ func tick(dt):
 	if bark_time>0: page.tick(dt)
 	tick_wick(dt)
 	tick_cuts(dt*flow())
+	spills.tick(dt*flow())
 	if banter_wait>0 and arena==null:
 		banter_wait -= dt
 		var talk = Script_.BANTER.get(level,[])
@@ -1226,7 +1283,12 @@ func menu_items(mode):
 		"shop":
 			var list = []
 			for w in Script_.WARES: list.append(w.name)
-			return list+["Leave the counter"]
+			return list+["The workbench","Leave the counter"]
+		"smith":
+			var list = []
+			for pair in preload("res://game/arsenal.gd").FORMS:
+				for f in pair: list.append(f[0])
+			return list+["Back to the counter"]
 		"tally": return ["On to the Waiting Room","Play this hour again"]
 	return []
 
@@ -1255,6 +1317,12 @@ func activate(choice):
 			save()
 			close()
 		"Leave the counter": game.mode = "play"
+		"The workbench":
+			game.mode = "smith"
+			game.slot = 0
+		"Back to the counter":
+			game.mode = "shop"
+			game.slot = Script_.WARES.size()
 		"On to the Waiting Room": to_hub()
 		"Play this hour again": enter(level)
 		_:
@@ -1267,6 +1335,12 @@ func activate(choice):
 				game.mode = "story"
 				game.slot = 0
 				return true
+			if game.mode=="smith":
+				var n = menu_items("smith").find(choice)
+				if n>=0:
+					game.slot = n
+					rework(n)
+					return true
 			if game.mode=="shop":
 				for i in Script_.WARES.size():
 					if Script_.WARES[i].name==choice:
