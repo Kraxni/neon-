@@ -35,6 +35,7 @@ func region(index,quiet):
 
 func run():
 	seed(4210)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build"))
 	game = load("res://grove.tscn").instantiate()
 	if not game or not game.has_method("respawn"):
 		printerr("The main scene failed to load")
