@@ -154,8 +154,8 @@ func strike():
 
 func show_tell(seconds,sound=1.0):
 	state = "tell"
-	timer = seconds
-	windup = seconds
+	timer = seconds*game.options.terms().tell
+	windup = timer
 	tell.show()
 	tell.scale = Vector3.ONE*(1+radius*.82)
 	game.sound.cue_at("warn",position,sound,-12)

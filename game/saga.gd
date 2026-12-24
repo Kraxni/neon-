@@ -1,6 +1,7 @@
 extends Node3D
 ## The Missing Tuesday. Runs beside the classic journey with its own save
 ## section. The world owns geometry; this owns rules, scenes and progress.
+const Tongue = preload("res://game/tongue.gd")
 const Map = preload("res://game/chart.gd")
 const Script_ = preload("res://game/saga_script.gd")
 const World = preload("res://game/saga_world.gd")
@@ -83,6 +84,8 @@ var cutting = Callable()
 var picture = ""
 var notice = ""
 var notice_time = 0.0
+# Which of the three stories is open.
+var volume = 0
 var chosen = ""
 var banter = 0
 var banter_wait = 0.0
@@ -101,22 +104,33 @@ func setup(world_game):
 	cast.kit = kit
 	cast.game = game
 	page.setup(self)
+	volume = clampi(game.config.get_value("prefs","story_book",0),0,2)
 
 # --- Save and session -----------------------------------------------------
 
 func exists():
-	return game.config.get_value("story","started",false)
+	return read("started",false)
+
+# Three stories can be under way at once. The first keeps its old name on disk.
+func section(n): return "story" if n==0 else "story%d"%(n+1)
+
+func shelf():
+	var list = []
+	for n in 3:
+		var hours = game.config.get_value(section(n),"done",0)
+		list.append("Story %d"%(n+1)+("       %d of 7 hours lit"%hours if game.config.get_value(section(n),"started",false) else "       Empty page"))
+	return list
 
 func save():
 	var c = game.config
 	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],["arms",arms],
 		["level",level],["flags",flags.keys()],["checkpoint",checkpoint],["best",best],["queue",queue_best],["bonds",bonds],["endings",endings],["earned",earned],["time",level_time],["slips",level_falls]]:
-		c.set_value("story",pair[0],pair[1])
+		c.set_value(section(volume),pair[0],pair[1])
 	game.save_failed = c.save(game.save_path)!=OK
 	if not game.save_failed: game.last_save = 1.4
 
 func read(key,fallback):
-	return game.config.get_value("story",key,fallback)
+	return game.config.get_value(section(volume),key,fallback)
 
 func begin(resume):
 	var here = 0
@@ -303,7 +317,7 @@ func place_hero(p):
 	coyote = .1
 
 func max_hearts():
-	return 5+int(owns("heart1"))+int(owns("heart2"))
+	return 5+game.options.terms().hearts+int(owns("heart1"))+int(owns("heart2"))
 
 func armed(el): return el in arms
 
@@ -417,7 +431,7 @@ var report = null
 func bruise():
 	if not active: return
 	bruises += 1
-	owed = OWED if game.health>0 else 0.0
+	owed = OWED*game.options.terms().owed if game.health>0 else 0.0
 	repaid = 0.0
 	# The blow that lands also clears a little air to stand up in.
 	for foe in game.battle.enemies:
@@ -508,7 +522,7 @@ func spawn_wave():
 			cast.dress(foe,arena.boss)
 			var card = BOSSES[arena.boss]
 			foe.maximum = card.hp
-			foe.hp = card.hp
+			game.battle.toughen(foe)
 			if card.pages.size()>0: foe.guardian.arrange(card.pages)
 			world.dismiss_guests()
 			game.sound.play_song(true)
@@ -541,6 +555,7 @@ func wave_done():
 	game.heal()
 	game.sound.play_song(false)
 	game.sound.flourish("triumph" if a.boss else "clear",level)
+	game.spirit.acting.rejoice()
 	earn(a.id,"The hour breathes again" if a.boss else "Clear")
 	if a.outro!="": play(a.outro,complete if a.finale else Callable())
 
@@ -568,6 +583,7 @@ func upheaval(foe):
 	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.2)
 	game.hit_pause = maxf(game.hit_pause,.14)
 	game.sound.cue_at("plate",p,.4,-2)
+	game.options.shake(.8,1.0,.45)
 
 func boss_shift():
 	boss_phase = boss.phase
@@ -630,7 +646,7 @@ func options():
 
 func words():
 	var item = lines[line]
-	var text = item.ask if item is Dictionary else item[1]
+	var text = Tongue.of(item.ask if item is Dictionary else item[1])
 	return text.replace("{total}",str(minute())).replace("{letters}",str(2*page.bits(letters))) if "{" in text else text
 
 func begin_line():
@@ -726,7 +742,7 @@ func record(tag):
 	if tag in bonds: return
 	bonds.append(tag)
 	if Script_.KEEPERS.has(tag):
-		notice = "Ten seconds put by, in your own name" if tag=="self" else Script_.KEEPERS[tag][0]+" has put ten seconds by for you"
+		notice = Tongue.of("Ten seconds put by, in your own name") if tag=="self" else Tongue.of(Script_.KEEPERS[tag][0]+" has put ten seconds by for you")
 		notice_time = 4.2
 	save()
 
@@ -797,7 +813,7 @@ func bark(who,text,duration=4.2):
 	if bark_rest>0 or not active or game.mode!="play": return
 	if who=="wick" and not wick_here(): return
 	bark_who = who
-	bark_text = text
+	bark_text = Tongue.of(text)
 	bark_time = duration
 	bark_rest = 2.0
 	page.portrait(who)
@@ -1204,7 +1220,8 @@ func paint_sky(fx):
 
 func menu_items(mode):
 	match mode:
-		"story": return ["Continue story","Start the story over","Back to title"]
+		"story": return (["Continue story","Start the story over"] if exists() else ["New story"])+["Other stories","Back to title"]
+		"stories": return shelf()+["Back"]
 		"story_confirm": return ["Keep my story","Erase and start over"]
 		"shop":
 			var list = []
@@ -1216,9 +1233,15 @@ func menu_items(mode):
 func activate(choice):
 	match choice:
 		"The Missing Tuesday":
-			if exists(): game.mode = "story"
+			if shelf().any(func(s): return not "Empty" in s):
+				game.mode = "story"
+				game.slot = 0
 			else: begin(false)
 		"Continue story": begin(true)
+		"New story": begin(false)
+		"Other stories":
+			game.mode = "stories"
+			game.slot = volume
 		"Start the story over": game.mode = "story_confirm"
 		"Keep my story": game.mode = "story"
 		"Erase and start over":
@@ -1235,6 +1258,15 @@ func activate(choice):
 		"On to the Waiting Room": to_hub()
 		"Play this hour again": enter(level)
 		_:
+			if game.mode=="stories":
+				var n = shelf().find(choice)
+				if n>=0:
+					volume = n
+					game.config.set_value("prefs","story_book",n)
+					game.save_failed = game.config.save(game.save_path)!=OK
+				game.mode = "story"
+				game.slot = 0
+				return true
 			if game.mode=="shop":
 				for i in Script_.WARES.size():
 					if Script_.WARES[i].name==choice:

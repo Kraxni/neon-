@@ -31,6 +31,7 @@ var face = PI
 var facing = Vector3.FORWARD
 var footfall = false
 var steps = preload("res://game/footwork.gd").new()
+var acting = preload("res://game/acting.gd").new()
 var elbows = []
 var wrists = []
 var hem = []
@@ -338,6 +339,7 @@ func reset_pose():
 	curiosity = 0.0
 	footfall = false
 	steps.reset()
+	acting.reset()
 	turning = 0.0
 	chime_time = 0.0
 	visible = true
@@ -461,11 +463,11 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	var rush = sin(gait+.13*sin(gait*2.))*running
 	var lean = maxf(.0,-sway_speed)
 	body.position = Vector3(.026*roll+.014*stand*sin(elapsed*1.64),.014*sway+steps.spring+.067*shift-.028*grounded+.049*rebound_pose,-.038*lean)
-	body.rotation.x = running*.14+sprint*.10+tuck*.67-release*.195-heavy*.11-hurt*.92-aim_weight*.18+.11*float_pose+.12*settle-.13*shift+.13*compress+.17*up_-.20*down_+.24*curl+.61*rise-.081*rebound_pose+.124*sway_speed
-	body.rotation.z = -.047*roll+.13*twist-.19*bank-.029*stand*sin(elapsed*1.64)
-	body.rotation.y += .113*rush*(1.-tuck)-.124*bank+.094*inspect
-	head.rotation.y = .33*bank-.2*twist+.089*sin(elapsed*1.7)*stand+.55*inspect-.062*rush
-	head.rotation.x = -.23*salute-.046*sway-.11*running-.32*tuck+.12*release+.15*rise+.096*hello*sin(greeting*TAU*1.75)-.068*sway_speed
+	body.rotation.x = running*.23+sprint*.17+tuck*.67-release*.195-heavy*.11-hurt*.92-aim_weight*.18+.11*float_pose+.12*settle-.13*shift+.13*compress+.17*up_-.20*down_+.24*curl+.61*rise-.081*rebound_pose+.124*sway_speed
+	body.rotation.z = -.075*roll+.13*twist-.34*bank-.029*stand*sin(elapsed*1.64)
+	body.rotation.y += .235*rush*(1.-tuck)-.124*bank+.094*inspect
+	head.rotation.y = .33*bank-.2*twist+.089*sin(elapsed*1.7)*stand+.55*inspect-.17*rush
+	head.rotation.x = -.23*salute-.046*sway-.19*running-.12*sprint-.32*tuck+.12*release+.15*rise+.096*hello*sin(greeting*TAU*1.75)-.068*sway_speed
 	ear_swing = lerpf(ear_swing,compress*.36-.22*float_pose-.22*charge-.41*running-.27*lean,1-exp(-dt*12))
 	look = look.lerp(Vector2(.016*sin(elapsed*1.7)+.029*bank+.031*inspect,.014*salute+.013*float_pose+.012*hello),1-exp(-dt*9))
 	var cycle = fmod(elapsed,9.4)
@@ -475,22 +477,22 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	head.rotation.z += .23*hurt
 	head.rotation.x += .124*compress-.15*lift+.1*shift
 	head.rotation.z += .113*hello+.107*curiosity*sin(elapsed*2.2)
-	paint_eyes(blink,intent,maxf(hello,salute*.89),smoothstep(.012,.24,hurt),dt)
+	paint_eyes(blink,intent,maxf(maxf(hello,salute*.89),smoothstep(0,.3,acting.joy)*float(acting.joy<1.7)),smoothstep(.012,.24,hurt),dt)
 	var lag = ear_swing-ear_flex
 	ear_flex = lerpf(ear_flex,ear_swing,1-exp(-dt*9))
 	var flick = sin(PI*clampf((cycle-4.45)/.46,0,1))
 	var drift = sin(gait+.61)*running
 	for j in 2:
 		var sign_x = j*2-1
-		var swing = -sign_x*(roll*.72+stride*.26)*(1.-aim_weight)
+		var swing = -sign_x*(roll*1.02+stride*.34)*(1.-aim_weight)*(1.-.72*sprint)+1.18*sprint*running*(1.-airborne)*(1.-tuck)
 		var reach = .56*twist*sign_x+release*.68+heavy*.41+aim_weight*.76
 		arms[j].rotation.x = swing+tuck*1.03-reach-salute*1.63+.21*settle+.37*lift+.12*sway_speed-.1*lean
-		arms[j].rotation.z = sign_x*(.19+salute*.59+airborne*(1.08-.52*float_pose)-.24*aim_weight+.74*shift+.26*hurt+.17*lean)
+		arms[j].rotation.z = sign_x*(.19+.15*running+.12*sprint+salute*.59+airborne*(1.08-.52*float_pose)-.24*aim_weight+.74*shift+.26*hurt+.17*lean)
 		arms[j].rotation.y = -sign_x*(.44*charge+.21*heavy)
 		# Swing up with the leap, hug the knees, spread out for the landing.
 		arms[j].rotation.x += -1.45*up_*(1.0 if j==0 else .35)+.75*up_*float(j==1)-.55*curl-.35*down_
 		arms[j].rotation.z += sign_x*(.42*down_*(1.0+.35*sin(elapsed*24+j*2.4))-.55*curl)
-		elbows[j].rotation.x = -.75*curl-.35*up_-.15-.6*running-.26*sprint-.36*charge-.36*aim_weight-.26*salute+.114*drift*sign_x+.24*tuck-.18*compress
+		elbows[j].rotation.x = -.75*curl-.35*up_-.15-.78*running+.62*sprint-.36*charge-.36*aim_weight-.26*salute+.114*drift*sign_x+.24*tuck-.18*compress
 		elbows[j].rotation.z = sign_x*(.074*airborne-.19*charge-.1*heavy)
 		wrists[j].rotation.x = .15*stand+.23*release+.21*running*sign_x-.36*aim_weight-.3*salute
 		wrists[j].rotation.z = sign_x*(.23*settle-.22*tuck+.137*lift)
@@ -513,6 +515,7 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 		wings[j].rotation.z = sign_x*.68*sin(elapsed*24)
 	hem[2].rotation.x = -.056-.141*absf(stride)-.166*compress-.143*airborne-.15*tuck
 	hem[3].rotation.x = .079+.22*running+.187*airborne-.23*sway_speed+.16*tuck+.075*sin(gait*2.)*running
+	acting.perform(self,dt,move,airborne,smoothstep(.30,.85,-sway_speed)*(1.-smoothstep(.2,1.4,move.length())))
 	spark.position = Vector3(.948+.125*sin(elapsed*2.3),1.37+.117*sway,-.22-.096*running)
 	spark.position.y += .117*salute+.16*hello
 	spark.position.x += .137*salute+.16*aim_weight-.11*lean

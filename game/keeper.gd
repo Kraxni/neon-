@@ -448,7 +448,7 @@ func step(dt,others):
 	if distance<reach and timer<=0:
 		for ally in others:
 			if ally==self or ally.hp<=0: continue
-			if ally.state=="tell" and (ally.windup-ally.timer<.33 or absf(ally.timer-next_windup())<.28):
+			if ally.state=="tell" and (ally.windup-ally.timer<.33 or absf(ally.timer-next_windup()*game.options.terms().tell)<.28):
 				timer = .16
 				return
 		prepare(dir,distance)
@@ -492,7 +492,7 @@ func prepare(dir,distance):
 		for j in count:
 			aim_angles.append((j-(count-1)*.5)*(.27 if kind==KITE else .165))
 		trace.lane(stage,11.3 if kind==2 else 9.8,.143,aim_angles,false)
-	timer = next_windup()
+	timer = next_windup()*game.options.terms().tell
 	windup = timer
 	attack_index += 1
 	tell.show()

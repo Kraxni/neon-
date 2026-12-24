@@ -226,7 +226,7 @@ func press():
 		dive()
 		return
 	if parry_rest<=0:
-		parry_time = PARRY
+		parry_time = PARRY*game.options.terms().parry
 		parry_rest = .62
 	if step>=0:
 		if not fresh: crisp = crisp and buffered>0
@@ -344,6 +344,7 @@ func parry(source):
 	game.battle.opportunity(source)
 	game.invincible = maxf(game.invincible,.45)
 	game.hit_pause = .075
+	game.options.shake(.6,.3,.14)
 	game.sound.cue("plate",1.3,-7)
 	game.sound.cue("answer",1.25,-9)
 	var p = game.player.position+Vector3.UP+game.spirit.facing*.6
@@ -665,6 +666,10 @@ func quake():
 func phase():
 	return age/move[1] if age<move[1] else 1.0+(age-move[1])/maxf(.01,move[0]-move[1])
 
+func posture():
+	if game.saga.active and stance<7 and figure.OWN.has(tool) and move!=THRUST: return figure.OWN[tool].get(step,KEYED[stance])
+	return KEYED[stance]
+
 func leading():
 	# Two swords take turns. One sword always leads.
 	return -1.0 if tool==3 and stance in [0,1] and step%2==1 else 1.0
@@ -684,7 +689,7 @@ func pose(dt=1.0/60):
 	stuck = maxf(0,stuck-dt)
 	guard = maxf(0,guard-dt)
 	if step>=0:
-		goal = figure.at(KEYED[stance],phase())
+		goal = figure.at(posture(),phase())
 		strength = 1.0
 		side = leading()
 	elif act>=0:

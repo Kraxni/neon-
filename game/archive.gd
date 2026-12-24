@@ -212,7 +212,7 @@ func draw(h):
 		elif ready_to_claim: h.mark(T.CENTER+T.position_at(T.NORTH)+Vector3.UP*2.54,-1)
 		elif g.message_time<.1: msg="Fire and Water turn the mirrors in opposite directions"
 	if msg!="":
-		var w=h.bold.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+78
+		var w=h.measure(msg,18)+78
 		h.band(Vector2(640,533),w,36,h.GLASS)
 		h.words(msg,Vector2(640,539),18,h.GOLD)
 

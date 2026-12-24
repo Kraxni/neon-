@@ -2,6 +2,7 @@ extends Node3D
 
 const Map = preload("res://game/chart.gd")
 const Flight = preload("res://game/flight.gd")
+const Keys = preload("res://game/keys.gd")
 var save_path = "user://bellwake.cfg"
 const TIPS = ["Fire   •   Burst damage and splash","Water   •   Three slowing shots","Nature   •   Root foes and heal every fourth hit","Wind   •   Piercing gusts and a second jump"]
 const PAD = 0
@@ -16,6 +17,7 @@ var sound = preload("res://game/audio.gd").new()
 var hud = preload("res://game/hud.gd").new()
 var player = Node3D.new()
 var config = ConfigFile.new()
+var options = preload("res://game/options.gd").new()
 var mode = "title"
 var slot = 0
 var pad = false
@@ -107,6 +109,7 @@ func _ready():
 	add_child(layer)
 	layer.add_child(hud)
 	hud.setup(self)
+	options.game = self
 	load_options()
 	for i in 5:
 		for j in 4:
@@ -130,55 +133,9 @@ func load_options():
 	config.load(save_path)
 	exists = config.get_value("profile","started",false)
 	saved_end = config.get_value("profile","finished",false)
-	sound.mute(config.get_value("prefs","mute",false))
-	sensitivity = config.get_value("prefs","sensitivity",1.0)
-	invert_y = config.get_value("prefs","invert_y",false)
-	impact_pause = config.get_value("prefs","impact_pause",true)
-	sound.music_level = clampi(config.get_value("prefs","music_level",4),0,4)
-	sound.effects_level = clampi(config.get_value("prefs","effects_level",4),0,4)
-	low = config.get_value("prefs","lite",low)
-	free_look = config.get_value("prefs","free_look",true)
-	camera.still_view = config.get_value("prefs","still",false)
-	camera.preset = clampi(config.get_value("prefs","camera",0),0,2)
-	video()
+	options.restore()
 
-func video():
-	island.sun.shadow_enabled = not low
-	island.light_mode = low
-	if island.environment.adjustment_enabled: island.environment.glow_enabled = not low
-	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
-	camera.far = 58 if low else 99
-
-func change_setting(index,direction=1):
-	match index:
-		0:
-			camera.preset = posmod(camera.preset+direction,3)
-			camera.reset_view()
-		1:
-			var rates = [.7,1.0,1.38]
-			var current = 1 if sensitivity==1 else (2 if sensitivity>1 else 0)
-			sensitivity = rates[posmod(current+direction,3)]
-		2: camera.still_view = not camera.still_view
-		3:
-			low = not low
-			video()
-		4: sound.mute(not sound.muted)
-		5: sound.music_level = posmod(sound.music_level+direction,5)
-		6: sound.effects_level = posmod(sound.effects_level+direction,5)
-		7: invert_y = not invert_y
-		8: impact_pause = not impact_pause
-		9: free_look = not free_look
-	config.set_value("prefs","music_level",sound.music_level)
-	config.set_value("prefs","effects_level",sound.effects_level)
-	config.set_value("prefs","invert_y",invert_y)
-	config.set_value("prefs","impact_pause",impact_pause)
-	config.set_value("prefs","mute",sound.muted)
-	config.set_value("prefs","still",camera.still_view)
-	config.set_value("prefs","camera",camera.preset)
-	config.set_value("prefs","lite",low)
-	config.set_value("prefs","sensitivity",sensitivity)
-	config.set_value("prefs","free_look",free_look)
-	save_failed = config.save(save_path)!=OK
+func change_setting(index,direction=1): options.change(index,direction)
 
 func save_game():
 	if saga.active:
@@ -291,7 +248,7 @@ func wake():
 
 func max_hearts():
 	if saga.active: return saga.max_hearts()
-	return 5+floori(seed_count()/5.0)
+	return 5+floori(seed_count()/5.0)+options.terms().hearts
 
 func has_seed(i):
 	return (seeds & (1<<i)) != 0
@@ -486,7 +443,9 @@ func hit_effect(p,damage,el,strong,victim=0):
 			break
 	if not combined:
 		battle.numbers.append({"pos":p+Vector3(randf_range(-.35,.35),.62,0),"text":str(int(damage))+("!" if strong else ""),"life":.54,"strong":strong,"victim":victim,"amount":int(damage),"school":el})
-	if strong: hit_pause = maxf(hit_pause,.032)
+	if strong:
+		hit_pause = maxf(hit_pause,.032)
+		options.shake(.32,.12,.09)
 
 # Check the vacated hitbox too, so a sidestep can earn a counter.
 func test_hit(center,radius,height=INF,ring_radius=0.0,source=null):
@@ -506,17 +465,19 @@ func test_zone(contact,previous_contact,source=null):
 		battle.pulse(dodge_origin+Vector3.UP*.25,Map.GOLD,3.8)
 		burst(player.position+Vector3.UP,Map.GOLD,16,2.7)
 		return true
-	if contact: hurt_player()
+	if contact: hurt_player(Map.flat(source.position-player.position) if is_instance_valid(source) else Vector3.ZERO)
 	return contact
 
-func hurt_player():
+func hurt_player(from=Vector3.ZERO):
 	if mode!="play" or invincible>0 or dash>0: return
 	camera.shake = .154
 	battle.brawl.hurt()
 	sound.cue("ouch")
 	health-=1
-	invincible = 1.4
+	invincible = options.terms().mercy
+	options.shake(.5,.9,.28)
 	spirit.hurt = .31
+	spirit.acting.wound(spirit,from)
 	hit_pause = .11 if saga.active else .066
 	saga.bruise()
 	burst(player.position+Vector3.UP,"ff5344",10,1.8)
@@ -526,8 +487,8 @@ func hurt_player():
 		sound.cue("fall")
 
 func move_input():
-	var x = int(Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
-	var z = int(Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
+	var x = int(Keys.down(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Keys.down(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+	var z = int(Keys.down(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Keys.down(KEY_W) or Input.is_key_pressed(KEY_UP))
 	var stick = Vector2(Input.get_joy_axis(PAD,JOY_AXIS_LEFT_X),Input.get_joy_axis(PAD,JOY_AXIS_LEFT_Y))
 	stick = stick.normalized()*clampf((stick.length()-.18)/.82,0,1)
 	return Vector3(x+stick.x,0,z+stick.y).limit_length(1).rotated(Vector3.UP,camera.yaw)
@@ -594,7 +555,7 @@ func travel(dt):
 	var dash_before = dash
 	dash = maxf(0,dash-dt)
 	invincible -= dt
-	var axis = int(Input.is_physical_key_pressed(KEY_E))-int(Input.is_physical_key_pressed(KEY_Q))
+	var axis = int(Keys.down(KEY_E))-int(Keys.down(KEY_Q))
 	var right = Vector2(Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_X),Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_Y))
 	right = right.normalized()*smoothstep(.17,1.0,right.length())
 	if axis!=0: battle.locked = null
@@ -607,8 +568,8 @@ func travel(dt):
 		displacement = speed*dt
 		if int(dash_before*20)!=int(dash*20): flair.echo(Map.COLORS[element],.62,.24)
 	else:
-		var sprint = Input.is_physical_key_pressed(KEY_K) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_LEFT)>.5
-		var pace = 2.55 if Input.is_key_pressed(KEY_CTRL) else (8.55 if sprint else 6.0)
+		var sprint = Keys.down(KEY_K) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_LEFT)>.5
+		var pace = 2.55 if Keys.down(KEY_CTRL) else (8.55 if sprint else 6.0)
 		var desired = move_input()*pace*blade.pace()
 		speed = speed.limit_length(8.55)
 		var rate = lerpf(56.0,38.0,smoothstep(0,8.55,speed.length()))
@@ -736,7 +697,7 @@ func _physics_process(dt):
 		island.tick(dt,opened)
 	if not saga.active: archive.tick(dt)
 	blade.tick(dt)
-	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT if own_mouse() else MOUSE_BUTTON_LEFT) and not (saga.active and not free_look) or Input.is_physical_key_pressed(KEY_J) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
+	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT if own_mouse() else MOUSE_BUTTON_LEFT) and not (saga.active and not free_look) or Keys.down(KEY_J) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
 	queued_cast = .22 if attack_buffer else maxf(0,queued_cast-dt)
 	battle.tick(dt,(held or queued_cast>0) and dash<=0 and hollow.riding==0 and saga.flight==null and not blade.busy())
 	attack_buffer = false
@@ -758,17 +719,8 @@ func menu_items():
 		"lost": return ["Retry checkpoint"]
 		"won": return ["Explore the isles","New journey"]
 		"help","guide": return ["Back"]
-		"settings":
-			return ["Camera   /   "+camera.VIEWS[camera.preset],
-				"Turn speed   /   "+("Normal" if sensitivity==1 else "Fast" if sensitivity>1 else "Slow"),
-				"Camera effects   /   "+("Off" if camera.still_view else "On"),
-				"Graphics   /   "+("Light" if low else "Full"),
-				"Sound   /   "+("Off" if sound.muted else "On"),
-				"Music   /   %d%%"%(25*sound.music_level),
-				"Effects   /   %d%%"%(25*sound.effects_level),
-				"Invert vertical look   /   "+("On" if invert_y else "Off"),
-				"Impact pause   /   "+("On" if impact_pause else "Off"),
-				"Story mouse   /   "+("Free look" if free_look else "Hold to turn"),"Back"]
+		"settings": return options.items()
+		"keys": return options.key_items()
 	return saga.menu_items(mode)
 
 var previous = "title"
@@ -778,8 +730,17 @@ var right_travel = 0.0
 func activate(choice):
 	if mode=="settings" and choice!="Back":
 		slot=menu_items().find(choice)
-		change_setting(slot)
+		if options.rows()[slot]==options.REBIND: mode = "keys"
+		else: change_setting(options.rows()[slot])
+		slot = 0 if mode=="keys" else slot
 		sound.cue("shift",1.11,-16)
+		return
+	if mode=="keys":
+		sound.cue("shift",1.11,-16)
+		if choice=="Back":
+			mode = "settings"
+			slot = 0
+		else: options.pick_key(slot)
 		return
 	sound.cue("shift",1.24,-13)
 	if saga.activate(choice): return
@@ -794,6 +755,7 @@ func activate(choice):
 		"Keep my journey": mode = confirm_from
 		"Settings":
 			previous = mode
+			options.sheet = 0
 			mode = "settings"
 		"Controls","Field notes":
 			previous = mode
@@ -849,20 +811,20 @@ func _unhandled_input(e):
 				camera.adjust(e.relative.x*.005*sensitivity,e.relative.y*.004*sensitivity*(-1 if invert_y else 1))
 		else:
 			var index = hud.button_at(e.position)
-			if index>=0: slot=index
+			if index>=0 and options.waiting<0 and (mode!="settings" or index<menu_items().size()): slot=index
 		return
 	if not e is InputEventKey and not e is InputEventMouseButton and not e is InputEventJoypadButton: return
-	if not e.pressed and ((e is InputEventKey and e.physical_keycode==KEY_L) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_DPAD_UP)):
+	if not e.pressed and ((e is InputEventKey and Keys.source(e.physical_keycode)==KEY_L) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_DPAD_UP)):
 		if mode=="play": battle.release_charge()
 		else: battle.cancel_charge()
-	if not e.pressed and ((e is InputEventKey and e.physical_keycode==KEY_H) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_X) or e is InputEventMouseButton): blade.let_go()
+	if not e.pressed and ((e is InputEventKey and Keys.source(e.physical_keycode)==KEY_H) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_X) or e is InputEventMouseButton): blade.let_go()
 	if not e.pressed and mode=="play":
 		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT and not own_mouse():
 			# A short right click is a stroke, or a cast in the story. A longer drag only turns the camera.
 			if Time.get_ticks_msec()-right_press<230 and right_travel<9:
 				if saga.active: attack_buffer = true
 				else: blade.press()
-		if (e is InputEventKey and e.physical_keycode==KEY_SPACE) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_A):
+		if (e is InputEventKey and Keys.source(e.physical_keycode)==KEY_SPACE) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_A):
 			short_hop = true
 			jump = minf(jump,4.9)
 	if not e.pressed or (e is InputEventKey and e.echo): return
@@ -870,15 +832,22 @@ func _unhandled_input(e):
 	var key = e.physical_keycode if e is InputEventKey else -1
 	var button = e.button_index if pad else -1
 	var mouse = e.button_index if e is InputEventMouseButton else -1
-	if key==KEY_M or (e is InputEventKey and e.keycode==KEY_M):
+	if options.waiting>=0:
+		if key>=0: options.give_key(key)
+		else: options.waiting = -1
+		sound.cue("shift",1.3,-14)
+		return
+	# What the pressed key stands for, once the player's own choices are applied.
+	var act = Keys.source(key) if key>=0 else -1
+	if act==KEY_M or (e is InputEventKey and e.keycode==KEY_M and not Keys.owner.has(key)):
 		change_setting(4)
 		return
 	if key==KEY_F11:
-		get_window().mode = Window.MODE_WINDOWED if get_window().mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		change_setting(options.SCREEN)
 		return
 	var escape = key==KEY_ESCAPE or button==JOY_BUTTON_START
-	var map_key = key==KEY_V or button==JOY_BUTTON_BACK
-	var skills = key==KEY_P or button==JOY_BUTTON_DPAD_RIGHT
+	var map_key = act==KEY_V or button==JOY_BUTTON_BACK
+	var skills = act==KEY_P or button==JOY_BUTTON_DPAD_RIGHT
 	if mode=="talk":
 		if saga.asking():
 			var count = saga.options().size()
@@ -887,13 +856,13 @@ func _unhandled_input(e):
 			if mouse==MOUSE_BUTTON_LEFT:
 				var index = hud.button_at(e.position)
 				if index>=0 and index<count: saga.choose(index)
-			elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_F] or button==JOY_BUTTON_A: saga.advance()
+			elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or act==KEY_F or button==JOY_BUTTON_A: saga.advance()
 			return
 		if escape or button==JOY_BUTTON_B: saga.skip_scene()
-		elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_F,KEY_J] or button in [JOY_BUTTON_A,JOY_BUTTON_Y,JOY_BUTTON_X] or mouse==MOUSE_BUTTON_LEFT: saga.advance()
+		elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or act in [KEY_F,KEY_J,KEY_H] or button in [JOY_BUTTON_A,JOY_BUTTON_Y,JOY_BUTTON_X] or mouse==MOUSE_BUTTON_LEFT: saga.advance()
 		return
 	if mode=="mastery":
-		if escape or key==KEY_P or button==JOY_BUTTON_B:
+		if escape or skills or button==JOY_BUTTON_B:
 			mode="play"
 			slot=0
 			return
@@ -937,13 +906,22 @@ func _unhandled_input(e):
 		var choices = menu_items()
 		if mode=="settings" and slot<choices.size()-1:
 			var inc = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
-			if inc:
-				change_setting(slot,inc)
+			if inc and options.rows()[slot]!=options.REBIND:
+				change_setting(options.rows()[slot],inc)
 				sound.cue("shift",1.11,-16)
 				return
+		if mode=="settings":
+			var page = int(key in [KEY_E,KEY_TAB] or button==JOY_BUTTON_RIGHT_SHOULDER)-int(key==KEY_Q or button==JOY_BUTTON_LEFT_SHOULDER)
+			if page:
+				options.turn_page(page)
+				sound.cue("shift",1.2,-15)
+				return
+		if mode=="keys":
+			var side = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
+			if side: slot = clampi(slot+12*side,0,choices.size()-1)
 		if escape or button==JOY_BUTTON_B:
 			if mode=="pause": activate("Resume")
-			elif mode in ["help","guide","settings"]: activate("Back")
+			elif mode in ["help","guide","settings","keys","stories"]: activate("Back")
 			elif mode=="confirm": activate("Keep my journey")
 			elif mode=="story": activate("Back to title")
 			elif mode=="story_confirm": activate("Keep my story")
@@ -956,12 +934,17 @@ func _unhandled_input(e):
 			var index = hud.button_at(e.position)
 			if mode=="settings" and index>=0 and index<choices.size()-1:
 				slot = index
-				if index in [5,6] and e.position.x>=652 and e.position.x<=762:
+				var id = options.rows()[index]
+				if id==options.REBIND: return activate(choices[index])
+				if id in [options.MUSIC,options.NOISES] and e.position.x>=652 and e.position.x<=762:
 					var volume = clampi(roundi((e.position.x-656)/25.0),0,4)
-					change_setting(index,volume-(sound.music_level if index==5 else sound.effects_level))
-				else: change_setting(index,-1 if e.position.x>732 and e.position.x<856 else 1)
+					change_setting(id,volume-(sound.music_level if id==options.MUSIC else sound.effects_level))
+				else: change_setting(id,-1 if e.position.x>732 and e.position.x<856 else 1)
 				sound.cue("shift",1.11,-16)
 			elif index>=0 and index<choices.size(): activate(choices[index])
+			elif mode=="settings" and index>=0:
+				options.sheet = index-choices.size()
+				slot = 0
 		return
 	if escape:
 		battle.cancel_charge()
@@ -984,19 +967,19 @@ func _unhandled_input(e):
 		slot=7 if archive.inside else (6 if hollow.inside else (5 if garden.inside and garden.tier>0 else stage))
 		return
 	if key in [KEY_1,KEY_2,KEY_3,KEY_4]: attune(key-KEY_1)
-	if key==KEY_SPACE or button==JOY_BUTTON_A: leap()
-	if key==KEY_R or button==JOY_BUTTON_LEFT_STICK: battle.nova()
-	if key==KEY_SHIFT or button==JOY_BUTTON_B: dodge()
-	if key==KEY_X: battle.focus_next()
-	if key==KEY_T or mouse==MOUSE_BUTTON_MIDDLE or button==JOY_BUTTON_DPAD_DOWN: battle.toggle_lock()
-	if key==KEY_C or button==JOY_BUTTON_RIGHT_STICK:
+	if act==KEY_SPACE or button==JOY_BUTTON_A: leap()
+	if act==KEY_R or button==JOY_BUTTON_LEFT_STICK: battle.nova()
+	if act==KEY_SHIFT or button==JOY_BUTTON_B: dodge()
+	if act==KEY_X: battle.focus_next()
+	if act==KEY_T or mouse==MOUSE_BUTTON_MIDDLE or button==JOY_BUTTON_DPAD_DOWN: battle.toggle_lock()
+	if act==KEY_C or button==JOY_BUTTON_RIGHT_STICK:
 		battle.locked = null
 		camera.reset_view()
-	if key==KEY_F or button==JOY_BUTTON_Y: use_buffer=true
-	if key==KEY_L or button==JOY_BUTTON_DPAD_UP: battle.begin_charge()
-	if key==KEY_J or mouse==(MOUSE_BUTTON_RIGHT if own_mouse() else -2 if saga.active else MOUSE_BUTTON_LEFT): attack_buffer=true
-	if key==KEY_G and saga.active: blade.art()
-	elif key in [KEY_H,KEY_G] or mouse in [MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2] or button==JOY_BUTTON_X or (saga.active and mouse==MOUSE_BUTTON_LEFT):
+	if act==KEY_F or button==JOY_BUTTON_Y: use_buffer=true
+	if act==KEY_L or button==JOY_BUTTON_DPAD_UP: battle.begin_charge()
+	if act==KEY_J or mouse==(MOUSE_BUTTON_RIGHT if own_mouse() else -2 if saga.active else MOUSE_BUTTON_LEFT): attack_buffer=true
+	if act==KEY_G and saga.active: blade.art()
+	elif act in [KEY_H,KEY_G] or mouse in [MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2] or button==JOY_BUTTON_X or (saga.active and mouse==MOUSE_BUTTON_LEFT):
 		blade.press()
 		if saga.active: blade.hold()
 	if mouse==MOUSE_BUTTON_RIGHT:

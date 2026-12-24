@@ -5,27 +5,27 @@ const Map = preload("res://game/chart.gd")
 const Text = preload("res://game/saga_script.gd")
 const Cast = preload("res://game/saga_cast.gd")
 const TIPS = {
-	"blade":["Left click or H     Swing the Bellblade","X     Swing the Bellblade"],
+	"blade":["Left click or {H}     Swing the Bellblade","X     Swing the Bellblade"],
 	"parry":"Swing just as a blow lands to parry it",
 	"weapon":"Walk up and take it",
-	"art":["Hold left click, or press G, for the weapon’s own art","Hold X for the weapon’s own art"],
+	"art":["Hold left click, or press {G}, for the weapon’s own art","Hold X for the weapon’s own art"],
 	"plunge":"Jump, then swing. Land on a head and you bounce straight back up",
-	"fire":["Cast with right click or J, or strike with the blade","Cast with RT, or strike with the blade"],
+	"fire":["Cast with right click or {J}, or strike with the blade","Cast with RT, or strike with the blade"],
 	"water":["Press 2 for Water, then cast or strike","RB for Water, then cast or strike"],
 	"nature":["Press 3 for Nature. The high lamp needs a cast from below","RB for Nature. The high lamp needs a cast from below"],
 	"bounce":"Hop onto the mushroom",
 	"swat":"Bat the Fusewicks at the other husks",
 	"slide":"Strike a block to send it sliding. Ring the bell to reset",
-	"mirror":["Strike a mirror, or press F, to turn it","Strike a mirror, or press Y, to turn it"],
+	"mirror":["Strike a mirror, or press {F}, to turn it","Strike a mirror, or press Y, to turn it"],
 	"echo":"Strike a bell to begin, then repeat the song",
 	"trace":"Step on every tile once to light the path",
 	"chord":"Mix elements on one foe for reactions",
 	"switch":"Watch the icon beside each foe for its weakness",
 	"weak":"Use the element shown under the name",
 	"draft":"Jump into the rising air. Wind jumps twice",
-	"tube":["Press F at the tube","Press Y at the tube"],
+	"tube":["Press {F} at the tube","Press Y at the tube"],
 	"timed":"Wind, then Fire, then Water. Be quick",
-	"hold":["Press V to hold the minute. Everything stops but you","Press Back to hold the minute. Everything stops but you"]}
+	"hold":["Press {V} to hold the minute. Everything stops but you","Press Back to hold the minute. Everything stops but you"]}
 var saga
 var game
 var viewport
@@ -108,7 +108,7 @@ func talk(h):
 	for y in [0,672]: h.draw_rect(Rect2(0,y,1280,48),h.NIGHT)
 	if saga.notice_time>0:
 		var fade = minf(1,saga.notice_time*2)
-		h.star(Vector2(640-h.bold.get_string_size(saga.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x*.5-22,24),9,Color(h.GOLD,fade))
+		h.star(Vector2(640-h.measure(saga.notice,18)*.5-22,24),9,Color(h.GOLD,fade))
 		h.words(saga.notice,Vector2(640,31),18,Color(h.GOLD,fade))
 	if saga.asking():
 		question(h)
@@ -118,19 +118,23 @@ func talk(h):
 	var who = item[0]
 	var tint = Color(Cast.TINT[who])
 	if saga.picture!="" and plates.get(saga.picture)!=null: return caption(h,who,text,tint)
-	h.band(Vector2(668,566),964,164,tint.darkened(.25),26)
-	h.band(Vector2(668,566),956,157,Color("121831f4"),25)
+	# The panel grows upwards when the player asked for larger letters.
+	var px = 29 if game.options.large else 23
+	var step = 37 if game.options.large else 31
+	var rows = fold(text,h.bold,px,740)
+	var up = maxf(0,(rows.size()-1)*step-62)+(6 if game.options.large else 0)
+	h.band(Vector2(668,566-up*.5),964,164+up,tint.darkened(.25),26)
+	h.band(Vector2(668,566-up*.5),956,157+up,Color("121831f4"),25)
 	face(h,Vector2(214,552),92,who)
-	h.words(Cast.NAMES[who],Vector2(334,527),27,tint,false,h.display)
-	if Cast.TITLES.has(who): h.words(Cast.TITLES[who],Vector2(350+h.display.get_string_size(Cast.NAMES[who],HORIZONTAL_ALIGNMENT_LEFT,-1,27).x,526),16,h.DIM,false)
+	h.words(Cast.NAMES[who],Vector2(334,527-up),27,tint,false,h.display)
+	if Cast.TITLES.has(who): h.words(Cast.TITLES[who],Vector2(350+h.measure(Cast.NAMES[who],27,h.display),526-up),16,h.DIM,false)
 	var left = int(saga.shown)
-	var rows = fold(text,h.bold,23,740)
 	for i in rows.size():
-		h.words(rows[i].substr(0,left),Vector2(334,564+i*31),23,h.PEARL,false)
+		h.words(rows[i].substr(0,left),Vector2(334,564-up+i*step+(3 if game.options.large else 0)),px,h.PEARL,false)
 		left -= rows[i].length()+1
 		if left<=0: break
 	if saga.shown>=text.length(): h.diamond(Vector2(1112,622+3*sin(Time.get_ticks_msec()*.007)),8,h.GOLD)
-	h.words("A   Next       B   Skip chatter" if game.pad else "Enter   Next       Esc   Skip chatter",Vector2(1120,702),16,h.DIM)
+	h.words("A   Next       B   Skip chatter" if game.pad else "Enter   Next       Esc   Skip chatter",Vector2(1120,702),16,h.DIM,true,null,0,300)
 
 # Under a picture the words sit in the lower margin and leave the page alone.
 func caption(h,who,text,tint):
@@ -151,15 +155,15 @@ func question(h):
 	var list = saga.options()
 	var top = 604-list.size()*54
 	h.band(Vector2(640,top-42),760,54,h.NIGHT,18)
-	h.words(saga.words(),Vector2(640,top-35),20,h.PEARL)
+	h.words(saga.words(),Vector2(640,top-35),20,h.PEARL,true,null,0,730)
 	for i in list.size():
 		var q = Vector2(640,top+18+i*56)
 		var bright = game.slot==i
 		h.hitboxes.append(Rect2(q-Vector2(330,25),Vector2(660,50)))
 		h.band(q,664,51,h.GOLD if bright else Color("4a4f7a"),22)
 		if not bright: h.band(q,660,47,Color("121831f4"),22)
-		h.words(list[i][0],q+Vector2(0,8),23,h.NIGHT if bright else h.PAPER)
-	h.words("A   Choose" if game.pad else "W / S   Move       Enter   Choose",Vector2(1120,702),16,h.DIM)
+		h.words(list[i][0],q+Vector2(0,8),23,h.NIGHT if bright else h.PAPER,true,null,0,630)
+	h.words("A   Choose" if game.pad else "{W} / {S}   Move       Enter   Choose",Vector2(1120,702),16,h.DIM,true,null,0,300)
 
 # A full page of the storybook behind the words, drifting very slightly.
 var plates = {}
@@ -203,7 +207,7 @@ func outcome(h):
 	if r.clean: parts.append("Untouched")
 	if r.prize>0: parts.append("+%d seconds"%r.prize)
 	var text = "       ".join(parts)
-	var w = h.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+90
+	var w = h.measure(text,20)+90
 	h.band(p,w,46,Color(h.GLASS,.92*fade),18)
 	h.words(text,p+Vector2(0,7),20,Color(h.GOLD if r.clean else h.PEARL,fade))
 
@@ -224,7 +228,7 @@ func steel(h):
 	h.band(Vector2(1150,622),212,58,h.GLASS,20)
 	h.words(names.NAMES[tool],Vector2(1150,616),18,h.PAPER,true,h.display)
 	var ready = blade.rests[tool]<=0
-	h.words(("Hold X   " if game.pad else "G   ")+names.ARTS[tool],Vector2(1150,638),15,h.GOLD if ready else h.DIM)
+	h.words(("Hold X   " if game.pad else "{G}   ")+names.ARTS[tool],Vector2(1150,638),15,h.GOLD if ready else h.DIM)
 	h.line(Vector2(1070,648),Vector2(1070+160*(1-blade.rest_ratio(tool)),648),tint,2.6)
 
 # The held minute: a clock drawn on the air, running out.
@@ -236,7 +240,7 @@ func stillness(h):
 	h.draw_arc(p,22,-PI/2,-PI/2+TAU*(1-saga.held_rest/saga.HOLD_REST),40,h.GOLD if ready else h.DIM,3.4,true)
 	h.line(p,p+Vector2(0,-14),h.PAPER,3)
 	h.line(p,p+Vector2(9,3),h.PAPER,3)
-	h.words("Back" if game.pad else "V",p+Vector2(0,44),15,h.GOLD if ready else h.DIM)
+	h.words("Back" if game.pad else "{V}",p+Vector2(0,44),15,h.GOLD if ready else h.DIM)
 	if saga.held<=0: return
 	var left = saga.held/saga.HOLD
 	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color(.86,.9,1.0,.13*minf(1,saga.held*4)))
@@ -260,8 +264,8 @@ func flair(h):
 		if foe.hp<=0 or game.camera.is_position_behind(p) or not game.camera.is_position_in_frustum(p): continue
 		var q = game.camera.unproject_position(p)
 		if foe==ripe:
-			var text = ("X" if game.pad else "Click" if game.own_mouse() else "H")+"   Finish"
-			h.band(q-Vector2(0,58),h.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+44,34,h.NIGHT,12)
+			var text = ("X" if game.pad else "Click" if game.own_mouse() else "{H}")+"   Finish"
+			h.band(q-Vector2(0,58),h.measure(text,18)+44,34,h.NIGHT,12)
 			h.words(text,q-Vector2(0,52),18,h.GOLD)
 		elif foe.daze>.05 and foe.guardian==null:
 			for i in 4: h.diamond(q+Vector2(-21+14*i,-34),5,h.GOLD if foe.daze>i*.25 else h.NIGHT)
@@ -274,10 +278,10 @@ func next_goal():
 func marker(h):
 	if saga.flight: return
 	var found = null if saga.arena else saga.world.usable()
-	var key = "Y" if game.pad else "F"
+	var key = "Y" if game.pad else "{F}"
 	if found:
 		var text = key+"    "+found[1]
-		h.band(Vector2(640,532 if game.message_time<=0 else 506),h.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+76,42,h.GLASS)
+		h.band(Vector2(640,532 if game.message_time<=0 else 506),h.measure(text,20)+76,42,h.GLASS)
 		h.words(text,Vector2(640,539),20,h.GOLD)
 	var goal = next_goal()
 	if goal==null or not game.battle.enemies.is_empty(): return
@@ -285,7 +289,7 @@ func marker(h):
 	if TIPS.has(goal.hint) and goal.p.distance_to(game.player.position)<13 and found==null:
 		var tip = TIPS[goal.hint]
 		if tip is Array: tip = tip[int(game.pad)]
-		h.band(Vector2(640,532 if game.message_time<=0 else 506),h.bold.get_string_size(tip,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+70,38,h.GLASS)
+		h.band(Vector2(640,532 if game.message_time<=0 else 506),h.measure(tip,18)+70,38,h.GLASS)
 		h.words(tip,Vector2(640,538 if game.message_time<=0 else 512),18,h.PEARL)
 
 func shard(h,p,r):
@@ -320,24 +324,26 @@ func corner(h):
 		if saga.arena.endless: task = "Wave %d     Best %d"%[saga.wave+1,saga.queue_best]
 		elif saga.boss==null: task = "%d left in this wave"%game.battle.enemies.size()
 	h.band(Vector2(1070,57),378,71,h.GLASS,22)
-	h.words(saga.place().name,Vector2(1070,51),20,h.GOLD,true,h.display)
-	h.words(task,Vector2(1070,77),17,h.PEARL)
+	h.words(saga.place().name,Vector2(1070,51),20,h.GOLD,true,h.display,0,340)
+	h.words(task,Vector2(1070,77),17,h.PEARL,true,null,0,344)
 	if game.save_failed: h.words("Save unavailable",Vector2(1070,121),16,h.PAPER,true,h.bold,4)
 	elif game.last_save>0: h.words("Saved",Vector2(1070,134),16,h.PAPER,true,h.bold,4)
 
 func bark(h):
 	var fade = minf(1,saga.bark_time*4)
-	var rows = fold(saga.bark_text,h.bold,18,300)
-	var tall = maxf(62,30+rows.size()*23)
+	var bark_px = 22 if game.options.large else 18
+	var gap = bark_px+5
+	var rows = fold(saga.bark_text,h.bold,bark_px,300)
+	var tall = maxf(62,30+rows.size()*gap)
 	var p = Vector2(262,150+tall*.5)
 	h.band(p,428,tall,Color(h.GLASS,.9*fade),16)
 	face(h,Vector2(66,150+tall*.5),36,saga.bark_who)
-	for i in rows.size(): h.words(rows[i],Vector2(118,150+tall*.5+6+(i-(rows.size()-1)*.5)*23),18,Color(h.PEARL,fade),false)
+	for i in rows.size(): h.words(rows[i],Vector2(118,150+tall*.5+6+(i-(rows.size()-1)*.5)*gap),bark_px,Color(h.PEARL,fade),false)
 
 func note(h):
 	var item = Text.LETTERS[saga.last_letter]
 	var fade = minf(1,minf(saga.letter_time*2,(7.5-saga.letter_time)*4))
-	var rows = fold(item[1],h.bold,20,470)
+	var rows = fold(h.say(item[1]),h.bold,20,470)
 	var tall = 108+rows.size()*27
 	var p = Vector2(640,560-tall*.5)
 	h.band(p,580,tall,Color("fff1d6",fade),4)
@@ -354,7 +360,7 @@ func buttons(h,items,centre,gap=58):
 		h.hitboxes.append(Rect2(q-Vector2(190,24),Vector2(380,48)))
 		h.band(q,392,49,h.GOLD,20)
 		if not bright: h.band(q,388,46,h.NIGHT,20)
-		h.words(items[j],q+Vector2(0,7),21,h.NIGHT if bright else h.PAPER)
+		h.words(items[j],q+Vector2(0,7),21,h.NIGHT if bright else h.PAPER,true,null,0,360)
 
 func shop(h):
 	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("0b0d26a8"))
@@ -373,8 +379,8 @@ func shop(h):
 			h.words("Leave the counter",p+Vector2(0,7),21,ink)
 			continue
 		var ware = Text.WARES[i]
-		h.words(ware.name,p+Vector2(-346,7),21,ink,false)
-		h.words(ware.note,p+Vector2(-150,7),17,h.NIGHT if bright else h.DIM,false)
+		h.words(ware.name,p+Vector2(-346,7),21,ink,false,null,0,186)
+		h.words(ware.note,p+Vector2(-150,7),17,h.NIGHT if bright else h.DIM,false,null,0,415)
 		if ware.id in saga.owned: h.words("Yours",p+Vector2(312,7),19,ink)
 		else:
 			shard(h,p+Vector2(284,0),7)
@@ -396,7 +402,7 @@ func tally(h):
 	for i in 3:
 		var p = Vector2(640+(i-1)*150,236)
 		h.star(p,38,h.GOLD if medals[i] else Color("3c3f5c"))
-		h.words(names[i],p+Vector2(0,60),17,h.PEARL if medals[i] else h.DIM)
+		h.words(names[i],p+Vector2(0,60),17,h.PEARL if medals[i] else h.DIM,true,null,0,140)
 	var found = bits((saga.letters>>(saga.level*3))&7)
 	var par = saga.place().par
 	var rows = [["Seconds found",str(saga.earned)],["Letters",("%d / 3"%found)],["Falls","%d     3 or fewer for a star"%saga.level_falls],
@@ -411,8 +417,12 @@ func story(h):
 	h.draw_texture_rect(h.menu_shade,Rect2(Vector2.ZERO,h.MID*2),false)
 	var erase = game.mode=="story_confirm"
 	h.star(Vector2(342,168),30,h.GOLD)
-	h.words("Start over?" if erase else Text.TITLE,Vector2(342,262),44,h.PAPER,true,h.display,6)
-	h.words("This erases the story, its seconds and letters." if erase else "%d of 7 hours lit     %d / 21 letters"%[saga.read("done",0),bits(saga.read("letters",0))],Vector2(342,304),20,h.PEARL)
+	if game.mode=="stories":
+		h.words("Choose a story",Vector2(342,262),44,h.PAPER,true,h.display,6,560)
+		buttons(h,game.menu_items(),Vector2(342,340))
+		return
+	h.words("Start over?" if erase else Text.TITLE,Vector2(342,262),44,h.PAPER,true,h.display,6,600)
+	h.words("This erases the story, its seconds and letters." if erase else "Empty page" if not saga.exists() else "%d of 7 hours lit     %d / 21 letters"%[saga.read("done",0),bits(saga.read("letters",0))],Vector2(342,304),20,h.PEARL,true,null,0,600)
 	if not erase: h.words("Your classic journey is kept separately.",Vector2(342,332),17,h.DIM)
 	buttons(h,game.menu_items(),Vector2(342,408))
 
@@ -424,7 +434,7 @@ static func bits(value):
 # Returns true when the story owns this frame.
 func draw(h):
 	match game.mode:
-		"story","story_confirm": story(h)
+		"story","story_confirm","stories": story(h)
 		"shop": shop(h)
 		"tally": tally(h)
 		"talk": talk(h)

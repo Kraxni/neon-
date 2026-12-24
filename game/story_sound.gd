@@ -29,7 +29,7 @@ func setup(quiet):
 		talkers.append(t)
 
 func titled(game):
-	return game.mode in ["title","story","story_confirm"] or (game.mode in ["guide","help","settings"] and game.previous=="title")
+	return game.mode in ["title","story","story_confirm","stories"] or (game.mode in ["guide","help","settings","keys"] and game.previous=="title")
 
 func wanted(game):
 	# What each part should be playing right now, and how loudly.

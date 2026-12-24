@@ -2,6 +2,8 @@ extends Control
 ## A 1280 x 720 canvas. All emblems and menu hitboxes share these coordinates.
 const Atlas = preload("res://game/atlas.gd")
 const Map = preload("res://game/chart.gd")
+const Tongue = preload("res://game/tongue.gd")
+const Keys = preload("res://game/keys.gd")
 const ROMAN = preload("res://art/fonts/cinzel/Cinzel.ttf")
 const TEXT = preload("res://art/fonts/nunito/Nunito.ttf")
 const GOLD = Color("ffd585")
@@ -49,8 +51,17 @@ func button_at(pos):
 		if hitboxes[i].has_point(pos): return i
 	return -1
 
-func words(s,p,px,color=PEARL,center=true,f=null,outline=0):
+# What a string looks like to this player: their language, their keys.
+func say(s): return Keys.fill(Tongue.of(s))
+
+func measure(s,px,f=null): return (f if f else bold).get_string_size(say(s),HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+
+# "wide" shrinks a long translation until it fits its frame.
+func words(s,p,px,color=PEARL,center=true,f=null,outline=0,wide=0):
 	if not f: f=bold
+	s = say(s)
+	if wide>0:
+		while px>11 and f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>wide: px -= 1
 	var start = p
 	if center: start.x -= f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
 	start=start.round()
@@ -128,7 +139,7 @@ func logo(p):
 	words("Elementa",p+Vector2(0,130),92,GOLD,true,display)
 	words("Elementa",p+Vector2(0,128),92,PAPER,true,display)
 	var y = p.y+161
-	words("T H E   B E L L W A K E   I S L E S",Vector2(p.x,y+6),16,GOLD)
+	words(" ".join(Array(say("THE BELLWAKE ISLES").split(""))),Vector2(p.x,y+6),16,GOLD,true,null,0,276)
 	for side in [-1,1]:
 		line(Vector2(p.x+side*143,y),Vector2(p.x+side*228,y),GOLD,1)
 		star(Vector2(p.x+side*230,y),6,GOLD)
@@ -166,28 +177,27 @@ func menu():
 				caption = "Controls"
 				context = "Swing again just as a stroke ends to land it On the dot."
 				y = 586
-				var azerty=DisplayServer.keyboard_get_keycode_from_physical(KEY_W)==KEY_Z
-				var keys = ["ZQSD  /  Arrows" if azerty else "WASD  /  Arrows","Right drag  /  A E" if azerty else "Right drag  /  Q E","Wheel  /  C","Space  /  Shift","Hold click  /  J","1 – 4  /  Tab","F   /   R","M  /  F11"]
+				var keys = ["{W}{A}{S}{D}  /  Arrows","Right drag  /  {Q} {E}","Wheel  /  {C}","{Space}  /  {Shift}","Hold click  /  {J}","1 – 4  /  Tab","{F}  /  {R}","{M}  /  F11"]
 				if game.pad: keys = ["Left stick","Right stick","Press right stick","A  /  B","Hold RT","LB  /  RB","Y  /  Left stick press","Menu"]
 				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dodge roll","Chain 3 casts / Counter","Switch elements","Use, talk  /  Nova","Mute  /  Full screen"]
 				if game.pad:
 					lines[2]="Reset camera"
 					lines[7]="Pause"
 				if game.saga.active and not game.pad and game.free_look:
-					keys[1] = "Mouse  /  A E" if azerty else "Mouse  /  Q E"
-					keys[4] = "Right click  /  J"
-				keys.append("D-pad up  /  LT" if game.pad else "L  /  K  /  Ctrl")
+					keys[1] = "Mouse  /  {Q} {E}"
+					keys[4] = "Right click  /  {J}"
+				keys.append("D-pad up  /  LT" if game.pad else "{L}  /  {K}  /  {Ctrl}")
 				lines.append("Charge  /  Sprint" if game.pad else "Charge  /  Sprint  /  Walk")
-				keys.append("X  /  Hold X" if game.pad else "Left click  /  Hold, G" if game.saga.active else "H  /  Right click")
+				keys.append("X  /  Hold X" if game.pad else "Left click  /  Hold, {G}" if game.saga.active else "{H}  /  Right click")
 				lines.append("Weapon  /  Weapon’s own art" if game.saga.active else "Bellblade")
-				keys.append("D-pad down" if game.pad else "T  /  Middle click")
-				lines.append("Lock   /   Flick stick to switch" if game.pad else "Lock   /   X to switch")
-				band(Vector2(x,402),640,326,GLASS,24)
+				keys.append("D-pad down" if game.pad else "{T}  /  Middle click")
+				lines.append("Lock   /   Flick stick to switch" if game.pad else "Lock   /   {X} to switch")
+				band(Vector2(x,402),680,326,GLASS,24)
 				for i in keys.size():
-					words(keys[i],Vector2(414,280+i*26),19,GOLD,false)
-					words(lines[i],Vector2(647,280+i*26),19,PEARL,false)
+					words(keys[i],Vector2(350,280+i*26),19,GOLD,false,null,0,330)
+					words(lines[i],Vector2(697,280+i*26),19,PEARL,false,null,0,245)
 		star(Vector2(x,117),23,GOLD)
-		words(caption,Vector2(x,195),48,PAPER,true,display,6)
+		words(caption,Vector2(x,195),48,PAPER,true,display,6,760)
 		words(context,Vector2(x,235),21,PEARL,true,bold,5)
 	var choices = game.menu_items()
 	var pitch = 50 if title or choices.size()>6 else 58
@@ -202,9 +212,9 @@ func menu():
 			for sign_x in [-1,1]:
 				star(p+Vector2(sign_x*132,0),9,NIGHT)
 				diamond(p+Vector2(sign_x*171,0),5,GOLD)
-		words(choices[j],p+Vector2(0,7),21,NIGHT if bright else PAPER)
+		words(choices[j],p+Vector2(0,7),21,NIGHT if bright else PAPER,true,null,0,246 if bright else 290)
 	if game.mode in ["title","pause"]:
-		var footer = "D-pad    Select      /      A    Confirm" if game.pad else "Arrows    Select      /      Enter    Confirm      /      M    "+("Unmute" if game.sound.muted else "Mute")
+		var footer = "D-pad    Select      /      A    Confirm" if game.pad else "Arrows    Select      /      Enter    Confirm      /      {M}    "+("Unmute" if game.sound.muted else "Mute")
 		words(footer,Vector2(x,668),16,DIM,true,bold,3)
 
 func heart(p,full):
@@ -243,7 +253,7 @@ func stats():
 		return
 	var place = Map.PLACES[game.stage]
 	band(Vector2(1085,57),348,71,GLASS,22)
-	words(place,Vector2(1085,51),21,GOLD,true,display)
+	words(place,Vector2(1085,51),21,GOLD,true,display,0,320)
 	var task = ""
 	if game.chapter<game.opened:
 		if game.opened<5: task = "Cross to "+Map.PLACES[game.opened]
@@ -260,7 +270,7 @@ func stats():
 		task = Map.VERSES[game.chapter][game.verse]
 	elif game.guarding: task = "Defeat the sentry"
 	else: task = "Clear the husks   •   %d left"%game.battle.enemies.size()
-	words(task,Vector2(1085,77),18,PEARL)
+	words(task,Vector2(1085,77),18,PEARL,true,null,0,330)
 	if game.chapter<4 and game.opened==game.chapter:
 		var total = Map.SCORES[game.chapter].size()
 		for i in total:
@@ -297,9 +307,9 @@ func wheel():
 			draw_arc(p,r+3,-PI*.5,TAU*(1-clampf(game.recovery/game.recovery_length,0,.9999))-PI*.5,64,PEARL,2.6,true)
 	words(Map.ELEMENTS[game.element],center+Vector2(0,53),18,PEARL,true,bold,5)
 	var use = "Use" if game.saga.active else "Chime"
-	words("X   Blade   /   RT   Cast   /   Y   "+use if game.pad else ("Click   Strike   /   Right click   Cast   /   F   " if game.own_mouse() else "Click   Cast   /   H   Blade   /   F   ")+use,Vector2(37,686),17,PEARL,false,bold,5)
+	words("X   Blade   /   RT   Cast   /   Y   "+use if game.pad else ("Click   Strike   /   Right click   Cast   /   {F}   " if game.own_mouse() else "Click   Cast   /   {H}   Blade   /   {F}   ")+use,Vector2(37,686),17,PEARL,false,bold,5)
 	if game.saga.active: words("Menu   Pause" if game.pad else "Esc   Pause",Vector2(1200,686),17,PEARL,true,bold,5)
-	else: words("View   Map   /   Right   Mastery" if game.pad else "V   Map    /    P   Mastery    /    Esc   Pause",Vector2(1068,686),17,PEARL,true,bold,5)
+	else: words("View   Map   /   Right   Mastery" if game.pad else "{V}   Map    /    {P}   Mastery    /    Esc   Pause",Vector2(1068,686),17,PEARL,true,bold,5)
 
 func mark(point,el,danger=false):
 	var cam = game.camera
@@ -396,6 +406,7 @@ func cadence():
 
 func combat():
 	cadence()
+	if game.options.aid: outline_danger()
 	for enemy in game.battle.enemies:
 		var p = enemy.position+Vector3.UP*([2.11,2.55,4.4,4.21,2.28,3.11][enemy.kind])
 		var is_boss = enemy.guardian!=null
@@ -420,7 +431,7 @@ func combat():
 			elif actor.show_call>0: hint = actor.caption
 			elif actor.shift>0 and enemy.kind==2: hint = "Jump the pulse"
 			if hint!="":
-				band(Vector2(640,128),bold.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+62,34,NIGHT,15)
+				band(Vector2(640,128),measure(hint,18)+62,34,NIGHT,15)
 				words(hint,Vector2(640,134),18,GOLD)
 		elif game.camera.is_position_behind(p) or not game.camera.is_position_in_frustum(p):
 			var danger = enemy.state in ["tell","charge"]
@@ -507,6 +518,9 @@ func _draw():
 	if game.mode=="settings":
 		settings()
 		return
+	if game.mode=="keys":
+		key_sheet()
+		return
 	if game.mode=="guide":
 		guide()
 		return
@@ -528,7 +542,7 @@ func _draw():
 
 func toast():
 	var lift = 26 if game.saga.active else 0 # Clears the marker above the element wheel.
-	var w = bold.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+72
+	var w = measure(game.message,19)+72
 	var x = 640
 	# In a champion's ring the hero stands low and the champion high, so news
 	# keeps to the side, under whatever a friend is saying.
@@ -553,59 +567,102 @@ func settings():
 		line(q+d*144,q+d*366,Color("866d58"),1.5)
 		star(q+d*369,6,GOLD)
 	words("Settings",Vector2(640,107),42,PAPER,true,display)
-	var hints = [
-		"Choose the height and distance behind the spirit.",
-		"Adjust camera speed for mouse and right stick.",
-		"Turn off camera shake and changes in field of view.",
-		"Light reduces shadows, particles and viewing distance.",
-		"Mute the whole game without losing your mix.",
-		"Adjust the score, including its combat rhythm.",
-		"Adjust the world, menus, footsteps and attack cues.",
-		"Reverse vertical camera movement on mouse and stick.",
-		"Turn off the brief pause on strong hits and perfect dodges.",
-		"Free look: move the mouse to look, left click strikes, right click casts.",
-		"Settings are saved as you change them."]
+	var o = game.options
 	var choices = game.menu_items()
 	var accent = Color("98ebe0")
+	var last = choices.size()-1
+	var tabs = []
 	for j in choices.size():
 		var bright = game.slot==j
-		var p = Vector2(640,158+j*40+(13 if j==10 else 0))
-		var w = 248 if j==10 else 712
-		hitboxes.append(Rect2(p-Vector2(w*.5,20),Vector2(w,40)))
+		var p = Vector2(640,218+j*52) if j<last else Vector2(640,566)
+		var w = 248 if j==last else 712
+		hitboxes.append(Rect2(p-Vector2(w*.5,24),Vector2(w,48)))
 		if bright:
-			band(p,w+4,42,GOLD,17)
-			band(p,w,38,Color("f6cf80"),16)
-		elif j==10: band(p,w,39,Color("343653"),16)
-		else:
-			line(p+Vector2(-330,20),p+Vector2(330,20),Color("343650"),1)
+			band(p,w+4,46,GOLD,17)
+			band(p,w,42,Color("f6cf80"),16)
+		elif j==last: band(p,w,42,Color("343653"),16)
+		else: line(p+Vector2(-330,26),p+Vector2(330,26),Color("343650"),1)
 		var label = choices[j].split("   /   ")
-		if j==10:
+		if j==last:
 			words("Back",p+Vector2(0,7),21,NIGHT if bright else PAPER)
 			continue
+		var id = o.rows()[j]
 		var color = NIGHT if bright else PEARL
 		if bright: star(p-Vector2(318,0),9,NIGHT)
-		words(label[0],p+Vector2(-292,7),19,color,false)
-		if j in [5,6]:
-			var level = game.sound.music_level if j==5 else game.sound.effects_level
+		words(label[0],p+Vector2(-292,7),20,color,false,null,0,300)
+		if label.size()<2:
+			for k in 3: diamond(p+Vector2(196+k*20,0),4,NIGHT if bright else accent)
+			continue
+		if id in [o.MUSIC,o.NOISES]:
+			var level = game.sound.music_level if id==o.MUSIC else game.sound.effects_level
 			for k in 4:
 				var q = p+Vector2(30+k*25,0)
 				band(q,24,9,(NIGHT if bright else accent) if k<level else Color("5c5b7388"),4)
-		words(label[1],p+Vector2(216,7),19,NIGHT if bright else accent)
+		words(label[1],p+Vector2(216,7),20,NIGHT if bright else accent,true,null,0,164)
 		if bright:
 			for side in [-1,1]:
 				var tip = p+Vector2(216+side*91,0)
 				line(tip+Vector2(-side*6,-6),tip,NIGHT,2)
 				line(tip,tip+Vector2(-side*6,6),NIGHT,2)
-	var hint = "Settings could not be saved." if game.save_failed else hints[clampi(game.slot,0,hints.size()-1)]
-	words(hint,Vector2(640,617),18,GOLD)
-	words("D-pad to adjust     /     B to return" if game.pad else "Arrows to adjust     /     Click to change     /     Esc to return",Vector2(640,653),16,DIM)
+	for i in o.SHEETS.size():
+		var p = Vector2(640+(i-2)*152,154)
+		var open = o.sheet==i
+		hitboxes.append(Rect2(p-Vector2(72,20),Vector2(144,40)))
+		band(p,146,38,GOLD if open else Color("343653"),14)
+		if not open: band(p,142,34,Color("171d3f"),13)
+		words(o.SHEETS[i][0],p+Vector2(0,6),18,NIGHT if open else PEARL,true,null,0,122)
+	var hint = "Settings could not be saved." if game.save_failed else o.HINTS[o.rows()[game.slot]] if game.slot<last else "Settings are saved as you change them."
+	words(hint,Vector2(640,617),18,GOLD,true,null,0,850)
+	words("D-pad to adjust     /     LB / RB to change page     /     B to return" if game.pad else "Arrows to adjust     /     {Q} / {E} to change page     /     Esc to return",Vector2(640,645),16,DIM,true,null,0,850)
+
+# Every action beside its key, in two columns.
+func key_sheet():
+	var o = game.options
+	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0b0d26c2"))
+	band(MID,1080,660,Color("0c1531e8"),62)
+	words("Keys",Vector2(640,92),40,PAPER,true,display)
+	var choices = game.menu_items()
+	for j in choices.size():
+		var bright = game.slot==j
+		var p = Vector2(378+524*floori(j/12.0),144+(j%12)*39)
+		hitboxes.append(Rect2(p-Vector2(250,19),Vector2(500,38)))
+		if bright: band(p,504,38,GOLD,15)
+		else: line(p+Vector2(-236,19),p+Vector2(236,19),Color("343650"),1)
+		words(choices[j],p+Vector2(-230,7),19,NIGHT if bright else PEARL,false,null,0,300)
+		if j>=Keys.ACTIONS.size(): continue
+		var asked = o.waiting==j
+		band(p+Vector2(168,0),124,30,NIGHT if bright else Color("232a55"),9)
+		words("..." if asked else Keys.label(Keys.ACTIONS[j][1]),p+Vector2(168,7),18,GOLD if asked or bright else PAPER,true,null,0,112)
+	if o.waiting>=0:
+		band(Vector2(640,633),660,44,GOLD,16)
+		words("Press a new key     /     Esc to keep the old one",Vector2(640,640),19,NIGHT,true,null,0,620)
+	else: words("Pick an action, then press its new key.",Vector2(640,640),18,GOLD)
+
+# The colour aid: whatever is about to hurt gets a shape of its own, black and
+# white, so nothing depends on telling red from green.
+func outline_danger():
+	var cam = game.camera
+	for shot in game.battle.shots:
+		var at = shot.node.global_position
+		if not shot.enemy or cam.is_position_behind(at) or not cam.is_position_in_frustum(at): continue
+		var q = cam.unproject_position(at)
+		rim(q,17,NIGHT,7)
+		rim(q,17,PAPER,3)
+	for foe in game.battle.enemies:
+		if foe.hp<=0 or not foe.state in ["tell","charge","leap"]: continue
+		var p = foe.position+Vector3.UP*(foe.body.position.y+1.5)
+		if cam.is_position_behind(p) or not cam.is_position_in_frustum(p): continue
+		var q = cam.unproject_position(p)-Vector2(0,34)
+		poly(q,[[0,-20],[21,16],[-21,16]],NIGHT)
+		poly(q,[[0,-14],[15,12],[-15,12]],PAPER)
+		words("!",q+Vector2(0,10),20,NIGHT)
 
 func guide():
 	var decks = [
 		["The journey","Tune the marked shrines and clear the husks to lower each gate."],
 		["Weakness","The icon by a health bar shows which element deals double damage."],
 		["Reactions","Hit one foe with two different elements within 2.6 seconds."],
-		["Full chord","Add a third element within 2.45 seconds to gain Nova and recharge L."],
+		["Full chord","Add a third element within 2.45 seconds to gain Nova and recharge {L}."],
 		["Steam","Fire + Water slows groups. Water + Nature restores one heart."],
 		["Gales","Wind + Water clears shots. Wind + Nature roots smaller foes."],
 		["Wildfire","Add Fire to Nature or Wind for an explosion."],
@@ -618,8 +675,8 @@ func guide():
 	words("Field notes",Vector2(640,117),42,PAPER,true,display)
 	for j in decks.size():
 		var y=164+36*j
-		words(decks[j][0],Vector2(204,y),19,GOLD,false)
-		words(decks[j][1],Vector2(387,y),18,PEARL,false)
+		words(decks[j][0],Vector2(174,y),19,GOLD,false,null,0,190)
+		words(decks[j][1],Vector2(377,y),18,PEARL,false,null,0,790)
 	var pos=Vector2(640,616)
 	band(pos,303,48,GOLD,22)
 	hitboxes.append(Rect2(pos-Vector2(150,24),Vector2(300,48)))

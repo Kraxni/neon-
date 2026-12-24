@@ -40,7 +40,7 @@ func step(s,dt,move,airborne,sprint,tuck,impact):
 		s.gait += dt*omega*lerpf(.54,1.0,walk)*(1.0-.72*airborne)
 	s.footfall = int(s.gait/PI)!=int(old/PI) and airborne<.08 and pace>1.02 and tuck<.08
 	var weight = smoothstep(.0,2.48,speed)*(1.0-airborne)*(1.0-tuck)
-	var stride = .103+.026*walk+.037*sprint
+	var stride = .108+.034*walk+.042*sprint
 	var stance = clampf(2.0*stride*omega/(TAU*maxf(.42,gait_velocity)),.091,.43)
 	contact = 0.0
 	for j in 2:
@@ -81,7 +81,7 @@ func step(s,dt,move,airborne,sprint,tuck,impact):
 		targets[j] = foot
 		soles[j] = foot+sole*Vector3(0,-ANKLE,.042)
 	var wave = sin(s.gait*2.-stance*TAU)
-	spring = lerpf(spring,weight*(.043-.041*cos(s.gait*2.-stance*TAU)+.017*sprint*wave),1-exp(-dt*26))
+	spring = lerpf(spring,weight*(.056-.056*cos(s.gait*2.-stance*TAU)+.017*sprint*wave),1-exp(-dt*26))
 	travel = weight*position_bias(s.gait)
 
 # A fighting stance over whatever the gait was doing: feet apart, one leading,

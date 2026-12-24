@@ -131,8 +131,13 @@ func guard(i):
 func enlist(foe,index,kind,element,p):
 	add_child(foe)
 	foe.build(game,index,kind,element,p)
+	toughen(foe)
 	enemies.append(foe)
 	return foe
+
+func toughen(foe):
+	foe.maximum = maxi(1,roundi(foe.maximum*game.options.terms().hp))
+	foe.hp = foe.maximum
 
 func toggle_lock():
 	if locked:
@@ -649,6 +654,7 @@ func nova():
 	var center=game.player.position
 	game.spirit.cast_pose(3)
 	game.camera.shake=.18
+	game.options.shake(.7,1.0,.35)
 	game.invincible=maxf(game.invincible,.58)
 	game.sound.cue("open",1.41,-8)
 	ribbons.hit(center+Vector3.UP*.24,el,4.6)
