@@ -462,6 +462,58 @@ func between(index):
 	stand_at(w.spawn,Vector3.FORWARD)
 	tick(10)
 
+# Every detour, on foot, to whatever lies at the end of it.
+func detours(index):
+	var main = w.route
+	var slips = s.level_falls
+	# The fights are played later: here the rings stay open.
+	var before = s.flags.duplicate()
+	for a in w.arenas: s.flags[a.id] = true
+	for way in w.spurs:
+		if w.arenas.any(func(a): return a.endless): continue
+		var home = way.home
+		var spur = way.plats
+		for item in w.props:
+			if item.kind=="crate" and item.tag=="crate" and w.over(home,item.p): w.struck(item.p,.5,0,Vector3.FORWARD)
+		# Start well inside: a pouffe near the edge would bounce the bot for ever.
+		var near = w.nearest(home,spur[0].p,1.2)
+		stand_at(near.move_toward(Vector3(home.p.x,near.y,home.p.z),2.4),Vector3.FORWARD)
+		tick(4)
+		w.route = [{"plat":home}]+spur.map(func(q): return {"plat":q})
+		for i in spur.size():
+			var spring = w.props.any(func(q): return q.kind=="shroom" and w.over(spur[i],q.p))
+			if spring and i+1<spur.size():
+				rebound(spur[i],spur[i+1])
+				continue
+			if not reach_plat(spur[i],"detour %d"%index): break
+		var last = spur.back()
+		for item in w.props:
+			if item.kind=="letter" and w.over(last,item.p):
+				walk(item.p,.5)
+				tick(4)
+				check(not item.on,"letter %d can be picked up"%item.index)
+	w.route = main
+	s.flags = before
+	check(s.level_falls-slips<=6,"the detours of hour %d are fair (%d falls)"%[index,s.level_falls-slips])
+	check(range(4).all(func(i): return (s.letters>>s.post(index,i))&1),"all four letters of hour %d found on foot"%index)
+	s.level_falls = slips
+	stand_at(w.spawn,Vector3.FORWARD)
+	tick(10)
+
+# A ledge that is all pouffe: land on it, and leave again from the top of the bounce.
+func rebound(ledge,next):
+	for i in 600:
+		if s.rooted and s.stand==next: break
+		var thrown = g.jump>9 or g.player.position.y+g.spirit.position.y>next.p.y+.35
+		if s.rooted and s.stand!=ledge:
+			var edge = w.nearest(s.stand,ledge.p,.35)
+			if Map.flat(edge-g.player.position).length()>.3: toward(edge,.12)
+			else: signal_key(KEY_SPACE,true)
+		else: toward(spot(next if thrown and g.jump<9 else ledge),.12)
+		tick()
+	signal_key(KEY_SPACE,false)
+	hold([])
+
 # The big moments go through the same keys, with the lens left to itself.
 var pilot = null
 func drive(steer):
@@ -533,6 +585,7 @@ func play_chapter(index):
 	check(s.level==index and g.mode in ["play","talk"],"hour %d begins"%index)
 	tick(60)
 	between(index)
+	detours(index)
 	for r in w.route.duplicate():
 		if g.mode=="tally": break
 		if r.has("plat"):

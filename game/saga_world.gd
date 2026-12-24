@@ -26,6 +26,8 @@ var spawn = O
 var secret = []
 var optional = false
 var route = []
+# Every detour: the island it leaves from, and its ground in the order it is walked.
+var spurs = []
 # Filled by seal(): the few records that need work every tick or every bolt.
 var movers = []
 var crystals = []
@@ -428,6 +430,12 @@ func decorate(plat):
 			if Map.flat(item.p-q).length()<(2.6 if item.kind in ["person","shroom","letter"] else 1.7) and absf(item.p.y-q.y)<6: free = false
 		for other in plats:
 			if other!=plat and other.shape!="disc" and over(other,q,.9) and absf(other.p.y-q.y)<5: free = false
+		# Nothing stands in the doorway of a detour.
+		for spur in spurs:
+			if spur.home!=plat: continue
+			var way = Map.flat(spur.plats[0].p-plat.p)
+			var along = clampf(Map.flat(q-plat.p).dot(way.normalized()),0,way.length())
+			if Map.flat(q-plat.p).distance_to(way.normalized()*along)<1.7: free = false
 		if not free: continue
 		if rim:
 			# Arena fighters need the floor, so its scenery floats beside it.

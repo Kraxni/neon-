@@ -22,10 +22,14 @@ The hours of the stolen day have become places. There are seven of them, from Si
 - **The held minute.** Late in the story, V holds the whole world still for a moment while you keep moving.
 - **Champions.** Every hour ends in a fight that changes as it goes on. The Overwinder sends clock hands round the ring, the Hushkeeper shuts the floor like a book, Old Rush Hour brings the traffic and the Unfiled crosses out the days you stand on.
 - **Climbing.** Story ground has real edges. Expect crumbling steps, moving and blinking platforms, steam pistons, mushrooms, updrafts and a pneumatic post tube. A fall costs one heart, never the last one.
+- **A foe that lives there.** Every hour has one enemy of its own, with its own answer: a toaster that must reload, a kettle Water puts out, a bookworm a heavy blow shakes loose, a weathercock that gets dizzy, a snuffer you can only see by its candle, a paper doll that fights on as two halves, and a metronome that hurries everybody.
+- **A floor with rules.** Kitchen scales sink on your side and lift the other. Conveyor belts carry you. Pages turn over each time you jump. Balloons do the climbing. Star stairs last as long as their lamp, and coloured paper holds only the matching element. The last hour uses all six.
 - **Two big moments an hour.** Slide down spilt milk in a saucer, outrun an alarm clock the size of a house, fall into a book, glide through a storm on somebody’s umbrella, ride one long pencil line and fall upwards through the clockwork. On two moving decks the scenery hits back, and it hits the enemies as well. Lose your way and you start again at the last bend, never with fewer than one heart.
 - **Between the minutes.** Every hour has a crack of light in it. Step through for a hidden course, and something that somebody lost. Give it back in the Waiting Room and they will show you a trick worth having.
 - **Puzzles.** Slide blocks, aim mirrors, sing lullabies back to sleeping bells and cross tile fields without stepping on a tile twice. The bell beside a block puzzle resets it.
-- **The Waiting Room.** Spend loose seconds at Tock’s counter on seven upgrades, have a weapon reworked in one of two ways, reread the day, or try the Endless Queue. Every hour hides three undelivered letters and awards three stars. The best ending needs sixty seconds saved from friends and letters.
+- **The Waiting Room.** Spend loose seconds at Tock’s counter on seven upgrades, have a weapon reworked in one of two ways, reread the day, or try the Endless Queue. Every hour hides four undelivered letters and awards three stars. The best ending needs sixty seconds saved from friends and letters.
+
+![The good china, and two toasters](docs/story_brunch.jpg)
 
 ![The Unfiled, in the hour that does not exist](docs/story_unfiled.jpg)
 
@@ -148,11 +152,12 @@ godot --headless --script tests/run.gd
 godot --headless --script tests/journey.gd
 godot --headless --script tests/story.gd
 godot --headless --script tests/fights.gd
+godot --headless --script tests/tricks.gd
 godot --headless --script tests/options.gd
 godot --windowed --resolution 1280x720 --script tests/showcase.gd
 ```
 
-The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. The story suite plays The Missing Tuesday from the title menu to its epilogue with real key events, solves each puzzle and checks falls, defeat, the shop and saves. Add `-- --hour=3` to play a single hour, numbered from 0. It also walks every hidden course. The fights suite covers the husks, weapon reworks, champion gestures and the staging of conversations. The options suite covers settings, keys, difficulty and both languages. All of them use isolated save files.
+The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. The story suite plays The Missing Tuesday from the title menu to its epilogue with real key events, solves each puzzle and checks falls, defeat, the shop and saves. Add `-- --hour=3` to play a single hour, numbered from 0. It also walks every hidden course and every side path, and picks up all twenty-eight letters. The tricks suite checks the rules of the six special floors and what each hour must contain. The fights suite covers the husks, weapon reworks, champion gestures and the staging of conversations. The options suite covers settings, keys, difficulty and both languages. All of them use isolated save files.
 
 Every push runs these suites on GitHub and then builds the game for Windows and Linux. Open the latest run under **Actions → Game** and take `Elementa-Windows` from its artifacts. Extract everything and open `Elementa.exe`.
 

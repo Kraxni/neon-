@@ -121,6 +121,8 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/saga.gd` | Rules, saves, scenes, arenas, footing and menus |
 | `game/saga_world.gd` | One chapter's platforms, props and puzzles |
 | `game/saga_levels.gd` | The layouts, front to back, as gaps and rises |
+| `game/saga_acts.gd` | The second act of each hour, and the helpers every layout is written with |
+| `game/tricks.gd` | Floors with rules: scales, belts, pages, balloons, star stairs, coloured paper |
 | `game/saga_script.gd` | Every spoken line, letters and the shop |
 | `game/gaps.gd` | The hidden course in each hour and the lost things |
 | `game/moments.gd` | The charts, words and numbers of the fourteen big moments |
@@ -136,6 +138,7 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/figure.gd` | The hero’s fighting poses, blended over the 36-joint rig |
 | `game/flair.gd`, `art/flair.gdshader` | Impact stars, waves, cracks, trails, afterimages and warning glints in one MultiMesh |
 | `game/foe.gd`, `game/fuse.gd`, `game/champion.gd` | Story enemies, the Fusewick and the sculpted champions |
+| `game/resident.gd` | The seven enemies that belong to one hour each |
 | `game/stagecraft.gd` | What each champion's ring does: clock hands, book, traffic, crossed out days |
 | `game/story_sound.gd` | Score layers and spoken syllables, `audio/story` |
 | `tools/blender/` | `cast`, `husks`, `bosses`, `arms`, `lands`, `props` and `pages`, all built on `forge.py` (Blender 5.3 Python module) |
@@ -159,6 +162,14 @@ Every figure of the story bends. `godot --headless --path . -s tools/flesh.gd` r
 A ride is a curve and a chart with one word per beat. `#` is an obstacle, `_` a low bar, `x` a hole, `>` a push, `~` something that moves; a whole row of `-` is a bar across, `=` a gap and `^` a ramp. `ride.gd` finds the cheapest way through and lays the seconds along it. If `toll` is 50 or more, the chart cannot be ridden clean and `tests/story.gd` fails. Chases are written in `saga_levels.gd` as ordinary steps between `chase(id)` and `close()`. `tests/pilot.gd` drives all of them with real keys.
 
 The models come from `tools/blender/rides.py`.
+
+### Second acts
+
+`side(builder)` lays a detour and remembers its island and ground in `world.spurs`. Scenery keeps out of its doorway, and `tests/story.gd` walks each one with real keys. A trick floor is an ordinary `slab` with `{"trick": kind}`. None of them counts as safe ground, so a fall returns to the last island.
+
+The seven acts took the bot's playing time for the whole story from about 1170 to about 1750 seconds. The bot does not read, search or think about puzzles. Three hours for a person is an estimate that nobody has measured.
+
+Fights in the new rings were checked with the same two bots as below. The slow one comes close to losing once in each closing ring of hours 3, 5 and 6; the quick one never drops below three hearts.
 
 ### Materials
 
