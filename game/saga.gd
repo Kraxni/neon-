@@ -30,6 +30,7 @@ var game
 var kit
 var cast = preload("res://game/saga_cast.gd").new()
 var page = preload("res://game/saga_hud.gd").new()
+var board = preload("res://game/notice_board.gd").new()
 var world = null
 var active = false
 var level = HUB
@@ -56,6 +57,11 @@ var bonds = []
 var keeps = []
 var returned = []
 var endings = []
+# Best runs by hour, wagers won, the champions' round, and the coat on the hook.
+var trials = {}
+var dares = []
+var rush = {}
+var coat = 0
 
 # Chapter in progress
 var earned = 0
@@ -68,6 +74,10 @@ var boss = null
 var boss_phase = 0
 var ring_trick = null
 const Gaps = preload("res://game/gaps.gd")
+const Outing = preload("res://game/outing.gd")
+const Wagers = preload("res://game/wagers.gd")
+# A run, a wager or the champions' round, while one is on.
+var outing = null
 var direction = preload("res://game/direction.gd").new()
 var spills = preload("res://game/spill.gd").new()
 # Times the hero has gone down in each ring. Friends notice.
@@ -125,6 +135,7 @@ func setup(world_game):
 	cast.kit = kit
 	cast.game = game
 	page.setup(self)
+	board.setup(self)
 	direction.setup(self)
 	game.add_child(spills)
 	spills.setup(game)
@@ -147,8 +158,10 @@ func shelf():
 
 func save():
 	var c = game.config
+	# Nothing that happens on an outing belongs to the story.
+	var here = [HUB,[],"",0,0.0,0] if outing else [level,flags.keys(),checkpoint,earned,level_time,level_falls]
 	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],["arms",arms],["forms",forms],
-		["level",level],["flags",flags.keys()],["checkpoint",checkpoint],["best",best],["queue",queue_best],["bonds",bonds],["keeps",keeps],["returned",returned],["endings",endings],["earned",earned],["time",level_time],["slips",level_falls]]:
+		["level",here[0]],["flags",here[1]],["checkpoint",here[2]],["trials",trials],["dares",dares],["rush",rush],["coat",coat],["best",best],["queue",queue_best],["bonds",bonds],["keeps",keeps],["returned",returned],["endings",endings],["earned",here[3]],["time",here[4]],["slips",here[5]]]:
 		c.set_value(section(volume),pair[0],pair[1])
 	game.save_failed = c.save(game.save_path)!=OK
 	if not game.save_failed: game.last_save = 1.4
@@ -174,6 +187,11 @@ func begin(resume):
 	keeps = Array(read("keeps",[])) if resume else []
 	returned = Array(read("returned",[])) if resume else []
 	endings = Array(read("endings",[])) if resume else []
+	trials = read("trials",{}).duplicate(true) if resume else {}
+	dares = Array(read("dares",[])) if resume else []
+	rush = read("rush",{}).duplicate() if resume else {}
+	coat = read("coat",0) if resume else 0
+	outing = null
 	if resume: here = clampi(read("level",HUB),HUB,mini(LAST,done))
 	active = true
 	enter(here,resume)
@@ -220,12 +238,14 @@ func enter(index,resume=false):
 		level_time = read("time",0.0)
 		level_falls = read("slips",0)
 	neutral()
+	Outing.wear(self)
 	dismount()
 	if world: world.free()
 	world = World.new()
 	add_child(world)
 	world.setup(self)
 	Levels.new().build(world,index)
+	if outing: outing.dress(world)
 	world.seal()
 	if wick==null:
 		wick = cast.make("wick",self)
@@ -240,6 +260,7 @@ func enter(index,resume=false):
 	respawn()
 	game.attune(power(),false)
 	save()
+	if outing: return
 	var info = place()
 	game.shout(info.name+"    •    "+info.sub,3.6)
 	if index==HUB: welcome()
@@ -261,11 +282,14 @@ func place():
 	return Script_.CHAPTERS[level] if level>=0 else {"name":"The Waiting Room","sub":"Please take a ticket"}
 
 func power():
+	if outing: return arms.max()
 	return Script_.CHAPTERS[level].power if level>=0 else mini(3,done)
 
 func close():
 	# Hand the scene back to the title screen.
 	active = false
+	outing = null
+	game.spirit.robe()
 	Map.arenas.clear()
 	game.battle.clear()
 	dismount()
@@ -302,6 +326,7 @@ func close():
 	game.camera.reset_physics_interpolation()
 
 func spawn_point():
+	if outing and outing.spawn()!=null: return outing.spawn()
 	if checkpoint!="":
 		for item in world.props:
 			if item.kind=="lantern" and item.id==checkpoint:
@@ -309,7 +334,7 @@ func spawn_point():
 	return world.spawn
 
 func respawn():
-	if arena and game.health<=0: stumbles[arena.id] = stumbles.get(arena.id,0)+1
+	if arena and game.health<=0 and outing==null: stumbles[arena.id] = stumbles.get(arena.id,0)+1
 	spills.clear()
 	arena = null
 	boss = null
@@ -365,7 +390,8 @@ func place_hero(p):
 	coyote = .1
 
 func max_hearts():
-	return 5+helping()+game.options.terms().hearts+int(owns("heart1"))+int(owns("heart2"))+int(thanked(6))
+	var full = 5+helping()+game.options.terms().hearts+int(owns("heart1"))+int(owns("heart2"))+int(thanked(6))
+	return outing.hearts(full) if outing else full
 
 func armed(el): return el in arms
 
@@ -384,7 +410,7 @@ func take_weapon(item):
 
 func owns(id): return active and id in owned
 
-func has(flag): return flags.has(flag)
+func has(flag): return flags.has(flag) or outing!=null and outing.given(flag)
 
 func earn(flag,text=""):
 	if flags.has(flag): return
@@ -397,6 +423,7 @@ func earn(flag,text=""):
 	save()
 
 func pay(amount,p):
+	if outing: return outing.pocket(amount,p)
 	wallet += amount
 	earned += amount
 	game.sound.cue("seed",randf_range(1.35,1.55),-14)
@@ -430,7 +457,7 @@ func owed_to(who):
 	return -1
 
 func notice_gap():
-	if "met_gap" in bonds or arena or game.mode!="play" or not wick_here(): return
+	if outing or "met_gap" in bonds or arena or game.mode!="play" or not wick_here(): return
 	bonds.append("met_gap")
 	bark_rest = 0
 	bark("wick","Psst! There’s a crack in the minute. I came out of one JUST like that. Something’s glinting in there!",6.0)
@@ -479,7 +506,8 @@ func light(item):
 	game.sound.cue_at("fire",item.p,1.2,-4)
 	game.burst(item.p+Vector3.UP*1.6,"ffc24e",26,3)
 	game.shout("Lantern lit",1.4)
-	banter_wait = 2.2
+	if outing: outing.split(item.id)
+	else: banter_wait = 2.2
 	save()
 
 func buy(index):
@@ -568,6 +596,7 @@ var report = null
 func bruise():
 	if not active: return
 	bruises += 1
+	if outing: outing.hurts += 1
 	owed = OWED*game.options.terms().owed if game.health>0 else 0.0
 	repaid = 0.0
 	# The blow that lands also clears a little air to stand up in.
@@ -618,6 +647,7 @@ func on_parry():
 func on_kill(foe):
 	if not active: return
 	pay(30 if foe.guardian else 2+int(thanked(3))+game.battle.brawl.rank()+(10 if foe.get("elite") else 0),foe.position+Vector3.UP)
+	if outing: outing.on_kill(foe)
 	if foe.guardian:
 		for other in game.battle.enemies: other.hp = 0
 		var figure = foe.get_meta("figure") if foe.has_meta("figure") else null
@@ -630,7 +660,7 @@ func on_kill(foe):
 
 # Twice beaten in the same ring, the third try starts a little kinder. Never on Fierce.
 func helping():
-	if arena==null or game.options.terms().hp>1.0: return 0
+	if arena==null or outing or game.options.terms().hp>1.0: return 0
 	return clampi(stumbles.get(arena.id,0)-1,0,2)
 
 func enter_arena(a):
@@ -643,7 +673,7 @@ func enter_arena(a):
 	comebacks = 0
 	fight_time = 0.0
 	game.battle.brawl.best = 0
-	wave = 0
+	wave = outing.first_wave(a) if outing else 0
 	game.quiet = false
 	a.ring.show()
 	game.sound.cue("warn",.7,-6)
@@ -668,6 +698,7 @@ func summon(e):
 	if e.size()>4:
 		if e[4] is String: foe.elite = true
 		else: foe.theme = e[4]
+	if outing and outing.card.get("late",false) and "elite" in foe: foe.elite = true
 	# A word of advice the first time each new sort turns up.
 	var tag = "met_late" if foe.get("elite") else "met%d"%role
 	if not tag in bonds and Script_.MEETINGS.has(tag) and wick_here() and level!=HUB:
@@ -695,7 +726,7 @@ func spawn_wave():
 			ring_trick = preload("res://game/stagecraft.gd").new()
 			add_child(ring_trick)
 			ring_trick.setup(self,foe,arena.boss,arena)
-	if boss==null and arena.waves.size()>1 or arena.endless:
+	if boss==null and arena.waves.size()>1 and (outing==null or outing.kind!="trial") or arena.endless:
 		game.shout("Wave %d"%(wave+1) if arena.endless else "Wave %d of %d"%[wave+1,arena.waves.size()],1.4)
 
 func wave_done():
@@ -717,16 +748,18 @@ func wave_done():
 	a.ring.hide()
 	judge()
 	host(a)
-	if a.finale:
+	if a.finale and outing==null:
 		if not world.props.any(func(q): return q.kind=="person" and q.who=="bombazine" and q.get("guest",false)): world.guest("bombazine",a.center+Vector3(-3.4,0,-1),PI/2)
 	game.quiet = true
-	game.heal()
+	# Between champions the outing has its own sums.
+	if outing==null: game.heal()
 	game.health = mini(game.health,max_hearts())
 	game.sound.play_song(false)
 	game.sound.flourish("triumph" if a.boss else "clear",level)
 	game.spirit.acting.rejoice()
 	earn(a.id,"The hour breathes again" if a.boss else "Clear")
-	if a.outro!="": play(a.outro,complete if a.finale else Callable())
+	if outing: outing.cleared(a)
+	elif a.outro!="": play(a.outro,complete if a.finale else Callable())
 
 # How well it went, said once and paid for.
 func judge():
@@ -737,7 +770,7 @@ func judge():
 
 # A champion with a face waits in the ring, and stays once the fight is over.
 func host(a):
-	if a.actor!="": world.guest(a.actor,a.center+Vector3(0,0,-4),0,true)
+	if a.actor!="" and (outing==null or outing.kind=="rush"): world.guest(a.actor,a.center+Vector3(0,0,-4),0,true)
 
 # A champion changing its mind moves the whole ring.
 func upheaval(foe):
@@ -778,7 +811,7 @@ func boss_shift():
 # --- Scenes ---------------------------------------------------------------
 
 func play(id,then=Callable()):
-	if not Script_.SCENES.has(id):
+	if outing or not Script_.SCENES.has(id):
 		if then.is_valid(): then.call()
 		return
 	flags["seen:"+id] = true
@@ -1087,10 +1120,11 @@ func fall(dt):
 	if not rooted:
 		coyote = maxf(0,coyote-dt)
 		# A dodge in the air holds its height until it is spent.
-		if game.dash>0: game.jump = dt*11.75
+		var heft = dt*(outing.heft() if outing else 1.0)
+		if game.dash>0: game.jump = heft*11.75
 		var before = feet
-		feet += (game.jump-11.75*dt)*dt
-		game.jump = maxf(-24.0,game.jump-dt*23.5)
+		feet += (game.jump-11.75*heft)*dt
+		game.jump = maxf(-24.0,game.jump-heft*23.5)
 		if game.jump<=0:
 			var plat = world.footing(pos,before-world.STEP*.45)
 			if plat and plat.p.y>=feet:
@@ -1141,7 +1175,7 @@ func launch(from,to):
 func ride(dt):
 	if flight==null: return false
 	if flight.has("rush"):
-		flight.rush.tick(dt)
+		flight.rush.tick(dt*(outing.haste() if outing else 1.0))
 		return true
 	flight.age += dt
 	var u = minf(1,flight.age/flight.time)
@@ -1184,6 +1218,7 @@ func tick_wick(dt):
 func tick(dt):
 	draught = Vector3.ZERO
 	level_time += dt
+	if outing and outing.tick(dt): return
 	direction.lights(dt)
 	see_out(dt)
 	var facing_one = is_instance_valid(boss) and boss.hp>0
@@ -1342,8 +1377,10 @@ func use(item):
 			game.mode = "shop"
 			game.slot = 0
 			game.battle.cancel_charge()
+		"board": open_board()
 		"finish":
-			play("end%d"%(level+1),complete)
+			if outing: outing.arrive()
+			else: play("end%d"%(level+1),complete)
 
 func interact():
 	if flight or arena: return
@@ -1393,6 +1430,46 @@ func to_hub():
 	if closing and Script_.SCENES.has("epilogue_"+kind):
 		play("epilogue_"+kind)
 		save()
+
+# --- The notice board -----------------------------------------------------
+
+func board_spot():
+	for item in world.props:
+		if item.kind=="board": return item.p
+	return world.spawn
+
+func open_board():
+	if not "met_board" in bonds:
+		bonds.append("met_board")
+		play("board5" if done==5 else "board",open_board)
+		save()
+		return
+	game.mode = "board"
+	game.slot = board.came_from
+	game.battle.cancel_charge()
+
+# Home from an outing, back in front of the board.
+func come_back():
+	outing = null
+	enter(HUB)
+	var p = board_spot()
+	place_hero(world.nearest(stand,p+(world.O-p).normalized()*1.7,.8))
+	game.spirit.facing = Map.flat(p-game.player.position).normalized()
+	game.camera.follow(.01,game.player.position,0,false,false,true)
+	game.camera.reset_physics_interpolation()
+
+# Trying coats on: the spirit turns round for the lens.
+func fitting(dt):
+	var list = Outing.wardrobe(self)
+	var tint = Wagers.COATS[game.slot if game.slot<Wagers.COATS.size() else coat].tint
+	if game.slot>=Wagers.COATS.size() or game.slot in list: game.spirit.robe(tint)
+	else: game.spirit.robe(["3a3d58","484b68","2a2c44"])
+	game.camera.reach = lerpf(game.camera.reach,4.3,1-exp(-dt*6))
+	game.camera.orbit = lerpf(game.camera.orbit,.16,1-exp(-dt*6))
+	var view = game.camera.global_basis
+	game.spirit.facing = Map.flat(view.z).normalized().rotated(Vector3.UP,.8*sin(Time.get_ticks_msec()*.0009))
+	game.spirit.animate(dt,Vector3.ZERO,0,0)
+	game.camera.follow(dt,game.player.position+Map.flat(view.x).normalized()*1.15,0,false,false)
 
 const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffd9b0",3:"8f9bc4",4:"6a5aa8",5:"e3d6ea",6:"d98a86"}
 const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"4f8fa8",3:"39406f",4:"150f33",5:"7f8cc8",6:"4a2350"}
@@ -1446,9 +1523,10 @@ func menu_items(mode):
 				for f in pair: list.append(f[0])
 			return list+["Back to the counter"]
 		"tally": return ["On to the Waiting Room","Play this hour again"]
-	return []
+	return board.items(mode)
 
 func activate(choice):
+	if active and board.activate(choice): return true
 	match choice:
 		"The Missing Tuesday":
 			if shelf().any(func(s): return not "Empty" in s):

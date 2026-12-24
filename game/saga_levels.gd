@@ -42,9 +42,10 @@ func hub():
 		var a = lerpf(-1.32,1.32,i/6.0)
 		w.door(i,sin(a)*10.2,0,-cos(a)*10.2,a)
 	w.shop(4.4,0,7.6)
+	if done>0: w.notices(-10.3,0,.9,1.42)
 	# While Tuesday is missing, only the Evening is left to mind the counter.
 	if done!=5:
-		w.person("bombazine",-7.6,0,4.2,1.2,"")
+		w.person("bombazine",4.7,0,-2.6,-.45,"")
 		w.person("nettle",7.6,0,4.0,-1.2,"")
 		w.person("tock",6.0,0,7.0,-1.6,"")
 	if done in [2,3] or done>6: w.person("almanac",-4.6,0,7.2,2.2,"")

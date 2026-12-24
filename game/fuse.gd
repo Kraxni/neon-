@@ -67,6 +67,7 @@ func explode():
 	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.12)
 	for foe in game.battle.enemies:
 		if foe==self or foe.hp<=0: continue
+		if game.saga.outing: game.saga.outing.struck("blast")
 		var gap = Map.flat(foe.position-position)
 		if gap.length()>BLAST+foe.radius: continue
 		foe.blasted(70 if batted else 34,gap.normalized())

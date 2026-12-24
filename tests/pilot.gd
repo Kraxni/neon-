@@ -6,6 +6,9 @@ var g
 var s
 var held = []
 var hopped = 0.0
+# How far ahead it looks on a track, and how late it still goes under a press.
+var look = .32
+var nerve = .77
 
 func event(code,on):
 	var e = InputEventKey.new()
@@ -44,14 +47,16 @@ func steer():
 		if want.y>r.b+.25: keys.append(KEY_W)
 		if want.y<r.b-.25: keys.append(KEY_S)
 		return hold(keys)
-	var want = r.safe(r.s+r.speed*.32)
+	var want = r.safe(r.s+r.speed*look)
 	if r.style.form=="lanes":
 		var lane = clampi(roundi(r.safe(r.s+r.speed*.10)/r.style.half)+1,0,2)
 		if lane<r.lane and held.is_empty(): keys.append(KEY_A)
 		if lane>r.lane and held.is_empty(): keys.append(KEY_D)
 	else:
-		if want<r.a-.2: keys.append(KEY_A)
-		if want>r.a+.2: keys.append(KEY_D)
+		# Allow for the drift that is already there.
+		var at = r.a+r.va*.12
+		if want<at-.12: keys.append(KEY_A)
+		if want>at+.12: keys.append(KEY_D)
 	hold(keys)
 	if r.b>0: return
 	for h in r.holes:
@@ -90,7 +95,7 @@ func flee():
 	var goal = s.world.nearest(next,at,.9)
 	var way = Map.flat(goal-at)
 	if s.rooted:
-		if next.has("stamp") and r.beat(next)+.85/2.7>.77 and r.beat(next)<.98 and r.gap()>4.0:
+		if next.has("stamp") and r.beat(next)+.85/2.7>nerve and r.beat(next)<.98 and r.gap()>4.0:
 			if s.stand==null or not s.stand.has("stamp") or r.beat(s.stand)<.70: return hold([])
 		go(way)
 		var edge = at+way.normalized()*.42

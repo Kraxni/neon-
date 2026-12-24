@@ -270,6 +270,9 @@ func shout(text,duration=1.8):
 	message_time = duration
 
 func attune(next,announce=true):
+	if announce and saga.outing and saga.outing.locked(next):
+		sound.cue("warn",1.5,-16)
+		return
 	if next>chapter:
 		shout(Map.ELEMENTS[next]+" returns in a later hour" if saga.active else Map.ELEMENTS[next]+" awakens at "+Map.PLACES[next])
 		return
@@ -660,8 +663,10 @@ func _physics_process(dt):
 	flick = move_toward(flick,0,dt*420)
 	hud.queue_redraw()
 	fading = maxf(0,fading-dt)
+	if mode=="coats": saga.fitting(dt)
 	if mode=="lost":
 		spirit.defeat(dt)
+		if saga.outing: saga.outing.mourn(dt)
 		return
 	if mode in ["play","title","won"]:
 		RenderingServer.global_shader_parameter_set("spirit_pos",player.position+Vector3.UP*spirit.position.y)
@@ -718,6 +723,7 @@ func menu_items():
 			return ["The Missing Tuesday","Begin journey","Controls","Field notes","Settings"]
 		"pause":
 			if saga.active:
+				if saga.outing: return ["Resume","Controls","Settings","Start again","Back to the board","Save and return to title","Quit game"]
 				var list = ["Resume","Controls","Settings","Return to lantern"]
 				if saga.level>=0: list.append("Leave for the Waiting Room")
 				return list+["Save and return to title","Quit game"]
@@ -836,6 +842,7 @@ func _unhandled_input(e):
 			jump = minf(jump,4.9)
 	if not e.pressed or (e is InputEventKey and e.echo): return
 	pad=e is InputEventJoypadButton
+	if mode=="lost" and saga.outing: return
 	var key = e.physical_keycode if e is InputEventKey else -1
 	var button = e.button_index if pad else -1
 	var mouse = e.button_index if e is InputEventMouseButton else -1
@@ -926,6 +933,12 @@ func _unhandled_input(e):
 		if mode=="keys":
 			var side = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
 			if side: slot = clampi(slot+12*side,0,choices.size()-1)
+		if mode=="board":
+			var across = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
+			var down = int(key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN)-int(key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP)
+			if across or down:
+				slot = saga.board.steer(slot,across,down)
+				return
 		if mode=="smith" and slot<8:
 			# Two cards to a row.
 			if key in [KEY_D,KEY_RIGHT,KEY_A,KEY_LEFT] or button in [JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_LEFT]: slot ^= 1
@@ -943,6 +956,9 @@ func _unhandled_input(e):
 			elif mode=="story_confirm": activate("Keep my story")
 			elif mode=="shop": activate("Leave the counter")
 			elif mode=="smith": activate("Back to the counter")
+			elif mode=="board": activate("Leave the board")
+			elif mode=="coats": activate("Back to the board")
+			elif mode=="result": activate("Back to the board")
 			return
 		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot = (slot+1)%choices.size()
 		if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot = posmod(slot-1,choices.size())

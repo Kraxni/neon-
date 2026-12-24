@@ -266,6 +266,9 @@ func interrupt():
 
 func take_hit(damage,el,dir):
 	if hp<=0: return
+	if game.saga.outing:
+		damage = game.saga.outing.weigh(damage,self)
+		if damage<=0: return
 	var strong = el==weak
 	if guarded():
 		if strong:

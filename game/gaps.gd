@@ -68,7 +68,7 @@ func crack(way,p,to,index):
 
 func keep(index,p):
 	w.put("Stand",p,Vector3(1.35,1.0,1.35))
-	if w.saga.kept(index): return
+	if w.saga.kept(index) or w.saga.outing: return
 	var node = w.kit.node(w,p+Vector3.UP*1.7)
 	node.scale = Vector3.ONE*1.7
 	model(w.kit,node,index)

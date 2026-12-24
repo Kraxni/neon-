@@ -253,6 +253,15 @@ const SCENES = {
 	["tock","Appointments. I have been between the same two since spring."],
 	["nettle","The doors go to the hours. The hours go to whoever took them. Sit down or do not. I am having the good chair.","proud"]],
 
+"board":[
+	["tock","Ah, you found the board! People have been pinning things to it. Mostly to you.","happy"],
+	["tock","You can go back into any hour you have restored, and do it all over again, but against a clock. I volunteered to be the clock."],
+	["tock","The other notices are wagers. Everybody here is sure you cannot do something. I have a list. It is alphabetical, and rude.","proud"],
+	["tock","Nothing in there can be broken twice. The hour stays the way you left it. Only the bragging is real."]],
+"board5":[
+	["vesper","Somebody has left a board of things to do again. I thought it should stay up, until there is somebody to do them for."],
+	["vesper","Any hour that you restored. Against a clock, or for a wager. None of it changes what happened. I did ask."]],
+
 "arrive2":[
 	["tock","Good evening! It is precisely noon. There is a one hundred and fourteen percent chance you are here to rescue me.","happy"],
 	["wick","Is that... more than certain?"],

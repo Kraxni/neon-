@@ -125,6 +125,8 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/tricks.gd` | Floors with rules: scales, belts, pages, balloons, star stairs, coloured paper |
 | `game/saga_script.gd` | Every spoken line, letters and the shop |
 | `game/gaps.gd` | The hidden course in each hour and the lost things |
+| `game/outing.gd`, `game/wagers.gd` | Going back in: time trials with a ghost, wagers and the champions’ round; terms, medal times and coats |
+| `game/notice_board.gd` | The board, the coat hooks, the clock over an outing and its closing page |
 | `game/moments.gd` | The charts, words and numbers of the fourteen big moments |
 | `game/ride.gd` | Slides, rails and falls along a curve |
 | `game/pursuit.gd` | Chases, with a front that eats the platforms behind you |
@@ -176,6 +178,8 @@ Fights in the new rings were checked with the same two bots as below. The slow o
 `python3 tools/surfaces.py art/surfaces.png` paints the relief of the eight materials: slope in red and green, tone in blue, polish in alpha. `art/relief.gdshaderinc` lays them on from three sides and is shared by the story shader and the hero's. A bending mesh keeps its resting shape in CUSTOM0, the hero in UV and UV2, so patterns stay put when a limb moves. The global `story_relief` is zero with Light quality.
 
 `tests/story.gd` plays all seven hours. Use `-- --hour=N` in parallel processes to finish in under a minute. Its fights use scripted damage, so it proves that the story can be finished, not that the fights are well balanced. Balance figures came from a separate bot that takes real damage. No person has yet played the whole mode.
+
+`tests/outings.gd` runs each hour against the clock, loses and wins every wager and beats the champions’ round; it takes `-- --hour=N` too. The medal times in `game/wagers.gd` come from that bot’s times: gold is about 1.2 times as long, silver 1.6 and bronze 2.2. To add a wager, add a row to `WAGERS` and its lines to `tools/lang/ui_fr.txt`.
 
 ### Text in two languages
 

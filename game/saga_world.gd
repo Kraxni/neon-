@@ -152,6 +152,7 @@ func coins(x0,y0,z0,x1,y1,z1,n,arch=0.0):
 
 func letter(index,x,y,z):
 	var p = O+Vector3(x,y+1.0,z)
+	if saga.outing: return saga.outing.pocket_watch(self,p)
 	var node = kit.node(self,p)
 	fix(node,"Envelope")
 	game.effects.halo(node,Vector3.ZERO,2.4,"ffb45e")
@@ -329,6 +330,17 @@ func shop(x,y,z):
 	block(p,2.6,1.0,1.0,"")
 	put("Counter",p,Vector3.ONE,"ffffff",PI)
 	prop("shop",p+Vector3(-.2,0,-1.1),{})
+
+# Things to do again, pinned up by everybody who is sure they cannot be done.
+func notices(x,y,z,angle):
+	var p = O+Vector3(x,y,z)
+	var front = Vector3(sin(angle),0,cos(angle))
+	block(p,1.1,3.0,3.4,"")
+	put("Board",p,Vector3.ONE,"ffffff",angle)
+	var node = kit.node(self,p+front*.6+Vector3.UP*2.0)
+	game.effects.halo(node,Vector3.ZERO,2.6,"ffd98a")
+	prop("board",p+front*1.0,{"node":node})
+	if not "met_board" in saga.bonds: goal("board",x+front.x,y+3.4,z+front.z,"Somebody has pinned up a board","")
 
 func lounge():
 	# Mismatched seats, an enormous ticket and a clock that disagrees with itself.
@@ -796,6 +808,10 @@ func tick_prop(item,dt):
 				item.on = false
 				item.node.queue_free()
 				saga.pay(1,item.p)
+		"watch":
+			item.node.rotation.y = clock*2.2
+			item.node.position.y = item.p.y+.2+.13*sin(clock*2.2)
+			if (item.p-(hero+Vector3.UP*.8)).length()<1.3: saga.outing.wound(item)
 		"letter":
 			item.node.rotation.y = clock*1.2
 			item.node.position.y = item.p.y+.13*sin(clock*2.2)
@@ -1040,6 +1056,7 @@ func usable():
 		var text = ""
 		match item.kind:
 			"person":
+				if saga.outing: continue
 				text = "Talk to "+saga.cast.NAMES[item.who] if item.scene!="" or saga.level==saga.HUB else ""
 				if saga.owed_to(item.who)>=0: text = "Give something back"
 			"mount": text = item.text
@@ -1050,6 +1067,7 @@ func usable():
 			"finish": text = "Step through"
 			"gap": text = "Step between the minutes" if item.way=="in" else "Step back into the hour"
 			"shop": text = "Browse the counter"
+			"board": text = "Read the notice board"
 			"door": text = "Enter "+saga.Script_.CHAPTERS[item.index].name if item.index<=saga.done else "Not open yet"
 			"beam":
 				if saga.has(item.id): continue

@@ -326,6 +326,7 @@ func shoot():
 	burst(start+dir*.63,Map.COLORS[el],4,.58)
 
 func strike(foe,s):
+	if game.saga.outing: game.saga.outing.struck("riposte" if s.riposte else "cast")
 	var el = s.element
 	s.hits.append(foe)
 	arts.impact(foe,s)
@@ -528,6 +529,9 @@ func tick(dt,shooting):
 	# A perfect read slows everyone except the hero.
 	var pace = dt*(brawl.SLOW if brawl.warp>0 else 1.0)*game.saga.flow()
 	refrain.tick(pace)
+	if game.saga.outing:
+		pace *= game.saga.outing.haste()
+		game.saga.outing.struck("")
 	# Champions are too large to stop altogether.
 	for foe in enemies: foe.step(maxf(pace,dt*.35) if foe.guardian else pace,enemies)
 	acquire()

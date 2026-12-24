@@ -414,6 +414,7 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 	var facing = game.spirit.facing
 	var el = game.element
 	var hits = 0
+	if game.saga.outing: game.saga.outing.struck("plunge" if kind=="plunge" else "steel")
 	var edge = game.saga.reach_bonus()
 	reach += edge
 	for foe in game.battle.enemies.duplicate():
@@ -491,6 +492,7 @@ func spring():
 	if not under is Dictionary:
 		var gap = Map.flat(under.position-p)
 		var dir = gap.normalized() if gap.length()>.05 else game.spirit.facing
+		if game.saga.outing: game.saga.outing.struck("plunge")
 		under.break_guard()
 		if under.has_method("jolt"): under.jolt(dir,1.2)
 		if not under.swat(dir):

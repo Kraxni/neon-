@@ -125,6 +125,12 @@ func somersault():
 func dye(color):
 	materials.BellCoat.set_shader_parameter("dye",Color(color))
 
+# Cloth, sleeves and lining. Without colours the coat is the one it was made as.
+func robe(tint=null):
+	for i in 3:
+		var label = ["BellCoat","BellSleeve","BellLining"][i]
+		materials[label].set_shader_parameter("dye",Color(tint[i] if tint else FABRIC[label]))
+
 func eye_surface(side):
 	var mat = ShaderMaterial.new()
 	mat.shader = EYE_SHADER

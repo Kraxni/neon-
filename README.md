@@ -29,6 +29,10 @@ The hours of the stolen day have become places. There are seven of them, from Si
 - **Puzzles.** Slide blocks, aim mirrors, sing lullabies back to sleeping bells and cross tile fields without stepping on a tile twice. The bell beside a block puzzle resets it.
 - **The Waiting Room.** Spend loose seconds at Tock’s counter on seven upgrades, have a weapon reworked in one of two ways, reread the day, or try the Endless Queue. Every hour hides four undelivered letters and awards three stars. The best ending needs sixty seconds saved from friends and letters.
 
+- **Once more.** The notice board in the Waiting Room takes you back into any hour you have restored. Run it against the clock for bronze, silver or gold, next to a see-through copy of your best run. Or take a wager: three in every hour, twenty-one in all, each with its own rule. After the story, fight all seven champions in a row. Medals and wagers earn nine new coats. Nothing you do there changes the story.
+
+![The notice board](docs/story_board.jpg)
+
 ![The good china, and two toasters](docs/story_brunch.jpg)
 
 ![The Unfiled, in the hour that does not exist](docs/story_unfiled.jpg)
@@ -153,6 +157,7 @@ godot --headless --script tests/journey.gd
 godot --headless --script tests/story.gd
 godot --headless --script tests/fights.gd
 godot --headless --script tests/tricks.gd
+godot --headless --script tests/outings.gd
 godot --headless --script tests/options.gd
 godot --windowed --resolution 1280x720 --script tests/showcase.gd
 ```

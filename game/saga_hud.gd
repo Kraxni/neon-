@@ -85,10 +85,12 @@ func portrait(who):
 	if not faces.has(who):
 		faces[who] = saga.cast.make(who,viewport)
 		faces[who].rotation.y = -.22
+		# Where the head is at rest. Nobody is framed in the middle of a hop.
+		faces[who].set_meta("aim",faces[who].head.position)
 	for key in faces: faces[key].visible = key==who
 	var f = faces[who]
 	f.talking = 1.8
-	var aim = f.head.position+Vector3(0,{"wick":.1,"bombazine":.02,"nettle":.05,"tock":.05}.get(who,.14),0)
+	var aim = f.get_meta("aim")+Vector3(0,{"wick":.1,"bombazine":.02,"nettle":.05,"tock":.05}.get(who,.14),0)
 	var distance = {"wick":2.7,"bombazine":3.9,"nettle":2.7,"tock":2.9}.get(who,3.1)
 	eye.position = aim+Vector3(0,.12,distance)
 	eye.look_at_from_position(eye.position,aim,Vector3.UP)
@@ -322,7 +324,7 @@ func flair(h):
 			for i in 4: h.diamond(q+Vector2(-21+14*i,-34),5,h.GOLD if foe.daze>i*.25 else h.NIGHT)
 
 func next_goal():
-	if saga.between():
+	if saga.between() and saga.outing==null:
 		for item in saga.world.props:
 			if item.kind=="keep" and item.on: return {"flag":"","p":item.p+Vector3.UP*3.4,"text":"Something glints at the far end","hint":""}
 		for item in saga.world.props:
@@ -341,7 +343,7 @@ func marker(h):
 	if found:
 		var text = key+"    "+found[1]
 		h.band(Vector2(640,532 if game.message_time<=0 else 506),h.measure(text,20)+76,42,h.GLASS)
-		h.words(text,Vector2(640,539),20,h.GOLD)
+		h.words(text,Vector2(640,539 if game.message_time<=0 else 513),20,h.GOLD)
 	var goal = next_goal()
 	if goal==null or not game.battle.enemies.is_empty(): return
 	h.mark(goal.p,-1)
@@ -369,16 +371,19 @@ func corner(h):
 		h.circle(q+Vector2(0,1),7*part+1.5*sin(game.elapsed*14)*(1-part)+2,glow)
 		h.draw_arc(q,16,-PI/2,-PI/2+TAU*saga.owed/saga.OWED,32,glow,2.6,true)
 		h.words("Hit back",Vector2(19+width+52,53),16,glow)
-	h.band(Vector2(87,88),123,33,h.GLASS)
-	shard(h,Vector2(49,88),8)
-	h.words(str(saga.wallet),Vector2(98,94),17,h.PAPER)
-	if saga.level>=0:
+	if saga.outing: saga.board.clock(h)
+	else:
+		h.band(Vector2(87,88),123,33,h.GLASS)
+		shard(h,Vector2(49,88),8)
+		h.words(str(saga.wallet),Vector2(98,94),17,h.PAPER)
+	if saga.level>=0 and saga.outing==null:
 		for i in 4:
 			var p = Vector2(172+26*i,88)
 			h.band(p,24,18,h.NIGHT,2)
 			h.band(p,20,14,h.GOLD if (saga.letters>>saga.post(saga.level,i))&1 else Color("5c5b73"),1)
 	var goal = next_goal()
 	var task = goal.text if goal else ("Choose an hour" if saga.level<0 else "")
+	if saga.outing and task=="": task = saga.board.task()
 	if saga.arena:
 		if saga.arena.endless: task = "Wave %d     Best %d"%[saga.wave+1,saga.queue_best]
 		elif saga.boss==null: task = "%d left in this wave"%game.battle.enemies.size()
@@ -522,7 +527,7 @@ func story(h):
 
 static func bits(value):
 	var n = 0
-	for i in 21: n += (int(value)>>i)&1
+	for i in 28: n += (int(value)>>i)&1
 	return n
 
 # Returns true when the story owns this frame.
@@ -532,10 +537,17 @@ func draw(h):
 		"shop": shop(h)
 		"smith": smith(h)
 		"tally": tally(h)
+		"board": saga.board.board(h)
+		"coats": saga.board.coats(h)
+		"result": saga.board.result(h)
 		"talk": talk(h)
 		"play":
 			if not saga.active: return false
 			if game.spirit.hurt>0: h.hurt_veil()
+			play(h)
+		"lost":
+			if saga.outing==null: return false
+			h.hurt_veil()
 			play(h)
 		_: return false
 	if game.fading>0: h.fade()

@@ -69,6 +69,18 @@ func spoken():
 	var tips = load("res://game/saga_hud.gd").TIPS
 	for id in tips: all += tips[id] if tips[id] is Array else [tips[id]]
 	all += Words.MEETINGS.values()+["Found you","Put out","In two"]
+	# Wagers, coats, and every line on the board and the pages around it.
+	var Wagers = load("res://game/wagers.gd")
+	for q in Wagers.WAGERS+[Wagers.ROUND]: all += [q.name,q.text,q.rule,q.win,q.lose]
+	all += Wagers.NEXT+Wagers.COATS.map(func(c): return c.name)
+	var quoted = RegEx.create_from_string("\"([^\"]*)\"")
+	var starts = RegEx.create_from_string("^[A-Z%].*[a-z]{2}")
+	for file in ["notice_board","outing"]:
+		var found = quoted.search_all(FileAccess.get_file_as_string("res://game/%s.gd"%file)).map(func(m): return m.get_string(1))
+		found = found.filter(func(t): return starts.search(t)!=null and not t in ["GeometryInstance3D","Next medal at "])
+		check(found.size()>15,"%s speaks (%d)"%[file,found.size()])
+		all += found.map(func(t): return t.strip_edges())
+	all.append("Next medal at 1:55")
 	# Every objective, read straight out of the levels.
 	var aim = RegEx.create_from_string("w\\.goal\\([^\"]*\"[^\"]*\".*?,\"([^\"]+)\",\"[^\"]*\"\\)")
 	for file in ["saga_levels","saga_acts"]:

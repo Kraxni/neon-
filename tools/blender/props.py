@@ -221,6 +221,23 @@ def Lectern(m):
     s=S(); s.lathe([(0,0),(.46,0),(.48,.1),(.3,.2),(.13,.34),(.12,.8),(.26,.98),(0,1.0)],seg=24); m.add('root',s,DARK,kind='gloss'); slat(m,(0,1.1,0),(1.1,.09,.8),WOOD,(.25,0,0))
     for x in(-1,1): 
         s=S(); s.ball((.27*x,1.2,0),(.56,.2,.7),(.25,0,.12*x)); m.add('root',s,lambda p,n: mix('dcc698','fffaf0',.5+.5*n.y),kind='paper'); s=S(); [s.box((.27*x,1.305+.055*k,.16-.13*k),(.34,.006,.02),(.25,0,.05*x)) for k in range(4)]; m.add('root',s,'8a7a90',kind='paper')
+@piece
+def Board(m):
+    # Cork, a little roof, and more paper than cork.
+    for x in(-1.62,1.62):
+        s=S(); s.lathe([(0,0),(.3,0),(.32,.12),(.19,.26),(.12,.42),(.11,2.7),(.17,2.84),(.12,2.98),(0,3.0)],(x,0,0),seg=20); m.add('root',s,DARK,kind='gloss'); s=S(); s.torus((x,.34,0),.17,.035); s.torus((x,2.8,0),.16,.035); s.ball((x,3.1,0),.24); m.add('root',s,gilt())
+    slat(m,(0,1.72,-.02),(3.1,1.92,.1),lambda p,n: mix('9a6238','d9a468',max(0,min(1,.55+.25*sin(p.x*31+sin(p.y*17)*2)*sin(p.y*29)))),b=.02,kind='cloth')
+    for y in(.76,2.68): slat(m,(0,y,.02),(3.3,.16,.22),WOOD,b=.04)
+    for x in(-1.52,1.52): slat(m,(x,1.72,.02),(.16,1.9,.22),WOOD,b=.04)
+    for sx in(-1,1): slat(m,(.92*sx,3.06,.1),(2.0,.12,.95),'c2584f',(.18,0,-.2*sx),.04)
+    s=S(); s.lathe([(0,-.1),(.4,-.08),(.43,0),(.4,.08),(0,.08)],(0,3.02,.52),(pi/2,0,0),36); m.add('root',s,DARK,kind='gloss'); face(m,(0,3.02,.6),.35)
+    random.seed(11); C=['fff1d6','ffe2b8','f7e8ff','e2f4ee','ffd9d0','fff6e6']
+    for i in range(15):
+        x=-1.2+.6*(i%5)+random.uniform(-.09,.09); y=2.3-.58*(i//5)+random.uniform(-.06,.06); t=random.uniform(-.16,.16); w=random.uniform(.4,.52); h=random.uniform(.42,.56); z=.055+.012*(i%3)
+        slat(m,(x,y,z),(w,h,.016),C[i%6],(random.uniform(-.09,0),0,t),.005,kind='paper')
+        s=S(); [s.box((x-.02*k,y+.08-.09*k,z+.016),(w*(.66-.12*k),.026,.008),(-.04,0,t)) for k in range(3)]; m.add('root',s,'7d6a88',kind='paper')
+        s=S(); s.ball((x,y+h*.42,z+.035),.075,seg=10); m.add('root',s,['e2566c','55b0bf','f0b048','8a6fd0'][i%4],kind='gloss')
+    s=S(); s.lathe([(0,.0),(.09,0),(.13,.05),(.12,.2),(.05,.32),(0,.33)],(1.95,1.5,.12),seg=16); m.add('root',s,'ffcf66',glow=.8,kind='gloss'); s=S(); s.tube([(1.62,2.1,.02,.03),(1.8,2.16,.06,.028),(1.95,2.05,.12,.025),(1.95,1.84,.12,.022)],8); m.add('root',s,gilt())
 
 if __name__=='__main__':
     reset(); objs=[]
