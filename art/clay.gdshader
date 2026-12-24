@@ -73,8 +73,9 @@ void fragment() {
 	col = (col*.93+vec3(.04,.035,.05))*wash.rgb;
 	float glow = 1.0-dye.a;
 	// Surface character, laid on from three sides and fading with distance.
+	// People are smooth: only a trace of what they are made of.
 	float near = 1.0-smoothstep(scenery ? 14.0 : 9.0,scenery ? 30.0 : 20.0,-VERTEX.z);
-	near *= story_relief;
+	near *= story_relief*(scenery ? 1.0 : .22);
 	vec3 px = dFdx(local);
 	vec3 py = dFdy(local);
 	float polish = .4;
@@ -88,7 +89,7 @@ void fragment() {
 		polish = mix(.4,made.a,near);
 	}
 	float broad = noise(local*4.5)-.5;
-	col *= 1.0+broad*(kind==3 ? .05 : (kind==6 ? .08 : .13));
+	col *= 1.0+broad*(scenery ? (kind==3 ? .05 : (kind==6 ? .08 : .13)) : .03);
 	if (kind==7) col = col*1.22+vec3(.02,.03,.0);
 	vec3 up = (INV_VIEW_MATRIX*vec4(n,0.0)).xyz;
 	// Outlines follow the shape, not the grain, or rough ground would sparkle.
@@ -124,7 +125,7 @@ void fragment() {
 void light() {
 	float d = dot(NORMAL,LIGHT);
 	bool soft = kind==3 || kind==0 || kind==5;
-	float key = smoothstep(soft ? -.55 : -.38,1.0,d)*mix(.10,1.0,ATTENUATION);
+	float key = smoothstep(soft ? -.55 : -.38,1.0,d)*mix(kind==3 && !scenery ? .58 : .10,1.0,ATTENUATION);
 	// Skin and wax bleed warm light through the terminator.
 	vec3 bleed = soft ? vec3(.24,.06,.03)*smoothstep(-.4,.1,d)*(1.0-smoothstep(.1,.55,d))*ATTENUATION : vec3(0.0);
 	DIFFUSE_LIGHT += (vec3(key)+bleed)*LIGHT_COLOR*.345*key_gain;

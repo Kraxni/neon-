@@ -981,7 +981,7 @@ func record(tag):
 	if tag in bonds: return
 	bonds.append(tag)
 	if Script_.KEEPERS.has(tag):
-		notice = Tongue.of("Ten seconds put by, in your own name") if tag=="self" else Tongue.of(Script_.KEEPERS[tag][0]+" has put ten seconds by for you")
+		notice = Tongue.of("You have kept something for yourself") if tag=="self" else Tongue.of(Script_.KEEPERS[tag][0]+" is keeping something for you")
 		notice_time = 4.2
 	save()
 

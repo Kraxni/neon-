@@ -8,7 +8,7 @@ const BOOKS = {"fr":preload("res://game/tongue_fr.gd").LINES}
 const MOULDS = {"fr":[
 	["Talk to ","","Parler à {}"],["Enter ","","Entrer : {}"],["This crystal wants ","","Ce cristal veut : {}"],
 	["This crystal wants ",".","Ce cristal veut : {}"],
-	[""," has put ten seconds by for you","{} t’a mis dix secondes de côté"],[""," returns in a later hour","{} : dans une heure prochaine"],
+	[""," is keeping something for you","{} garde quelque chose pour toi"],[""," returns in a later hour","{} : dans une heure prochaine"],
 	["Cross to ","","Va vers : {}"],["Switch to "," first","Passe d’abord à : {}"],["Switch to ","","Passe à : {}"],["Use ","","Utilise : {}"],
 	[""," awakened","{} : éveil"],["Release ","","Relâche {}"],[""," ready","{} : prêt"],["Find ","","Trouve : {}"],
 	[""," verse","{} couplet"],["Play ","","Joue : {}"],["Attune ","","Accorder : {}"],[""," mastery","{} : maîtrise"],

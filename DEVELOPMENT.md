@@ -155,6 +155,14 @@ Enemies between the lens and the spirit now thin out through the `veil` instance
 
 Story meshes keep painted sRGB with baked occlusion in vertex colour, one minus glow in alpha and a material number in UV.x. `art/clay.gdshader` reads all three.
 
+### What nobody says
+
+The head of `game/saga_script.gd` holds what really happened on Tuesday. The scenes only ever show traces of it: ink on the fingers, a page cut out with a ruler, a hand that starts to wave. When you write a line, keep three rules. A clue is never explained in the scene that shows it. Nobody makes a speech about time. Capitals belong to Bombazine and to real shouting, not to Wick’s ordinary talk. `Script_.KEEPERS` still counts ten seconds for each person, but the scenes name what each of them kept, never the number.
+
+### Smooth shapes
+
+The hero, the second hero and the cast are drawn with few, large, round forms. No rivets, stitches or small print; a face is an egg with eyes, brows and a mouth, and only the parts that move. `tools/spirit_rig.py` builds both heroes (`person` is `spirit` or `dally`): `shell()` makes an ear and lays its clean-edged inlay, `seal()` draws the mark on the back of the hood. In `tools/blender/cast.py`, `mask()`, `lanterns()` and `hand()` do the same for the Evening, the Morning and Miss Almanac. `art/clay.gdshader` lets only a fifth of the material relief through on figures; scenery keeps all of it. The petals an element grows behind the shoulders come from `tools/spirit_mesh.py`.
+
 ### Soft bodies
 
 Every figure of the story bends. `godot --headless --path . -s tools/flesh.gd` reads the sculpted GLBs and writes weighted copies of their meshes to `art/story/soft`; run it again after changing any figure. At run time `game/sinew.gd` hangs those meshes on a skeleton. The joint nodes that the poses write stay in charge: the bones follow them, add elbows (`fold`, `tuck`) and let capes, ears, ribbons and wings trail on springs. Things held in a hand hang from the `fore_l` and `fore_r` nodes.

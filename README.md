@@ -6,11 +6,11 @@ A small spirit follows a lost sky ray through five floating islands. Wake the be
 
 ## The Missing Tuesday
 
-The first entry on the title screen is a full story of its own. Yesterday was Monday and today is Wednesday. Somebody has stolen Tuesday, lunches included, and only a small, loud spark called Wick has noticed.
+The first entry on the title screen is a full story of its own. Yesterday was Monday and today is Wednesday. There is a day missing, and only a small spark called Wick seems to mind. Hour by hour the two of you climb back into it, to find out who took it, and why your hands know the way.
 
 ![Noon, wound a little too tight](docs/story_noon.png)
 
-The hours of the stolen day have become places. There are seven of them, from Six in the Morning to The Last Minute, and one that should not exist. What you say to people along the way is remembered, and Tuesday can end in three ways.
+The hours of the lost day have become places. There are seven of them, from Six in the Morning to The Last Minute, and one that should not exist. What you say to people along the way is remembered, and Tuesday can end in three ways.
 
 ![Outrunning the alarm clock](docs/story_chase.jpg)
 
@@ -27,7 +27,7 @@ The hours of the stolen day have become places. There are seven of them, from Si
 - **Two big moments an hour.** Slide down spilt milk in a saucer, outrun an alarm clock the size of a house, fall into a book, glide through a storm on somebody’s umbrella, ride one long pencil line and fall upwards through the clockwork. On two moving decks the scenery hits back, and it hits the enemies as well. Lose your way and you start again at the last bend, never with fewer than one heart.
 - **Between the minutes.** Every hour has a crack of light in it. Step through for a hidden course, and something that somebody lost. Give it back in the Waiting Room and they will show you a trick worth having.
 - **Puzzles.** Slide blocks, aim mirrors, sing lullabies back to sleeping bells and cross tile fields without stepping on a tile twice. The bell beside a block puzzle resets it.
-- **The Waiting Room.** Spend loose seconds at Tock’s counter on seven upgrades, have a weapon reworked in one of two ways, reread the day, or try the Endless Queue. Every hour hides four undelivered letters and awards three stars. The best ending needs sixty seconds saved from friends and letters.
+- **The Waiting Room.** Spend loose seconds at Tock’s counter on seven upgrades, have a weapon reworked in one of two ways, reread the day, or try the Endless Queue. Every hour hides four undelivered letters and awards three stars. One of the three endings has to be earned from friends and letters.
 
 - **Once more.** The notice board in the Waiting Room takes you back into any hour you have restored. Run it against the clock for bronze, silver or gold, next to a see-through copy of your best run. Or take a wager: three in every hour, twenty-one in all, each with its own rule. After the story, fight all seven champions in a row. Medals and wagers earn nine new coats. Nothing you do there changes the story.
 

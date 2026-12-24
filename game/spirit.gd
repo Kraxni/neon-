@@ -66,14 +66,14 @@ func silk(parent,mesh,x,y,z,w,h,d,rz=0.0):
 	trim.append(n)
 	return n
 
-const EYE = Vector3(.124,-.004,.411)
+const EYE = Vector3(.130,-.022,.424)
 const SKIN = preload("res://art/spirit.glb")
 # Which body to put on. The second player brings another.
 var wear = SKIN
 var cloth = FABRIC
 const FABRIC = {
 	"BellIvory":"ffeaca", "BellShadow":"a6583e", "BellGold":"ffb94e",
-	"BellMask":"18162f", "BellBoot":"1d2347", "BellCoat":"233c79",
+	"BellMask":"27336f", "BellBoot":"1d2347", "BellCoat":"233c79",
 	"BellScarf":"ff7848", "BellStitch":"fff2c4", "BellSleeve":"304d90",
 	"BellPlum":"642245", "BellLining":"142753"
 }
@@ -138,14 +138,14 @@ func eye_surface(side):
 	var mat = ShaderMaterial.new()
 	mat.shader = EYE_SHADER
 	var mesh = QuadMesh.new()
-	mesh.size = Vector2(.176,.252)
+	mesh.size = Vector2(.236,.268)
 	var iris = MeshInstance3D.new()
 	iris.mesh = mesh
 	iris.material_override = mat
 	iris.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.add_child(iris)
 	iris.position = Vector3(EYE.x*side,EYE.y,EYE.z)
-	iris.rotation.y = .24*side
+	iris.rotation.y = .33*side
 	return iris
 
 func paint_eyes(blink,intent,joy,injury,dt):
@@ -207,7 +207,7 @@ func build(atelier):
 	for side in [-1,1]:
 		var key = "Left" if side<0 else "Right"
 		eyes.append(eye_surface(side))
-		part(head,"orb",side*.2,-.085,.378,.066,.022,.028,"ff9b73",1)
+		part(head,"orb",side*.222,-.118,.372,.062,.030,.022,"ff8f86",1)
 		ears.append(joint("Ear"+key,head))
 		arms.append(joint("Arm"+key,body))
 		legs.append(joint("Leg"+key,self))
@@ -242,15 +242,15 @@ func build_forms():
 	for el in 4:
 		var pair = []
 		var shape = ["flicker","tidefin","roseleaf","quill"][el]
-		var base = ["d54337","1476ad","247444","7863c3"][el]
+		var base = ["f0673e","3f9fd0","4fa860","a08ce0"][el]
 		for side in [-1,1]:
 			var pivot = kit.node(body,Vector3(.21*side,.84,-.27))
 			pair.append(pivot)
-			for j in [3,2,3,3][el]:
+			for j in 2:
 				var length = [1.14,.85,.63][j]
 				var root = kit.node(pivot,Vector3(side*.036*j,0,-.056*j))
 				root.rotation = Vector3([-.38,-.35,-.57,-.51][el],-.24*side,-side*(.46+.47*j))
-				kit.part(root,shape,Vector3.ZERO,Vector3.ONE*length,base if j==1 else Map.COLORS[el],0)
+				kit.part(root,shape,Vector3.ZERO,Vector3.ONE*length,base if j==1 else ["ff9455","62c8ea","84c65e","b7a2f0"][el],1)
 				kit.part(root,shape,Vector3(0,.02,-.035),Vector3(.3,.83,.77)*length,["ffdb72","bcffff","fff397","fff8f8"][el],1)
 				if el==2:
 					part(root,"bud",0,.06,-.05,.10,.12,.10,GOLD,1)

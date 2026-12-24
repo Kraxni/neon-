@@ -11,7 +11,7 @@ from math import sin, cos, pi, tau
 person = globals().get('person','spirit')
 palette = {
     'BellIvory': 'ffe9c9', 'BellShadow': 'b66047', 'BellGold': 'ffc451',
-    'BellMask': '191931', 'BellBoot': '20234b', 'BellCoat': '263f81',
+    'BellMask': '24306b', 'BellBoot': '20234b', 'BellCoat': '263f81',
     'BellScarf': 'ff7848', 'BellStitch': 'fff1aa', 'BellSleeve': '34548f',
     'BellPlum': '603154', 'BellLining': '172b59'
 }
@@ -90,97 +90,47 @@ def jewel(x,y,z,w,h,mat,joint):
         face(tri if z>0 else tri[::-1],mat)
 
 def hood():
-    # A continuous turned shell with a gilded bevel around the recessed face.
+    # One smooth shell, a slim brass line, and a visor that swells out of it
+    # like the glass of a lamp. Nothing is sewn or riveted on.
     rings = [
-        (-.498,.041,.043,.016,'BellIvory'),(-.468,.18,.182,.012,'BellIvory'),
-        (-.402,.315,.287,.008,'BellIvory'),(-.26,.447,.406,.013,'BellIvory'),
-        (-.11,.514,.46,.012,'BellIvory'),(.042,.525,.465,.004,'BellIvory'),
-        (.183,.508,.443,-.004,'BellIvory'),(.297,.473,.395,-.011,'BellIvory'),
-        (.331,.436,.353,-.018,'BellIvory'),(.335,.420,.343,-.019,'BellGold'),
-        (.332,.408,.328,-.019,'BellShadow'),(.313,.397,.319,-.019,'BellShadow'),
-        (.331,.389,.310,-.019,'BellMask'),(.395,.338,.258,-.019,'BellMask'),
-        (.456,.232,.188,-.019,'BellMask'),(.484,.126,.092,-.019,'BellMask'),
-        (.495,.025,.018,-.019,'BellMask')]
-    def shell(z,a,out=0):
-        # A point on the finished hood, for whatever is sewn onto it.
-        for p,q in zip(rings,rings[1:9]):
-            if p[0]<=z<=q[0]:
-                k=(z-p[0])/(q[0]-p[0]); rx,ry,dy=[p[n]+(q[n]-p[n])*k for n in (1,2,3)]
-                s=sin(a); return (rx*cos(a)*(1.0-.15*s-.05*s*s)*(1+out),1.2+dy+ry*(1+out)*(s*1.03+.03),z)
-    # Seams: a raised welt over the crown, thread either side, and two darts.
-    welt=[shell(-.40+.68*k/22,pi/2,.016) for k in range(23)]
-    rod(welt,.013,'BellIvory','Head')
-    for k in range(17):
-        z=-.385+.64*k/16
-        for lean in (-.075,.075): thread(shell(z-.012,pi/2+lean,.013),shell(z+.012,pi/2+lean,.013),'BellGold','Head')
-    for side in (-1,1):
-        for k in range(15):
-            z=-.30+.56*k/14; a=pi/2+side*(1.28+.16*sin(3*z))
-            thread(shell(z-.013,a,.013),shell(z+.013,a,.013),'BellGold','Head')
-    # Rivets round the brass rim of the mask.
-    for k in range(20):
-        a=tau*(k+.5)/20; s=sin(a)
-        bead((.424*cos(a)*(1.0-.15*s-.05*s*s),1.181+.347*(s*1.03+.03),.338),(.012,.012,.010),'BellGold','Head',8)
+        (-.508,.030,.032,.016,'BellIvory'),(-.488,.150,.150,.014,'BellIvory'),
+        (-.425,.300,.284,.010,'BellIvory'),(-.30,.436,.404,.010,'BellIvory'),
+        (-.13,.517,.470,.008,'BellIvory'),(.05,.531,.478,.002,'BellIvory'),
+        (.19,.505,.450,-.004,'BellIvory'),(.295,.452,.396,-.014,'BellIvory'),
+        (.352,.394,.335,-.026,'BellIvory'),(.366,.374,.314,-.030,'BellGold'),
+        (.372,.360,.300,-.031,'BellGold'),(.366,.350,.290,-.032,'BellMask'),
+        (.398,.330,.271,-.032,'BellMask'),(.440,.276,.224,-.032,'BellMask'),
+        (.470,.200,.160,-.032,'BellMask'),(.487,.105,.082,-.032,'BellMask'),
+        (.492,.020,.016,-.032,'BellMask')]
     prev = None
     for j,(z,rx,ry,dy,mat) in enumerate(rings):
         loop=[]
+        soft=max(0,min(1,(j-7)/3)) # the visor is squarer than the shell around it
         for i in range(48):
-            a = i*tau/48
-            s = sin(a)
-            ridge = max(0,s)**14 * max(0,1-abs(j-9)/5)*.045
-            # Broad at the cheek, narrow at the crown: a mask more than a ball.
-            loop.append(v((rx*cos(a)*(1.0-.15*s-.05*s*s),1.2+dy+ry*(s*1.03+.03)-ridge,z),'Head'))
-        if prev is None:
-            face(loop[::-1],mat)
+            a=i*tau/48; c,s=cos(a),sin(a); n=2.0+.75*soft
+            k=(abs(c)**n+abs(s)**n)**(-1/n)
+            loop.append(v((rx*k*c*(1.0-.07*s),1.2+dy+ry*k*s,z),'Head'))
+        if prev is None: face(loop[::-1],mat)
         else: band(prev,loop,mat)
-        prev = loop
+        prev=loop
     face(prev,'BellMask')
-    jewel(0,1.504,.348,.069,.081,'BellGold','Head')
-    jewel(0,1.503,.385,.027,.041,'BellStitch','Head')
-    # The eight points of the brass compass on the back of the hood.
-    if person=='dally':
-        # A moon that is not quite up yet, in place of the compass.
-        rim=[(.125*cos(t),.125*sin(t)) for t in [pi*(.62+1.36*i/14) for i in range(15)]]
-        inner=[(.052+.098*cos(t),.03+.098*sin(t)) for t in [pi*(.62+1.36*i/14) for i in range(15)]]
-        for p,q in zip(zip(rim,inner),zip(rim[1:],inner[1:])):
-            ids=[v((x,1.245+y,-.516+.74*(x*x+y*y)),'Head') for x,y in (p[0],q[0],q[1],p[1])]
-            face(ids[::-1],'BellGold')
-    for j in range(8 if person=='spirit' else 0):
-        a=tau*j/8
-        radial=.175 if j%2==0 else .125
-        shape=[(.072,a-.29),(radial,a),(.072,a+.29),(.048,a)]
-        ids=[v((r*cos(t),1.245+r*sin(t),-.51+.74*r*r),'Head') for r,t in shape]
-        face(ids[::-1],'BellShadow')
-    if person=='spirit': jewel(0,1.245,-.511,.068,.089,'BellGold','Head')
-    # Inset compass dial around the back emblem.
-    for r in [.187,.207]:
-        path=[(r*cos(tau*i/48),1.232+r*sin(tau*i/48),-.499+.777*r*r-.018*cos(tau*i/48)**2)
-              for i in range(49)]
-        piping(path,.007 if r>.2 else .009,'BellGold','Head')
-    for s in (-1,1):
-        for j in range(3):
-            a=j*.084
-            bead((s*(.254+a*.68),1.285-a*.77,-.438+a*.322),(.018-j*.002,.018-j*.002,.019),'BellGold','Head',8)
-    for j in range(3):
-        bead((0,1.109-.052*j,-.49+.019*j),(.022,.022,.023),'BellGold','Head',8)
+    seal()
 
 @sewn
-def rod(path,radius,mat,joint,sides=8):
-    """A round cord through any path in space."""
-    pts=[Vector(p) for p in path]; old=None
-    for i,p in enumerate(pts):
-        way=(pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]).normalized()
-        u=way.cross(Vector((0,1,0)) if abs(way.y)<.9 else Vector((1,0,0))).normalized(); w=way.cross(u)
-        thin=radius*(.35 if i in (0,len(pts)-1) else 1.0)
-        ring=[v(tuple(p+u*cos(k*tau/sides)*thin+w*sin(k*tau/sides)*thin),joint) for k in range(sides)]
-        if old: band(old,ring,mat)
-        else: face(ring[::-1],mat)
-        old=ring
-    face(old,mat)
-
-def thread(a,b,mat,joint):
-    a,b=Vector(a),Vector(b); way=b-a
-    rod([a,a+way*.25,a+way*.75,b],.0058,mat,joint,4)
+def seal():
+    # One mark on the back of the hood, laid flat on the shell.
+    def on(x,y):
+        r2=x*x+(y+.03)**2; return v((x,1.246+y,-.522+.80*r2),'Head')
+    def strip(outer,inner,way=1):
+        for p,q,r,s in zip(outer,outer[1:],inner[1:],inner): face([on(*k) for k in (p,s,r,q)][::way],'BellGold')
+    turn=lambda cx,cy,r,a,b,n:[(cx+r*cos(a+(b-a)*i/n),cy+r*sin(a+(b-a)*i/n)) for i in range(n+1)]
+    if person=='dally':
+        # A moon that is not quite up yet.
+        strip(turn(0,0,.115,pi*.62,pi*1.98,24),turn(.045,.028,.088,pi*.66,pi*1.94,24))
+    else:
+        # A dial with one hand.
+        strip(turn(0,0,.128,0,tau,48),turn(0,0,.106,0,tau,48))
+        strip([(-.012,-.012),(-.010,.03),(-.009,.078)],[(.012,-.012),(.010,.03),(.009,.078)],-1)
 
 def hem_weight(j,angle):
     return hem_share((.93,.93,.92,.82,.47,.12,.0,.0,.0)[j],angle)
@@ -209,81 +159,75 @@ def piping(knots,radius,mat,joint):
         old=ring
 
 def dress():
-    loft([(.196,.425,.392,0,-.062,'BellLining',.092),
-          (.212,.443,.409,0,-.058,'BellGold',.093),
-          (.234,.442,.407,0,-.055,'BellGold',.090),
-          (.262,.428,.398,0,-.05,'BellCoat',.076),
-          (.37,.377,.35,0,-.03,'BellCoat',.042),
-          (.546,.307,.309,0,0,'BellCoat',.008),
-          (.662,.31,.286,0,0,'BellCoat'),
-          (.729,.344,.307,0,0,'BellCoat'),
-          (.786,.295,.273,0,0,'BellCoat')], 'Hem',64)
-    # The hem is embroidered: a running stitch, and a small star on each fold.
-    def cloth(y,a,out=0):
-        k=(y-.262)/(.37-.262); mixed=lambda p,q:p+(q-p)*k
-        hem=mixed(.076,.042); f=1+hem*.42*cos(8*a)+out
-        return (mixed(.428,.377)*f*cos(a),y-hem*(.74*cos(8*a)-.55*sin(a)),mixed(-.05,-.03)+mixed(.398,.35)*f*sin(a))
-    for i in range(72):
-        a=tau*i/72
-        for y in (.272,.352): thread(cloth(y,a-.022,.012),cloth(y,a+.022,.012),'BellStitch' if y<.3 else 'BellGold',hem_share(.80 if y<.3 else .52,a))
-    for i in range(16):
-        a=tau*(i+.5)/16
-        for lean,rise in ((.05,0),(0,.026)):
-            thread(cloth(.312-rise,a-lean,.013),cloth(.312+rise,a+lean,.013),'BellGold',hem_share(.66,a))
-    # Asymmetric rolled scarf collar
+    # A bell of plain cloth with one bright line round the hem.
+    loft([(.205,.400,.372,0,-.05,'BellLining',.040),
+          (.214,.430,.400,0,-.05,'BellGold',.040),
+          (.236,.434,.404,0,-.05,'BellGold',.039),
+          (.256,.428,.398,0,-.048,'BellCoat',.037),
+          (.37,.388,.362,0,-.03,'BellCoat',.022),
+          (.546,.326,.318,0,-.006,'BellCoat',.004),
+          (.662,.306,.290,0,0,'BellCoat'),
+          (.729,.300,.280,0,0,'BellCoat'),
+          (.786,.280,.262,0,0,'BellCoat')], 'Hem',64)
+    # A thick soft scarf, wound once.
     prev=None
-    for height,rx,rz,material in [(.713,.305,.3,'BellPlum'),(.735,.393,.373,'BellPlum'),
-            (.76,.431,.391,'BellScarf'),(.826,.45,.421,'BellScarf'),
-            (.865,.438,.4,'BellScarf'),(.879,.445,.417,'BellGold'),
-            (.929,.407,.386,'BellScarf'),(.955,.34,.34,'BellScarf')]:
+    for height,rx,rz,material in [(.700,.270,.262,'BellPlum'),(.712,.352,.334,'BellScarf'),
+            (.752,.420,.392,'BellScarf'),(.806,.448,.418,'BellScarf'),
+            (.862,.436,.406,'BellScarf'),(.908,.392,.368,'BellScarf'),
+            (.934,.320,.310,'BellScarf')]:
         ring=[]
         for j in range(36):
             a=tau*j/36
-            ring.append(v((rx*cos(a),height+.038*cos(a+.6)-.029*sin(2*a),rz*sin(a)),'Body'))
+            ring.append(v((rx*cos(a),height+.026*cos(a+.6)-.014*sin(2*a),rz*sin(a)),'Body'))
         if prev: band(prev,ring,material,True)
         prev=ring
-    # The scarf is knitted, so its folds are ribs.
-    for i in range(44):
-        a=tau*i/44
-        rib=[(rx*cos(a),h+.038*cos(a+.6)-.029*sin(2*a),rz*sin(a)) for h,rx,rz in ((.758,.428,.389),(.79,.446,.411),(.826,.455,.426),(.862,.443,.405))]
-        rod(rib,.0125,'BellScarf','Body',5)
-    for side in [-1,1]:
-        jewel(0,.60,side*.306,.112,.129,'BellGold','Body')
-        jewel(0,.60,side*.344,.054,.063,'BellStitch','Body')
-        for i in range(3):
-            bead((side*.106,.478-i*.062,.303+i*.006),(.015,.015,.017),'BellGold',{'Body':.8,'HemFront':.2},8)
-        # A leaf-shaped lapel either side of the brooch and twin gold seams.
-        path=[(side*(.025+.173*t),.577+.107*t*t,.319-.076*t*t) for t in [j/9 for j in range(10)]]
-        piping(path,.009,'BellGold','Body')
-        path=[(side*(.15+.04*t),.528-.148*t,.281+.014*t) for t in [j/8 for j in range(9)]]
-        piping(path,.005,'BellShadow',{'Body':.64,'HemFront':.36})
+    # The one brooch.
+    bead((0,.612,.306),(.062,.062,.030),'BellGold','Body',24)
+    bead((0,.612,.330),(.034,.034,.018),'BellStitch','Body',20)
 
-def ear(side,joint):
-    # Curved shell. Front panelling and contrasting inset share edge loops.
+def shell(rows,across,joint,inlay,flip=False):
+    """A soft tube through the rows, and a clean-edged inlay laid on its front."""
+    def at(j,a):
+        # Smooth between rows, so that the inlay can be cut anywhere.
+        i=min(len(rows)-2,int(j)); f=j-i
+        near=[across(max(0,min(len(rows)-1,i+k)),a) for k in (-1,0,1,2)]
+        p=tuple(.5*(2*n+(o-m)*f+(2*m-5*n+4*o-q)*f*f+(3*n-m-3*o+q)*f**3) for m,n,o,q in zip(*near))
+        return p,rows[i][-1]+(rows[i+1][-1]-rows[i][-1])*f
     prev=None
-    rows=[(-.045,.085,.075,.01),(.065,.127,.102,.006),(.121,.147,.115,.0),
-          (.161,.15,.123,-.005),(.249,.158,.118,-.014),(.356,.143,.101,-.047),
-          (.46,.106,.076,-.094),(.565,.058,.048,-.166),(.666,.005,.008,-.236)]
-    for j,(y,w,d,z) in enumerate(rows):
+    for j in range(2*len(rows)-1):
         ids=[]
         for k in range(24):
-            a = k*tau/24
-            dent = max(0,sin(a))**3*(.062 if j in (4,5,6) else .017)
-            tip = [.0,.0,.0,.0,.07,.52,.92,1.,1.][j]
-            ids.append(v((side*(.25+.13*y*y)+w*.9*cos(a),1.45+y,z+d*sin(a)-dent),
-                         {joint:1-tip,joint+'Tip':tip}))
-        if prev is not None:
-            for k in range(24):
-                n=(k+1)%24
-                tint='BellIvory'
-                if j==3: tint='BellGold'
-                if 4<=j<=7 and abs(k-5.5)<(2.5 if j==7 else 3.5): tint='BellScarf'
-                if 4<=j<=6 and abs(k-17.5)<1.1: tint='BellScarf'
-                face((prev[k],ids[k],ids[n],prev[n]),tint)
-        else: face(ids,'BellIvory')
+            p,tip=at(j/2,k*tau/24); ids.append(v(p,{joint:1-tip,joint+'Tip':tip}))
+        if prev is None: face(ids if flip else ids[::-1],'BellIvory')
+        else: band(prev,ids,'BellIvory',not flip)
         prev=ids
-    face(prev[::-1],'BellIvory')
-    bead((side*.355,1.59,-.081),(.04,.049,.046),'BellGold',joint,10)
+    face(prev[::-1] if flip else prev,'BellIvory')
+    lay(at,joint,*inlay)
+
+@sewn
+def lay(at,joint,low,high,wide):
+    prev=None
+    for i in range(33):
+        t=i/32; j=low+(high-low)*t; half=wide*max(.004,sin(pi*t**.8))**.62
+        ids=[]
+        for k in range(9):
+            a=pi/2+half*(1-k/4); p,tip=at(j,a); c,_=at(j,-pi/2)
+            n=[x-y for x,y in zip(p,c)]; l=sum(x*x for x in n)**.5; lift=.012 if 0<k<8 and 0<i<32 else -.004
+            ids.append(v(tuple(x+y/l*lift for x,y in zip(p,n)),{joint:1-tip,joint+'Tip':tip}))
+        if prev:
+            for k in range(8): face((prev[k],prev[k+1],ids[k+1],ids[k]),'BellScarf')
+        prev=ids
+
+def ear(side,joint):
+    # A smooth leaf with a soft hollow down the front and a round tip.
+    # height, half width, half depth, z, hollow, how much of it is the tip's
+    rows=[(-.06,.100,.086,.01,0,0),(.03,.128,.104,.006,.01,0),(.12,.146,.112,.0,.034,0),
+          (.22,.150,.110,-.012,.052,.02),(.33,.140,.098,-.036,.056,.12),(.44,.116,.080,-.074,.044,.52),
+          (.54,.082,.058,-.120,.022,.92),(.615,.046,.036,-.162,0,1),(.648,.010,.010,-.182,0,1)]
+    def across(j,a):
+        y,w,d,z,dent,_=rows[j]
+        return side*(.25+.13*y*y)+w*.9*cos(a),1.45+y,z+d*sin(a)-dent*max(0,sin(a))**2
+    shell(rows,across,joint,(2.1,6.7,.98))
 
 def limb(side,arm,leg):
     hand, elbow = arm+'Wrist', arm+'Elbow'
@@ -296,46 +240,28 @@ def limb(side,arm,leg):
           (.47,.117,.118,.359*side,.048,'BellGold'),
           (.498,.112,.114,.358*side,.046,'BellSleeve'),
           (.521,.113,.115,.355*side,.045,'BellSleeve'),
-          (.553,.103,.105,.350*side,.043,'BellSleeve'),
+          (.553,.113,.113,.350*side,.043,'BellSleeve'),
           (.607,.115,.113,.34*side,.041,'BellSleeve'),
-          (.655,.128,.12,.324*side,.037,'BellSleeve'),
+          (.655,.122,.115,.324*side,.037,'BellSleeve'),
           (.731,.093,.083,.305*side,.031,'BellSleeve'),
           (.745,.054,.043,.282*side,.022,'BellSleeve')],sleeve,20)
-    bead((side*.365,.38,.069),(.094,.11,.111),'BellBoot',hand)
-    bead((side*.31,.407,.149),(.047,.064,.052),'BellBoot',hand)
-    jewel(side*.36,.47,.163,.021,.032,'BellStitch',elbow)
-    # Fingers, a quilted shoulder and its brass edge.
-    for i in range(3):
-        bead((side*(.328+.037*i),.318+.006*abs(i-1),.112-.016*i),(.026,.052,.034),'BellBoot',hand,10)
-    loft([(.700,.139,.121,.318*side,.034,'BellGold'),(.712,.143,.126,.316*side,.034,'BellGold'),
-          (.722,.134,.118,.313*side,.033,'BellPlum'),(.752,.112,.099,.300*side,.03,'BellPlum'),
-          (.774,.066,.060,.284*side,.026,'BellPlum'),(.781,.018,.016,.274*side,.024,'BellPlum')],arm,20)
-    bead((side*.292,.783,.026),(.022,.016,.022),'BellGold',arm,10)
-    for i in range(14):
-        a=tau*i/14
-        thread((side*.355+.117*cos(a-.09),.533,.045+.119*sin(a-.09)),(side*.355+.117*cos(a+.09),.533,.045+.119*sin(a+.09)),'BellStitch',elbow)
+    # A mitten: a round palm and a thumb.
+    bead((side*.364,.372,.066),(.100,.112,.112),'BellBoot',hand,20)
+    bead((side*.300,.392,.138),(.044,.056,.048),'BellBoot',hand,16)
     boot_weights = [boot]*4+[{boot:.82,shin:.18},{boot:.26,shin:.74},shin,shin,
                     {shin:.86,leg:.14},{shin:.28,leg:.72},leg,leg]
     loft([(.006,.093,.136,.155*side,.045,'BellLining'),
-          (.022,.113,.166,.155*side,.047,'BellShadow'),
-          (.037,.118,.172,.155*side,.048,'BellShadow'),
+          (.022,.113,.166,.155*side,.047,'BellBoot'),
+          (.037,.120,.175,.155*side,.048,'BellBoot'),
           (.071,.121,.178,.155*side,.053,'BellBoot'),
           (.107,.112,.164,.155*side,.043,'BellBoot'),
           (.134,.102,.126,.155*side,.021,'BellBoot'),
           (.159,.099,.109,.155*side,.003,'BellBoot'),
-          (.174,.101,.108,.155*side,0,'BellGold'),
-          (.189,.104,.109,.155*side,0,'BellGold'),
+          (.174,.101,.106,.155*side,0,'BellBoot'),
+          (.189,.102,.104,.155*side,0,'BellBoot'),
           (.234,.098,.095,.155*side,0,'BellBoot'),
           (.297,.093,.095,.155*side,0,'BellBoot'),
           (.365,.086,.083,.155*side,0,'BellBoot')],boot_weights,20)
-    # A strap with its buckle, a brass toe and laces.
-    loft([(.244,.099,.097,.155*side,0,'BellShadow'),(.250,.106,.105,.155*side,0,'BellShadow'),
-          (.272,.105,.105,.155*side,0,'BellShadow'),(.278,.097,.096,.155*side,0,'BellShadow')],shin,20)
-    jewel(.155*side,.261,.106,.026,.026,'BellGold',shin)
-    bead((.155*side,.064,.186),(.078,.040,.048),'BellGold',boot,14)
-    for i in range(3):
-        y,z=.112+.018*i,.158-.026*i
-        thread((.155*side-.036,y+.004,z-.008),(.155*side+.036,y-.004,z+.002),'BellStitch',boot)
 
 def sash(side,key):
     names = ['Ribbon'+key+str(i) for i in range(7)]
@@ -358,8 +284,7 @@ def sash(side,key):
             for k in range(12):
                 n=(k+1)%12
                 material='BellScarf'
-                if k in (0,5,6,11): material='BellGold'
-                if i in (23,25): material='BellStitch'
+                if i>=26: material='BellGold'
                 face((prev[k],loop[k],loop[n],prev[n]),material)
         else: face(loop,'BellScarf')
         prev=loop
@@ -367,30 +292,14 @@ def sash(side,key):
 
 def lop(side,joint):
     # Up, over, and down past the cheek, with a soft round end.
-    path=[(.22,1.41,.075,.07,0),(.30,1.54,.105,.085,0),(.42,1.625,.115,.085,0),(.56,1.61,.122,.078,.25),
+    rows=[(.22,1.41,.075,.07,0),(.30,1.54,.105,.085,0),(.42,1.625,.115,.085,0),(.56,1.61,.122,.078,.25),
           (.665,1.49,.140,.070,.8),(.715,1.32,.158,.064,1),(.728,1.15,.165,.060,1),(.722,1.00,.140,.052,1),(.712,.915,.075,.036,1),(.708,.885,.012,.010,1)]
-    prev=None
-    for j,(x,y,w,d,tip) in enumerate(path):
-        a,b=path[max(0,j-1)],path[min(len(path)-1,j+1)]
-        tx,ty=side*(b[0]-a[0]),b[1]-a[1]; n=(tx*tx+ty*ty)**.5; tx/=n; ty/=n
-        ids=[]
-        for k in range(24):
-            t=k*tau/24
-            dent=max(0,side*0+sin(t))**3*(.034 if 4<=j<=7 else .008)
-            ids.append(v((side*x+ty*w*.9*cos(t),y-tx*w*.9*cos(t),-.03+.035*(j/9)+d*sin(t)-dent),{joint:1-tip,joint+'Tip':tip}))
-        if prev is not None:
-            for k in range(24):
-                n=(k+1)%24; tint='BellIvory'
-                if j==3: tint='BellGold'
-                if 5<=j<=8 and abs(k-5.5)<(2.5 if j==8 else 3.5): tint='BellScarf'
-                face((prev[k],ids[k],ids[n],prev[n]),tint)
-        else: face(ids,'BellIvory')
-        prev=ids
-    face(prev[::-1],'BellIvory')
-    # One ear has been sewn back on at some point.
-    if side>0:
-        for k in range(4): thread((.60+.035*k,1.33-.012*k,.062),(.615+.035*k,1.27-.012*k,.062),'BellStitch',joint+'Tip')
-    bead((side*.735,.985,.03),(.036,.044,.036),'BellGold',joint+'Tip',10)
+    def across(j,a):
+        x,y,w,d,_=rows[j]; p,q=rows[max(0,j-1)],rows[min(len(rows)-1,j+1)]
+        tx,ty=side*(q[0]-p[0]),q[1]-p[1]; n=(tx*tx+ty*ty)**.5; tx/=n; ty/=n
+        dent=max(0,sin(a))**3*(.034 if 4<=j<=7 else .008)
+        return side*x+ty*w*.9*cos(a),y-tx*w*.9*cos(a),-.03+.035*(j/9)+d*sin(a)-dent
+    shell(rows,across,joint,(4.2,8.2,1.02))
 
 def geometry():
     bones['Body']=(None,(0,0,0),.7)

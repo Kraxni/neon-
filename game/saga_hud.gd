@@ -577,7 +577,7 @@ func tally(h):
 		h.words(rows[i][1],Vector2(600,342+i*30),19,h.PEARL,false)
 	var kept = saga.kept(saga.level)
 	h.words(saga.Gaps.KEEPS[saga.level].name if kept else "Something is still lost in here",Vector2(690,372),17,h.GOLD if kept else h.DIM,false)
-	if saga.level==saga.LAST: h.words("Seconds kept for you     %d of the 60 a new minute needs"%saga.minute(),Vector2(640,464),18,h.GOLD)
+	if saga.level==saga.LAST: h.words("What the others have kept     %d of 60"%saga.minute(),Vector2(640,464),18,h.GOLD)
 	buttons(h,game.menu_items(),Vector2(640,506))
 
 func story(h):

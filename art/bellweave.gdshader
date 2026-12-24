@@ -30,7 +30,7 @@ void fragment() {
 	float near = (1.0-smoothstep(9.0,18.0,-VERTEX.z))*story_relief;
 	vec4 made = vec4(.5);
 	if (near>.01 && surface!=3 && surface!=5) {
-		made = relief(MADE[surface],normalize(cross(px,py)+vec3(1e-9)),SIZE[surface],near*(surface==1 ? .5 : .8),model_pos,px,py,dFdx(VERTEX),dFdy(VERTEX),bent);
+		made = relief(MADE[surface],normalize(cross(px,py)+vec3(1e-9)),SIZE[surface],near*(surface==1 ? .0 : .16),model_pos,px,py,dFdx(VERTEX),dFdy(VERTEX),bent);
 		NORMAL = bent;
 	}
 	vec3 n = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
@@ -52,17 +52,19 @@ void fragment() {
 		diffuse = .068;
 	} else if(surface == 2) { // Hammered brass
 		float glint = pow(max(0.,dot(reflect(-VIEW,NORMAL),normalize(vec3(-.3,.84,.46)))),17.);
-		float line = smoothstep(.45,.64,sin(n.y*7.+1.3*n.z));
+		float line = smoothstep(-.2,.7,n.y);
 		color = ink*mix(vec3(.75,.58,.37),vec3(1.07,1.01,.79),sky*.67+line*.33);
 		color += vec3(1.,.78,.38)*(glint*.49+rim*.24+magic*.41);
-	} else if(surface == 3) { // Recessed night glass
-		float well = smoothstep(.354,.481,model_pos.z);
-		color = mix(ink*.54,ink+vec3(.001,.003,.012),well);
-		color += (.034+.04*magic)*accent.rgb*(1.-well);
-		color += vec3(.009,.012,.042)*smoothstep(.04,.29,model_pos.y-1.2);
+	} else if(surface == 3) { // A lamp glass, lit a little from inside
+		float up = smoothstep(-.32,.34,model_pos.y-1.18);
+		color = mix(ink*.62,ink*1.12,up)+vec3(.02,.03,.07)*rim*3.;
+		color += (.035+.09*magic)*accent.rgb*(1.-up);
+		// The sky lies across the top of it, in one soft sweep.
+		vec3 r = normalize(mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL));
+		color += vec3(.42,.55,.86)*smoothstep(.34,.62,r.y)*.20;
 		diffuse = .0;
 	} else if(surface == 4) {
-		float fold = smoothstep(-.9,.94,n.y+.09*sin(29.*height));
+		float fold = smoothstep(-.9,.94,n.y);
 		color = ink*mix(vec3(.59,.51,.69),vec3(1.,.98,.87),.47*wrap+.53*fold);
 		color += rim*(ink+vec3(.08))*.3+ink*magic*.31;
 	} else if(surface == 5) {
@@ -74,10 +76,10 @@ void fragment() {
 		color += vec3(.038,.059,.085)*rim+.052*band*ink;
 		color *= mix(.85,1.,smoothstep(.0,.38,height));
 	}
-	color *= 1.0+(made.b-.5)*(surface==1 ? .6 : 1.5)*near;
+	color *= 1.0+(made.b-.5)*(surface==1 ? .0 : .28)*near;
 	// Glaze and brass catch the window; everything sheltered falls into shade.
 	float shine = pow(max(0.,dot(reflect(-VIEW,NORMAL),normalize(vec3(-.42,.76,.5)))),surface==1 ? 34. : 60.);
-	if(surface==1 || surface==2) color += shine*made.a*(surface==1 ? .20 : .55)*vec3(1.,.95,.84);
+	if(surface>=1 && surface<=3) color += shine*(surface==1 ? .16 : (surface==3 ? .5 : made.a*.55))*vec3(1.,.95,.84);
 	color *= mix(vec3(.40,.36,.58),vec3(1.),smoothstep(.1,.95,shelter));
 	ALBEDO = diffuse*ink;
 	EMISSION = color;
