@@ -12,6 +12,7 @@ uniform float key_gain = 1.0;
 instance uniform float veil = 0.0;
 instance uniform vec4 wash : source_color = vec4(1.0);
 instance uniform float flash = 0.0;
+instance uniform float ember = 1.0;
 global uniform float view_arm;
 global uniform float story_floor;
 global uniform vec4 story_haze : source_color;
@@ -88,7 +89,7 @@ void fragment() {
 	// Shade is the colour of the sky it can see. The sun does the rest.
 	vec3 lit = col*(sky*.58+.07)+extra+rim*story_sky.rgb*(.10+.26*max(0.0,up.y))*(1.0-glow);
 	ALBEDO = col*(1.0-glow)*(1.0-fog);
-	EMISSION = (col*glow*1.25+lit*(1.0-glow))*(1.0-fog)+story_haze.rgb*fog;
+	EMISSION = (col*glow*1.25*ember+lit*(1.0-glow))*(1.0-fog)+story_haze.rgb*fog;
 	// A blow lights the outline and leaves the body solid.
 	EMISSION += flash*vec3(1.0,.60,.24)*(.16+1.5*pow(1.0-facing,1.3));
 	NORMAL = n;

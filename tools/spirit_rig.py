@@ -13,11 +13,17 @@ palette = {
 }
 verts, faces, colors, influences = [], [], [], []
 bones = {}
+# The head is modelled at full size, then drawn in towards the collar.
+HEAD, NECK = .84, 1.0
+
+def drawn(p):
+    return (p[0]*HEAD,NECK+(p[1]-NECK)*HEAD,p[2]*HEAD)
 
 def xyz(p):
     return (p[0], -p[2], p[1])
 
 def v(p, weights):
+    if (weights if isinstance(weights,str) else next(iter(weights))).startswith(('Head','Ear')): p = drawn(p)
     verts.append(xyz(p))
     influences.append({weights:1.0} if isinstance(weights,str) else weights)
     return len(verts)-1
@@ -88,7 +94,8 @@ def hood():
             a = i*tau/48
             s = sin(a)
             ridge = max(0,s)**14 * max(0,1-abs(j-9)/5)*.045
-            loop.append(v((rx*cos(a)*(1-.056*s),1.2+dy+ry*s-ridge,z),'Head'))
+            # Broad at the cheek, narrow at the crown: a mask more than a ball.
+            loop.append(v((rx*cos(a)*(1.0-.15*s-.05*s*s),1.2+dy+ry*(s*1.03+.03)-ridge,z),'Head'))
         if prev is None:
             face(loop[::-1],mat)
         else: band(prev,loop,mat)
@@ -140,11 +147,11 @@ def piping(knots,radius,mat,joint):
         old=ring
 
 def dress():
-    loft([(.242,.399,.357,0,-.048,'BellLining',.069),
-          (.257,.417,.374,0,-.044,'BellGold',.070),
-          (.281,.418,.374,0,-.042,'BellGold',.068),
-          (.306,.405,.369,0,-.038,'BellCoat',.059),
-          (.39,.367,.337,0,-.026,'BellCoat',.036),
+    loft([(.196,.425,.392,0,-.062,'BellLining',.092),
+          (.212,.443,.409,0,-.058,'BellGold',.093),
+          (.234,.442,.407,0,-.055,'BellGold',.090),
+          (.262,.428,.398,0,-.05,'BellCoat',.076),
+          (.37,.377,.35,0,-.03,'BellCoat',.042),
           (.546,.307,.309,0,0,'BellCoat',.008),
           (.662,.31,.286,0,0,'BellCoat'),
           (.729,.344,.307,0,0,'BellCoat'),
@@ -184,7 +191,7 @@ def ear(side,joint):
             a = k*tau/24
             dent = max(0,sin(a))**3*(.062 if j in (4,5,6) else .017)
             tip = [.0,.0,.0,.0,.07,.52,.92,1.,1.][j]
-            ids.append(v((side*(.28+.11*y*y)+w*cos(a),1.45+y,z+d*sin(a)-dent),
+            ids.append(v((side*(.25+.13*y*y)+w*.9*cos(a),1.45+y,z+d*sin(a)-dent),
                          {joint:1-tip,joint+'Tip':tip}))
         if prev is not None:
             for k in range(24):
@@ -197,7 +204,7 @@ def ear(side,joint):
         else: face(ids,'BellIvory')
         prev=ids
     face(prev[::-1],'BellIvory')
-    bead((side*.391,1.59,-.081),(.04,.049,.046),'BellGold',joint,10)
+    bead((side*.355,1.59,-.081),(.04,.049,.046),'BellGold',joint,10)
 
 def limb(side,arm,leg):
     hand, elbow = arm+'Wrist', arm+'Elbow'
@@ -263,15 +270,15 @@ def sash(side,key):
 
 def geometry():
     bones['Body']=(None,(0,0,0),.7)
-    bones['Head']=('Body',(0,1.2,0),.4)
+    bones['Head']=('Body',drawn((0,1.2,0)),.4)
     hood()
     dress()
     for label,x,z in [('Left',-.22,0),('Right',.22,0),('Front',0,.21),('Back',0,-.21)]:
         bones['Hem'+label]=('Body',(x,.513,z),.223)
     for side,key in [(-1,'Left'),(1,'Right')]:
-        bones['Ear'+key]=('Head',(side*.28,1.45,0),.42)
+        bones['Ear'+key]=('Head',drawn((side*.25,1.46,0)),.42)
         bones['Arm'+key]=('Body',(side*.293,.705,.035),.28)
-        bones['Ear'+key+'Tip']=('Ear'+key,(side*.293,1.798,-.044),.23)
+        bones['Ear'+key+'Tip']=('Ear'+key,drawn((side*.293,1.798,-.044)),.23)
         bones['Arm'+key+'Elbow']=('Arm'+key,(side*.35,.555,.043),.117)
         bones['Arm'+key+'Wrist']=('Arm'+key+'Elbow',(side*.362,.44,.053),.075)
         bones['Leg'+key]=(None,(side*.155,.366,0),.135)

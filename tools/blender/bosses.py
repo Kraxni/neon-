@@ -1,8 +1,8 @@
-"""The hours' champions and the walking fuse: python bosses.py [names] [--shots folder]"""
+"""The hours' champions: python bosses.py [names] [--shots folder]"""
 import os, sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from forge import *
-from foes import eye, fold, lined, INKY, OUT
+from husks import fold, lined, INKY, OUT, Mask, bone, horn, curve, clamp
 BRASS=lambda: gilt('8f4f24','ffd98a')
 def two(fn):
     for s,k in((-1,'r'),(1,'l')): fn(s,k)
@@ -19,7 +19,7 @@ def overwinder():
     # A boiler that was wound once too often and has not blinked since.
     m=Model('overwinder'); b=m.pivot; b('body','root',(0,1.35,0)); b('head','body',(0,2.35,.1)); b('key','body',(0,1.6,-.95)); b('hand','body',(0,1.42,1.17))
     two(lambda s,k:(b('arm_'+k,'body',(1.02*s,1.95,0)),b('foot_'+k,'root',(.5*s,.6,0))))
-    teal=lambda p,n: mix('1f5a66','4fb0ac',.5+.5*n.y)
+    teal=lambda p,n: mix(mix('141c2e','2f5f6c',clamp(.5+.5*n.y)),'6ad0c0',.35*clamp(n.y)**3)
     s=Sketch(); s.lathe([(0,.5),(.62,.54),(.92,.78),(1.05,1.2),(1.05,1.6),(.92,2.02),(.62,2.26),(0,2.32)],seg=64); m.add('body',s,teal,kind='gloss')
     for y,r in((.8,.95),(2.0,.95)): s=Sketch(); s.torus((0,y,0),r,.075,squash=(1,1.4)); m.add('body',s,BRASS()); rivets(m,'body',(0,y,0),r+.06,18,.032)
     # The clock it swallowed. Numerals are studs, noon is a ruby.
@@ -31,10 +31,8 @@ def overwinder():
     s=Sketch(); s.ball((0,1.42,1.18),.12); m.add('hand',s,BRASS())
     # Head: two enormous lenses, a grille of teeth and a chimney worn as a hat.
     s=Sketch(); s.lathe([(0,2.26),(.5,2.26),(.62,2.4),(.62,2.72),(.5,2.92),(0,2.98)],seg=48); m.add('head',s,teal,kind='gloss'); s=Sketch(); s.torus((0,2.3,0),.56,.06); m.add('head',s,BRASS())
-    for x in(-.31,.31):
-        s=Sketch(); s.lathe([(.18,0),(.3,0),(.33,.1),(.3,.2),(.24,.2),(.22,.12)],(x,2.68,.42),(pi/2,0,0),36); m.add('head',s,BRASS()); s=Sketch(); s.ball((x,2.68,.5),(.47,.47,.26)); m.add('head',s,'fff6dc',glow=.35)
-        s=Sketch(); s.ball((x*.93,2.67,.63),(.13,.13,.08)); m.add('head',s,INKY,kind='gloss'); s=Sketch(); s.box((x,2.99,.5),(.42,.09,.12),(.2,0,-.42 if x<0 else .42)); m.add('head',s,BRASS(),bevel=.025)
-    for i in range(6): s=Sketch(); s.box((-.25+.1*i,2.38,.6-.03*abs(i-2.5)),(.075,.15,.06)); m.add('head',s,'fff1cf',bevel=.02)
+    Mask((0,2.62,.48),.5,.44,.24,lambda a:1-.1*clamp(-sin(a))*abs(cos(a))).build(m,'head',[(.19,.03,.085,.16,-.34)],'ffb84a',ticks=12,crack=((.3,.92),(.1,.6),(.36,.38),(.2,.1),(.34,-.12)))
+    two(lambda s_,k: m.add('head',horn(curve((.42*s_,2.86,.2),(.8*s_,3.1,.24),(.74*s_,3.52,.1),.1,.008,12)),bone,kind='skin'))
     s=Sketch(); s.lathe([(0,2.94),(.2,2.94),(.17,3.2),(.27,3.36),(.24,3.42),(.13,3.4),(0,3.3)],(.12,0,-.1),(0,0,-.12),32); m.add('head',s,BRASS())
     # Butterfly key.
     s=Sketch(); s.cone((0,1.6,-1.15),.5,.12,.12,(pi/2,0,0)); m.add('key',s,BRASS())
@@ -64,14 +62,11 @@ def hushkeeper():
     # Ruff of soft page-coloured fur.
     s=Sketch()
     for i in range(16): a=tau*i/16; s.limb([(.3*cos(a),1.98,-.3*sin(a)*.9,.2),(.62*cos(a),1.8+.05*sin(i*3),-.6*sin(a)*.85,.1)],10)
-    m.add('body',s,lambda p,n: mix('b99a78','fff2dc',max(0,min(1,(p.y-1.65)*2.2))),fuse=.05,smooth=3,tris=3200,kind='cloth')
-    s=Sketch(); s.ball((0,2.45,.18),(1.0,.86,.86)); m.add('head',s,lambda p,n: mix('8a6a80','e8d3cc',.5+.5*n.y),kind='cloth')
-    for x in(-.28,.28):
-        s=Sketch(); s.ball((x,2.48,.5),(.46,.5,.3)); m.add('head',s,INKY,kind='gloss'); s=Sketch(); s.ball((x,2.47,.57),(.36,.38,.22)); m.add('head',s,'ffb84a',glow=.8); s=Sketch(); s.ball((x*.86,2.45,.68),(.1,.24,.06)); m.add('head',s,INKY,kind='gloss')
-        s=Sketch(); s.ball((x,2.6,.55),(.5,.3,.34),(.35,0,.22 if x<0 else -.22)); m.add('head',s,'8a6a80',kind='cloth')
+    m.add('body',s,lambda p,n: mix('5a4668','efe2cf',max(0,min(1,(p.y-1.6)*2.0))),fuse=.05,smooth=3,tris=3200,kind='cloth')
+    s=Sketch(); s.ball((0,2.45,.18),(1.0,.86,.86)); m.add('head',s,lambda p,n: mix('2a2040','5e4a72',clamp(.5+.5*n.y)),kind='cloth')
+    Mask((0,2.44,.3),.42,.48,.32,lambda a:1+.14*clamp(-sin(a))**5-.18*clamp(-sin(a))*abs(cos(a))).build(m,'head',[(.17,.07,.085,.19,.3),(.3,-.12,.028,.05,.3)],'ffb84a',ticks=12,crack=((-.4,.8),(-.2,.5),(-.44,.3),(-.3,.0)))
     # A mouth sewn shut with red bookbinder's thread.
-    s=Sketch(); s.tube([(-.24+.06*i,2.16-.035*sin(i*pi/8),.56,.018) for i in range(9)],8); m.add('head',s,INKY)
-    for i in range(6): x=-.2+.08*i; s=Sketch(); s.tube([(x-.02,2.21,.585,.014),(x+.02,2.09,.585,.014)],7); m.add('head',s,'d8384e')
+    for i in range(6): x=-.13+.052*i; m.add('head',Sketch().tube([(x-.014,2.22,.585,.012),(x+.014,2.11,.565,.012)],7),'d8384e')
     def side(s_,k):
         # Feather antennae made of quills.
         P=[(.2*s_+.5*s_*t*t,2.82+.75*t,.15+.25*t) for t in [i/9 for i in range(10)]]; s=Sketch(); s.tube([(*p,.03-.002*i) for i,p in enumerate(P)],8); m.add('head',s,'6a4a5c')
@@ -83,10 +78,10 @@ def hushkeeper():
             for j in range(n):
                 e=.05*j; q=lambda x,y: tuple(R@Vector((x*s_,y,-.05*j)))
                 l=ln*(1-.07*j) if j else ln*1.04; w=wd*(1-.05*j) if j else wd*1.05
-                col=(lambda p,n: '7d2f49' if part=='wing' else '35506e') if j==0 else lined('d8c49c','fff6de',11,'b98a7a')
+                col=(lambda p,n,part=part: mix('3a1428' if part=='wing' else '16263e','8a3050' if part=='wing' else '35608a',clamp(abs(p.x)*.6-.1))) if j==0 else lined('d8c49c','fff6de',11,'b98a7a')
                 fold(m,part+'_'+k,[(q(0,-w*.3),q(l*.96,-w*.42+e),q(l,w*.5-e)),(q(0,-w*.3),q(l,w*.5-e),q(.08,w*.34))],col,.045 if j==0 else .02)
             for t,r in((.72,.2),(.38,.12)): c=R@Vector((ln*t*s_,.05,.06)); s=Sketch(); s.lathe([(0,0),(r,0),(r,.03),(0,.03)],tuple(c),(pi/2,0,0),28); m.add(part+'_'+k,s,'ffc85e',glow=.45); s=Sketch(); s.lathe([(0,.03),(r*.5,.03),(r*.5,.05),(0,.05)],tuple(c),(pi/2,0,0),24); m.add(part+'_'+k,s,INKY,kind='gloss')
-        s=Sketch(); s.limb([(.5*s_,1.85,.2,.09),(.82*s_,1.5,.5,.07),(.62*s_,1.2,.78,.075)],12); m.add('arm_'+k,s,'8a6a80',fuse=.035,smooth=3,tris=900,kind='cloth')
+        s=Sketch(); s.limb([(.5*s_,1.85,.2,.09),(.82*s_,1.5,.5,.07),(.62*s_,1.2,.78,.075)],12); m.add('arm_'+k,s,'2a2040',fuse=.035,smooth=3,tris=900,kind='cloth')
         for i in range(3): s=Sketch(); s.limb([(.62*s_,1.2,.78,.045),((.5+.13*i)*s_,1.06,.95,.02)],8); m.add('arm_'+k,s,INKY,kind='gloss')
     two(side)
     # Candle snuffer.
@@ -96,13 +91,14 @@ def rushhour():
     # Every five o'clock commuter, in one body, honking.
     m=Model('rushhour'); b=m.pivot; b('body','root',(0,1.3,0)); b('head','body',(0,2.1,.2)); b('jaw','head',(0,1.5,.75))
     two(lambda s,k:(b('arm_'+k,'body',(1.0*s,1.75,.1)),b('foot_'+k,'root',(.78*s,.45,.1))))
-    red=lambda p,n: mix('7d2234','e4575a',.5+.5*n.y)
+    red=lambda p,n: mix('2e1424','a83448',clamp(.45+.55*n.y))
     s=Sketch(); s.box((0,1.45,-.05),(1.75,1.35,1.5)); m.add('body',s,red,bevel=.24,kind='gloss'); s=Sketch(); s.box((0,.92,-.05),(1.86,.24,1.62)); m.add('body',s,BRASS(),bevel=.07)
-    s=Sketch(); s.box((0,2.32,-.1),(1.45,.62,1.2)); m.add('head',s,lambda p,n: mix('e9d9b8','fffaf0',.5+.5*n.y),bevel=.2,kind='gloss'); s=Sketch(); s.box((0,2.34,.3),(1.2,.36,.62)); m.add('head',s,'2b3a5a',bevel=.09,kind='gloss')
-    # Headlamp eyes under the windscreen, wipers for eyebrows.
-    for x in(-.52,.52):
-        s=Sketch(); s.lathe([(.2,0),(.3,0),(.33,.1),(.29,.18),(.22,.12)],(x,1.86,.68),(pi/2,0,0),36); m.add('head',s,BRASS()); s=Sketch(); s.ball((x,1.86,.74),(.46,.46,.24)); m.add('head',s,'fff0a8',glow=.75); s=Sketch(); s.ball((x*.9,1.84,.86),(.15,.18,.06)); m.add('head',s,INKY,kind='gloss')
-        s=Sketch(); s.limb([(x*1.5,2.27,.72,.035),(x*.45,2.09,.86,.05)],10); m.add('head',s,INKY,kind='gloss')
+    s=Sketch(); s.box((0,2.32,-.1),(1.45,.62,1.2)); m.add('head',s,lambda p,n: mix('2a2038','54456e',clamp(.5+.5*n.y)),bevel=.2,kind='gloss'); s=Sketch(); s.box((0,2.34,.3),(1.2,.36,.62)); m.add('head',s,'2b3a5a',bevel=.09,kind='gloss')
+    # The destination blind has gone, and this looks out instead.
+    Mask((0,2.12,.56),.78,.5,.34,lambda a:1-.10*clamp(-sin(a))*abs(cos(a))+.05*clamp(sin(a))*abs(cos(a))).build(m,'head',[(.31,.0,.13,.2,-.42)],'ff7a4a',ticks=12,crack=((.5,.85),(.3,.5),(.52,.3),(.4,.02)))
+    for x in(-1,1):
+        m.add('head',Sketch().lathe([(.12,0),(.18,0),(.2,.07),(.17,.12),(.13,.08)],(.72*x,1.52,.72),(pi/2,0,0),30),BRASS()); m.add('head',Sketch().ball((.72*x,1.52,.76),(.27,.27,.14)),'ffe9a0',glow=.8)
+        m.add('head',horn(curve((.6*x,2.5,.4),(1.0*x,2.75,.4),(1.05*x,3.15,.2),.1,.01,11)),bone,kind='skin')
     # Grille: a furious mouth of chrome teeth.
     s=Sketch(); s.box((0,1.4,.72),(1.12,.44,.16)); m.add('jaw',s,INKY,bevel=.07,kind='gloss')
     for i in range(8): x=-.45+.129*i; s=Sketch(); s.box((x,1.41,.81),(.095,.34-.05*abs(i-3.5)/3.5,.07)); m.add('jaw',s,'e8ecf8',bevel=.025,kind='metal')
@@ -128,7 +124,7 @@ def unfiled():
     # Every day that was ever left off a calendar, in one coat.
     m=Model('unfiled'); b=m.pivot; b('body','root',(0,1.4,0)); b('head','body',(0,2.55,.1)); b('hem','body',(0,1.0,0))
     two(lambda s,k: b('arm_'+k,'body',(.72*s,2.2,.05)))
-    page=lambda hi: lined('6a62a8',hi,7,'5a4f9a')
+    page=lambda hi: lined('3a3470',mix('4a4488',hi,.62),7,'2a2454')
     # Layers of torn calendar leaves, hung like feathers.
     for row in range(9):
         y=2.35-.24*row; R=.42+.115*row+.02*row*row*.35; n=9+row
@@ -142,9 +138,9 @@ def unfiled():
     s=Sketch(); s.lathe([(0,.25),(1.25,.3),(.9,1.2),(.5,2.2),(.3,2.5),(0,2.5)],seg=40); m.add('body',s,'2a2350')
     # A deep hood. Something looks out of it, several times.
     s=Sketch(); s.lathe([(.5,2.3),(.62,2.5),(.64,2.85),(.5,3.2),(.2,3.42),(0,3.46),(0,3.36),(.16,3.32),(.42,3.12),(.54,2.82),(.52,2.52),(.42,2.36)],(0,0,-.02),(0,0,0),44); 
-    m.add('head',s,lambda p,n: mix('5b5f8a','dfe3f6',max(0,min(1,.5+.5*n.y))),kind='cloth')
-    s=Sketch(); s.ball((0,2.82,.16),(.98,.98,.98)); m.add('head',s,'140f2c',kind='gloss')
-    for x,y,r in((-.2,2.92,.12),(.2,2.9,.12),(0,3.1,.065),(-.33,2.7,.06),(.32,2.68,.07),(.03,2.66,.05)): z=.16+sqrt_(.49**2-x*x-(y-2.82)**2); s=Sketch(); s.ball((x,y,z),(r*2,r*2.1,r*1.1)); m.add('head',s,'bfe6ff',glow=.9); s=Sketch(); s.ball((x,y-.01,z+r*.5),(r*.7,r*1.0,r*.3)); m.add('head',s,INKY,kind='gloss')
+    m.add('head',s,lambda p,n: mix('1e1a3a','5a5690',clamp(.5+.5*n.y)),kind='cloth')
+    s=Sketch(); s.ball((0,2.82,.06),(.98,.98,.98)); m.add('head',s,'140f2c',kind='cloth')
+    Mask((0,2.78,.56),.40,.50,.24,lambda a:1+.12*clamp(-sin(a))**5-.2*clamp(-sin(a))*abs(cos(a))).build(m,'head',[(.14,.1,.06,.135,.16),(.21,-.09,.034,.07,.2),(.09,-.17,.026,.055,.1)],'a8d8ff',ticks=12,crack=((-.2,.95),(-.02,.7),(-.16,.5),(.05,.2),(-.02,-.1)),pin=False)
     # They did have the party on the thirtieth of February.
     for x,z,rot,c in((-.2,0,.25,'e0445c'),(.22,-.05,-.3,'f2b33a')):
         s=Sketch(); s.cone((x*1.5,3.55,z),.56,.2,.012,(0,0,rot)); m.add('head',s,lambda p,n,c=c: c if int(p.y*11+p.x*5)%2 else 'fffaf0',kind='paper'); s=Sketch(); s.ball((x*1.5-sin(rot)*.3,3.55+cos(rot)*.3,z),.13); m.add('head',s,'8fd4ff',kind='cloth')
@@ -160,25 +156,12 @@ def unfiled():
     two(side); return m
 def sqrt_(v): return math.sqrt(max(.001,v))
 
-def fuse():
-    # A birthday nobody came to, now with a short fuse.
-    m=Model('fuse'); b=m.pivot; b('body','root',(0,.62,0)); b('flame','body',(.1,1.32,0)); two(lambda s,k: b('foot_'+k,'root',(.2*s,.2,.05)))
-    s=Sketch(); s.ball((0,.64,0),(1.02,.98,1.02),seg=40); m.add('body',s,lambda p,n: mix('2a1c48','6b4a9a',.5+.5*n.y),kind='gloss')
-    s=Sketch(); s.torus((0,.64,0),.515,.05,(0,0,.12)); m.add('body',s,BRASS()); s=Sketch(); s.lathe([(0,1.06),(.2,1.06),(.22,1.12),(.2,1.2),(0,1.2)],seg=28); m.add('body',s,BRASS())
-    s=Sketch(); s.tube([(0,1.18,0,.045),(.02,1.26,0,.04),(.08,1.33,0,.034)],9); m.add('body',s,'e8d4b0',kind='cloth')
-    s=Sketch(); s.lathe([(0,-.12),(.09,-.06),(.11,.03),(.05,.17),(0,.27)],(.1,1.42,0),(0,0,0),22); m.add('flame',s,lambda p,n: mix('ff7a2a','ffe27a',max(0,min(1,(p.y-1.3)*3))),glow=.95)
-    for x in(-.18,.18):
-        s=Sketch(); s.ball((x,.74,.42),(.27,.32,.2)); m.add('body',s,'fff6dc',kind='gloss'); s=Sketch(); s.ball((x*.8,.73,.52),(.11,.15,.06)); m.add('body',s,INKY,kind='gloss'); s=Sketch(); s.box((x,.95,.44),(.26,.06,.08),(-.4,0,-.4 if x<0 else .4)); m.add('body',s,BRASS(),bevel=.018)
-    s=Sketch(); s.box((0,.48,.47),(.36,.13,.06)); m.add('body',s,INKY,bevel=.03)
-    for i in range(5): s=Sketch(); s.box((-.13+.065*i,.48,.505),(.05,.1,.03)); m.add('body',s,'fff6dc',bevel=.012)
-    two(lambda s_,k: m.add('foot_'+k,Sketch().ball((.22*s_,.09,.1),(.28,.19,.4)),BRASS())); return m
-
-ALL={f.__name__:f for f in(overwinder,hushkeeper,rushhour,unfiled,fuse)}
+ALL={f.__name__:f for f in(overwinder,hushkeeper,rushhour,unfiled)}
 if __name__=='__main__':
     shots=sys.argv[sys.argv.index('--shots')+1] if '--shots' in sys.argv else None
     for name in [a for a in sys.argv[1:] if a in ALL] or list(ALL):
         reset(); m=ALL[name](); m.bake(20,.6,skip=()); m.join()
         print(name,sum(len(p.vertices)-2 for o in bpy.data.objects if o.type=='MESH' for p in o.data.polygons),'triangles')
-        export(os.path.join(OUT,('foe_%s.glb' if name=='fuse' else 'boss_%s.glb')%name),[m.root])
-        k=.42 if name=='fuse' else 1
+        export(os.path.join(OUT,'boss_%s.glb'%name),[m.root])
+        k=1
         if shots: lamp('SUN',(-6,9,7),3.4,'fff0d8',.12,(0,0,0)); lamp('AREA',(5,3,5),160,'ffb8d0',4); shoot(os.path.join(shots,'boss_%s.png'%name),(3.4*k,3.0*k,9.4*k),(0,1.75*k,0),52,(700,640),12)

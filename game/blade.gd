@@ -57,6 +57,10 @@ var guard = 0.0
 var swept_at = 0.0
 var last_spot = Vector3.ZERO
 var reached = 0
+# Heads bounced on since the hero last touched the ground.
+var springs = 0
+var dive_soon = false
+var prey = null
 const GLINT = [.13,.27]
 
 func setup(world):
@@ -213,11 +217,12 @@ func press():
 			crisp = false
 			begin()
 		return
+	if springs>0 and not game.saga.grounded() and game.jump>.5:
+		# A press on the way up is kept for the top of the bounce.
+		dive_soon = true
+		return
 	if game.spirit.position.y>.75:
-		plunging = true
-		step = -1
-		game.jump = -PLUNGE_SPEED
-		game.sound.cue("wind",.8,-12)
+		dive()
 		return
 	if parry_rest<=0:
 		parry_time = PARRY
@@ -229,18 +234,35 @@ func press():
 	crisp = false
 	begin()
 
+func dive():
+	dive_soon = false
+	plunging = true
+	step = -1
+	prey = null
+	game.jump = -PLUNGE_SPEED
+	game.sound.cue("wind",.8,-12)
+	if not game.saga.active: return
+	# In three dimensions a head is a small thing to land on, so lean towards one.
+	var near = 3.3
+	for foe in game.battle.enemies:
+		var gap = Map.flat(foe.position-game.player.position).length()-foe.radius
+		if foe.hp>0 and gap<near:
+			near = gap
+			prey = foe
+
 func begin():
 	buffered = 0
 	age = 0
 	landed = false
 	air = game.spirit.position.y>.4
-	if air: game.jump = maxf(game.jump,3.1)
+	if air and (not game.saga.active or game.battle.brawl.aloft()): game.jump = maxf(game.jump,3.1)
 	var ripe = null if air else game.battle.brawl.ripe()
 	game.battle.brawl.victim = ripe
 	if ripe:
 		step = 3
 		move = STOP
-	elif game.dash>0:
+	elif game.dash>0 or (game.saga.active and game.recovery>game.recovery_length-.29):
+		game.dash = 0
 		step = 1
 		move = THRUST
 	else:
@@ -264,6 +286,7 @@ func begin():
 	else: beats = 0
 	blow = move[7] if move.size()>7 else ("thrust" if move==THRUST else ["cut","cut","spin","heavy"][step])
 	var foe = target()
+	prey = foe
 	chase = 0
 	if foe:
 		var gap = Map.flat(foe.position-game.player.position)
@@ -283,10 +306,14 @@ func target():
 	if game.battle.locked: return game.battle.locked if is_instance_valid(game.battle.locked) else null
 	var best = null
 	var score = 7.4 if game.saga.active and game.saga.arena else 4.6
+	# Whoever the player is pushing towards comes first.
+	var want = game.move_input() if game.saga.active else Vector3.ZERO
+	var pull = 3.0 if want.length()>.3 else .8
+	var way = want.normalized() if want.length()>.3 else game.spirit.facing
 	for foe in game.battle.enemies:
 		if foe.hp<=0: continue
 		var gap = Map.flat(foe.position-game.player.position)
-		var value = gap.length()-foe.radius-.8*gap.normalized().dot(game.spirit.facing)
+		var value = gap.length()-foe.radius-pull*gap.normalized().dot(way)
 		if value<score:
 			score = value
 			best = foe
@@ -295,8 +322,11 @@ func target():
 # Extra forward travel, without walking through whoever is being struck.
 func glide():
 	if act>=0: return act_glide()
+	if plunging and game.saga.active and is_instance_valid(prey) and prey.hp>0:
+		var lean = Map.flat(prey.position-game.player.position)
+		return lean.limit_length(1.0)*15.0 if lean.length()>.15 else Vector3.ZERO
 	if step<0 or age>move[1]+.09: return Vector3.ZERO
-	var foe = target()
+	var foe = prey if is_instance_valid(prey) and prey.hp>0 else target()
 	if foe and Map.flat(foe.position-game.player.position).length()<foe.radius+.95: return Vector3.ZERO
 	return game.spirit.facing*maxf(move[5],chase)
 
@@ -364,6 +394,7 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 		game.battle.brawl.struck(foe,dealt,dir)
 		hits += 1
 	reached = hits
+	if hits>0: game.saga.repay(hits if kind!="cut" or act<0 else .3)
 	if game.saga.struck(center+facing*reach*.5,reach*.62 if half<PI else reach,el,facing): hits += 1
 	if hits>0:
 		streak += hits
@@ -377,7 +408,57 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 			game.battle.challenger = null
 	return hits
 
+# Come down on somebody's head, or on a shot, and go straight back up.
+func spring():
+	if not game.saga.active or game.jump>0: return false
+	var p = game.player.position
+	var h = game.spirit.position.y
+	if h<.35: return false
+	var under = null
+	for foe in game.battle.enemies:
+		if foe.hp<=0 or Map.flat(foe.position-p).length()>foe.radius+1.05: continue
+		var top = (3.3 if foe.guardian else 1.5*foe.get("size") if foe.get("size") else 1.5)+foe.lift
+		if h<top+.45 and h>top-1.3: under = foe
+	if under==null:
+		for shot in game.battle.shots:
+			if shot.enemy and shot.node.position.distance_to(p+Vector3.UP*h)<1.25:
+				shot.left = 0
+				under = shot
+				break
+	if under==null: return false
+	springs += 1
+	plunging = false
+	game.jump = 8.9
+	game.double_jump = false
+	game.air_spent = false
+	game.invincible = maxf(game.invincible,.24)
+	chain = 0
+	var at = p+Vector3.UP*h
+	if not under is Dictionary:
+		var gap = Map.flat(under.position-p)
+		var dir = gap.normalized() if gap.length()>.05 else game.spirit.facing
+		under.break_guard()
+		if under.has_method("jolt"): under.jolt(dir,1.2)
+		if not under.swat(dir):
+			game.flair.hit(at,game.element,Vector3.DOWN,true,false)
+			under.take_hit(roundi(14+2*mini(springs,6))+game.battle.mark_hit(under,game.element),game.element,dir)
+			game.battle.brawl.struck(under,"plunge",dir)
+			game.saga.repay(1)
+			game.battle.surge = minf(1,game.battle.surge+.09)
+	game.battle.brawl.flourish("spring",.55)
+	if springs>1: game.battle.numbers.append({"pos":at+Vector3.UP*1.6,"text":"Bounce x%d"%springs,"life":.7,"strong":true})
+	game.hit_pause = maxf(game.hit_pause,.06)
+	game.flair.add(game.flair.RING,at,game.flair.PALE[game.element],.5,.3,Vector3.DOWN*2,3.2,0)
+	game.flair.sparks(at,Vector3.UP,12,"fff0cf",9,1.2)
+	game.camera.punch(Vector3.DOWN,.28)
+	game.sound.cue("jump",1.1+.07*mini(springs,6),-9)
+	game.sound.cue("hit",.8,-9)
+	game.spirit.launch(true)
+	return true
+
 func land():
+	springs = 0
+	dive_soon = false
 	if not plunging: return
 	plunging = false
 	chain = 0
@@ -501,6 +582,8 @@ func tick(dt):
 	if streak_time<=0: streak = 0
 	if step<0 and not plunging: drawn = maxf(0,drawn-dt)
 	show_blade()
+	if dive_soon and game.jump<=.5: dive()
+	if plunging and spring(): return
 	if plunging:
 		drawn = 2.6
 		var above = game.player.position+Vector3.UP*(game.spirit.position.y+1.6)

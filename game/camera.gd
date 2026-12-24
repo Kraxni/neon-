@@ -1,5 +1,6 @@
 extends Camera3D
-## A trailing perspective boom. Moving the mouse is optional and never steers the actor.
+## A trailing perspective boom. In a story fight it climbs, steps back until the
+## company fits, and sets the hero low so whatever is in front stays in view.
 const DEFAULT_PITCH = 0.265
 const DEFAULT_RANGE = 7.45
 var lead = Vector3.ZERO
@@ -31,6 +32,16 @@ var closeness = 0.0
 # A champion stands taller than the hero, so the story looks up at one.
 var gaze = 0.0
 var upward = 0.0
+# Written by saga.gd: how much of a fight this is, where the company stands
+# from the hero, and how wide it is spread.
+var duel = 0.0
+var brawl = 0.0
+var company = Vector3.ZERO
+var crowd = Vector3.ZERO
+var spread = 0.0
+var room = 0.0
+# Seconds since the player last turned the lens. It only helps when left alone.
+var alone = 9.0
 const VIEWS = ["Adventure","Close","High"]
 
 
@@ -63,6 +74,7 @@ func punch(dir,amount):
 	squeeze = maxf(squeeze,amount)
 
 func adjust(dx,dy):
+	if absf(dx)+absf(dy)>.0004: alone = 0.0
 	heading -= dx
 	orbit = clampf(orbit+dy,.105,.81)
 
@@ -90,6 +102,21 @@ func safe_range(anchor,back,requested):
 		result = minf(result,lerpf(requested,maxf(3.85,entry-.16),weight))
 	return result
 
+# Swing gently towards the fight, or round behind a run, if nobody is steering.
+func attend(dt,velocity):
+	alone += dt
+	if still_view: return
+	if brawl>.4:
+		if alone<.7 or crowd.length()<1.3: return
+		var off = angle_difference(heading,atan2(-crowd.x,-crowd.z))
+		var slack = .30
+		if absf(off)<slack: return
+		var rate = 2.5*smoothstep(slack,1.5,absf(off))*smoothstep(1.3,3.0,crowd.length())*smoothstep(.7,1.3,alone)
+		heading += clampf(off-signf(off)*slack,-rate*dt,rate*dt)
+	elif alone>1.6 and velocity.length()>2.0:
+		var side = velocity.dot(Vector3.RIGHT.rotated(Vector3.UP,yaw))
+		heading -= side*.115*dt*smoothstep(1.6,2.6,alone)
+
 func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap=Vector3.ZERO):
 	var spring = 1.0 if snap else 1-exp(-dt*11)
 	if snap:
@@ -104,6 +131,10 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		kick = Vector3.ZERO
 		kick_speed = Vector3.ZERO
 		squeeze = 0.0
+	var settle = 1.0 if snap else 1-exp(-dt*2.6)
+	brawl = lerpf(brawl,duel,settle)
+	crowd = crowd.lerp(company,1.0 if snap else 1-exp(-dt*3.4))
+	room = lerpf(room,spread,settle)
 	var anticipation = Vector3.ZERO if still_view else velocity.limit_length(6)*.14
 	var separation = target_gap.length()
 	var tracking = separation>.01
@@ -123,10 +154,12 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		heading += near_turn
 		anticipation = target_gap.limit_length(5)*.18+velocity.limit_length(6)*.044
 	else: near_turn = 0.
+	if not tracking and not snap: attend(dt,velocity)
 	lead = lead.lerp(anticipation,1-exp(-dt*5.8))
+	var stage = (crowd.limit_length(7)*.27+Vector3.FORWARD.rotated(Vector3.UP,yaw)*.95)*brawl
 	upward = lerpf(upward,gaze,1.0 if snap else 1-exp(-dt*3))
 	var close = 1.0-smoothstep(3.85,6.15,distance)
-	var center = ground+lead+Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder+Vector3.UP*(1.74-.43*close+air*(.31+.25*close)+upward)
+	var center = ground+lead+stage+Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder+Vector3.UP*(1.74-.43*close+air*(.31+.25*close)+upward-.55*brawl)
 	var vertical = lerpf(focus.y,center.y,1.0 if snap else 1-exp(-dt*7))
 	focus = focus.lerp(center,spring)
 	focus.y = vertical
@@ -141,9 +174,9 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		var offset = (error+c*dt)*decay-error
 		angular_velocity = clampf((angular_velocity-response*c*dt)*decay,-6.2,6.2)
 		yaw += clampf(offset,-6.2*dt,6.2*dt)
-	pitch = lerpf(pitch,orbit+(.107-.09*minf(1,gaze) if boss else .045*framing),spring)
+	pitch = lerpf(pitch,orbit+(.107-.09*minf(1,gaze) if boss else .045*framing)+.15*brawl,spring)
 	rotation = Vector3(-pitch,yaw,0) # Camera local +Z points toward the boom end.
-	boom = lerpf(boom,reach-closeness+(1.8 if boss else framing*.94),1.0 if snap else 1-exp(-dt*3.2) if closeness>0 else spring)
+	boom = lerpf(boom,reach-closeness+(1.8 if boss else framing*.94)+(.55+.42*room)*brawl,1.0 if snap else 1-exp(-dt*3.2) if closeness>0 else spring)
 	var safe = safe_range(focus,basis.z,boom)
 	if snap:
 		distance = safe

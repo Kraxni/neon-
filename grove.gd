@@ -45,6 +45,11 @@ var jump = 0.0
 var double_jump = false
 const DASH_DURATION = .19
 var dash_buffer = 0.0
+# One dodge between landings. A rebound off somebody's head gives it back.
+var air_spent = false
+# In the story the mouse turns the lens by itself and its buttons fight.
+var free_look = true
+var flick = 0.0
 var recovery_length = .79
 var dodge_origin = Vector3.ZERO
 var dodge_air = 0.0
@@ -132,6 +137,7 @@ func load_options():
 	sound.music_level = clampi(config.get_value("prefs","music_level",4),0,4)
 	sound.effects_level = clampi(config.get_value("prefs","effects_level",4),0,4)
 	low = config.get_value("prefs","lite",low)
+	free_look = config.get_value("prefs","free_look",true)
 	camera.still_view = config.get_value("prefs","still",false)
 	camera.preset = clampi(config.get_value("prefs","camera",0),0,2)
 	video()
@@ -161,6 +167,7 @@ func change_setting(index,direction=1):
 		6: sound.effects_level = posmod(sound.effects_level+direction,5)
 		7: invert_y = not invert_y
 		8: impact_pause = not impact_pause
+		9: free_look = not free_look
 	config.set_value("prefs","music_level",sound.music_level)
 	config.set_value("prefs","effects_level",sound.effects_level)
 	config.set_value("prefs","invert_y",invert_y)
@@ -170,6 +177,7 @@ func change_setting(index,direction=1):
 	config.set_value("prefs","camera",camera.preset)
 	config.set_value("prefs","lite",low)
 	config.set_value("prefs","sensitivity",sensitivity)
+	config.set_value("prefs","free_look",free_look)
 	save_failed = config.save(save_path)!=OK
 
 func save_game():
@@ -509,7 +517,8 @@ func hurt_player():
 	health-=1
 	invincible = 1.4
 	spirit.hurt = .31
-	hit_pause = .066
+	hit_pause = .11 if saga.active else .066
+	saga.bruise()
 	burst(player.position+Vector3.UP,"ff5344",10,1.8)
 	if health<=0:
 		slot = 0
@@ -547,8 +556,8 @@ func try_jump():
 		else: flair.puff(player.position,6,2.0,"f6eadc",.30)
 
 func dodge():
-	if recovery>0:
-		if recovery<=.105: dash_buffer = .11
+	if recovery>0 or (saga.active and air_spent and not saga.grounded()):
+		if recovery<=(.24 if saga.active else .105): dash_buffer = .25 if saga.active else .11
 		return
 	dash_buffer = 0.0
 	battle.cancel_charge()
@@ -560,7 +569,8 @@ func dodge():
 	dodge_air = spirit.position.y
 	perfect_window = .135
 	dash = DASH_DURATION
-	recovery = .54 if gifts&4 else .79
+	recovery = (.36 if gifts&4 else .46) if saga.active else (.54 if gifts&4 else .79)
+	air_spent = saga.active and not saga.grounded()
 	if element==3 and spirit.position.y>.1 and mastery.equipped(self,3)==0: recovery *= .5
 	recovery_length = recovery
 	invincible = maxf(invincible,.32)
@@ -578,7 +588,7 @@ func dash_distance(t):
 func travel(dt):
 	if hollow.ride(dt) or saga.ride(dt): return
 	recovery = maxf(0,recovery-dt)
-	if dash_buffer>0 and recovery<=0: dodge()
+	if dash_buffer>0 and recovery<=0 and not (saga.active and air_spent and not saga.grounded()): dodge()
 	dash_buffer = maxf(0,dash_buffer-dt)
 	perfect_window = maxf(0,perfect_window-dt)
 	var dash_before = dash
@@ -668,7 +678,17 @@ func finale_camera(dt):
 		var q=ray.position+Vector3(randf_range(-3,3),0,-1)
 		battle.mote(q,Map.GOLD,Vector3(1.5,.33,-1.5),.17,1.6)
 
+# The pointer belongs to the story while it plays, and to the menus otherwise.
+func own_mouse():
+	return saga.active and free_look and mode=="play"
+
+func hold_mouse():
+	var want = Input.MOUSE_MODE_CAPTURED if own_mouse() else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode!=want: Input.mouse_mode = want
+
 func _physics_process(dt):
+	hold_mouse()
+	flick = move_toward(flick,0,dt*420)
 	hud.queue_redraw()
 	fading = maxf(0,fading-dt)
 	if mode=="lost":
@@ -715,7 +735,7 @@ func _physics_process(dt):
 		island.tick(dt,opened)
 	if not saga.active: archive.tick(dt)
 	blade.tick(dt)
-	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_J) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
+	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT if own_mouse() else MOUSE_BUTTON_LEFT) and not (saga.active and not free_look) or Input.is_physical_key_pressed(KEY_J) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
 	queued_cast = .22 if attack_buffer else maxf(0,queued_cast-dt)
 	battle.tick(dt,(held or queued_cast>0) and dash<=0 and hollow.riding==0 and saga.flight==null and not blade.busy())
 	attack_buffer = false
@@ -746,7 +766,8 @@ func menu_items():
 				"Music   /   %d%%"%(25*sound.music_level),
 				"Effects   /   %d%%"%(25*sound.effects_level),
 				"Invert vertical look   /   "+("On" if invert_y else "Off"),
-				"Impact pause   /   "+("On" if impact_pause else "Off"),"Back"]
+				"Impact pause   /   "+("On" if impact_pause else "Off"),
+				"Story mouse   /   "+("Free look" if free_look else "Hold to turn"),"Back"]
 	return saga.menu_items(mode)
 
 var previous = "title"
@@ -810,7 +831,16 @@ func _unhandled_input(e):
 		return
 	if e is InputEventMouseMotion:
 		if e.relative.length_squared()>1: pad=false
-		if mode=="play":
+		if own_mouse():
+			if battle.locked:
+				# With a target held, a flick of the wrist picks the next one.
+				flick += e.relative.x
+				if absf(flick)>150:
+					battle.focus_next(1 if flick>0 else -1)
+					flick = 0.0
+				camera.adjust(0,e.relative.y*.0024*sensitivity*(-1 if invert_y else 1))
+			else: camera.adjust(e.relative.x*.0034*sensitivity,e.relative.y*.0024*sensitivity*(-1 if invert_y else 1))
+		elif mode=="play":
 			if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 				right_travel += e.relative.length()
 				if right_travel>=9: blade.let_go()
@@ -826,9 +856,11 @@ func _unhandled_input(e):
 		else: battle.cancel_charge()
 	if not e.pressed and ((e is InputEventKey and e.physical_keycode==KEY_H) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_X) or e is InputEventMouseButton): blade.let_go()
 	if not e.pressed and mode=="play":
-		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT:
-			# A short right click is a stroke. A longer drag only turns the camera.
-			if Time.get_ticks_msec()-right_press<230 and right_travel<9: blade.press()
+		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT and not own_mouse():
+			# A short right click is a stroke, or a cast in the story. A longer drag only turns the camera.
+			if Time.get_ticks_msec()-right_press<230 and right_travel<9:
+				if saga.active: attack_buffer = true
+				else: blade.press()
 		if (e is InputEventKey and e.physical_keycode==KEY_SPACE) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_A):
 			short_hop = true
 			jump = minf(jump,4.9)
@@ -961,14 +993,13 @@ func _unhandled_input(e):
 		camera.reset_view()
 	if key==KEY_F or button==JOY_BUTTON_Y: use_buffer=true
 	if key==KEY_L or button==JOY_BUTTON_DPAD_UP: battle.begin_charge()
-	if key==KEY_J or mouse==MOUSE_BUTTON_LEFT: attack_buffer=true
+	if key==KEY_J or mouse==(MOUSE_BUTTON_RIGHT if own_mouse() else -2 if saga.active else MOUSE_BUTTON_LEFT): attack_buffer=true
 	if key==KEY_G and saga.active: blade.art()
-	elif key in [KEY_H,KEY_G] or mouse in [MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2] or button==JOY_BUTTON_X:
+	elif key in [KEY_H,KEY_G] or mouse in [MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2] or button==JOY_BUTTON_X or (saga.active and mouse==MOUSE_BUTTON_LEFT):
 		blade.press()
 		if saga.active: blade.hold()
 	if mouse==MOUSE_BUTTON_RIGHT:
 		right_press = Time.get_ticks_msec()
-		if saga.active: blade.hold()
 		right_travel = 0.0
 	if button==JOY_BUTTON_LEFT_SHOULDER: cycle(-1)
 	if button==JOY_BUTTON_RIGHT_SHOULDER or key==KEY_TAB: cycle(1)

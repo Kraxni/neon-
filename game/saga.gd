@@ -272,6 +272,8 @@ func respawn():
 	for a in world.arenas: host(a)
 	place_hero(spawn_point())
 	game.health = max_hearts()
+	owed = 0.0
+	report = null
 	game.battle.surge = 0
 	game.battle.clear()
 	game.quiet = true
@@ -377,6 +379,63 @@ func buy(index):
 func arena_index():
 	return Map.STORY_BASE+maxi(0,world.arenas.find(arena)) if active else game.chapter
 
+# Tell the lens who is in the fight. Close foes weigh most; stragglers barely count.
+func frame_fight(facing_one):
+	var cam = game.camera
+	var sum = Vector3.ZERO
+	var weight = 0.0
+	var wide = 0.0
+	for foe in game.battle.enemies:
+		if foe.hp<=0: continue
+		var gap = Map.flat(foe.position-game.player.position)
+		var far = gap.length()
+		if far>13: continue
+		var w = (4.0 if foe.guardian else 1.0)/(1.0+.22*far)
+		sum += gap*w
+		weight += w
+		wide = maxf(wide,minf(far,8.0))
+	cam.duel = 1.0 if weight>0 else 0.0
+	cam.company = sum/weight if weight>0 else Vector3.ZERO
+	cam.spread = clampf(wide-2.5,0,5)*(.55 if facing_one else 1.0)
+	cam.closeness = .9 if facing_one else 0.0
+
+# --- Borrowed time --------------------------------------------------------
+# A lost heart hangs in the air for a moment. Land enough blows and it comes back.
+const OWED = 4.6
+const OWED_BLOWS = 5.0
+var owed = 0.0
+var repaid = 0.0
+var bruises = 0
+var fight_time = 0.0
+var report = null
+
+func bruise():
+	if not active: return
+	bruises += 1
+	owed = OWED if game.health>0 else 0.0
+	repaid = 0.0
+	# The blow that lands also clears a little air to stand up in.
+	for foe in game.battle.enemies:
+		var gap = Map.flat(foe.position-game.player.position)
+		if foe.hp>0 and foe.is_husk() and gap.length()<3.2: foe.push(gap.normalized()*.9)
+
+func repay(blows):
+	if owed<=0 or not active: return
+	repaid += blows
+	if repaid<OWED_BLOWS: return
+	owed = 0.0
+	game.heal()
+	game.battle.numbers.append({"pos":game.player.position+Vector3.UP*2.8,"text":"Took it back","life":.95,"strong":true})
+	game.sound.cue("chime",1.5,-7)
+	game.flair.add(game.flair.RING,game.player.position+Vector3.UP,"8ef6ff",.5,.4,Vector3.ZERO,3.6,0)
+
+func tick_owed(dt):
+	owed = maxf(0,owed-dt)
+	if arena and wave_delay<=0: fight_time += dt
+	if report:
+		report.left -= dt
+		if report.left<=0: report = null
+
 func floor_mesh(index):
 	var a = Map.arenas[index-Map.STORY_BASE]
 	if a.mesh==null:
@@ -405,6 +464,9 @@ func on_kill(foe):
 
 func enter_arena(a):
 	arena = a
+	bruises = 0
+	fight_time = 0.0
+	game.battle.brawl.best = 0
 	wave = 0
 	game.quiet = false
 	a.ring.show()
@@ -466,6 +528,7 @@ func wave_done():
 	arena = null
 	boss = null
 	a.ring.hide()
+	judge()
 	host(a)
 	if a.finale:
 		if not world.props.any(func(q): return q.kind=="person" and q.who=="bombazine" and q.get("guest",false)): world.guest("bombazine",a.center+Vector3(-3.4,0,-1),PI/2)
@@ -475,6 +538,13 @@ func wave_done():
 	game.sound.flourish("triumph" if a.boss else "clear",level)
 	earn(a.id,"The hour breathes again" if a.boss else "Clear")
 	if a.outro!="": play(a.outro,complete if a.finale else Callable())
+
+# How well it went, said once and paid for.
+func judge():
+	var rank = game.battle.brawl.best
+	var prize = rank*2+(8 if bruises==0 else 0)
+	report = {"rank":rank,"clean":bruises==0,"time":fight_time,"prize":prize,"left":3.6}
+	if prize>0: pay(prize,game.player.position+Vector3.UP*2)
 
 # A champion with a face waits in the ring, and stays once the fight is over.
 func host(a):
@@ -817,12 +887,15 @@ func fall(dt):
 			game.jump = 0
 			game.double_jump = false
 			coyote = .115
+			game.air_spent = false
 		else:
 			rooted = false
 			stand = null
 			game.jump = 0
 	if not rooted:
 		coyote = maxf(0,coyote-dt)
+		# A dodge in the air holds its height until it is spent.
+		if game.dash>0: game.jump = dt*11.75
 		var before = feet
 		feet += (game.jump-11.75*dt)*dt
 		game.jump = maxf(-24.0,game.jump-dt*23.5)
@@ -916,7 +989,8 @@ func tick(dt):
 	level_time += dt
 	var facing_one = is_instance_valid(boss) and boss.hp>0
 	game.camera.gaze = 1.05*smoothstep(1.5,7.0,Map.flat(boss.position-game.player.position).length()) if facing_one else 0.0
-	game.camera.closeness = .7 if not facing_one and not game.battle.enemies.is_empty() else (.9 if facing_one else 0.0)
+	frame_fight(facing_one)
+	tick_owed(dt)
 	bark_time = maxf(0,bark_time-dt)
 	bark_rest = maxf(0,bark_rest-dt)
 	letter_time = maxf(0,letter_time-dt)

@@ -65,6 +65,7 @@ func silk(parent,mesh,x,y,z,w,h,d,rz=0.0):
 	trim.append(n)
 	return n
 
+const EYE = Vector3(.124,-.004,.411)
 const SKIN = preload("res://art/spirit.glb")
 const FABRIC = {
 	"BellIvory":"ffeaca", "BellShadow":"a6583e", "BellGold":"ffb94e",
@@ -127,13 +128,13 @@ func eye_surface(side):
 	var mat = ShaderMaterial.new()
 	mat.shader = EYE_SHADER
 	var mesh = QuadMesh.new()
-	mesh.size = Vector2(.203,.254)
+	mesh.size = Vector2(.176,.252)
 	var iris = MeshInstance3D.new()
 	iris.mesh = mesh
 	iris.material_override = mat
 	iris.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.add_child(iris)
-	iris.position = Vector3(.151*side,0,.488)
+	iris.position = Vector3(EYE.x*side,EYE.y,EYE.z)
 	iris.rotation.y = .24*side
 	return iris
 
@@ -147,7 +148,7 @@ func paint_eyes(blink,intent,joy,injury,dt):
 	for j in 2:
 		var eye = eyes[j]
 		var sign_x = j*2-1
-		eye.position = Vector3(sign_x*.151+look.x,look.y,.488-sign_x*look.x*.25)
+		eye.position = Vector3(sign_x*EYE.x+look.x,EYE.y+look.y,EYE.z-sign_x*look.x*.25)
 		eye.rotation.z = sign_x*(.35*intent-.091*joy-.226*injury)
 		eye.material_override.set_shader_parameter("opening",expressions.x)
 		eye.material_override.set_shader_parameter("arch",expressions.y)
@@ -195,7 +196,7 @@ func build(atelier):
 	for side in [-1,1]:
 		var key = "Left" if side<0 else "Right"
 		eyes.append(eye_surface(side))
-		part(head,"orb",side*.24,-.094,.447,.081,.027,.032,"ff9b73",1)
+		part(head,"orb",side*.2,-.085,.378,.066,.022,.028,"ff9b73",1)
 		ears.append(joint("Ear"+key,head))
 		arms.append(joint("Arm"+key,body))
 		legs.append(joint("Leg"+key,self))

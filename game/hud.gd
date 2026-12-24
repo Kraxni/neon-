@@ -173,10 +173,13 @@ func menu():
 				if game.pad:
 					lines[2]="Reset camera"
 					lines[7]="Pause"
+				if game.saga.active and not game.pad and game.free_look:
+					keys[1] = "Mouse  /  A E" if azerty else "Mouse  /  Q E"
+					keys[4] = "Right click  /  J"
 				keys.append("D-pad up  /  LT" if game.pad else "L  /  K  /  Ctrl")
 				lines.append("Charge  /  Sprint" if game.pad else "Charge  /  Sprint  /  Walk")
-				keys.append("X" if game.pad else "H  /  G  /  Right click")
-				lines.append("Weapon  /  Special  /  Weapon")
+				keys.append("X  /  Hold X" if game.pad else "Left click  /  Hold, G" if game.saga.active else "H  /  Right click")
+				lines.append("Weapon  /  Weapon’s own art" if game.saga.active else "Bellblade")
 				keys.append("D-pad down" if game.pad else "T  /  Middle click")
 				lines.append("Lock   /   Flick stick to switch" if game.pad else "Lock   /   X to switch")
 				band(Vector2(x,402),640,326,GLASS,24)
@@ -557,22 +560,23 @@ func settings():
 		"Adjust the world, menus, footsteps and attack cues.",
 		"Reverse vertical camera movement on mouse and stick.",
 		"Turn off the brief pause on strong hits and perfect dodges.",
+		"Free look: move the mouse to look, left click strikes, right click casts.",
 		"Settings are saved as you change them."]
 	var choices = game.menu_items()
 	var accent = Color("98ebe0")
 	for j in choices.size():
 		var bright = game.slot==j
-		var p = Vector2(640,158+j*44+(13 if j==9 else 0))
-		var w = 248 if j==9 else 712
-		hitboxes.append(Rect2(p-Vector2(w*.5,21),Vector2(w,42)))
+		var p = Vector2(640,158+j*40+(13 if j==10 else 0))
+		var w = 248 if j==10 else 712
+		hitboxes.append(Rect2(p-Vector2(w*.5,20),Vector2(w,40)))
 		if bright:
 			band(p,w+4,42,GOLD,17)
 			band(p,w,38,Color("f6cf80"),16)
-		elif j==9: band(p,w,39,Color("343653"),16)
+		elif j==10: band(p,w,39,Color("343653"),16)
 		else:
-			line(p+Vector2(-330,21),p+Vector2(330,21),Color("343650"),1)
+			line(p+Vector2(-330,20),p+Vector2(330,20),Color("343650"),1)
 		var label = choices[j].split("   /   ")
-		if j==9:
+		if j==10:
 			words("Back",p+Vector2(0,7),21,NIGHT if bright else PAPER)
 			continue
 		var color = NIGHT if bright else PEARL

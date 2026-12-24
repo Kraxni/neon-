@@ -124,11 +124,11 @@ void fragment() {
 		alpha = smoothstep(1.0,.2,abs(p.x))*sin(3.1416*UV.y)*out_*.8;
 	} else if (kind==20) {
 		// Shockwave along the floor, torn at the back.
-		float w = mix(.42,.05,age);
+		float w = mix(.24,.022,age);
 		float back = r-(.97-w);
 		float torn = fbm(vec2(a*3.2+seed*9.0,r*5.0-age*3.0));
 		float body = smoothstep(0.0,w,back)*step(r,.97);
-		alpha = smoothstep(.28,.55,body*1.15-torn*.42)*smoothstep(0.0,.35,out_);
+		alpha = smoothstep(.28,.55,body*1.15-torn*.42)*smoothstep(0.0,.45,out_)*.8;
 		col = mix(tint.rgb,vec3(1.0,.99,.94),smoothstep(.72,.98,body));
 	} else if (kind==21) {
 		// Cracks: they stay a moment, then heal.

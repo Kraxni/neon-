@@ -5,12 +5,12 @@ const Map = preload("res://game/chart.gd")
 const Text = preload("res://game/saga_script.gd")
 const Cast = preload("res://game/saga_cast.gd")
 const TIPS = {
-	"blade":["H or right click     Swing the Bellblade","X     Swing the Bellblade"],
+	"blade":["Left click or H     Swing the Bellblade","X     Swing the Bellblade"],
 	"parry":"Swing just as a blow lands to parry it",
 	"weapon":"Walk up and take it",
-	"art":["Hold H, or press G, for the weapon’s own art","Hold X for the weapon’s own art"],
-	"plunge":"Jump, then swing in the air to plunge",
-	"fire":["Cast with left click, or strike with the blade","Cast with RT, or strike with the blade"],
+	"art":["Hold left click, or press G, for the weapon’s own art","Hold X for the weapon’s own art"],
+	"plunge":"Jump, then swing. Land on a head and you bounce straight back up",
+	"fire":["Cast with right click or J, or strike with the blade","Cast with RT, or strike with the blade"],
 	"water":["Press 2 for Water, then cast or strike","RB for Water, then cast or strike"],
 	"nature":["Press 3 for Nature. The high lamp needs a cast from below","RB for Nature. The high lamp needs a cast from below"],
 	"bounce":"Hop onto the mushroom",
@@ -183,6 +183,7 @@ func play(h):
 	steel(h)
 	if saga.bark_time>0: bark(h)
 	if saga.letter_time>0: note(h)
+	elif saga.report: outcome(h)
 	var b = game.blade
 	flair(h)
 	stillness(h)
@@ -191,6 +192,20 @@ func play(h):
 		h.words("%d hits"%b.streak,Vector2(1130,330),roundi(34*pop),h.GOLD,true,h.display,7)
 		h.line(Vector2(1070,346),Vector2(1070+120*b.streak_time/2.6,346),h.GOLD,3)
 	if game.message_time>0 and saga.letter_time<=0: h.toast()
+
+# A fight's result, one line, gone before the next step.
+func outcome(h):
+	var r = saga.report
+	var fade = minf(1,minf(r.left*2.4,(3.6-r.left)*7))
+	var p = Vector2(640,178-14*(1-fade))
+	var parts = ["%d:%02d"%[int(r.time)/60,int(r.time)%60]]
+	if r.rank>0: parts.append(game.battle.brawl.RANKS[r.rank])
+	if r.clean: parts.append("Untouched")
+	if r.prize>0: parts.append("+%d seconds"%r.prize)
+	var text = "       ".join(parts)
+	var w = h.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+90
+	h.band(p,w,46,Color(h.GLASS,.92*fade),18)
+	h.words(text,p+Vector2(0,7),20,Color(h.GOLD if r.clean else h.PEARL,fade))
 
 # The weapon in hand, and how rested every weapon's art is.
 func steel(h):
@@ -245,7 +260,7 @@ func flair(h):
 		if foe.hp<=0 or game.camera.is_position_behind(p) or not game.camera.is_position_in_frustum(p): continue
 		var q = game.camera.unproject_position(p)
 		if foe==ripe:
-			var text = ("X" if game.pad else "H")+"   Finish"
+			var text = ("X" if game.pad else "Click" if game.own_mouse() else "H")+"   Finish"
 			h.band(q-Vector2(0,58),h.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+44,34,h.NIGHT,12)
 			h.words(text,q-Vector2(0,52),18,h.GOLD)
 		elif foe.daze>.05 and foe.guardian==null:
@@ -281,6 +296,16 @@ func corner(h):
 	var width = 30*game.max_hearts()+42
 	h.band(Vector2(19+width*.5,47),width,48,h.GLASS,15)
 	for i in game.max_hearts(): h.heart(Vector2(54+30*i,47),i<game.health)
+	if saga.owed>0 and game.health<game.max_hearts():
+		# The heart just lost can still be won back while its ring lasts.
+		var q = Vector2(54+30*game.health,47)
+		var part = saga.repaid/saga.OWED_BLOWS
+		var glow = Color("8ef6ff")
+		h.heart(q,false)
+		for k in 5: h.diamond(q+Vector2.from_angle(-PI/2+TAU*k/5)*21,4,glow if k<saga.repaid else h.NIGHT)
+		h.circle(q+Vector2(0,1),7*part+1.5*sin(game.elapsed*14)*(1-part)+2,glow)
+		h.draw_arc(q,16,-PI/2,-PI/2+TAU*saga.owed/saga.OWED,32,glow,2.6,true)
+		h.words("Hit back",Vector2(19+width+52,53),16,glow)
 	h.band(Vector2(87,88),123,33,h.GLASS)
 	shard(h,Vector2(49,88),8)
 	h.words(str(saga.wallet),Vector2(98,94),17,h.PAPER)

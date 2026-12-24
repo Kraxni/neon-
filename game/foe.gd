@@ -9,8 +9,10 @@ const KNIGHT = 9
 const NURSE = 10
 # look, which classic row it borrows, stamina, growth, radius, size
 const ROLES = {
-	0:["blot",0,72,20,.6,.98],1:["quill",1,58,17,.6,1.0],4:["beetle",4,96,20,.72,1.05],5:["crane",5,56,16,.62,1.0],
-	7:["blot",0,24,6,.42,.6],8:["brute",0,250,46,.98,1.42],9:["knight",0,128,24,.62,1.06],10:["glass",1,74,16,.55,.98]}
+	0:["blot",0,72,20,.6,1.04],1:["quill",1,58,17,.6,.94],4:["beetle",4,96,20,.72,1.0],5:["crane",5,56,16,.62,1.0],
+	7:["inkling",0,24,6,.42,.74],8:["brute",0,250,46,.98,1.3],9:["knight",0,128,24,.62,1.04],10:["glass",1,74,16,.55,1.0]}
+# Where each one's face is: height, and how far in front.
+const FACES = {0:[.98,.5],1:[1.6,.3],4:[.64,.9],5:[1.75,.95],7:[.52,.42],8:[1.16,.66],9:[1.82,.3],10:[1.82,.28]}
 var role = 0
 var model
 var joints = {}
@@ -35,7 +37,13 @@ var tips = {}
 var strode = 0.0
 var landing = 0.0
 var was_up = false
-const INKS = {0:"3b2a9c",1:"2f6b62",4:"6d8f3a",5:"c9a86a",7:"3b2a9c",8:"3a2f86",9:"b06a3a",10:"a4d8e6"}
+const INKS = {0:"2c2468",1:"1f5f62",4:"6a4a22",5:"8a2a42",7:"6a2a6a",8:"5a2338",9:"2a3f86",10:"2a7a62"}
+# Joints swing on springs towards the pose of the moment, so everything that
+# winds up also follows through.
+var swings = {}
+var spent = 0.0
+var struck = false
+var ember = 1.0
 
 static var stock = {}
 
@@ -62,8 +70,9 @@ func build(world,index,type,element,p):
 			var held = n.mesh.surface_get_material(0)
 			n.material_override = Cast.painted(held.albedo_texture) if held is BaseMaterial3D and held.albedo_texture else Cast.skin()
 	ringed = kit.part(self,"thread",Vector3.UP*.12,Vector3(1.2,1,1.2)*(radius+.35),Map.COLORS[element],1)
-	for id in ["arm_l","arm_r"]:
-		if joints.get(id) is MeshInstance3D: tips[id] = furthest(joints[id].mesh)
+	if role!=4:
+		for id in ["arm_l","arm_r"]:
+			if joints.has(id+"_mesh"): tips[id] = furthest(joints[id+"_mesh"].mesh)
 	arrive = .42
 	animate(0)
 	if game.flair:
@@ -133,6 +142,7 @@ func parried():
 
 func take_hit(damage,el,dir):
 	if hp>0 and role==BRUTE and dazed<=0 and state!="rest": damage = maxi(1,roundi(damage*.7))
+	if state=="stuck": damage = roundi(damage*1.5)
 	super.take_hit(damage,el,dir)
 
 func next_windup():
@@ -164,16 +174,172 @@ func apart(others,dt):
 		if gap.length()<radius+other.radius+.3: push(gap.normalized()*dt*3.0)
 
 func think(dt,distance,dir,others):
-	if role<INKLING: return false
+	match role:
+		1: return skip_back(distance,dir)
+		4: return bonk()
 	if state=="sleep":
 		state = "rest"
 		timer = .5+fmod(elapsed,.8)
 	clang = maxf(0,clang-dt)
 	match role:
+		0: blot(dt,distance,dir,others)
+		5: crane(dt,distance,dir,others)
 		INKLING: inkling(dt,distance,dir,others)
 		BRUTE: brute(dt,distance,dir,others)
 		KNIGHT: knight(dt,distance,dir,others)
 		NURSE: nurse(dt,distance,dir,others)
+	return true
+
+# Close work: two quick bites. Further off, a pounce that leaves it winded.
+func blot(dt,distance,dir,others):
+	match state:
+		"rest":
+			face_to(dir)
+			var side = dir.cross(Vector3.UP)*strafe
+			if distance>3.0: push((dir+side*.35).normalized()*dt*3.5)
+			else: push((side*.8-dir*.35)*dt*2.4)
+			apart(others,dt)
+			if timer<=0 and distance<6.6:
+				if crowded(others): timer = .24
+				elif distance<2.9:
+					plan = "bite"
+					combo_left = 2
+					charge_dir = dir
+					show_tell(.46,1.25)
+				else:
+					plan = "pounce"
+					charge_dir = dir
+					show_tell(.60,.95)
+		"tell":
+			face_to(charge_dir)
+			shrink_tell()
+			if timer<=0:
+				tell.hide()
+				if plan=="bite":
+					state = "charge"
+					timer = .17
+				else:
+					state = "leap"
+					timer = .50
+					aim_point = Map.on_land(stage,game.player.position+game.speed.limit_length(6)*.22)
+					leap = Map.flat(aim_point-position).limit_length(6.4)/.5
+					game.sound.cue_at("jump",position,.9,-12)
+		"charge":
+			push(charge_dir*dt*(10.5 if distance>1.25 else 2.0))
+			if game.test_hit(position+charge_dir*.45,.92,1.7,0.0,self): timer = 0
+			if timer<=0 and state=="charge":
+				combo_left -= 1
+				if combo_left>0 and distance<3.6:
+					charge_dir = dir
+					show_tell(.30,1.45)
+				else:
+					state = "rest"
+					timer = 1.05+.35*absf(sin(elapsed))
+					strafe *= -1
+		"leap":
+			push(leap*dt)
+			hop = 1.75*sin(PI*clampf(timer/.5,0,1))
+			if timer<=0:
+				hop = 0
+				state = "rest"
+				timer = 1.35
+				strafe *= -1
+				game.flair.wave(position,"cbb8ff",2.6,.3)
+				game.flair.puff(position,7,3.2,"f2e2d4",.36)
+				game.sound.cue_at("plate",position,.9,-14)
+				game.test_hit(position,1.25,1.0,0.0,self)
+
+# It throws a fan of folded darts, or folds up and comes down beak first. A
+# beak in the floor is an invitation.
+func crane(dt,distance,dir,others):
+	match state:
+		"rest":
+			face_to(dir)
+			hop = move_toward(hop,0,dt*4)
+			var side = dir.cross(Vector3.UP)*strafe
+			if distance<4.2: push((-dir+side*.6).normalized()*dt*3.0)
+			elif distance>7.4: push((dir+side*.4).normalized()*dt*3.0)
+			else: push(side*dt*2.3)
+			apart(others,dt)
+			if timer<=0 and distance<9.2:
+				if crowded(others): timer = .25
+				else:
+					attack_index += 1
+					charge_dir = dir
+					if attack_index%2==0:
+						plan = "shot"
+						aim_angles = [-.26,0.0,.26]
+						trace.lane(stage,9.8,.143,aim_angles,false)
+						show_tell(.72,1.45)
+					else:
+						plan = "dive"
+						show_tell(.74,1.15)
+		"tell":
+			shrink_tell()
+			if trace.visible: trace.sweep(clampf(1-timer/windup,0,1))
+			if plan=="dive":
+				hop = move_toward(hop,1.15,dt*2.8)
+				if timer>.2:
+					charge_dir = dir
+					face_to(dir)
+			if timer<=0:
+				tell.hide()
+				trace.hide()
+				if plan=="dive":
+					state = "swoop"
+					timer = .34
+					leap = Map.flat(game.player.position-position)
+					leap = leap.normalized()*clampf(leap.length()+.5,2.0,8.0)/.34
+					game.sound.cue_at("dash",position,1.35,-9)
+				else:
+					release = .29
+					state = "rest"
+					timer = 1.5
+					strafe *= -1
+					for angle in aim_angles:
+						game.hostile_shot(position,charge_dir.rotated(Vector3.UP,angle),false)
+						game.battle.shots.back().owner = self
+		"swoop":
+			push(leap*dt)
+			hop = lerpf(-.66,1.15,clampf(timer/.34,0,1))
+			if game.test_hit(position,.85,1.5,0.0,self): timer = 0
+			if timer<=0:
+				state = "stuck"
+				timer = 1.35
+				hop = -.66
+				game.flair.crack(position,"e8d9b8",.9)
+				game.flair.puff(position,6,2.6,"f2e2d4",.32)
+				game.sound.cue_at("plate",position,1.7,-13)
+		"stuck":
+			hop = -.66
+			if timer<=0:
+				state = "rest"
+				timer = .8
+				strafe *= -1
+
+# The writer never lets anybody read over its shoulder.
+func skip_back(distance,dir):
+	if state!="rest" or distance>2.7 or evade_time>0: return false
+	state = "swoop"
+	timer = FLIGHT
+	swept = -dir*3.0+dir.cross(Vector3.UP)*strafe*.9
+	evade_time = 2.8
+	game.flair.puff(position,4,1.8,"f2e2d4",.28)
+	return true
+
+# A charge that meets the edge of the ring ends in stars.
+func bonk():
+	if state!="charge": return false
+	var out = Map.flat(position-Map.center(stage))
+	if out.length()<Map.radius(stage)-radius-1.32 or out.normalized().dot(charge_dir)<.35: return false
+	state = "rest"
+	timer = .4
+	broken = 0
+	recoil_speed -= Vector3.BACK*9
+	game.flair.sparks(position+Vector3.UP+charge_dir*.7,-charge_dir,10,"ffe08a",8,1.0)
+	game.sound.cue_at("plate",position,.75,-5)
+	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.07)
+	game.battle.brawl.dazzle(self,1.0)
 	return true
 
 func shrink_tell():
@@ -365,31 +531,236 @@ func nurse(dt,distance,dir,others):
 				game.hostile_shot(position,charge_dir,false)
 				game.battle.shots.back().owner = self
 
-func turn(name,rot,lift_by=Vector3.ZERO):
-	if not joints.has(name): return
-	joints[name].rotation = rot
-	joints[name].position = rests[name]+lift_by
+# One damped spring per joint. Stiff for a blow, loose for cloth.
+func swing_to(id,goal,dt,k=130.0,c=15.0):
+	var s = swings.get(id)
+	if s==null:
+		s = [goal,Vector3.ZERO]
+		swings[id] = s
+	if dt>0:
+		var h = minf(dt,.034)*.5
+		for i in 2:
+			s[1] += ((goal-s[0])*k-s[1]*c)*h
+			s[0] += s[1]*h
+	return s[0]
+
+func turn(id,rot,dt,k=130.0,c=15.0,lift_by=Vector3.ZERO):
+	if not joints.has(id): return
+	joints[id].rotation = swing_to(id,rot,dt,k,c)
+	joints[id].position = rests[id]+lift_by
 
 func animate(dt):
 	super.animate(dt)
 	body.visible = false
 	if model==null: return
 	swing = maxf(0,swing-dt) if role<INKLING else swing
-	var pace = clampf(Map.flat(position-previous).length()/maxf(.001,dt*2),0,1)
-	var step_ = sin(motion*1.35)
-	var ready = ready_blend
-	var limp = smoothstep(0,.4,stagger)
-	var seeing_stars = dazed>0 and lift<=0
+	var pace = clampf(Map.flat(position-previous).length()/maxf(.001,dt*2.6),0,1) if dt>0 else 0.0
+	var stepping = sin(motion*1.35)
+	var stars = dazed>0 and lift<=0
 	var tumble = lift>0
-	var float_by = 1.15+.16*sin(elapsed*3.4) if role==5 else 0.0
-	model.position.y = lift+hop+float_by+.05*absf(step_)+(.02*sin(elapsed*3) if role!=8 else 0.0)
-	var squash = .16*ready-.10*(1.0 if state in ["charge","leap","swoop"] else 0.0)
-	if flash>0: squash += .13*sin(flash/.14*PI)
-	# Come back to earth with a bounce, and rock with every blow.
+	var telling = state=="tell"
+	var striking = state in ["charge","leap","swoop"]
+	var through = clampf(1-timer/maxf(.01,windup),0,1) if telling else 0.0
+	# Down into the crouch fast, hold it, then sink a last inch before the blow.
+	var coil = (smoothstep(0,.38,through)+.22*smoothstep(.7,1.0,through)) if telling else 0.0
+	var tremble = smoothstep(.62,1.0,through)*sin(elapsed*74)
+	if striking or release>.24: struck = true
+	elif struck:
+		struck = false
+		spent = 1.0
+	spent = maxf(0,spent-dt*1.15) if state in ["rest","stuck"] else 0.0
+	var tired = smoothstep(0,1,spent)
+	var breath = sin(elapsed*2.4)
+	# Everybody walks: a bob, a roll of the hips and a lean into it.
+	var lean = Vector3(.13*pace,.05*stepping*pace,.075*stepping*pace)
+	var rise = .055*absf(stepping)*pace
+	var squash = .018*breath-.03*absf(stepping)*pace
+	var head = Vector3(.05*breath-.08*pace,.12*sin(elapsed*1.1),.04*sin(elapsed*1.7)-.06*stepping*pace)
+	var arms = [Vector3(.45*stepping*pace+.05*breath,0,-.10-.05*breath),Vector3(-.45*stepping*pace+.05*breath,0,.10+.05*breath)]
+	var feet = [Vector3(-stepping*.8*pace,0,0),Vector3(stepping*.8*pace,0,0)]
+	var wings = [Vector3.ZERO,Vector3.ZERO]
+	var hem = Vector3(.24*pace,0,-.05*stepping*pace)
+	var plume = Vector3(-.3*pace+.05*breath,0,.05*sin(elapsed*1.9))
+	var stiff = 130.0
+	var damp = 15.0
+	var hinge = 0.0
+	var lunge = Vector3.ZERO
+	var roll = 0.0
+	if tired>0:
+		lean.x += .20*tired
+		squash += .07*tired*(1+.6*sin(elapsed*9))
+		head.x += .34*tired
+		for i in 2: arms[i] += Vector3(-.25*tired,0,0)
+	if telling:
+		stiff = 230
+		damp = 24
+		lean = Vector3(-.24*coil,0,.03*tremble)
+		squash = .16*coil
+		head = Vector3(-.2*coil,0,.05*tremble)
+		for i in 2: arms[i] = Vector3(-.9*coil,0,(i*2-1)*.8*coil)
+	elif striking:
+		stiff = 850
+		damp = 44
+		lean = Vector3(.42,0,0)
+		squash = -.15
+		head = Vector3(.18,0,0)
+		for i in 2: arms[i] = Vector3(-1.5,0,-(i*2-1)*.15)
+	match role:
+		0:
+			if telling and plan=="pounce":
+				squash = .30*coil
+				lean.x = .26*coil
+				for i in 2: arms[i] = Vector3(1.1*coil,0,(i*2-1)*.5)
+			elif telling:
+				for i in 2: arms[i] = Vector3(-2.1*coil,0,(i*2-1)*.95*coil)
+			elif state=="leap":
+				var up = clampf(timer/.5,0,1)
+				lean.x = lerpf(.85,-.45,up)
+				for i in 2: arms[i] = Vector3(-2.5 if up>.35 else -1.0,0,(i*2-1)*.5)
+				for i in 2: feet[i] = Vector3(.9-1.6*(1-up),0,0)
+			elif state=="charge":
+				lean = Vector3(.5,.35 if combo_left%2==0 else -.35,0)
+				for i in 2: arms[i] = Vector3(-1.75,0,-(i*2-1)*.3) if (combo_left%2==0)==(i==0) else Vector3(.7,0,(i*2-1)*.5)
+		1:
+			if telling:
+				squash = -.09*coil
+				arms = [Vector3(-2.75*coil,0,-.35),Vector3(-.5*coil,0,.5*coil)]
+				plume.x = -.7*coil
+			elif release>0:
+				lean.x = .34
+				arms[0] = Vector3(-1.15,0,.2)
+				stiff = 700
+				damp = 40
+				plume.x = .7
+			elif state=="swoop":
+				lean.x = -.42
+				hem.x = -.75
+				for i in 2: arms[i] = Vector3(-1.2,0,(i*2-1)*.9)
+		4:
+			feet = [Vector3(0,-.42*stepping*pace,0),Vector3(0,-.42*stepping*pace,0)]
+			arms = [Vector3(0,.42*stepping*pace,0),Vector3(0,.42*stepping*pace,0)]
+			lean = Vector3(.02*breath,0,.05*stepping*pace)
+			wings = [Vector3(0,0,-.03*breath),Vector3(0,0,.03*breath)]
+			if telling:
+				var paw = maxf(0,sin(elapsed*19))*coil
+				lean = Vector3(-.26*coil,0,.02*tremble)
+				head = Vector3(.55*coil,0,.12*sin(elapsed*19)*coil)
+				arms = [Vector3(-.75*paw,0,0),Vector3(-.75*maxf(0,-sin(elapsed*19))*coil,0,0)]
+				wings = [Vector3(.12,0,-.32*coil),Vector3(.12,0,.32*coil)]
+			elif state=="charge":
+				var gallop = sin(elapsed*34)
+				lean = Vector3(.10+.06*gallop,0,0)
+				head = Vector3(.42,0,0)
+				feet = [Vector3(0,-.6*gallop,0),Vector3(0,-.6*gallop,0)]
+				arms = [Vector3(0,.6*gallop,0),Vector3(0,.6*gallop,0)]
+				wings = [Vector3(.2,0,-.62-.2*sin(elapsed*60)),Vector3(.2,0,.62+.2*sin(elapsed*60))]
+		5:
+			var beat = sin(elapsed*6.6)
+			hinge = 1.0
+			lean = Vector3(.10+.05*sin(elapsed*3.3),0,.06*sin(elapsed*1.3))
+			squash = 0.0
+			head = Vector3(-.08*beat,.15*sin(elapsed*1.1),0)
+			wings = [Vector3(0,0,-.46*beat-.12),Vector3(0,0,.46*beat+.12)]
+			feet = [Vector3(0,0,-.5*sin(elapsed*6.6-1.0)),Vector3(0,0,.5*sin(elapsed*6.6-1.0))]
+			if telling:
+				var high = 1.15 if plan=="shot" else 1.42
+				lean.x = (-.55 if plan=="shot" else .55)*coil
+				head.x = -.45*coil if plan=="shot" else .3*coil
+				wings = [Vector3(0,0,-high*coil+.03*tremble),Vector3(0,0,high*coil+.03*tremble)]
+				feet = [Vector3(0,0,-.35*coil),Vector3(0,0,.35*coil)]
+			elif release>0:
+				lean.x = .5
+				wings = [Vector3(0,.5,.75),Vector3(0,-.5,-.75)]
+				stiff = 700
+				damp = 40
+			elif state=="swoop":
+				lean.x = 1.05
+				head.x = -.1
+				wings = [Vector3(0,1.05,-.55),Vector3(0,-1.05,.55)]
+				feet = [Vector3(0,.3,0),Vector3(0,-.3,0)]
+			elif state=="stuck":
+				var tug = sin(elapsed*15)*smoothstep(1.3,1.0,timer)
+				lean = Vector3(1.25+.10*tug,.1*tug,.12*sin(elapsed*9))
+				head = Vector3(.25-.2*tug,0,0)
+				wings = [Vector3(0,.3,-.7-.5*tug),Vector3(0,-.3,.7+.5*tug)]
+				feet = wings
+		INKLING:
+			if telling: squash = .32*coil
+			elif state=="leap":
+				hinge = .55
+				roll = TAU*clampf(1-timer/.36,0,1)
+				squash = -.08
+			else: rise += .10*absf(sin(elapsed*7.0+get_instance_id()%7))*(.35+pace)
+		BRUTE:
+			var hand = 0 if combo_left%2==0 else 1
+			var turnway = 1.0 if hand==0 else -1.0
+			if telling and plan=="stamp":
+				squash = .20*coil
+				lean = Vector3(-.12*coil,0,.02*tremble)
+				for i in 2: arms[i] = Vector3(-2.75*coil,0,(i*2-1)*.35)
+			elif telling:
+				lean = Vector3(-.10*coil,-.55*turnway*coil,.02*tremble)
+				head = Vector3(0,.5*turnway*coil,0)
+				arms[hand] = Vector3(1.0*coil,0,(hand*2-1)*.75*coil)
+				arms[1-hand] = Vector3(-.95*coil,0,0)
+			elif state=="charge":
+				lean = Vector3(.36,.62*turnway,0)
+				head = Vector3(.05,-.5*turnway,0)
+				arms[hand] = Vector3(-1.75,0,-(hand*2-1)*.3)
+				arms[1-hand] = Vector3(.7,0,(1-2*hand)*.5)
+			elif state=="leap":
+				var up = clampf(timer/.82,0,1)
+				lean.x = lerpf(.35,-.35,smoothstep(.12,.5,up))
+				for i in 2: arms[i] = Vector3(lerpf(-1.0,-2.9,smoothstep(.06,.25,up)),0,(i*2-1)*.35)
+				for i in 2: feet[i] = Vector3(-.8,0,0)
+		KNIGHT:
+			# Three different blows: a lunge, a sweep and a chop.
+			arms[1] = Vector3(-.42,-.5,0) if guarded() else Vector3(.35,.35,.2)
+			arms[1].x -= .6*clang/.22
+			lean.x -= .16*clang/.22
+			if telling:
+				arms[0] = [Vector3(-2.35*coil,0,-.3),Vector3(-2.35*coil,0,-.3),Vector3(-.35*coil,-1.5*coil,-.2),Vector3(.75*coil,0,-.35*coil)][clampi(combo_left,0,3)]
+				lean = Vector3(-.12*coil,-.5*coil,.02*tremble)
+				head = Vector3(0,.42*coil,0)
+			elif state=="charge":
+				var done = 1-clampf(timer/.19,0,1)
+				arms[0] = [Vector3(.35,0,0),Vector3(.35,0,0),Vector3(-.25,lerpf(-.6,1.35,done),0),Vector3(.38,.1,0)][clampi(combo_left,0,3)]
+				lean = Vector3(.42,.42,0)
+				if combo_left==3: lunge = Vector3(0,.18,.62)*sin(PI*minf(1,done*1.2))
+				head = Vector3(-.2,-.35,0)
+				feet = [Vector3(.8,0,0),Vector3(-.95,0,0)]
+			if broken>0 and state=="rest": lean.x += .1
+		NURSE:
+			rise += .10+.06*sin(elapsed*2.2)
+			feet = [Vector3(.3,0,0),Vector3(.3,0,0)]
+			if telling:
+				rise += .28*coil
+				squash = -.07*coil
+				lean.x = -.12*coil
+				arms = [Vector3(-2.5*coil,0,-.5*coil),Vector3(-2.5*coil,0,.5*coil)] if plan=="mend" else [Vector3(-.3,0,-.5),Vector3(-1.9*coil,0,.1)]
+	if tumble:
+		stiff = 90
+		damp = 9
+		lean = Vector3(-.75-.5*sin(elapsed*5),0,.35*sin(elapsed*7))
+		head = Vector3(-.5+.3*sin(elapsed*9),0,.3*cos(elapsed*8))
+		for i in 2:
+			arms[i] = Vector3(-1.4+.6*sin(elapsed*17+i*2),0,(i*2-1)*1.3)
+			feet[i] = Vector3(.7*sin(elapsed*16+i*3),0,0)
+	elif stars:
+		lean = Vector3(.14,0,.20*sin(elapsed*4.2))
+		head = Vector3(.3+.28*sin(elapsed*5),0,.36*cos(elapsed*5))
+		for i in 2: arms[i] = Vector3(-.15,0,(i*2-1)*(.15+.15*sin(elapsed*5+i)))
+	elif stagger>0 and not striking and not heavyweight():
+		# Thrown back, not merely shaken.
+		var hit = smoothstep(0,.3,stagger)
+		lean += Vector3(-.42*hit,0,.12*sin(elapsed*31)*hit)
+		head = Vector3(-.55*hit,0,.2*sin(elapsed*27)*hit)
+		for i in 2: arms[i] = Vector3(-.7*hit,0,(i*2-1)*.95*hit)
+	if flash>0: squash += .15*sin(flash/.14*PI)
 	if was_up and lift<=0 and hop<=0: landing = .3
 	was_up = lift>0 or hop>0
 	landing = maxf(0,landing-dt)
-	if landing>0: squash += .30*sin(landing/.3*PI*1.5)*landing/.3
+	if landing>0: squash += .32*sin(landing/.3*PI*1.5)*landing/.3
 	recoil_speed += (-recoil*190.0-recoil_speed*13.0)*minf(dt,.03)
 	recoil += recoil_speed*minf(dt,.03)
 	recoil = recoil.limit_length(.75)
@@ -398,57 +769,67 @@ func animate(dt):
 	if arrive>0:
 		var t = 1.0-arrive/.42
 		grown = maxf(.02,1.0+2.7*pow(t-1.0,3)+1.7*pow(t-1.0,2))
-	model.scale = Vector3(1+squash,1-squash,1+squash)*size*grown
-	model.position.x = 0
-	var brink = smoothstep(.75,1.0,1-timer/maxf(.01,windup)) if state=="tell" else 0.0
-	model.rotation = Vector3(-.30*ready-.16*brink-.42*limp,0,.06*sin(elapsed*2)+.2*limp*sin(elapsed*28)+.05*brink*sin(elapsed*70))
-	if tumble: model.rotation = Vector3(-.75-.5*sin(elapsed*5),0,.35*sin(elapsed*7))
-	if seeing_stars: model.rotation = Vector3(.12,0,.17*sin(elapsed*4.2))
-	if dropping: model.rotation.x = elapsed*9
-	if state=="charge" and role<INKLING: model.rotation.x = .42
+		for i in 2: arms[i] = Vector3(-2.4*(1-t),0,(i*2-1)*.8)
+	var held = swing_to("lean",lean,dt,stiff,damp)
+	var press = swing_to("squash",Vector3(squash,rise,0),dt,stiff*1.6,damp*1.25)
+	var fat = clampf(press.x,-.3,.42)
+	model.scale = Vector3(1+fat*.8,1-fat,1+fat*.8)*size*grown
+	var float_by = .82+.14*sin(elapsed*3.4) if role==5 else 0.0
+	var pose = Vector3(held.x+roll,held.y,held.z)
+	var over = Vector3(recoil.z,0,-recoil.x)
+	if dropping: pose.x = elapsed*9
 	if role==4 and broken>0 and not tumble:
 		# Off its feet: a beetle on its back is everybody's favourite beetle.
-		var over = smoothstep(0,.25,broken)
-		model.rotation.x = -PI*.5*over
-		model.position.y += .55*over
-	model.rotation += Vector3(recoil.z,0,-recoil.x)
-	for node in joints.values():
-		if node is MeshInstance3D: node.set_instance_shader_parameter("flash",clampf(flash/.14,0,1))
-	var tilt = Vector3(.12*sin(elapsed*2.2)+.22*ready,.1*sin(elapsed*1.3),.05*sin(elapsed*1.7))
-	if seeing_stars or tumble: tilt = Vector3(.25*sin(elapsed*5),0,.35*cos(elapsed*5))
-	turn("head",tilt)
-	for s in [-1,1]:
-		var k = "_l" if s>0 else "_r"
-		turn("foot"+k,Vector3(s*step_*.75*pace,0,0) if not tumble else Vector3(.6*sin(elapsed*16+s),0,0),Vector3(0,maxf(0,s*step_)*.09*pace,0))
-		var arm = Vector3(-s*step_*.5*pace,0,s*(.08+.05*sin(elapsed*2.6)))
-		if tumble or seeing_stars: arm = Vector3(-.4+.7*sin(elapsed*(17 if tumble else 5)+s*2),0,s*(1.0 if tumble else .25))
-		elif role==BRUTE:
-			if state=="tell" and plan=="stamp": arm = Vector3(-2.7*ready,0,s*.3)
-			elif state=="tell": arm = Vector3(.95*ready,0,s*.5*ready) if (combo_left%2==0)==(s>0) else Vector3(-.7,0,0)
-			elif state=="charge": arm = Vector3(-1.65,0,-s*.25) if (combo_left%2==0)==(s>0) else Vector3(.3,0,0)
-			elif state=="leap": arm = Vector3(-2.9,0,s*.35)
-		elif role==KNIGHT:
-			if s>0: arm = Vector3(-.55 if guarded() else .25,-.55 if guarded() else .3,0)+Vector3(-.5*clang/.22,0,0)
-			elif state=="tell": arm = Vector3(-2.4*ready,0,-.35)
-			elif state=="charge" or swing>0: arm = Vector3(lerpf(.2,-1.9,clampf(swing/.26,0,1)),.3,0)
-		elif role==NURSE and state=="tell": arm = Vector3(-2.3*ready,0,s*.4) if plan=="mend" or s>0 else arm
-		elif state=="tell": arm = Vector3(-1.1*ready,0,s*.75*ready)
-		elif state in ["leap","charge"]: arm = Vector3(-1.5,0,s*.4)
-		turn("arm"+k,arm)
-		var flap = sin(elapsed*(7.5 if state!="swoop" else 19))
-		turn("wing"+k,Vector3(0,0,s*(.42*flap+.5*ready)))
-		turn("tip"+k,Vector3(0,0,s*(.5*sin(elapsed*(7.5 if state!="swoop" else 19)-.9)+.35*ready)))
-	if joints.has("key"): turn("key",Vector3(0,elapsed*(1.5+9*ready),0))
+		var flip = smoothstep(0,.25,broken)
+		pose.x = -PI*.5*flip
+		press.y += .55*flip
+		for i in 2:
+			feet[i] = Vector3(0,.7*sin(elapsed*13+i),0)
+			arms[i] = Vector3(0,.7*sin(elapsed*13+i+2),0)
+	model.rotation = pose+over
+	model.position = Vector3(0,lift+hop+float_by+press.y,0)
+	if tumble or dropping: hinge = .7
+	if hinge>0:
+		var middle = Vector3.UP*hinge*size
+		model.position += middle-Basis.from_euler(model.rotation)*middle
+	for id in joints:
+		if joints[id] is MeshInstance3D: joints[id].set_instance_shader_parameter("flash",clampf(flash/.14,0,1))
+	# Whatever light is left in them gathers behind the eyes before a blow.
+	ember = move_toward(ember,1.0+2.6*coil if telling else (.35 if stars else 1.0),dt*14)
+	for id in ["head_mesh","body_mesh"]:
+		if joints.has(id): joints[id].set_instance_shader_parameter("ember",ember)
+	turn("head",head,dt,stiff,damp*.8)
+	for i in 2:
+		var k = ["_r","_l"][i]
+		var out = i*2-1
+		if role==5:
+			turn("wing"+k,wings[i],dt,maxf(stiff,320),26)
+			turn("tip"+k,feet[i],dt,maxf(stiff*.6,200),17)
+		else:
+			turn("arm"+k,arms[i],dt,stiff,damp*.85,lunge if i==0 else Vector3.ZERO)
+			turn("foot"+k,feet[i],dt,maxf(stiff,300),28,Vector3(0,maxf(0,out*stepping)*.10*pace,0))
+			turn("shell"+k,wings[i],dt,300,20)
+	# Cloth and feathers arrive late to everything.
+	var drag = swings.lean[1]*-.045+Vector3(recoil_speed.z,0,-recoil_speed.x)*-.05
+	drag = drag.limit_length(.8)
+	turn("hem",hem-Vector3(held.x,held.y,held.z)*.45+drag,dt,75,7)
+	turn("tail",plume+drag*1.4+Vector3(0,.35*sin(elapsed*(3+5*pace)),0),dt,70,6)
+	turn("crest",plume+drag*1.2,dt,85,6.5)
+	if joints.has("key"):
+		var wound = joints.key.rotation.y+dt*(1.2+15*coil+(9.0 if state=="charge" else 0.0))
+		joints.key.rotation = Vector3(0,wound,0)
+	if joints.has("sand"): joints.sand.scale = Vector3(1,.75+.25*absf(sin(elapsed*.8)),1)
 	if game.flair:
-		game.flair.watch(self,1.05*size+hop,.45*size,size)
+		var face = FACES[role]
+		game.flair.watch(self,face[0]*size+hop+(.35 if role==5 else 0.0),face[1]*size,size)
 		if state=="charge" and hp>0:
 			for id in tips:
 				if id=="arm_l" and role==KNIGHT: continue
-				if role==BRUTE and (id=="arm_l")!=(combo_left%2==0): continue
+				if role in [BRUTE,0] and (id=="arm_l")!=(combo_left%2!=0): continue
 				var m = joints[id].global_transform
 				game.flair.swipe(str(get_instance_id(),id),m*(tips[id]*.45),m*(tips[id]*1.12),"ff8a5c")
 		strode += pace*dt
-		if strode>.34 and lift<=0 and hop<=0 and role!=5:
+		if strode>.34 and lift<=0 and hop<=0 and role not in [5,NURSE]:
 			strode = 0.0
 			game.flair.puff(position-Vector3.BACK.rotated(Vector3.UP,rotation.y)*.3,1,.5,"f3e6da",.17*size)
 	ringed.visible = lift<=0 and hop<=0 and hp>0

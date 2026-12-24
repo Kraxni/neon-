@@ -515,6 +515,21 @@ func mechanics():
 	check(g.blade.plunging,"blade plunges in the air")
 	tick(16)
 	check(not g.blade.plunging and foe.hp<before,"plunge lands and strikes")
+	check(g.blade.springs==1 and g.jump>0 and not s.rooted,"a head under the blade throws the hero back up")
+	press(KEY_H)
+	check(not g.blade.plunging and g.blade.dive_soon,"a press on the way up waits for the top")
+	for i in 200:
+		foe.position = g.player.position+Vector3(0,0,-.6)
+		tick()
+		if g.blade.springs>=2: break
+	check(g.blade.springs==2,"two bounces in a row")
+	foe.position = g.player.position+Vector3(0,0,-8)
+	for i in 120:
+		tick()
+		if s.rooted: break
+	check(s.rooted and g.blade.springs==0,"the ground ends the count")
+	stand_at(home,Vector3.FORWARD)
+	tick(4)
 	g.blade.reset()
 	arsenal(foe)
 	g.blade.reset()
@@ -531,6 +546,18 @@ func mechanics():
 	g.invincible = 0
 	g.test_hit(g.player.position,1.0)
 	check(g.health==hearts-1,"an open guard is hurt")
+	check(s.owed>0,"the lost heart waits to be won back")
+	g.hit_pause = 0
+	s.repay(4)
+	check(g.health==hearts-1,"four blows are not enough")
+	s.repay(1)
+	check(g.health==hearts and s.owed==0,"the fifth blow brings the heart back")
+	g.invincible = 0
+	g.test_hit(g.player.position,1.0)
+	g.hit_pause = 0
+	foe.stun = 60
+	tick(300)
+	check(g.health==hearts-1 and s.owed==0,"left alone too long, the heart is gone")
 	g.battle.clear()
 	g.quiet = true
 	tick(20)
