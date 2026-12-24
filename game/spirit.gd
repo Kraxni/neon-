@@ -88,6 +88,12 @@ var leap_time = 0.0
 var lift_strength = 0.0
 var aim_weight = 0.0
 var dodge_weight = 0.0
+# Whatever the hands hold, and the arms' own rest lengths, for figure.gd.
+var grips = [null,null]
+var arm_rest = []
+# Somersaults: how far through a turn the whole body is.
+var tumble = 0.0
+var flips = 0.0
 
 func joint(name_key,parent):
 	var index = rig.find_bone(name_key)
@@ -101,6 +107,15 @@ func sync_rig():
 	# All imported rest bases are identity. Gameplay animates matching local pivots.
 	for i in controls.size():
 		rig.set_bone_pose(i,controls[i].transform)
+
+# Roll the finished pose over as one piece, about its middle.
+func somersault():
+	if tumble<=0: return
+	var a = TAU*smoothstep(0,1,tumble)
+	var middle = Vector3(0,.72,0)
+	var roll = Transform3D(Basis(Vector3.RIGHT,a),middle-Basis(Vector3.RIGHT,a)*middle)
+	for part_ in [body,legs[0],legs[1]]: part_.transform = roll*part_.transform
+	sync_rig()
 
 func dye(color):
 	materials.BellCoat.set_shader_parameter("dye",Color(color))
@@ -192,6 +207,7 @@ func build(atelier):
 			parent = joint("Ribbon"+key+str(i),parent)
 			chain.append(parent)
 		tails.append(chain)
+		arm_rest.append([elbows.back().position,wrists.back().position])
 	# The travelling companion carries the current note.
 	spark = kit.node(self)
 	part(spark,"orb",0,0,0,.206,.238,.202,"fffed9",1)
@@ -340,6 +356,8 @@ func reset_pose():
 	attune(form)
 	ribbon_angles.fill(Vector3.ZERO)
 	ribbon_velocity.fill(Vector3.ZERO)
+	tumble = 0.0
+	flips = 0.0
 	for i in controls.size(): controls[i].transform = rig.get_bone_rest(i)
 	paint_eyes(0.,0.,0.,0.,1.0)
 	animate_form(0.,0.)
@@ -348,6 +366,7 @@ func reset_pose():
 func launch(second):
 	leap_time = .24
 	lift_strength = 1.25 if second else 1.0
+	if second: flips = .42
 
 func cast_pose(index):
 	beat = index
@@ -383,6 +402,8 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	var coil = smoothstep(.17,.24,leap_time)*lift_strength
 	var lift = sin(PI*leap_time/.24)*lift_strength
 	flourish = maxf(0,flourish-dt)
+	flips = maxf(0,flips-dt)
+	tumble = 1.0-flips/.42 if flips>0 else 0.0
 	var settle = sin(PI*flourish/(.48 if beat==3 else .30))
 	var t = 1.0-cast/(.32 if beat==3 else .20)
 	var release = smoothstep(0.0,.22,t)*(1.0-smoothstep(.22,1.0,t))
@@ -467,6 +488,9 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 		tips[j].rotation.z = sign_x*(.096*drift+.26*flick*(1-j)+.12*bank-.1*hello)
 		hem[j].rotation.z = sign_x*(.09+.13*airborne+.11*absf(bank)+.07*lean+.052*sign_x*drift+.09*release)
 		hem[j].rotation.x = .092*running+.24*stride*sign_x+.061*sin(elapsed*2.88+j)-.12*compress
+		elbows[j].position = arm_rest[j][0]
+		wrists[j].position = arm_rest[j][1]
+		arms[j].scale = Vector3.ONE
 		ears[j].rotation.x = -.23-.32*tuck+ear_swing+.075*cos(gait+j*.31)
 		sway_scarf(dt,j,running,sprint,twist,tuck)
 		wings[j].rotation.z = sign_x*.68*sin(elapsed*24)

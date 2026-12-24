@@ -522,9 +522,12 @@ func _draw():
 
 func toast():
 	var lift = 26 if game.saga.active else 0 # Clears the marker above the element wheel.
+	# In a champion's ring the hero stands low in the picture, so news goes up top.
+	if game.saga.active and is_instance_valid(game.saga.boss) and game.mode=="play": lift = 400
 	var w = bold.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+72
-	band(Vector2(640,579-lift),w,36,GLASS,16)
-	words(game.message,Vector2(640,586-lift),19,PAPER)
+	var x = 640 if lift<400 or game.saga.bark_time<=0 else maxf(640,492+w*.5)
+	band(Vector2(x,579-lift),w,36,GLASS,16)
+	words(game.message,Vector2(x,586-lift),19,PAPER)
 
 func hurt_veil():
 	draw_texture_rect(damage,Rect2(Vector2.ZERO,MID*2),false,Color(1,1,1,game.spirit.hurt*2.4))

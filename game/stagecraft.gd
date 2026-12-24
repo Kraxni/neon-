@@ -33,7 +33,8 @@ func piece(parent,name,p,size,rot=Vector3.ZERO):
 	return n
 
 func tick(dt):
-	if trick=="" or not is_instance_valid(boss) or boss.hp<=0: return
+	if trick=="": return
+	if not is_instance_valid(boss) or boss.hp<=0: return strike_set()
 	clock += dt
 	for i in range(acts.size()-1,-1,-1):
 		var act = acts[i]
@@ -55,6 +56,29 @@ func tick(dt):
 			var across = randf()*TAU
 			for k in 1+boss.phase: lane(across+PI*.5*(k%2),(k-boss.phase*.5)*2.9+randf_range(-1,1),.55*k)
 		"squares": cross_out()
+
+# When the champion falls the scenery goes with them, in a puff of paper.
+func strike_set():
+	trick = ""
+	for old in acts:
+		if old.node.visible: game.flair.puff(old.node.global_position,8,4.0,"fff0dc",.6)
+		old.node.queue_free()
+	acts.clear()
+	for h in hands:
+		for k in 8: game.flair.puff(center+Vector3.RIGHT.rotated(Vector3.UP,h.angle)*(k-3.5)*2.2,1,.8,"fff0dc",.5)
+		h.node.queue_free()
+	hands.clear()
+
+# Anything big that swings between the lens and the hero turns to gauze.
+func gauze(sheet):
+	var inv = sheet.global_transform.affine_inverse()
+	var a = inv*game.camera.position
+	var b = inv*(game.player.position+Vector3.UP)
+	var hides = signf(a.y)!=signf(b.y) or absf(a.y)<1.6
+	var now = move_toward(sheet.get_meta("gauze",0.0),1.0 if hides else 0.0,.09)
+	if now==sheet.get_meta("gauze",0.0): return
+	sheet.set_meta("gauze",now)
+	for n in sheet.get_children(): n.set_instance_shader_parameter("veil",now)
 
 func start(age,run,extra={}):
 	var act = {"node":kit.node(self),"age":-age,"run":run}
@@ -122,9 +146,11 @@ func turn_page(act,_dt):
 	var u = act.age/SHUT
 	for i in 7: act.node.get_child(i).visible = act.age<SHUT and (act.age<1.1 or int(act.age*14)%2==0)
 	act.cover.rotation.z = 2.3*(1-smoothstep(.55,1.0,u)) if act.age<SHUT else 2.3*smoothstep(SHUT+.45,SHUT+1.2,act.age)
+	gauze(act.cover)
 	if act.age>=SHUT and not act.hit:
 		act.hit = true
 		thud(center,.55)
+		game.flair.puff(center+act.axis*radius*.45,14,8.0,"fff0dc",.8)
 		game.battle.pulse(center+act.axis*radius*.4+Vector3.UP*.4,"fff0d2",radius*1.4)
 		for k in 6: game.burst(center+act.axis*radius*randf_range(.2,.9)+Vector3(randf_range(-3,3),.5,randf_range(-3,3)),"fff3dc",7,4)
 		strike(func(v): return v.dot(act.axis)>.15,2.2)

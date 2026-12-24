@@ -88,8 +88,11 @@ def music(boss):
             song[:,channel] += noise(t,450)*.023*(1+.25*np.sin(.5*t))*np.minimum(1,np.sin(np.pi*t/t[-1])*21)
     save('guardian' if boss else 'isles',song)
 
-music(False)
-music(True)
+# The two themes are now performed by tools/story_score.py (isles, guardian).
+import sys
+if '--synth-themes' in sys.argv:
+    music(False)
+    music(True)
 for key,lo,hi,duration,air in [('fire',330,92,.24,.48),('water',273,872,.29,.29),
     ('nature',176,358,.36,.33),('wind',550,170,.33,.92),('jump',268,548,.26,.37),
     ('dash',333,141,.28,.85),('hit',181,61,.18,.36),('ouch',184,42,.44,.17),

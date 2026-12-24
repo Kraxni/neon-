@@ -150,6 +150,12 @@ func tick(dt):
 		var lo = int(band)
 		var hi = mini(5,lo+1)
 		var fraction = band-lo
+		if last_band>=90:
+			palette.set_shader_parameter("story",0.0)
+			game.island.grade()
+			game.island.sun.light_color = Color.WHITE
+			game.island.sun.light_energy = 1.0
+			game.island.sun.rotation_degrees = Vector3(-46,-38,0)
 		palette.set_shader_parameter("horizon",Color(HAZE[lo]).lerp(Color(HAZE[hi]),fraction).lerp(Color("fc9974").lerp(Color("ffe3c5"),height),forge))
 		palette.set_shader_parameter("zenith",Color(HIGH[lo]).lerp(Color(HIGH[hi]),fraction).lerp(Color("47336a").lerp(Color("6671bb"),height),forge))
 		game.island.environment.ambient_light_color=Color(AMBIENCE[lo]).lerp(Color(AMBIENCE[hi]),fraction).lerp(Color("ffccc7").lerp(Color("ffe5e4"),height),forge)

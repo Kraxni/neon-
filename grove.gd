@@ -11,6 +11,7 @@ var island = preload("res://game/isles.gd").new()
 var camera = preload("res://game/camera.gd").new()
 var spirit = preload("res://game/spirit.gd").new()
 var battle = preload("res://game/battle.gd").new()
+var flair = preload("res://game/flair.gd").new()
 var sound = preload("res://game/audio.gd").new()
 var hud = preload("res://game/hud.gd").new()
 var player = Node3D.new()
@@ -92,6 +93,8 @@ func _ready():
 	add_child(sound)
 	add_child(battle)
 	battle.setup(self)
+	add_child(flair)
+	flair.setup(self)
 	add_child(blade)
 	blade.setup(self)
 	add_child(saga)
@@ -463,9 +466,10 @@ func hit_effect(p,damage,el,strong,victim=0):
 	camera.shake = maxf(camera.shake,.036 if strong else .016)
 	# Combine closely spaced streams of one Water cast into one readable value.
 	var combined = false
-	if el==1:
+	if el==1 or saga.active:
 		for label in battle.numbers:
-			if label.get("victim",-1)!=victim or label.life<.423 or label.get("school",-1)!=1: continue
+			if label.get("victim",-1)!=victim or label.life<(.24 if saga.active else .423) or (label.get("school",-1)!=1 and not saga.active): continue
+			if saga.active: label.life = .54
 			label.amount += int(damage)
 			label.text = str(label.amount)+("!" if strong else "")
 			combined = true
@@ -525,6 +529,9 @@ func leap():
 func try_jump():
 	var ready = saga.coyote>0 if saga.active else spirit.position.y<=.01
 	if blade.plunging: return
+	if blade.hoist():
+		ready = true
+		saga.coyote = 1
 	if ready or ((element==3 or saga.owns("sky")) and not double_jump):
 		double_jump = not ready
 		if saga.active: saga.airborne()
@@ -624,7 +631,7 @@ func travel(dt):
 	if archive.inside: friend = archive.T.CENTER+archive.T.GUIDE
 	spirit.watch(friend-player.position if gap.is_zero_approx() else gap)
 	spirit.animate(dt,speed,saga.height() if saga.active else spirit.position.y,clampf(dash/DASH_DURATION,0,1),Vector3.ZERO if blade.busy() else gap)
-	blade.pose()
+	blade.pose(dt)
 	if spirit.footfall and dash<=0:
 		if Map.wet_feet(stage,player.position):
 			var waterline = player.position+Vector3.UP*(.15 if stage==0 else .07)
@@ -681,6 +688,7 @@ func _physics_process(dt):
 	if not impact_pause: hit_pause = 0
 	if hit_pause>0:
 		hit_pause -= dt
+		flair.shiver(dt)
 		return
 	elapsed+=dt
 	message_time -= dt

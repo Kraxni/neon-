@@ -262,7 +262,7 @@ func marker(h):
 	var key = "Y" if game.pad else "F"
 	if found:
 		var text = key+"    "+found[1]
-		h.band(Vector2(640,532),h.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+76,42,h.GLASS)
+		h.band(Vector2(640,532 if game.message_time<=0 else 506),h.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+76,42,h.GLASS)
 		h.words(text,Vector2(640,539),20,h.GOLD)
 	var goal = next_goal()
 	if goal==null or not game.battle.enemies.is_empty(): return
@@ -270,8 +270,8 @@ func marker(h):
 	if TIPS.has(goal.hint) and goal.p.distance_to(game.player.position)<13 and found==null:
 		var tip = TIPS[goal.hint]
 		if tip is Array: tip = tip[int(game.pad)]
-		h.band(Vector2(640,532),h.bold.get_string_size(tip,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+70,38,h.GLASS)
-		h.words(tip,Vector2(640,538),18,h.PEARL)
+		h.band(Vector2(640,532 if game.message_time<=0 else 506),h.bold.get_string_size(tip,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+70,38,h.GLASS)
+		h.words(tip,Vector2(640,538 if game.message_time<=0 else 512),18,h.PEARL)
 
 func shard(h,p,r):
 	h.diamond(p,r+2,h.NIGHT)

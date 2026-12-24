@@ -84,6 +84,7 @@ var daze = 0.0
 var dazed = 0.0
 var spiked = false
 var dropping = false
+var cue = {"state":"","gleamed":false,"dust":0.0}
 
 func is_husk():
 	return kind!=2 and kind!=3
@@ -235,6 +236,11 @@ func swat(_dir): return false
 func blasted(power,dir):
 	break_guard()
 	take_hit(power,0,dir)
+
+# A blow rocks whoever is wearing the costume.
+func jolt(dir,amount):
+	var figure = get_meta("figure") if has_meta("figure") else null
+	if is_instance_valid(figure) and figure.has_method("jolt"): figure.jolt(dir,amount)
 
 func set_element(element):
 	affinity = element

@@ -280,7 +280,7 @@ func respawn():
 	game.fading = .48
 	game.camera.reset_view()
 	game.camera.orbit = maxf(game.camera.orbit,.34)
-	game.camera.reach = maxf(game.camera.reach,8.4)
+	game.camera.reach = maxf(game.camera.reach,6.9)
 	game.camera.follow(.01,game.player.position,0,false,false,true)
 	game.camera.reset_physics_interpolation()
 	if wick:
@@ -306,7 +306,7 @@ func take_weapon(item):
 	game.attune(item.el,false)
 	game.blade.arm()
 	game.blade.drawn = 2.6
-	game.sound.cue("open",1.2,-6)
+	game.sound.flourish("gift",level)
 	game.burst(item.p+Vector3.UP*1.4,Map.COLORS[item.el],34,4)
 	for i in 3: game.battle.pulse(item.p+Vector3.UP*(.4+.5*i),Map.COLORS[item.el],6.0)
 	game.shout(game.blade.Arsenal.NAMES[item.el]+"    •    "+game.blade.Arsenal.NOTES[item.el],4.2)
@@ -472,7 +472,7 @@ func wave_done():
 	game.quiet = true
 	game.heal()
 	game.sound.play_song(false)
-	game.sound.cue("win",1.15,-9)
+	game.sound.flourish("triumph" if a.boss else "clear",level)
 	earn(a.id,"The hour breathes again" if a.boss else "Clear")
 	if a.outro!="": play(a.outro,complete if a.finale else Callable())
 
@@ -480,9 +480,24 @@ func wave_done():
 func host(a):
 	if a.actor!="": world.guest(a.actor,a.center+Vector3(0,0,-4),0,true)
 
+# A champion changing its mind moves the whole ring.
+func upheaval(foe):
+	var fx = game.flair
+	var p = foe.position
+	fx.quake(p,foe.affinity,1.9)
+	fx.wave(p,"fff2d8",11.0,.8)
+	fx.add(fx.STAR,p+Vector3.UP*2.4,"fffbe8",3.2,.34,Vector3.ZERO,1.3,0)
+	fx.sparks(p+Vector3.UP*2,Vector3.UP,22,"ffe6b0",13,1.3,.08)
+	fx.rush(.9)
+	game.camera.punch(Vector3.DOWN,1.2)
+	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.2)
+	game.hit_pause = maxf(game.hit_pause,.14)
+	game.sound.cue_at("plate",p,.4,-2)
+
 func boss_shift():
 	boss_phase = boss.phase
 	game.heal()
+	upheaval(boss)
 	var title = boss.guardian.name_tag
 	for e in BOSSES[title].company: summon(e)
 	if title=="Miss Almanac":
@@ -598,7 +613,7 @@ func stage_cue(cue):
 				wick.position = arena.center+Vector3(0,6,-4) if arena else wick_goal()
 				wick.show()
 				game.burst(wick.position,"ffcf5c",40,4)
-			game.sound.cue("win",1.4,-6)
+			game.sound.flourish("gift",level)
 
 func advance():
 	if lines.is_empty(): return
@@ -899,6 +914,9 @@ func tick_wick(dt):
 
 func tick(dt):
 	level_time += dt
+	var facing_one = is_instance_valid(boss) and boss.hp>0
+	game.camera.gaze = 1.05*smoothstep(1.5,7.0,Map.flat(boss.position-game.player.position).length()) if facing_one else 0.0
+	game.camera.closeness = .7 if not facing_one and not game.battle.enemies.is_empty() else (.9 if facing_one else 0.0)
 	bark_time = maxf(0,bark_time-dt)
 	bark_rest = maxf(0,bark_rest-dt)
 	letter_time = maxf(0,letter_time-dt)
@@ -1047,7 +1065,7 @@ func complete():
 	done = maxi(done,i+1)
 	flags = {}
 	checkpoint = ""
-	game.sound.cue("win")
+	game.sound.flourish("triumph",level)
 	game.mode = "tally"
 	game.slot = 0
 	# From here a restart belongs in the Waiting Room.
@@ -1071,6 +1089,9 @@ const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffc98f",3:"8f9bc4",4:"6a5a
 const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"b0713f",3:"39406f",4:"150f33",5:"7f8cc8",6:"4a2350"}
 const AMBIENT = {-1:"ffe0c9",0:"ffd9e2",1:"fff4dc",2:"ffe3bd",3:"b9c4ea",4:"b2a2ee",5:"c6c8e8",6:"f0b4b4"}
 
+# Colour, strength, height and turn of the light, cloud cover, size of the disc.
+const LAMPS = {-1:["ffd9a0",1.05,-38,-32,.55,.09],0:["ffe2b8",1.08,-34,-34,.62,.10],1:["fff3cf",1.22,-62,-20,.40,.075],2:["ffc67a",1.15,-30,-42,.50,.12],3:["b9c8ff",.80,-48,-30,.92,.05],4:["cfc4ff",1.06,-44,-36,.38,.085],5:["fff4ea",.98,-52,-24,.66,.07],6:["ffb48a",1.10,-26,-38,.74,.13]}
+
 func paint_sky(fx):
 	if fx.last_band==100+level: return
 	fx.last_band = 100+level
@@ -1080,7 +1101,14 @@ func paint_sky(fx):
 	fx.palette.set_shader_parameter("zenith",Color(ZENITH[tone]))
 	fx.palette.set_shader_parameter("dusk",{3:.35,4:.4,6:.35}.get(tone,0.0))
 	game.island.environment.ambient_light_color = Color(AMBIENT[tone])
-	var ground = Color(HORIZON[tone]).lerp(Color(world.look.rock),.55)
+	var lamp = LAMPS[tone]
+	var sun = game.island.sun
+	sun.light_color = Color(lamp[0])
+	sun.light_energy = lamp[1]
+	sun.rotation_degrees = Vector3(lamp[2],lamp[3],0)
+	for pair in [["story",1.0],["cover",lamp[4]],["lamp",Color(lamp[0])],["lamp_dir",Vector3(.30,.15,-1)],["lamp_size",lamp[5]],["night",{4:1.0,3:.25,6:.3}.get(tone,0.0)]]: fx.palette.set_shader_parameter(pair[0],pair[1])
+	game.island.grade(tone)
+	var ground = Color(HORIZON[tone]).lerp(Color(world.look.rock),.62)
 	RenderingServer.global_shader_parameter_set("story_haze",Color(HORIZON[tone]))
 	RenderingServer.global_shader_parameter_set("story_sky",Color(AMBIENT[tone]).lerp(Color(ZENITH[tone]).lightened(.35),.35))
 	RenderingServer.global_shader_parameter_set("story_ground",ground)

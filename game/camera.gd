@@ -21,7 +21,16 @@ var near_turn = 0.0
 var zoom_velocity = 0.0
 var clock = 0.0
 var still_view = false
+var kick = Vector3.ZERO
+var kick_speed = Vector3.ZERO
+var squeeze = 0.0
 var preset = 0
+# How far the story wants to stand back: closer than the journey, and closer
+# still when blades are out.
+var closeness = 0.0
+# A champion stands taller than the hero, so the story looks up at one.
+var gaze = 0.0
+var upward = 0.0
 const VIEWS = ["Adventure","Close","High"]
 
 
@@ -46,6 +55,12 @@ func collectible_scale(p,hero):
 	var clearance = (delta-axis*along).length()
 	var cutaway = smoothstep(.48,1.23,clearance)
 	return maxf(.006,proximity*lerpf(cutaway,1.0,smoothstep(.66,.94,along)))
+
+# A blow pushes the lens the way it went, and a spring brings it back.
+func punch(dir,amount):
+	if still_view: return
+	kick_speed += dir*amount*9.0
+	squeeze = maxf(squeeze,amount)
 
 func adjust(dx,dy):
 	heading -= dx
@@ -86,6 +101,9 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		shoulder = 0.
 		near_turn = 0.
 		zoom_velocity = 0.
+		kick = Vector3.ZERO
+		kick_speed = Vector3.ZERO
+		squeeze = 0.0
 	var anticipation = Vector3.ZERO if still_view else velocity.limit_length(6)*.14
 	var separation = target_gap.length()
 	var tracking = separation>.01
@@ -106,8 +124,9 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		anticipation = target_gap.limit_length(5)*.18+velocity.limit_length(6)*.044
 	else: near_turn = 0.
 	lead = lead.lerp(anticipation,1-exp(-dt*5.8))
+	upward = lerpf(upward,gaze,1.0 if snap else 1-exp(-dt*3))
 	var close = 1.0-smoothstep(3.85,6.15,distance)
-	var center = ground+lead+Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder+Vector3.UP*(1.74-.43*close+air*(.31+.25*close))
+	var center = ground+lead+Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder+Vector3.UP*(1.74-.43*close+air*(.31+.25*close)+upward)
 	var vertical = lerpf(focus.y,center.y,1.0 if snap else 1-exp(-dt*7))
 	focus = focus.lerp(center,spring)
 	focus.y = vertical
@@ -122,9 +141,9 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		var offset = (error+c*dt)*decay-error
 		angular_velocity = clampf((angular_velocity-response*c*dt)*decay,-6.2,6.2)
 		yaw += clampf(offset,-6.2*dt,6.2*dt)
-	pitch = lerpf(pitch,orbit+(.107 if boss else .045*framing),spring)
+	pitch = lerpf(pitch,orbit+(.107-.09*minf(1,gaze) if boss else .045*framing),spring)
 	rotation = Vector3(-pitch,yaw,0) # Camera local +Z points toward the boom end.
-	boom = lerpf(boom,reach+(1.8 if boss else framing*.94),spring)
+	boom = lerpf(boom,reach-closeness+(1.8 if boss else framing*.94),1.0 if snap else 1-exp(-dt*3.2) if closeness>0 else spring)
 	var safe = safe_range(focus,basis.z,boom)
 	if snap:
 		distance = safe
@@ -147,5 +166,8 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 	fov_boost = lerpf(fov_boost,3.2 if burst else 1.9*smoothstep(6.0,8.55,velocity.length()),spring)
 	clock += dt
 	if still_view: shake = 0
-	fov = 54.0 if still_view else 54+fov_boost
-	position = focus+basis.z*distance+basis*Vector3(sin(clock*51),cos(clock*59),0)*shake*.82
+	kick_speed += (-kick*240.0-kick_speed*19.0)*dt
+	kick += kick_speed*dt
+	squeeze = maxf(0,squeeze-dt*2.6)
+	fov = 54.0 if still_view else 54+fov_boost-5.0*squeeze
+	position = focus+basis.z*distance+basis*Vector3(sin(clock*51),cos(clock*59),0)*shake*.82+kick

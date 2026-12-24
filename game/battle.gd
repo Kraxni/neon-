@@ -109,6 +109,7 @@ func clear():
 	shots.clear()
 	effects.clear()
 	motes.reset()
+	game.flair.reset()
 	ribbons.reset()
 	numbers.clear()
 	cooldown = 0
@@ -531,7 +532,9 @@ func tick(dt,shooting):
 	for i in range(enemies.size()-1,-1,-1):
 		var foe = enemies[i]
 		if foe.hp>0: continue
-		burst(foe.position+Vector3.UP,"ffd26f",21,2.7)
+		if foe.has_method("bow_out"): foe.bow_out()
+		elif foe.guardian and game.saga.active: finale(foe)
+		else: burst(foe.position+Vector3.UP,"ffd26f",21,2.7)
 		pulse(foe.position+Vector3.UP*.2,"fff5b0",3.6)
 		foe.queue_free()
 		if aim==foe: aim=null
@@ -549,6 +552,7 @@ func tick(dt,shooting):
 
 func animate(dt):
 	motes.tick(dt)
+	game.flair.tick(dt)
 	ribbons.tick(dt)
 	for i in range(effects.size()-1,-1,-1):
 		var fx = effects[i]
@@ -565,8 +569,7 @@ func animate(dt):
 		if numbers[i].life<=0: numbers.remove_at(i)
 
 func pulse(p,tint,size):
-	var n = kit.part(self,"line",p,Vector3.ONE*.1,tint,1)
-	effects.append({"node":n,"age":0.0,"life":.26,"size":size})
+	game.flair.wave(p-Vector3.UP*.06,tint,size*.5,.36)
 
 func mote(p,tint,velocity,size,duration,ratio=1.0):
 	if game.low and motes.count>=144: return
@@ -667,3 +670,19 @@ func nova():
 			if foe.kind!=2: foe.push(v.normalized()*2)
 	# Nova can finish a chord, but never feeds its own meter.
 	surge = 0.0
+
+# The last blow against a champion gets the whole stage to itself.
+func finale(foe):
+	var fx = game.flair
+	var p = foe.position
+	fx.quake(p,foe.affinity,2.3)
+	for i in 3: fx.wave(p,["fff2d8",fx.PALE[foe.affinity],"ffcf6a"][i],8.0+3.5*i,.6+.22*i)
+	fx.add(fx.STAR,p+Vector3.UP*2.2,"fffdf0",4.2,.4,Vector3.ZERO,1.3,0)
+	fx.add(fx.RING,p+Vector3.UP*2.2,"ffe39a",1.0,.6,Vector3.ZERO,5.0,0)
+	fx.sparks(p+Vector3.UP*2,Vector3.UP,34,"ffe6b0",15,1.6,.09)
+	fx.puff(p,16,7.0,"f6ead8",.9)
+	fx.rush(1.0)
+	brawl.warp = maxf(brawl.warp,1.1)
+	game.hit_pause = maxf(game.hit_pause,.2)
+	game.camera.punch(Vector3.DOWN,1.4)
+	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.24)

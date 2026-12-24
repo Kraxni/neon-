@@ -28,8 +28,7 @@ var streak = 0
 var streak_time = 0.0
 var hand
 var sheath
-var arc
-var arc_paint
+var figure = preload("res://game/figure.gd").new()
 # Which weapon is out, and its companion for the other hand.
 var tool = 0
 var tools = []
@@ -47,6 +46,18 @@ var relay = 0.0
 var chase = 0.0
 var blow = "cut"
 var stance = 0
+# Struck exactly as the blade glints: on the dot.
+var dot = 0.0
+var beats = 0
+var crisp = false
+var idle_press = 9.0
+var glinted = false
+var stuck = 0.0
+var guard = 0.0
+var swept_at = 0.0
+var last_spot = Vector3.ZERO
+var reached = 0
+const GLINT = [.13,.27]
 
 func setup(world):
 	game = world
@@ -67,18 +78,7 @@ func setup(world):
 	twin = game.kit.node(game.spirit.wrists[0],Vector3(0,-.12,.1))
 	twin.rotation = Vector3(1.75,0,0)
 	forged(3,twin)
-	arc = MeshInstance3D.new()
-	arc.mesh = ImmediateMesh.new()
-	arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	arc_paint = StandardMaterial3D.new()
-	arc_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	arc_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	arc_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	arc_paint.vertex_color_use_as_albedo = true
-	arc.material_override = arc_paint
-	arc.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	arc.extra_cull_margin = 4
-	add_child(arc)
+	game.spirit.grips = [twin,hand]
 	reset()
 
 func sword(parent,p):
@@ -128,7 +128,13 @@ func reset():
 	streak = 0
 	streak_time = 0
 	drawn = 0
-	arc.hide()
+	stuck = 0
+	guard = 0
+	dot = 0
+	beats = 0
+	crisp = false
+	figure.weight = 0
+	swept_at = 0
 	show_blade()
 
 func show_blade():
@@ -187,14 +193,25 @@ func art():
 	if tool==2: game.saga.airborne()
 	return true
 
+# The blade glints a moment after each blow. A single press right then counts.
+func on_time():
+	if step<0 or not landed or not game.saga.active: return false
+	var t = age-move[1]
+	return t>=GLINT[0]-.045 and t<=GLINT[1] and idle_press>.15
+
 func press():
 	if plunging or act>=0: return
+	var fresh = on_time()
+	if fresh: crisp = true
+	idle_press = 0.0
 	drawn = 2.6
 	game.battle.cancel_charge()
 	if game.spirit.position.y>.75 and game.battle.brawl.aloft():
 		# A juggled foe keeps the hero in the air as well.
 		if step>=0: buffered = .24
-		else: begin()
+		else:
+			crisp = false
+			begin()
 		return
 	if game.spirit.position.y>.75:
 		plunging = true
@@ -206,8 +223,10 @@ func press():
 		parry_time = PARRY
 		parry_rest = .62
 	if step>=0:
+		if not fresh: crisp = crisp and buffered>0
 		buffered = .24
 		return
+	crisp = false
 	begin()
 
 func begin():
@@ -233,7 +252,16 @@ func begin():
 			game.battle.numbers.append({"pos":game.player.position+Vector3.UP*2.6,"text":"Relay","life":.7,"strong":true})
 			game.invincible = maxf(game.invincible,.2)
 		relay = 0
-	stance = move[6] if move.size()>6 else (4 if move==THRUST else 3 if move==STOP else step)
+	stance = move[6] if move.size()>6 else (7 if move==THRUST else 8 if move==STOP else step)
+	figure.remember()
+	last_spot = Vector3.ZERO
+	glinted = false
+	if crisp:
+		beats += 1
+		game.battle.brawl.flourish("dot",.45)
+		game.battle.numbers.append({"pos":game.player.position+Vector3.UP*2.5,"text":"On the dot","life":.6,"strong":true})
+		game.sound.cue("chime",minf(2.0,1.2+.12*beats),-15)
+	else: beats = 0
 	blow = move[7] if move.size()>7 else ("thrust" if move==THRUST else ["cut","cut","spin","heavy"][step])
 	var foe = target()
 	chase = 0
@@ -243,7 +271,7 @@ func begin():
 		# Cross the floor to whoever is next instead of swinging at the air.
 		if game.saga.active and game.saga.arena: chase = clampf((gap.length()-foe.radius-move[2]*.55)/(move[1]+.05),0,26)
 		if chase>12: game.burst(game.player.position+Vector3.UP*.5,Map.COLORS[game.element],6,1.6)
-	game.sound.cue("dash",[1.5,1.65,1.4,1.0,1.8,1.2][stance]*(.75 if tool==2 else 1.0),-17)
+	game.sound.cue("dash",[1.5,1.65,1.4,1.0,1.8,1.2,1.1,1.8,.9][stance]*(.75 if tool==2 else 1.0),-17)
 
 var last = -1
 var air = false
@@ -288,8 +316,13 @@ func parry(source):
 	game.sound.cue("plate",1.3,-7)
 	game.sound.cue("answer",1.25,-9)
 	var p = game.player.position+Vector3.UP+game.spirit.facing*.6
-	game.battle.pulse(p,Map.GOLD,4.2)
-	game.burst(p,"fff6c4",22,3.6)
+	guard = .26
+	game.flair.add(game.flair.STAR,p,"fff3c0",1.25,.24,Vector3.ZERO,1.3,0)
+	game.flair.add(game.flair.RING,p,Map.GOLD,.5,.34,Vector3.ZERO,4.2,0)
+	game.flair.sparks(p,game.spirit.facing,18,"ffe08a",12,1.1)
+	game.flair.flash(p,Map.GOLD,4,.2)
+	game.flair.rush(.6)
+	game.camera.punch(-game.spirit.facing,.25)
 	game.battle.numbers.append({"pos":p+Vector3.UP,"text":"Parry","life":.8,"strong":true})
 	if is_instance_valid(source) and source.hp>0:
 		if game.saga.active: source.parried()
@@ -323,17 +356,22 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 			hits += 1
 			continue
 		var dealt = "air" if foe.lift>.2 and kind in ["cut","spin"] else kind
-		foe.take_hit(roundi(power*(1.35 if game.battle.counter>0 else 1.0))+game.battle.mark_hit(foe,el),el,dir)
+		var spot = foe.position-dir*foe.radius*.55+Vector3.UP*((1.0 if foe.is_husk() else 1.5)+foe.lift)
+		game.flair.hit(spot,el,facing.lerp(dir,.5),finisher,crisp and step>=0)
+		if foe.has_method("jolt"): foe.jolt(dir,1.5 if finisher else .8)
+		foe.take_hit(roundi(power*(1.35 if game.battle.counter>0 else 1.0)*(1.3 if crisp and step>=0 else 1.0))+game.battle.mark_hit(foe,el),el,dir)
 		if foe.is_husk() and is_instance_valid(foe) and foe.hp>0: foe.push(dir*(.95 if finisher else .22))
 		game.battle.brawl.struck(foe,dealt,dir)
 		hits += 1
+	reached = hits
 	if game.saga.struck(center+facing*reach*.5,reach*.62 if half<PI else reach,el,facing): hits += 1
 	if hits>0:
 		streak += hits
 		streak_time = 2.6
 		game.battle.surge = minf(1,game.battle.surge+.07*minf(hits,3))
-		game.hit_pause = maxf(game.hit_pause,.058 if finisher else .024)
-		if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.07 if finisher else .02)
+		game.hit_pause = maxf(game.hit_pause,(.085 if finisher else .036)+(.02 if crisp and step>=0 else 0.0))
+		game.camera.punch(facing,.30 if finisher else .10)
+		if finisher: game.flair.rush(.75)
 		if game.battle.counter>0:
 			game.battle.counter = 0
 			game.battle.challenger = null
@@ -345,12 +383,10 @@ func land():
 	chain = 0
 	var p = game.player.position
 	contact(p,3.1,PI,30,true,"plunge")
-	game.battle.pulse(p+Vector3.UP*.2,Map.GOLD,6.6)
-	game.battle.pulse(p+Vector3.UP*.25,Map.COLORS[game.element],4.8)
-	game.burst(p+Vector3.UP*.3,Map.COLORS[game.element],22,3.8)
+	stuck = .24
+	game.flair.quake(p+game.spirit.facing*.7,game.element,.8)
 	game.sound.cue("plate",.72,-7)
 	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.11)
-	game.spirit.cast_pose(3)
 
 # The hero keeps moving while an art plays out.
 func perform(dt):
@@ -369,11 +405,15 @@ func perform(dt):
 						foe.burn_ticks = maxi(foe.burn_ticks,2)
 						foe.burn_clock = .44
 				game.sound.cue("dash",1.2+.08*act_beat,-14)
-				game.battle.pulse(p+Vector3.UP*(.5+.15*act_beat),"ff8a45",6.2)
-				game.burst(p+Vector3.UP,"ffb24a",7,3.4)
+				game.flair.wave(p,"ff8a45",3.2,.34)
+				for i in 7:
+					var a = TAU*i/7+act_beat
+					game.flair.add(game.flair.FLAME,p+Vector3(cos(a)*1.9,.5+.1*act_beat,sin(a)*1.9),"ff6a26",.55,.42,Vector3(-sin(a),.6,cos(a))*3.2,.6,2,-2)
+				game.flair.echo("ff8a45",.5,.2)
 			if act_age>.86:
 				contact(p,3.4,PI,26,true,"heavy")
-				game.battle.ribbons.hit(p+Vector3.UP*.5,0,2.6,true)
+				game.flair.quake(p,0,1.0)
+				game.camera.punch(Vector3.DOWN,.35)
 				act = -1
 		1:
 			if act_age>.12 and act_age<.44:
@@ -388,8 +428,14 @@ func perform(dt):
 					game.hit_pause = maxf(game.hit_pause,.03)
 				for shot in game.battle.shots:
 					if shot.enemy and shot.node.position.distance_to(p+Vector3.UP)<2.4: shot.left = 0
-				game.battle.mote(p+Vector3(randf_range(-.5,.5),randf_range(.2,1.8),randf_range(-.5,.5)),"9fefff",-act_dir*4+Vector3.UP,.2,.4)
-				if int(act_age*30)!=int((act_age-dt)*30): game.battle.pulse(p+Vector3.UP*.3,"7fe4ff",3.4)
+				var flank = act_dir.cross(Vector3.UP)
+				for w in [-1,1]:
+					game.flair.add(game.flair.PUFF,p+flank*w*.7+Vector3.UP*.35,"a9ecff",.55,.42,flank*w*3.6-act_dir*2+Vector3.UP*2.2,1.6,3,6)
+					game.flair.add(game.flair.BEAD,p+flank*w*.5+Vector3.UP*randf_range(.2,1.6),"63d6ff",.13,.5,flank*w*randf_range(2,5)+Vector3.UP*randf_range(2,5),.6,1,14)
+				game.flair.add(game.flair.LINE,p+act_dir*1.5+Vector3(randf_range(-.8,.8),randf_range(.2,1.6),randf_range(-.8,.8)),"ffffff",.05,.2,act_dir*20,1,0,0,26)
+				if int(act_age*22)!=int((act_age-dt)*22):
+					game.flair.wave(p+act_dir*.8,"7fe4ff",1.7,.34)
+					game.flair.echo("6fdcff",.7,.26)
 			if act_beat==0 and act_age>.12:
 				act_beat = 1
 				game.saga.struck(p+act_dir*2,3.0,el,act_dir)
@@ -399,9 +445,11 @@ func perform(dt):
 			if act_age>.12 and act_beat==0 and (game.saga.grounded() or act_age>1.1):
 				act_beat = 1
 				contact(p,4.7,PI,42,true,"quake")
-				game.battle.ribbons.hit(p+Vector3.UP*.2,2,4.2,true)
-				for i in 3: game.battle.pulse(p+Vector3.UP*(.2+.2*i),["ffffff","b8f070","5fae4a"][i],11-2.4*i)
-				game.burst(p+Vector3.UP*.3,"b8f070",34,5)
+				figure.remember()
+				game.flair.quake(p+game.spirit.facing*1.2,2,1.75)
+				game.flair.rush(1.0)
+				game.camera.punch(Vector3.DOWN,.7)
+				game.hit_pause = maxf(game.hit_pause,.09)
 				game.sound.cue("plate",.5,-3)
 				if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.2)
 				var crowd = 0
@@ -418,12 +466,14 @@ func perform(dt):
 					var gap = Map.flat(p-foe.position)
 					if foe.hp>0 and foe.is_husk() and gap.length()<8 and gap.length()>1.7: foe.push(gap.normalized()*dt*15)
 				var a = act_age*34
-				for i in 3: game.battle.mote(p+Vector3(cos(a+i*2.1),.3+.4*i,sin(a+i*2.1))*(4-act_age*8),"e2d0ff",Vector3.UP*2,.17,.3)
+				for i in 3: game.flair.add(game.flair.CURL,p+Vector3(cos(a+i*2.1),.3+.4*i,sin(a+i*2.1))*(4-act_age*8),"cdb6ff",.6,.3,Vector3.UP*2,.5)
 			elif act_age>.34+act_beat*.075 and act_beat<9:
 				act_beat += 1
 				var last_one = act_beat==9
 				contact(p,3.5,PI,24 if last_one else 8,last_one,"heavy" if last_one else "cut")
-				game.battle.ribbons.hit(p+Vector3.UP*1.1+Vector3(randf_range(-1.4,1.4),randf_range(-.5,.6),randf_range(-1.4,1.4)),3,1.5)
+				game.flair.echo("b99bff",.8,.3)
+				for i in 3: game.flair.add(game.flair.CURL,p+Vector3(randf_range(-1.8,1.8),randf_range(.3,1.7),randf_range(-1.8,1.8)),"d9c8ff",.8,.34,Vector3.ZERO,1.6,0)
+				if last_one: game.flair.quake(p,3,1.1)
 				game.sound.cue("dash",1.5+.06*act_beat,-13)
 				act_dir = act_dir.rotated(Vector3.UP,2.4)
 				game.spirit.facing = act_dir
@@ -434,6 +484,7 @@ func perform(dt):
 
 func tick(dt):
 	relay = maxf(0,relay-dt)
+	idle_press += dt
 	for i in 4: rests[i] = maxf(0,rests[i]-dt)
 	if hold_time>=0:
 		hold_time += dt
@@ -452,132 +503,204 @@ func tick(dt):
 	show_blade()
 	if plunging:
 		drawn = 2.6
-		game.battle.mote(game.player.position+Vector3.UP*(game.spirit.position.y+1),Map.COLORS[game.element],Vector3.UP*2,.16,.3)
+		var above = game.player.position+Vector3.UP*(game.spirit.position.y+1.6)
+		game.flair.add(game.flair.LINE,above+Vector3(randf_range(-.5,.5),0,randf_range(-.5,.5)),game.flair.PALE[game.element],.05,.2,Vector3.UP*3,1,0,0,20)
+		if int(game.elapsed*30)%2==0: game.flair.echo(tint(),.55,.2)
 	if step<0: return
 	age += dt
+	if landed and not glinted and game.saga.active and age-move[1]>=GLINT[0]-.02:
+		glinted = true
+		if step<moves().size()-1 or stance>=7: game.flair.add(game.flair.STAR,point(),"fffbe6",.34,.16,Vector3.ZERO,.5,0)
 	if not landed and age>=move[1]:
 		landed = true
+		if stance in [4,7]: pierce()
+		if stance in [3,8]:
+			var into = game.player.position+game.spirit.facing*1.7
+			if game.spirit.position.y<.4 and blow!="quake": game.flair.quake(into,game.element,.62 if stance==3 else 1.1)
+		if stance==6: game.flair.add(game.flair.WAVE,game.player.position+Vector3.UP*.07,"fff2dc",.4,.36,Vector3.ZERO,4,0)
 		var hits = contact(game.player.position,move[2],move[3],move[4],blow in ["thrust","heavy","quake"],blow)
 		if blow=="quake": quake()
-		if hits>0: game.sound.cue("hit",[1.1,1.25,.95,.72,1.35,.9][stance]*(.7 if tool==2 else 1.0),-10)
+		if hits>0: game.sound.cue("hit",[1.1,1.25,.95,.72,1.35,.9,.8,1.3,.6][stance]*(.7 if tool==2 else 1.0),-10)
 		if step==moves().size()-1 and game.saga.owns("wave"):
 			var from = game.player.position+Vector3.UP
 			game.battle.bolt(from,game.spirit.facing,game.element)
 			game.battle.shots.back().power = 1.4
-	if buffered>0 and age>move[1]+.09:
+	if buffered>0 and age>move[1]+(.13 if crisp_wait() else .10):
 		last = step
 		chain = .5
 		step = -1
 		begin()
 	elif age>=move[0]:
+		crisp = false
 		last = step
 		chain = .42
 		step = -1
 
+# A press on the glint waits for it, so the next blow starts clean.
+func crisp_wait(): return crisp and idle_press<.1
+
+func pierce():
+	var dir = game.spirit.facing
+	var p = game.player.position+Vector3.UP*(.95+game.spirit.position.y)
+	for i in 7:
+		var off = Vector3(randf_range(-.35,.35),randf_range(-.3,.35),0).rotated(Vector3.UP,game.spirit.face)
+		game.flair.add(game.flair.LINE,p+dir*randf_range(.8,2.2)+off,game.flair.PALE[game.element],.045,.17,dir*16,1,0,0,24)
+	game.flair.add(game.flair.LINE,p+dir*1.7,Map.GOLD if crisp else tint(),.16,.15,dir*14,1,0,0,12)
+	for i in 3: game.flair.add(game.flair.RING,p+dir*(1.3+.8*i),game.flair.PALE[game.element],.16+.05*i,.18+.05*i,dir*3,2.6,0)
+
+# Leave the ground in the middle of a stroke and whoever was hit comes along.
+func hoist():
+	if not game.saga.active or step<0 or not landed or reached<=0: return false
+	var up = 0
+	for foe in game.battle.enemies:
+		if foe.hp<=0 or not game.battle.brawl.throwable(foe) or foe.lift>.2: continue
+		if Map.flat(foe.position-game.player.position).length()>3.4+foe.radius: continue
+		game.battle.brawl.launch(foe,8.6)
+		up += 1
+	if up==0: return false
+	reached = 0
+	step = -1
+	buffered = 0
+	chain = .5
+	game.battle.brawl.flourish("hoist",.7)
+	game.flair.wave(game.player.position,"fff2dc",2.6,.4)
+	game.flair.puff(game.player.position,7,3.2)
+	return true
+
 func quake():
 	var p = game.player.position+game.spirit.facing*1.4
-	game.battle.pulse(p+Vector3.UP*.2,"b8f070",8.4)
-	game.battle.pulse(p+Vector3.UP*.3,Map.GOLD,5.6)
-	game.burst(p+Vector3.UP*.2,"d9c08a",20,3.8)
+	game.flair.quake(p,2,1.0)
+	game.flair.rush(.8)
+	game.camera.punch(Vector3.DOWN,.4)
 	game.sound.cue("plate",.55,-6)
 	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.13)
 
+# --- The body ---------------------------------------------------------------
+
+# 0 at the start of a stroke, 1 as it lands, 2 when it is over.
+func phase():
+	return age/move[1] if age<move[1] else 1.0+(age-move[1])/maxf(.01,move[0]-move[1])
+
+func leading():
+	# Two swords take turns. One sword always leads.
+	return -1.0 if tool==3 and stance in [0,1] and step%2==1 else 1.0
+
+func both(): return tool==3 and game.saga.active and (act>=0 or stance in [2,5,8] or plunging)
+
+func edge_kind(): return tool if game.saga.active else 4
+
+func tint(): return game.flair.HOT[game.element]
+
 # Layered over the locomotion pose after the spirit has animated.
-func pose():
+func pose(dt=1.0/60):
 	var s = game.spirit
-	if plunging:
-		s.arms[1].rotation = Vector3(-2.5,0,.2)
-		s.arms[0].rotation = Vector3(-2.3,0,-.2)
-		s.body.rotation.x = .35
-		s.sync_rig()
-	draw_arc_mesh()
-	if act>=0: pose_act()
-	if step<0: return
-	var u = clampf(age/move[0],0,1)
-	var swing = smoothstep(0,.42,u)
-	var fade = 1.0-smoothstep(.62,1.0,u)
-	var arm = s.arms[1]
-	if tool==3 and stance in [0,1,5]:
-		s.arms[0].rotation = s.arms[0].rotation.lerp(Vector3(-1.45,lerpf(-1.4,1.3,swing) if stance!=1 else lerpf(1.3,-1.3,swing),-.25),fade)
-	match stance:
-		0:
-			arm.rotation = arm.rotation.lerp(Vector3(-1.45,lerpf(1.5,-1.3,swing),.25),fade)
-			s.body.rotation.y += lerpf(.7,-.6,swing)*fade
-		1:
-			arm.rotation = arm.rotation.lerp(Vector3(-1.45,lerpf(-1.4,1.4,swing),.25),fade)
-			s.body.rotation.y += lerpf(-.7,.6,swing)*fade
-		4:
-			arm.rotation = arm.rotation.lerp(Vector3(-1.6,lerpf(.5,-.06,swing),0),fade)
-			s.body.rotation.y += lerpf(.6,-.35,swing)*fade
-			s.body.rotation.x += .16*swing*fade
-		5:
-			arm.rotation = arm.rotation.lerp(Vector3(lerpf(-2.4,-1.0,swing),lerpf(1.2,-1.2,swing),.2),fade)
-			s.body.rotation.x += .3*swing*fade
-		2:
-			arm.rotation = arm.rotation.lerp(Vector3(-1.5,-.2,.9),fade)
-			s.rotation.y = s.face-TAU*smoothstep(0,.8,u)
-		3:
-			arm.rotation = arm.rotation.lerp(Vector3(lerpf(-3.0,-.55,smoothstep(.22,.55,u)),0,0),fade)
-			s.arms[0].rotation = s.arms[0].rotation.lerp(Vector3(lerpf(-2.9,-.5,smoothstep(.22,.55,u)),0,0),fade)
-			s.body.rotation.x += lerpf(-.35,.45,smoothstep(.22,.55,u))*fade
+	var goal = figure.CARRY[tool if game.saga.active else 0]
+	var strength = 0.0
+	var side = 1.0
+	stuck = maxf(0,stuck-dt)
+	guard = maxf(0,guard-dt)
+	if step>=0:
+		goal = figure.at(KEYED[stance],phase())
+		strength = 1.0
+		side = leading()
+	elif act>=0:
+		goal = act_pose()
+		strength = 1.0
+	elif plunging:
+		goal = figure.PLUNGE
+		strength = 1.0
+	elif stuck>0:
+		goal = figure.STUCK
+		strength = 1.0
+	elif guard>0:
+		goal = figure.GUARD
+		strength = 1.0
+	elif drawn>0:
+		goal = goal.duplicate()
+		var stride = s.steps.travel*3.0
+		goal[0] += .03*stride
+		goal[1] += .02*sin(s.elapsed*3.1)+.05*s.stride_weight
+		goal[4] += 5*sin(s.elapsed*3.1+.6)-6*s.stride_weight
+		goal[6] += 7*s.stride_weight
+		strength = smoothstep(0,.4,drawn)*(1.0-s.dodge_weight)
+	if step>=0 or act>=0:
+		figure.now = goal
+	else:
+		if figure.now[figure.SPIN]!=0: figure.remember()
+		if figure.now[figure.SPIN]!=0: figure.now[figure.SPIN] = 0.0
+		figure.now = figure.mix(figure.now,goal,1-exp(-dt*(30 if plunging or stuck>0 or guard>0 else 11)))
+	figure.weight = move_toward(figure.weight,strength,dt*(17 if strength>figure.weight else 5))
+	var kind = tool if game.saga.active else 0
+	figure.apply(s,figure.now,figure.weight,kind,side,(figure.now if both() else figure.CARRY[3]) if kind==3 and game.saga.active else null)
+	if step>=0 or act>=0 or plunging: cut(side)
+	else: last_spot = Vector3.ZERO
+	if figure.weight<=.01 or not (busy() or stuck>0): s.somersault()
 	s.sync_rig()
 
-func pose_act():
-	var s = game.spirit
+const KEYED = [0,1,2,3,4,5,6,7,8]
+
+func act_pose():
+	var p
 	match act:
-		0,3:
-			s.rotation.y = s.face-act_age*(26 if act==0 else 34)
-			s.arms[1].rotation = Vector3(-1.5,-.2,.9)
-			s.arms[0].rotation = Vector3(-1.5,.2,-.9)
+		0:
+			p = figure.WHIRL.duplicate()
+			p[4] = 4+16*sin(act_age*13)
+			p[7] = 10+12*sin(act_age*13)
+			p[10] = -rad_to_deg(act_age*26)
 		1:
-			s.arms[1].rotation = Vector3(-1.6,0,0)
-			s.arms[0].rotation = Vector3(-1.3,.3,0)
-			s.body.rotation.x = .5
+			p = figure.at(7,minf(1.0,act_age/.12)) if act_age<.12 else figure.LANCE.duplicate()
 		2:
-			var down = act_beat>0
-			s.arms[1].rotation = Vector3(-.5 if down else -3.0,0,0)
-			s.arms[0].rotation = Vector3(-.5 if down else -2.9,0,0)
-			s.body.rotation.x = .45 if down else -.3
-	s.sync_rig()
+			p = figure.mix(figure.now,figure.ALOFT,.35) if act_beat==0 else figure.at(3,minf(1.5,1.0+(act_age-2.0)*3))
+		3:
+			p = figure.WHIRL.duplicate()
+			p[4] = 14*sin(act_age*21)
+			p[10] = -rad_to_deg(act_age*34)
+	return p
 
-func draw_arc_mesh():
-	var mesh = arc.mesh
-	mesh.clear_surfaces()
-	var u = clampf(age/move[0],0,1) if step>=0 else 1.0
-	arc.visible = step>=0 and u>.1
-	if not arc.visible: return
-	var origin = game.player.position+Vector3.UP*(1.0+game.spirit.position.y)
-	var facing = game.spirit.facing
-	var reach = move[2]+game.saga.reach_bonus()*.8
-	var half = minf(move[3],2.9)
-	var head = smoothstep(.08,.5,u)
-	var alpha = 1.0-smoothstep(.5,1.0,u)
-	var tint = Color(Map.COLORS[game.element]).lerp(Color(Map.GOLD),.45 if stance==3 else .1)
-	# Three bands: a soft tail, a body in the school's colour, a white hot rim.
-	var bold = 1.0 if game.saga.active else .8
-	for ring in [[.28,.66,0.0,.72,tint.darkened(.12),tint],[.66,.9,.72,1.0,tint,Color("fffdf2")],[.9,1.08,1.0,0.0,Color("fffdf2"),tint]]:
-		sweep_band(mesh,ring,origin,facing,reach,half,head,alpha*bold)
+# Follow the real edge through the last step and leave its trace in the air.
+func cut(side):
+	var here = game.player.position+Vector3.UP*game.spirit.position.y
+	var turn = Basis(Vector3.UP,game.spirit.face)
+	var kind = edge_kind()
+	if last_spot==Vector3.ZERO:
+		last_spot = here
+		swept_at = phase() if step>=0 else act_age
+		for j in 2: game.flair.sever(j)
+	var hands = [side] if not both() else [1.0,-1.0]
+	var strong = 1.0 if crisp or act>=0 or stance in [3,6,8] else .88
+	var paint = Map.GOLD if crisp else tint()
+	if step>=0:
+		var now_ = phase()
+		if now_<swept_at: swept_at = 0.0
+		if now_>.60 and swept_at<1.5:
+			var a = maxf(.60,swept_at)
+			var n = clampi(ceili((now_-a)/.035),1,14)
+			for i in range(1,n+1):
+				var u = lerpf(a,now_,float(i)/n)
+				var p = figure.at(stance,u)
+				var spot = last_spot.lerp(here,float(i)/n)
+				for h in hands:
+					var e = figure.edge(p,kind,h)
+					game.flair.slice(0 if h<0 else 1,spot+turn*e[0],spot+turn*e[1],paint,game.element,strong)
+		swept_at = now_
+	elif act in [0,3] and act_age>.05:
+		var n = 7
+		for i in range(1,n+1):
+			var p = figure.now.duplicate()
+			p[10] = lerpf(-rad_to_deg(swept_at*(26 if act==0 else 34)),p[10],float(i)/n)
+			for h in hands:
+				var e = figure.edge(p,kind,h)
+				var spot = last_spot.lerp(here,float(i)/n)
+				game.flair.slice(0 if h<0 else 1,spot+turn*e[0],spot+turn*e[1],paint,game.element,.95)
+		swept_at = act_age
+	elif act==2 and act_beat==1 and act_age<2.1:
+		for i in range(1,9):
+			var p = figure.at(3,lerpf(.66,1.1,i/8.0))
+			var e = figure.edge(p,kind)
+			game.flair.slice(1,here+turn*e[0],here+turn*e[1],paint,game.element,1.0)
+	last_spot = here
 
-func sweep_band(mesh,ring,origin,facing,reach,half,head,alpha):
-	# Tip the rim up so a flat cut still reads from behind the hero.
-	var lift = 0.0 if stance==3 else 1.05
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var steps = 22
-	for i in steps+1:
-		var t = float(i)/steps
-		var sweep = lerpf(-half,half,t*head)*(1 if stance in [0,2,5] else -1)
-		var dir = facing.rotated(Vector3.UP,-sweep)
-		var y = Vector3.UP*(.5-1.0*t if stance==0 else (-.45+.9*t if stance==1 else 0.0))
-		if stance==3:
-			var a = lerpf(-1.9,.72,t*head)
-			dir = facing*cos(a)-Vector3.UP*sin(a)
-			y = facing.cross(Vector3.UP)*.16
-		if stance==4:
-			dir = facing
-			y = facing.cross(Vector3.UP)*lerpf(-.42,.42,t)*(1.15-head*.6)
-		var strength = alpha*smoothstep(0,.55,t)
-		if stance==4: strength = alpha*sin(PI*t)
-		for side in 2:
-			mesh.surface_set_color(Color(ring[4+side],strength*ring[2+side]))
-			mesh.surface_add_vertex(origin+dir*reach*ring[side]+y+Vector3.UP*((ring[side]-.4)*lift))
-	mesh.surface_end()
+# Where the point of the weapon is right now.
+func point():
+	var e = figure.edge(figure.now,edge_kind(),leading())
+	return game.player.position+Vector3.UP*game.spirit.position.y+Basis(Vector3.UP,game.spirit.face)*e[1]

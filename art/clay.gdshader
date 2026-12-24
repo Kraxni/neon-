@@ -36,7 +36,7 @@ void vertex() {
 	world = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	paint = COLOR;
 	if (kind==7 && swell>0.0) VERTEX += vec3(sin(TIME*1.5+world.z*.7+world.x*.3),0.0,cos(TIME*1.2+world.x*.6))*swell*max(0.0,VERTEX.y);
-	haze = smoothstep(20.0,125.0,distance(CAMERA_POSITION_WORLD,world));
+	haze = smoothstep(26.0,150.0,distance(CAMERA_POSITION_WORLD,world));
 }
 
 void fragment() {
@@ -63,7 +63,8 @@ void fragment() {
 	float broad = noise(local*4.5)-.5;
 	float amount = kind==2 ? .22 : (kind==6 ? .34 : (kind==5 ? .07 : (kind==4 || kind==1 ? .03 : .08)));
 	col *= 1.0+fine*amount*(kind==6 ? 1.0 : near)+broad*.13;
-	if (kind==2 && near>0.0) col *= 1.0+.09*near*sin(local.y*210.0)*sin((local.x+local.z)*210.0);
+	if (kind==2 && near>0.0 && !scenery) col *= 1.0+.09*near*sin(local.y*210.0)*sin((local.x+local.z)*210.0);
+	if (kind==7) col = col*1.32+vec3(.02,.03,.0);
 	vec3 up = (INV_VIEW_MATRIX*vec4(n,0.0)).xyz;
 	float facing = clamp(dot(n,VIEW),0.0,1.0);
 	float rim = pow(1.0-facing,kind==2 ? 2.2 : 3.4);
@@ -83,20 +84,23 @@ void fragment() {
 	else if (kind==5) {   extra = col*.12; }
 	else if (kind==6) {   }
 	else if (kind==7) {   extra = col*vec3(.75,1.0,.4)*max(0.0,up.y)*.1; }
-	float fog = min(1.0,haze*.9+(scenery ? smoothstep(5.0,40.0,-world.y)*.55 : 0.0));
-	vec3 lit = col*(sky*.72+.12)+extra+rim*story_sky.rgb*(.07+.2*max(0.0,up.y))*(1.0-glow);
-	ALBEDO = mix(col*(1.0-glow)*(1.0-fog),vec3(0.0),flash);
-	EMISSION = mix((col*glow*1.25+lit*(1.0-glow))*(1.0-fog)+story_haze.rgb*fog,vec3(1.0,.93,.82),flash);
+	float fog = min(1.0,haze*.82+(scenery ? smoothstep(5.0,40.0,-world.y)*.55 : 0.0));
+	// Shade is the colour of the sky it can see. The sun does the rest.
+	vec3 lit = col*(sky*.58+.07)+extra+rim*story_sky.rgb*(.10+.26*max(0.0,up.y))*(1.0-glow);
+	ALBEDO = col*(1.0-glow)*(1.0-fog);
+	EMISSION = (col*glow*1.25+lit*(1.0-glow))*(1.0-fog)+story_haze.rgb*fog;
+	// A blow lights the outline and leaves the body solid.
+	EMISSION += flash*vec3(1.0,.60,.24)*(.16+1.5*pow(1.0-facing,1.3));
 	NORMAL = n;
 }
 
 void light() {
 	float d = dot(NORMAL,LIGHT);
 	bool soft = kind==3 || kind==0 || kind==5;
-	float key = smoothstep(soft ? -.55 : -.38,1.0,d)*mix(.42,1.0,ATTENUATION);
+	float key = smoothstep(soft ? -.55 : -.38,1.0,d)*mix(.10,1.0,ATTENUATION);
 	// Skin and wax bleed warm light through the terminator.
 	vec3 bleed = soft ? vec3(.24,.06,.03)*smoothstep(-.4,.1,d)*(1.0-smoothstep(.1,.55,d))*ATTENUATION : vec3(0.0);
-	DIFFUSE_LIGHT += (vec3(key)+bleed)*LIGHT_COLOR*.235*key_gain;
+	DIFFUSE_LIGHT += (vec3(key)+bleed)*LIGHT_COLOR*.345*key_gain;
 	float spec = pow(max(0.0,dot(NORMAL,normalize(LIGHT+VIEW))),kind==1 ? 26.0 : (kind==4 ? 90.0 : 14.0));
 	float amount = kind==1 ? .3 : (kind==4 ? .5 : (kind==3 ? .07 : (kind==0 ? .045 : 0.0)));
 	SPECULAR_LIGHT += spec*amount*step(0.0,d)*ATTENUATION*LIGHT_COLOR*.32;

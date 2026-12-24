@@ -46,7 +46,7 @@ func build(atelier):
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-46,-38,0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 50
+	sun.directional_shadow_max_distance = 42
 	sun.shadow_bias = 0.1
 	sun.shadow_normal_bias = 1.35
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -64,6 +64,26 @@ func build(atelier):
 	add_child(wonders)
 	wonders.build(self)
 	particles()
+
+# Lens and film. Each hour of the story is printed a little differently, and
+# the journey keeps the look it always had.
+const PRINTS = {-1:[1.10,1.16],0:[1.10,1.18],1:[1.10,1.14],2:[1.12,1.14],3:[1.09,1.16],4:[1.06,1.14],5:[1.10,1.22],6:[1.13,1.12]}
+func grade(tone=null):
+	var env = environment
+	var on = tone!=null
+	env.adjustment_enabled = on
+	env.glow_enabled = on and not light_mode
+	if not on: return
+	env.adjustment_contrast = PRINTS[tone][0]
+	env.adjustment_saturation = PRINTS[tone][1]
+	env.adjustment_brightness = 1.0
+	env.glow_intensity = .55
+	env.glow_strength = 1.0
+	env.glow_bloom = .02
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_hdr_threshold = .92
+
+var light_mode = false
 
 func rnd(lo,hi):
 	return rng.randf_range(lo,hi)

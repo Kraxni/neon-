@@ -6,7 +6,7 @@ const T = preload("res://game/tidemirrors.gd")
 const W = preload("res://game/west.gd")
 const SCORE = ["isles","guardian","bronze","blossom","kites","returning","procession","tideglass"]
 const PARTS = ["bronze","blossom","kites","returning","procession","rill","breeze","tideglass","undercurrent"]
-const BASE_DB = [-13.0,-13.0,-20.0,-23.0,-25.0,-23.0,-18.0,-17.0]
+const BASE_DB = [-7.5,-7.5,-20.0,-23.0,-25.0,-23.0,-18.0,-17.0]
 const REGION = [-1,2,3,4,5]
 const VOLUMES = [0.0,.25,.50,.75,1.0]
 var music
@@ -40,7 +40,7 @@ func gain_db(level):
 func _ready():
 	rng.seed = 463501
 	silent_driver = DisplayServer.get_name()=="headless"
-	for id in ["isles","guardian","fire","water","nature","wind","jump","dash","hit","ouch","warn","foot","fall","chime","seed","shift","open","win"]:
+	for id in ["isles","guardian","fire","water","nature","wind","jump","dash","hit","ouch","warn","foot","fall","chime","seed","shift","open","win"]+["story/clear","story/gift","story/triumph"]:
 		clips[id] = load("res://audio/"+id+".ogg")
 	for id in PARTS+["soil","timber","cobble","wading","tinkle","answer","plate","downbeat","warble","facet","dive"]:
 		var sample = load("res://audio/"+id+".wav")
@@ -113,7 +113,7 @@ func mix(dt,game):
 	if tale: region_track = -1
 	if game.archive.inside: region_track=7
 	var music_gain = VOLUMES[music_level]*(.62 if menu else 1.0)
-	story.mix(dt,game,music_gain if tale else 0.0)
+	story.mix(dt,game,music_gain if tale or title else 0.0)
 	for i in tracks.size():
 		var goal = 0.0
 		if i==0: goal = 0.0 if boss else (.77 if region_track>=0 else 1.0)
@@ -121,7 +121,7 @@ func mix(dt,game):
 		if i==1 and boss: goal = 1.0
 		if i==region_track: goal = 1.0
 		if i==6 and combat and not boss and not menu: goal = 1.0 if game.guarding else .73
-		if tale: goal = 0.0
+		if tale or title: goal = 0.0
 		levels[i] = move_toward(levels[i],goal,dt*(1.24 if i==6 else .76))
 		if silent_driver: continue
 		var layer = tracks[i]
@@ -158,6 +158,11 @@ func cue(id,pitch=1.0,volume=-8.0):
 	fx.set_meta("level",volume)
 	fx.volume_db = volume+gain_db(effects_level)
 	fx.play()
+
+# A flourish belongs to the score: the tune steps back and it lands in key.
+func flourish(id,level=9):
+	cue("story/"+id,pow(2.0,story.TUNING.get(level,0)/12.0),-4.0)
+	story.hush = 3.0
 
 func cue_at(id,p,pitch=1.0,volume=-8.0):
 	if ending or effects_level==0 or silent_driver: return

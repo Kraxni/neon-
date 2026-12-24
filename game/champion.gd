@@ -17,6 +17,10 @@ var joints = {}
 var rests = {}
 var turns = {}
 var skins = []
+var rocked = Vector3.ZERO
+var rocked_speed = Vector3.ZERO
+var gathered = 0.0
+var was_casting = false
 
 func setup(actor,title):
 	foe = actor
@@ -30,6 +34,8 @@ func setup(actor,title):
 		if n is MeshInstance3D:
 			n.material_override = Cast.skin()
 			skins.append(n)
+
+func jolt(dir,amount): rocked_speed += dir.rotated(Vector3.UP,-foe.rotation.y)*amount*6.5
 
 func bend(id,rot,shift=Vector3.ZERO,soft=11.0):
 	if not joints.has(id): return
@@ -59,8 +65,13 @@ func tick(dt,_gap=Vector3.ZERO):
 	body.scale = body.scale.lerp(Vector3(1+squash,1-squash,1+squash)*size,.4)
 	body.position.y = hover+.07*absf(step)*pace
 	var lean = Vector3(-.2*ready+.34*float(rush)+.22*cast+(.3 if dizzy else 0.0),0,.035*sin(clock*1.6)+(.15*sin(clock*4) if dizzy else 0.0)+(.09*sin(clock*34) if hurt else 0.0))
-	body.rotation = body.rotation.lerp(lean,.2)
-	for skin in skins: skin.set_instance_shader_parameter("flash",.6*clampf(foe.flash/.14,0,1))
+	rocked_speed += (-rocked*150.0-rocked_speed*11.0)*minf(dt,.03)
+	rocked = (rocked+rocked_speed*minf(dt,.03)).limit_length(.32)
+	var brink = smoothstep(.72,1.0,1-foe.timer/maxf(.01,foe.windup)) if foe.state=="tell" else 0.0
+	lean += Vector3(-.1*brink,0,.03*brink*sin(clock*64))
+	body.rotation = body.rotation.lerp(lean,.2)+Vector3(rocked.z,0,-rocked.x)*.55
+	show_strain(dt,ready,cast)
+	for skin in skins: skin.set_instance_shader_parameter("flash",clampf(foe.flash/.14,0,1))
 	var nod = Vector3(.07*sin(clock*1.9)-.16*ready,.14*sin(clock*.9),.05*sin(clock*1.4))
 	if dizzy: nod = Vector3(.35,.3*sin(clock*5),.25*cos(clock*5))
 	if talking: nod.x += .1*sin(clock*13)
@@ -84,3 +95,29 @@ func tick(dt,_gap=Vector3.ZERO):
 		var fold = .62 if dizzy else 0.0
 		bend("wing"+k,Vector3(0,s*(.32*beat+.3*ready),s*(.13*beat+.3*ready-fold)),Vector3.ZERO,30)
 		bend("tip"+k,Vector3(0,s*(.36*sin(clock*(3.6 if not rush else 14.0)-.9)+.25*ready),s*(.1*beat-.2*ready-fold*.5)),Vector3.ZERO,30)
+
+# Strength gathers at the chest, leaves with the blow, and boils off a
+# champion who has lost patience.
+func show_strain(dt,ready,cast):
+	var fx = foe.game.flair
+	if fx==null or foe.hp<=0: return
+	var at = foe.position+Vector3.UP*2.1*size
+	if ready>.2:
+		gathered += dt
+		if gathered>.03:
+			gathered = 0.0
+			var a = randf()*TAU
+			var out = Vector3(cos(a),randf_range(-.7,.9),sin(a))*2.9
+			fx.add(fx.BEAD,at+out,fx.HOT[foe.affinity],.13,.34,-out*2.9,.35,0)
+	var casting = cast>0
+	if casting and not was_casting:
+		fx.wave(foe.position,fx.HOT[foe.affinity],6.2,.44)
+		fx.add(fx.STAR,at+Vector3.BACK.rotated(Vector3.UP,foe.rotation.y)*1.1,"fff4dc",1.5,.2,Vector3.ZERO,1.4,0)
+		fx.puff(foe.position,8,4.6,"f4e6da",.5)
+		fx.flash(at,fx.HOT[foe.affinity],1.8,.22)
+		foe.game.camera.punch(Vector3.DOWN,.35)
+	was_casting = casting
+	if foe.phase>0 and randf()<dt*(3.0+3.0*foe.phase):
+		var a = randf()*TAU
+		fx.add([fx.FLAME,fx.BEAD,fx.LEAF,fx.CURL][foe.affinity],foe.position+Vector3(cos(a)*1.1,randf_range(.5,2.6)*size,sin(a)*1.1),fx.HOT[foe.affinity],randf_range(.14,.26),.7,Vector3.UP*1.7,.4,1,0)
+	fx.watch(foe,2.5*size,.95,2.0)

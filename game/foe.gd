@@ -26,6 +26,16 @@ var swing = 0.0
 var ringed
 var mend = 2.6
 var clang = 0.0
+# The way the last blow pushed, still ringing through the body.
+var recoil = Vector3.ZERO
+var recoil_speed = Vector3.ZERO
+var last_blow = Vector3.ZERO
+var arrive = 0.0
+var tips = {}
+var strode = 0.0
+var landing = 0.0
+var was_up = false
+const INKS = {0:"3b2a9c",1:"2f6b62",4:"6d8f3a",5:"c9a86a",7:"3b2a9c",8:"3a2f86",9:"b06a3a",10:"a4d8e6"}
 
 static var stock = {}
 
@@ -52,9 +62,33 @@ func build(world,index,type,element,p):
 			var held = n.mesh.surface_get_material(0)
 			n.material_override = Cast.painted(held.albedo_texture) if held is BaseMaterial3D and held.albedo_texture else Cast.skin()
 	ringed = kit.part(self,"thread",Vector3.UP*.12,Vector3(1.2,1,1.2)*(radius+.35),Map.COLORS[element],1)
+	for id in ["arm_l","arm_r"]:
+		if joints.get(id) is MeshInstance3D: tips[id] = furthest(joints[id].mesh)
+	arrive = .42
 	animate(0)
+	if game.flair:
+		game.flair.stain(position,INKS.get(role,"3b2a9c"),1.1*size,.9)
+		game.flair.add(game.flair.RING,position+Vector3.UP*.7*size,"fff3dc",.3*size,.34,Vector3.ZERO,4.2,0)
+		game.flair.puff(position,6,2.4,"efe3f2",.38*size)
+
+# The point of an arm that a swing is drawn from: a fist, a pin, a pen.
+func furthest(mesh):
+	var best = Vector3.ZERO
+	for v in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if v.length_squared()>best.length_squared(): best = v
+	return best
 
 func is_husk(): return true
+
+func jolt(dir,amount):
+	last_blow = dir
+	recoil_speed += dir.rotated(Vector3.UP,-rotation.y)*amount*11.0
+
+func shudder():
+	if model: model.position.x = randf_range(-.07,.07)
+
+func bow_out():
+	game.flair.farewell(self,last_blow,INKS.get(role,"3b2a9c"))
 
 func heavyweight(): return role==BRUTE and dazed<=0
 
@@ -233,9 +267,12 @@ func brute(dt,distance,dir,others):
 				hop = 0
 				state = "rest"
 				timer = 1.7
-				game.battle.pulse(position+Vector3.UP*.2,"ff5a6a",7.6)
-				game.battle.pulse(position+Vector3.UP*.25,"3a1430",5.2)
-				game.burst(position+Vector3.UP*.3,"b32040",24,4.4)
+				game.flair.wave(position,"ff6a62",5.4,.44)
+				game.flair.wave(position,"ffd9a8",3.6,.6)
+				game.flair.crack(position,"ff7a4a",2.2)
+				game.flair.puff(position,12,6.0,"f2e2d4",.62)
+				game.flair.sparks(position+Vector3.UP*.3,Vector3.UP,10,"ffc58a",9,1.4)
+				game.camera.punch(Vector3.DOWN,.8)
 				game.sound.cue_at("plate",position,.45,-3)
 				if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.13)
 				if absf(game.spirit.position.y)<1.0: game.test_hit(position,2.7,1.4,0.0,self)
@@ -335,6 +372,7 @@ func turn(name,rot,lift_by=Vector3.ZERO):
 
 func animate(dt):
 	super.animate(dt)
+	body.visible = false
 	if model==null: return
 	swing = maxf(0,swing-dt) if role<INKLING else swing
 	var pace = clampf(Map.flat(position-previous).length()/maxf(.001,dt*2),0,1)
@@ -345,10 +383,25 @@ func animate(dt):
 	var tumble = lift>0
 	var float_by = 1.15+.16*sin(elapsed*3.4) if role==5 else 0.0
 	model.position.y = lift+hop+float_by+.05*absf(step_)+(.02*sin(elapsed*3) if role!=8 else 0.0)
-	var squash = .12*ready-.10*(1.0 if state in ["charge","leap","swoop"] else 0.0)
+	var squash = .16*ready-.10*(1.0 if state in ["charge","leap","swoop"] else 0.0)
 	if flash>0: squash += .13*sin(flash/.14*PI)
-	model.scale = Vector3(1+squash,1-squash,1+squash)*size
-	model.rotation = Vector3(-.30*ready-.42*limp,0,.06*sin(elapsed*2)+.2*limp*sin(elapsed*28))
+	# Come back to earth with a bounce, and rock with every blow.
+	if was_up and lift<=0 and hop<=0: landing = .3
+	was_up = lift>0 or hop>0
+	landing = maxf(0,landing-dt)
+	if landing>0: squash += .30*sin(landing/.3*PI*1.5)*landing/.3
+	recoil_speed += (-recoil*190.0-recoil_speed*13.0)*minf(dt,.03)
+	recoil += recoil_speed*minf(dt,.03)
+	recoil = recoil.limit_length(.75)
+	arrive = maxf(0,arrive-dt)
+	var grown = 1.0
+	if arrive>0:
+		var t = 1.0-arrive/.42
+		grown = maxf(.02,1.0+2.7*pow(t-1.0,3)+1.7*pow(t-1.0,2))
+	model.scale = Vector3(1+squash,1-squash,1+squash)*size*grown
+	model.position.x = 0
+	var brink = smoothstep(.75,1.0,1-timer/maxf(.01,windup)) if state=="tell" else 0.0
+	model.rotation = Vector3(-.30*ready-.16*brink-.42*limp,0,.06*sin(elapsed*2)+.2*limp*sin(elapsed*28)+.05*brink*sin(elapsed*70))
 	if tumble: model.rotation = Vector3(-.75-.5*sin(elapsed*5),0,.35*sin(elapsed*7))
 	if seeing_stars: model.rotation = Vector3(.12,0,.17*sin(elapsed*4.2))
 	if dropping: model.rotation.x = elapsed*9
@@ -358,8 +411,9 @@ func animate(dt):
 		var over = smoothstep(0,.25,broken)
 		model.rotation.x = -PI*.5*over
 		model.position.y += .55*over
+	model.rotation += Vector3(recoil.z,0,-recoil.x)
 	for node in joints.values():
-		if node is MeshInstance3D: node.set_instance_shader_parameter("flash",.75*clampf(flash/.14,0,1))
+		if node is MeshInstance3D: node.set_instance_shader_parameter("flash",clampf(flash/.14,0,1))
 	var tilt = Vector3(.12*sin(elapsed*2.2)+.22*ready,.1*sin(elapsed*1.3),.05*sin(elapsed*1.7))
 	if seeing_stars or tumble: tilt = Vector3(.25*sin(elapsed*5),0,.35*cos(elapsed*5))
 	turn("head",tilt)
@@ -385,5 +439,17 @@ func animate(dt):
 		turn("wing"+k,Vector3(0,0,s*(.42*flap+.5*ready)))
 		turn("tip"+k,Vector3(0,0,s*(.5*sin(elapsed*(7.5 if state!="swoop" else 19)-.9)+.35*ready)))
 	if joints.has("key"): turn("key",Vector3(0,elapsed*(1.5+9*ready),0))
+	if game.flair:
+		game.flair.watch(self,1.05*size+hop,.45*size,size)
+		if state=="charge" and hp>0:
+			for id in tips:
+				if id=="arm_l" and role==KNIGHT: continue
+				if role==BRUTE and (id=="arm_l")!=(combo_left%2==0): continue
+				var m = joints[id].global_transform
+				game.flair.swipe(str(get_instance_id(),id),m*(tips[id]*.45),m*(tips[id]*1.12),"ff8a5c")
+		strode += pace*dt
+		if strode>.34 and lift<=0 and hop<=0 and role!=5:
+			strode = 0.0
+			game.flair.puff(position-Vector3.BACK.rotated(Vector3.UP,rotation.y)*.3,1,.5,"f3e6da",.17*size)
 	ringed.visible = lift<=0 and hop<=0 and hp>0
 	body.position.y = 1.0*size+lift+hop+float_by*.6
