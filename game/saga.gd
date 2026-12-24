@@ -22,8 +22,8 @@ const BOSSES = {
 	"The Hushkeeper":{"hp":6200,"pages":[[Guardian.FAN,Guardian.VOLLEY],[Guardian.STAFF,Guardian.FAN],[Guardian.WHEEL,Guardian.DOUBLE,Guardian.FAN]],"company":[[-6,0,1,3],[6,0,10,3]]},
 	"Old Rush Hour":{"hp":5000,"pages":[[Guardian.PULSE,Guardian.VOLLEY],[Guardian.DOUBLE,Guardian.RUSH],[Guardian.STAFF,Guardian.PULSE,Guardian.CROSS]],"company":[[-6,2,5,2],[6,2,6,2],[0,6,7,2]]},
 	"The Evening":{"hp":3600,"pages":[],"company":[]},
-	"The Unfiled":{"hp":6000,"pages":[[Guardian.RAIN,Guardian.PULSE],[Guardian.RUSH,Guardian.CROSS,Guardian.FAN],[Guardian.DOUBLE,Guardian.RAIN,Guardian.RUSH,Guardian.WHEEL]],"company":[[-6,1,7,1],[6,1,7,0],[0,6,5,2]]},
-	"Miss Almanac":{"hp":7200,"pages":[[Guardian.CUT,Guardian.FAN],[Guardian.CUT,Guardian.RAIN,Guardian.PULSE],[Guardian.STAFF,Guardian.CUT,Guardian.VOLLEY],[Guardian.CUT,Guardian.WHEEL,Guardian.CUT,Guardian.DOUBLE]],"company":[[-6,1,9,2],[6,1,5,3]]}}
+	"The Unfiled":{"hp":5300,"pages":[[Guardian.RAIN,Guardian.PULSE],[Guardian.RUSH,Guardian.CROSS,Guardian.FAN],[Guardian.DOUBLE,Guardian.RAIN,Guardian.RUSH,Guardian.WHEEL]],"company":[[-6,1,7,1],[6,1,7,0],[0,6,5,2]]},
+	"Miss Almanac":{"hp":6600,"pages":[[Guardian.CUT,Guardian.FAN],[Guardian.CUT,Guardian.RAIN,Guardian.PULSE],[Guardian.STAFF,Guardian.CUT,Guardian.VOLLEY],[Guardian.CUT,Guardian.WHEEL,Guardian.CUT,Guardian.DOUBLE]],"company":[[-6,1,9,2],[6,1,5,3]]}}
 const FALL_DEPTH = 8.5
 var game
 var kit
@@ -530,6 +530,8 @@ const OWED = 4.6
 const OWED_BLOWS = 5.0
 var owed = 0.0
 var repaid = 0.0
+# Hearts already won back in this verse. Each one makes the next a little dearer.
+var comebacks = 0
 var bruises = 0
 var fight_time = 0.0
 var report = null
@@ -544,11 +546,14 @@ func bruise():
 		var gap = Map.flat(foe.position-game.player.position)
 		if foe.hp>0 and foe.is_husk() and gap.length()<3.2: foe.push(gap.normalized()*.9)
 
+func price(): return OWED_BLOWS+minf(6,comebacks*game.options.terms().dear)
+
 func repay(blows):
 	if owed<=0 or not active: return
 	repaid += blows
-	if repaid<OWED_BLOWS: return
+	if repaid<price(): return
 	owed = 0.0
+	if arena: comebacks += 1
 	game.heal()
 	game.battle.numbers.append({"pos":game.player.position+Vector3.UP*2.8,"text":"Took it back","life":.95,"strong":true})
 	game.sound.cue("chime",1.5,-7)
@@ -606,6 +611,7 @@ func enter_arena(a):
 		bark_rest = 0
 		bark("wick","Again? Right. Take some of mine. I was only using it to be warm.")
 	bruises = 0
+	comebacks = 0
 	fight_time = 0.0
 	game.battle.brawl.best = 0
 	wave = 0
@@ -721,7 +727,8 @@ func upheaval(foe):
 
 func boss_shift():
 	boss_phase = boss.phase
-	game.heal()
+	comebacks = 0
+	for i in game.options.terms().breath: game.heal()
 	upheaval(boss)
 	var title = boss.guardian.name_tag
 	for e in BOSSES[title].company: summon(e)

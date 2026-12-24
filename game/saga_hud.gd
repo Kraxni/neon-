@@ -309,10 +309,10 @@ func corner(h):
 	if saga.owed>0 and game.health<game.max_hearts():
 		# The heart just lost can still be won back while its ring lasts.
 		var q = Vector2(54+30*game.health,47)
-		var part = saga.repaid/saga.OWED_BLOWS
+		var part = saga.repaid/saga.price()
 		var glow = Color("8ef6ff")
 		h.heart(q,false)
-		for k in 5: h.diamond(q+Vector2.from_angle(-PI/2+TAU*k/5)*21,4,glow if k<saga.repaid else h.NIGHT)
+		for k in 5: h.diamond(q+Vector2.from_angle(-PI/2+TAU*k/5)*21,4,glow if k<part*5-.01 else h.NIGHT)
 		h.circle(q+Vector2(0,1),7*part+1.5*sin(game.elapsed*14)*(1-part)+2,glow)
 		h.draw_arc(q,16,-PI/2,-PI/2+TAU*saga.owed/saga.OWED,32,glow,2.6,true)
 		h.words("Hit back",Vector2(19+width+52,53),16,glow)

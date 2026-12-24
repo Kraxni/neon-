@@ -19,11 +19,13 @@ const HINTS = ["Choose the height and distance behind the spirit.","Adjust camer
 const RATES = [0,30,60,120]
 const MODES = ["Gentle","Balanced","Fierce"]
 # How each difficulty bends a fight: foe strength, time to read a blow, room to
-# parry, hearts added, seconds of mercy after a hit, time to win a heart back.
+# parry, hearts added, seconds of mercy after a hit, time to win a heart back, and hearts
+# given back whenever a champion changes its verse, and how much
+# dearer each heart won back in one fight gets.
 const TERMS = [
-	{"hp":.72,"tell":1.32,"parry":1.55,"hearts":2,"mercy":2.1,"owed":1.5},
-	{"hp":1.0,"tell":1.0,"parry":1.0,"hearts":0,"mercy":1.4,"owed":1.0},
-	{"hp":1.3,"tell":.84,"parry":.85,"hearts":0,"mercy":1.1,"owed":.75}]
+	{"hp":.72,"tell":1.32,"parry":1.55,"hearts":2,"mercy":2.1,"owed":1.5,"breath":2,"dear":0.0},
+	{"hp":1.0,"tell":1.0,"parry":1.0,"hearts":0,"mercy":1.4,"owed":1.0,"breath":1,"dear":1.5},
+	{"hp":1.3,"tell":.84,"parry":.85,"hearts":0,"mercy":1.1,"owed":.75,"breath":0,"dear":2.5}]
 var game
 var sheet = 0
 var level = 1
