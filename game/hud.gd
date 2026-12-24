@@ -486,7 +486,10 @@ func combat():
 			emblem(icon,11,enemy.weak,weak)
 	for number in game.battle.numbers:
 		if game.camera.is_position_behind(number.pos): continue
-		words(number.text,game.camera.unproject_position(number.pos),26 if number.strong else 21,GOLD if number.strong else PEARL,true,bold,5)
+		var spot = game.camera.unproject_position(number.pos)
+		# A tall champion must not print its bruises over its own name.
+		if game.saga.boss and spot.x>400 and spot.x<880: spot.y = maxf(spot.y,176)
+		words(number.text,spot,26 if number.strong else 21,GOLD if number.strong else PEARL,true,bold,5)
 
 func _draw():
 	hitboxes.clear()
