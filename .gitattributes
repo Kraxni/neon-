@@ -1,0 +1,4 @@
+# Godot writes Unix line endings, on Windows too. Without this, Git on Windows
+# lists every file the editor has touched as changed.
+* text=auto eol=lf
+*.bank binary
