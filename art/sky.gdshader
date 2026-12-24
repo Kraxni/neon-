@@ -21,11 +21,18 @@ float noise(vec2 p){
 	f = f*f*(3.0-2.0*f);
 	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
 }
+// Round heads packed side by side, the way a cauliflower grows.
+float puffs(vec2 p) {
+	vec2 i = floor(p), f = fract(p); float best = 0.0;
+	for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
+		vec2 c = vec2(float(x),float(y)); float h = hash(i+c);
+		vec2 q = c+vec2(h,fract(h*17.3))-f;
+		best = max(best,1.0-dot(q,q)*(1.05+.7*fract(h*5.1)));
+	}
+	return max(best,0.0);
+}
 float heap(vec2 p) {
-	// Billows: folded noise piles up in rounded heads instead of smears.
-	p += .35*vec2(noise(p*1.7+5.0),noise(p*1.7+11.0));
-	float v = noise(p)*.50+(1.0-abs(noise(p*2.3+3.7)*2.0-1.0))*.24+(1.0-abs(noise(p*4.9+9.2)*2.0-1.0))*.13+(1.0-abs(noise(p*10.3+1.4)*2.0-1.0))*.07;
-	return v;
+	return noise(p*.62)*.42+puffs(p*1.5)*.30+puffs(p*3.7+4.0)*.15+puffs(p*8.3+9.0)*.07;
 }
 vec3 weather(vec3 d) {
 	float y = d.y;
@@ -46,9 +53,9 @@ vec3 weather(vec3 d) {
 	col = mix(col,min(lamp*1.12+.06,vec3(1.0)),1.0-smoothstep(lamp_size-.004,lamp_size+.001,radius));
 	vec3 light = mix(horizon,lamp,.55)*1.05+.10;
 	vec3 shade = mix(horizon,zenith,.58);
-	vec2 to_sun = normalize(sun.xz)*.26;
+	vec2 to_sun = normalize(sun.xz)*.16;
 	if (y>.015) {
-		vec2 uv = d.xz/(y+.16)*1.55+vec2(.010,.004)*TIME;
+		vec2 uv = d.xz/(y+.30)*2.3+vec2(.010,.004)*TIME;
 		float n = heap(uv);
 		float edge = 1.0-cover*.62;
 		float body = smoothstep(edge-.30,edge-.21,n);
@@ -58,7 +65,7 @@ vec3 weather(vec3 d) {
 		col = mix(col,cloud,body*smoothstep(.015,.16,y)*(1.0-smoothstep(.55,1.0,y)*.6));
 	} else {
 		float down = max(.0,-y);
-		vec2 uv = d.xz/(down+.10)*1.05+vec2(.016,.006)*TIME;
+		vec2 uv = d.xz/(down+.24)*1.75+vec2(.016,.006)*TIME;
 		float n = heap(uv);
 		float lit = smoothstep(-.09,.10,n-heap(uv+to_sun*.6));
 		vec3 sea = mix(shade*.92,light,lit);

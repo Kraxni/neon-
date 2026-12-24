@@ -1002,14 +1002,22 @@ func tick_cuts(dt):
 		c.node.show()
 		if was<0: game.sound.cue_at("warn",c.at,1.7,-9)
 		if was<.95 and c.age>=.95:
-			for part in c.node.get_children(): part.scale = Vector3(.5,.06,1.0)
+			for part in c.node.get_children(): part.queue_free()
+			# The two edges meet: a white seam, a red one either side, scraps flying.
+			kit.part(c.node,"box",Vector3.UP*.03,Vector3(.16,.05,c.span),"fff8ea",1)
+			for s in [-1,1]: kit.part(c.node,"box",Vector3(.42*s,0,0),Vector3(.09,.03,c.span),"ff4d68",1)
+			var side = c.dir.cross(Vector3.UP)
+			for k in 15:
+				var spot = c.at+c.dir*(k-7)*c.span*.066+Vector3.UP*.15
+				game.flair.add(game.flair.LINE,spot,"fff4e0",.05,.3,Vector3.UP*randf_range(5,9)+side*randf_range(-3,3),.4,2.0,6.0,7)
+				if k%3==0: game.flair.add(game.flair.STAR,spot+Vector3.UP*.4,"fff0dc",.5,.2,Vector3.ZERO,1.7,0)
 			var gap = Map.flat(game.player.position-c.at)
 			var off = (gap-c.dir*gap.dot(c.dir)).length()
 			game.sound.cue_at("plate",c.at,1.9,-2)
 			game.camera.shake = maxf(game.camera.shake,.1)
 			for k in 9: game.burst(c.at+c.dir*(k-4)*c.span*.11+Vector3.UP*.4,"fff3dc",5,3)
 			if off<.85 and game.spirit.position.y<1.5: game.test_hit(game.player.position,.6,INF,0.0,boss if is_instance_valid(boss) else null)
-		if c.age>.95: c.node.scale = Vector3(1+2.6*(c.age-.95)/.25,1+9*sin(PI*minf(1,(c.age-.95)/.25)),1)
+		if c.age>.95: c.node.scale = Vector3(maxf(.02,1.7*(1-pow((c.age-.95)/.25,2))),1,1)
 		if c.age>1.2:
 			c.node.queue_free()
 			cuts.remove_at(i)
@@ -1085,12 +1093,12 @@ func to_hub():
 		play("epilogue_"+kind)
 		save()
 
-const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffc98f",3:"8f9bc4",4:"6a5aa8",5:"e3d6ea",6:"d98a86"}
-const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"b0713f",3:"39406f",4:"150f33",5:"7f8cc8",6:"4a2350"}
-const AMBIENT = {-1:"ffe0c9",0:"ffd9e2",1:"fff4dc",2:"ffe3bd",3:"b9c4ea",4:"b2a2ee",5:"c6c8e8",6:"f0b4b4"}
+const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffd9b0",3:"8f9bc4",4:"6a5aa8",5:"e3d6ea",6:"d98a86"}
+const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"4f8fa8",3:"39406f",4:"150f33",5:"7f8cc8",6:"4a2350"}
+const AMBIENT = {-1:"ffe0c9",0:"ffd9e2",1:"dcecf4",2:"d9dfe8",3:"b9c4ea",4:"b2a2ee",5:"a8addc",6:"f0b4b4"}
 
 # Colour, strength, height and turn of the light, cloud cover, size of the disc.
-const LAMPS = {-1:["ffd9a0",1.05,-38,-32,.55,.09],0:["ffe2b8",1.08,-34,-34,.62,.10],1:["fff3cf",1.22,-62,-20,.40,.075],2:["ffc67a",1.15,-30,-42,.50,.12],3:["b9c8ff",.80,-48,-30,.92,.05],4:["cfc4ff",1.06,-44,-36,.38,.085],5:["fff4ea",.98,-52,-24,.66,.07],6:["ffb48a",1.10,-26,-38,.74,.13]}
+const LAMPS = {-1:["ffd9a0",1.05,-38,-32,.55,.09],0:["ffe2b8",1.08,-34,-34,.62,.10],1:["fff0d0",1.12,-62,-20,.40,.075],2:["ffe0b4",1.08,-30,-42,.50,.12],3:["b9c8ff",.80,-48,-30,.92,.05],4:["cfc4ff",1.06,-44,-36,.38,.085],5:["ffedda",.70,-52,-24,.66,.07],6:["ffcdb4",1.06,-26,-38,.74,.13]}
 
 func paint_sky(fx):
 	if fx.last_band==100+level: return

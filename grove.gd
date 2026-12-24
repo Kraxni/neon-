@@ -138,6 +138,8 @@ func load_options():
 
 func video():
 	island.sun.shadow_enabled = not low
+	island.light_mode = low
+	if island.environment.adjustment_enabled: island.environment.glow_enabled = not low
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
 	camera.far = 58 if low else 99
 
@@ -539,7 +541,10 @@ func try_jump():
 		jump = 4.9 if short_hop else 8.4
 		spirit.launch(double_jump)
 		sound.cue("jump",1.24 if double_jump else 1.0,-14)
-		battle.pulse(player.position+Vector3.UP*(spirit.position.y+.14),Map.COLORS[element],1.56)
+		if double_jump:
+			flair.add(flair.RING,player.position+Vector3.UP*(spirit.position.y+.3),flair.PALE[element],.45,.3,Vector3.DOWN*1.5,2.6,1)
+			flair.school(player.position+Vector3.UP*(spirit.position.y+.2),element,Vector3.DOWN,.9)
+		else: flair.puff(player.position,6,2.0,"f6eadc",.30)
 
 func dodge():
 	if recovery>0:
@@ -560,6 +565,9 @@ func dodge():
 	recovery_length = recovery
 	invincible = maxf(invincible,.32)
 	sound.cue("dash",1.0,-10)
+	if spirit.position.y<.3: spirit.dive_roll()
+	flair.puff(player.position-lunge.normalized()*.2,6,2.6,"f6eadc",.34)
+	for i in 7: flair.add(flair.LINE,player.position+Vector3(randf_range(-.5,.5),randf_range(.2,1.7),randf_range(-.5,.5)),flair.PALE[element],.032,.22,-lunge*randf_range(.2,.5),.4,1.5,0,11)
 
 # Integral of a decelerating smoothstep. Even a partial final tick travels
 # exactly its share of the dodge, regardless of the simulation step.
@@ -587,7 +595,7 @@ func travel(dt):
 		var start_time = DASH_DURATION-dash_before
 		speed = lunge*((dash_distance(start_time+dt)-dash_distance(start_time))/dt)
 		displacement = speed*dt
-		battle.mote(player.position+Vector3.UP*randf_range(.1,1.45),Map.COLORS[element],Vector3.ZERO,.21,.27)
+		if int(dash_before*20)!=int(dash*20): flair.echo(Map.COLORS[element],.62,.24)
 	else:
 		var sprint = Input.is_physical_key_pressed(KEY_K) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_LEFT)>.5
 		var pace = 2.55 if Input.is_key_pressed(KEY_CTRL) else (8.55 if sprint else 6.0)

@@ -452,6 +452,34 @@ func stagecraft():
 	g.battle.clear()
 	stand_at(s.world.spawn,Vector3.FORWARD)
 
+# Every hour has a tune, a fight joins it, and champions bring their own.
+func music():
+	var score = g.sound.story
+	var settle = func():
+		for i in 240: score.mix(1/60.0,g,1.0)
+	var held = g.battle.enemies
+	var level = s.level
+	var mode = g.mode
+	g.mode = "title"
+	settle.call()
+	check(score.playing.tune=="title" and score.levels.tune==1.0,"the title screen has its theme")
+	g.mode = "play"
+	for hour in score.HOURS:
+		s.level = hour
+		g.battle.enemies = []
+		settle.call()
+		check(score.playing.tune==score.HOURS[hour] and score.levels.tune==1.0 and score.levels.fight==0.0,"%s has its tune"%score.HOURS[hour])
+		g.battle.enemies = [null]
+		settle.call()
+		check(score.playing.fight==score.HOURS[hour]+"_fight" and score.levels.fight==1.0 and score.levels.tune==1.0,"%s has its fight"%score.HOURS[hour])
+		var tune = load("res://audio/story/%s.ogg"%score.HOURS[hour]).get_length()
+		var fight = load("res://audio/story/%s_fight.ogg"%score.HOURS[hour]).get_length()
+		check(absf(tune-2*fight)<.03,"%s keeps both in one bar (%.2f, %.2f)"%[score.HOURS[hour],tune,fight])
+	g.battle.enemies = held
+	s.level = level
+	g.mode = mode
+	score.rest()
+
 func mechanics():
 	# Blade, parry, plunge, fall and ledge rules on the opening hour.
 	w = s.world
@@ -649,6 +677,7 @@ func run():
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--hour="): only = int(a.trim_prefix("--hour="))
 	if only<=0:
+		music()
 		mechanics()
 		stagecraft()
 		resume()

@@ -164,25 +164,25 @@ func menu():
 				y = 380
 			"help":
 				caption = "Controls"
-				context = "Move near each marked shrine and play its note."
+				context = "Swing again just as a stroke ends to land it On the dot."
 				y = 586
 				var azerty=DisplayServer.keyboard_get_keycode_from_physical(KEY_W)==KEY_Z
 				var keys = ["ZQSD  /  Arrows" if azerty else "WASD  /  Arrows","Right drag  /  A E" if azerty else "Right drag  /  Q E","Wheel  /  C","Space  /  Shift","Hold click  /  J","1 – 4  /  Tab","F   /   R","M  /  F11"]
 				if game.pad: keys = ["Left stick","Right stick","Press right stick","A  /  B","Hold RT","LB  /  RB","Y  /  Left stick press","Menu"]
-				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dodge on impact","Chain 3 casts / Counter","Switch elements","Play shrine note  /  Nova","Mute  /  Full screen"]
+				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dodge roll","Chain 3 casts / Counter","Switch elements","Use, talk  /  Nova","Mute  /  Full screen"]
 				if game.pad:
 					lines[2]="Reset camera"
 					lines[7]="Pause"
 				keys.append("D-pad up  /  LT" if game.pad else "L  /  K  /  Ctrl")
 				lines.append("Charge  /  Sprint" if game.pad else "Charge  /  Sprint  /  Walk")
 				keys.append("X" if game.pad else "H  /  G  /  Right click")
-				lines.append("Bellblade  /  Parry  /  Plunge")
+				lines.append("Weapon  /  Special  /  Weapon")
 				keys.append("D-pad down" if game.pad else "T  /  Middle click")
 				lines.append("Lock   /   Flick stick to switch" if game.pad else "Lock   /   X to switch")
-				band(MID+Vector2(0,44),632,304,GLASS,24)
+				band(Vector2(x,402),640,326,GLASS,24)
 				for i in keys.size():
-					words(keys[i],Vector2(414,272+i*26),19,GOLD,false)
-					words(lines[i],Vector2(647,272+i*26),19,PEARL,false)
+					words(keys[i],Vector2(414,280+i*26),19,GOLD,false)
+					words(lines[i],Vector2(647,280+i*26),19,PEARL,false)
 		star(Vector2(x,117),23,GOLD)
 		words(caption,Vector2(x,195),48,PAPER,true,display,6)
 		words(context,Vector2(x,235),21,PEARL,true,bold,5)
@@ -522,10 +522,13 @@ func _draw():
 
 func toast():
 	var lift = 26 if game.saga.active else 0 # Clears the marker above the element wheel.
-	# In a champion's ring the hero stands low in the picture, so news goes up top.
-	if game.saga.active and is_instance_valid(game.saga.boss) and game.mode=="play": lift = 400
 	var w = bold.get_string_size(game.message,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+72
-	var x = 640 if lift<400 or game.saga.bark_time<=0 else maxf(640,492+w*.5)
+	var x = 640
+	# In a champion's ring the hero stands low and the champion high, so news
+	# keeps to the side, under whatever a friend is saying.
+	if game.saga.active and is_instance_valid(game.saga.boss) and game.mode=="play":
+		x = 48+w*.5
+		lift = 389 if game.saga.bark_time<=0 else 319
 	band(Vector2(x,579-lift),w,36,GLASS,16)
 	words(game.message,Vector2(x,586-lift),19,PAPER)
 
@@ -602,8 +605,8 @@ func guide():
 		["Nova","Hits fill the star. Release it to clear shots and blast nearby foes."],
 		["Sunseeds","Jump for high seeds. Each five adds a heart."],
 		["Observatories","Seek blue glass paths off the main trail for permanent powers."],
-		["Bellblade","Four strokes, the last one hardest. Dash first to thrust. Strike from the air to plunge."],
-		["Parry","Swing just as a blow lands to turn it aside and earn a counter."]]
+		["Weapon","Swing again just as a stroke ends to land it On the dot. Dash to thrust, jump to plunge."],
+		["Parry","A white glint means a blow is coming. Swing then to parry, or roll through it."]]
 	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0e1434e8"))
 	words("Field notes",Vector2(640,117),42,PAPER,true,display)
 	for j in decks.size():

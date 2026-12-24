@@ -56,8 +56,8 @@ func step(s,dt,move,airborne,sprint,tuck,impact):
 		var pitch = weight*(.55*heel-.23*flex+.36*sprint*heel-.22*sin(PI*clampf((swing-.64)/.36,0,1)))
 		pitch += airborne*(.33+.21*s.float_pose+.21*side)+tuck*.32
 		foot.y += weight*(heel*(.072+.037*sprint)+.061*absf(pitch))
-		foot.y += airborne*(.054+.055*(side+1.)+.034*s.float_pose)+tuck*.099
-		foot.z += airborne*side*.133-tuck*(.113+.041*side)
+		foot.y += airborne*(.054+.055*(side+1.)+.034*s.float_pose)+tuck*.099+airborne*(1.0-absf(s.float_pose))*.085
+		foot.z += airborne*side*(.133+.09*maxf(0,s.float_pose))+airborne*(1.0-absf(s.float_pose))*.07-tuck*(.113+.041*side)
 		var hip = Vector3(side*.155,.357,0)
 		hip.y += (.015*flex-.029*weight-.01*weight*absf(position))-.085*impact-.032*tuck
 		hip.z -= .039*impact

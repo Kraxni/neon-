@@ -124,12 +124,18 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/saga_script.gd` | Every spoken line, letters and the shop |
 | `game/saga_cast.gd`, `game/saga_hud.gd` | Character models, portraits and story pages |
 | `game/blade.gd`, `game/brawl.gd` | The four weapons, their arts, launches, dazes, finishers and rank |
+| `game/figure.gd` | The hero’s fighting poses, blended over the 36-joint rig |
+| `game/flair.gd`, `art/flair.gdshader` | Impact stars, waves, cracks, trails, afterimages and warning glints in one MultiMesh |
 | `game/foe.gd`, `game/fuse.gd`, `game/champion.gd` | Story enemies, the Fusewick and the sculpted champions |
 | `game/stagecraft.gd` | What each champion's ring does: clock hands, book, traffic, crossed out days |
 | `game/story_sound.gd` | Score layers and spoken syllables, `audio/story` |
 | `tools/blender/` | `cast`, `foes`, `bosses`, `arms`, `lands`, `props` and `pages`, all built on `forge.py` (Blender 5.3 Python module) |
 
 A jump clears about 4.2 m and rises 1.5 m. The second Wind jump roughly doubles the rise. Story arenas register in `Map.arenas` from index `STORY_BASE`, so enemies, warnings and guardian patterns work there unchanged. Champion stamina and phrases are in `saga.BOSSES`.
+
+A stroke pressed as the last one ends lands On the dot for ×1.3. Every blow glints .20 s before it lands, which is also the parry cue. `flair.watch()` draws the glint for all foes and champions. The low quality setting turns off glow with shadows and MSAA.
+
+`tools/story_score.py` writes each piece as MIDI, plays it through FluidSynth and masters it. A tune is exactly twice the length of its fight stem, and `tests/story.gd` checks that both start in every hour.
 
 Enemies between the lens and the spirit now thin out through the `veil` instance uniform. Their attack warnings stay solid.
 

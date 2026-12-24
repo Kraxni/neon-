@@ -236,8 +236,8 @@ func watch(foe,height,eye,reach=1.0):
 		if not cue.gleamed and foe.timer<=GLEAM:
 			cue.gleamed = true
 			var p = at+Vector3.UP*height+front*eye
-			add(STAR,p,"fff0dc",.62*reach,.22,Vector3.ZERO,1.5,0)
-			add(RING,p,THREAT,.18*reach,.24,Vector3.ZERO,3.4,0)
+			add(STAR,p,"fff0dc",(.40 if foe.guardian else .62)*reach,.22,Vector3.ZERO,1.5,0)
+			add(RING,p,THREAT,(.13 if foe.guardian else .18)*reach,.24,Vector3.ZERO,3.4,0)
 			game.sound.cue_at("tinkle",p,1.55,-13)
 		elif not cue.gleamed and randf()<(.5 if foe.guardian else .22):
 			var a = randf()*TAU
