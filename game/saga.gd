@@ -1626,9 +1626,9 @@ func fitting(dt):
 	game.spirit.animate(dt,Vector3.ZERO,0,0)
 	game.camera.follow(dt,game.player.position+Map.flat(view.x).normalized()*1.15,0,false,false)
 
-const HORIZON = {-1:"ffcf9c",0:"ffc3b4",1:"fff0c2",2:"ffd9b0",3:"8f9bc4",4:"6a5aa8",5:"e3d6ea",6:"d98a86"}
-const ZENITH = {-1:"5b4a9c",0:"7d86d8",1:"2f8fe0",2:"4f8fa8",3:"39406f",4:"150f33",5:"7f8cc8",6:"4a2350"}
-const AMBIENT = {-1:"ffe0c9",0:"ffd9e2",1:"dcecf4",2:"d9dfe8",3:"b9c4ea",4:"b2a2ee",5:"a8addc",6:"f0b4b4"}
+const HORIZON = {-1:"ffb98a",0:"ffc4b0",1:"c4ecfb",2:"ffcb86",3:"7d9be6",4:"7a50cc",5:"ffcfe4",6:"ff9466"}
+const ZENITH = {-1:"4a3aa6",0:"4f86ee",1:"1674e2",2:"2a8fae",3:"27308c",4:"150f4c",5:"5c70ea",6:"5a1f7c"}
+const AMBIENT = {-1:"f2c4d0",0:"dccdf4",1:"b4d8f8",2:"c4d6e4",3:"a4b8f4",4:"a892f6",5:"b4b4f0",6:"e0a4d0"}
 
 # Colour, strength, height and turn of the light, cloud cover, size of the disc.
 const LAMPS = {-1:["ffd9a0",1.05,-38,-32,.55,.09],0:["ffe2b8",1.08,-34,-34,.62,.10],1:["fff0d0",1.12,-62,-20,.40,.075],2:["ffe0b4",1.08,-30,-42,.50,.12],3:["b9c8ff",.80,-48,-30,.92,.05],4:["cfc4ff",1.06,-44,-36,.38,.085],5:["ffedda",.70,-52,-24,.66,.07],6:["ffcdb4",1.06,-26,-38,.74,.13]}

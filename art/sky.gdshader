@@ -31,8 +31,11 @@ float puffs(vec2 p) {
 	}
 	return max(best,0.0);
 }
+// Big soft heads first, small ones only along the rim, and nothing smaller.
 float heap(vec2 p) {
-	return noise(p*.62)*.42+puffs(p*1.5)*.30+puffs(p*3.7+4.0)*.15+puffs(p*8.3+9.0)*.07;
+	vec2 bend = vec2(noise(p*.9+7.0),noise(p*.9+19.0))-.5;
+	p += bend*.55;
+	return noise(p*.45)*.34+puffs(p*.95)*.36+puffs(p*2.3+4.0)*.20;
 }
 vec3 weather(vec3 d) {
 	float y = d.y;
@@ -51,28 +54,35 @@ vec3 weather(vec3 d) {
 		col += vec3(1.0,.95,.82)*star*night*smoothstep(.02,.3,y)*(.55+.45*sin(TIME*(1.0+h*2.0)+h*40.0));
 	}
 	col = mix(col,min(lamp*1.12+.06,vec3(1.0)),1.0-smoothstep(lamp_size-.004,lamp_size+.001,radius));
-	vec3 light = mix(horizon,lamp,.55)*1.05+.10;
-	vec3 shade = mix(horizon,zenith,.58);
-	vec2 to_sun = normalize(sun.xz)*.16;
+	// Lit side takes the lamp, shaded side the sky: never plain grey.
+	vec3 light = min(vec3(1.0),mix(horizon,lamp,.62)*1.06+.07);
+	vec3 shade = mix(horizon,zenith,.50);
+	vec3 deep = mix(horizon,zenith,.86);
+	vec2 to_sun = normalize(sun.xz)*.22;
 	if (y>.015) {
-		vec2 uv = d.xz/(y+.30)*2.3+vec2(.010,.004)*TIME;
+		vec2 uv = d.xz/(y+.34)*1.9+vec2(.010,.004)*TIME;
 		float n = heap(uv);
-		float edge = 1.0-cover*.62;
-		float body = smoothstep(edge-.30,edge-.21,n);
-		float lit = smoothstep(-.07,.09,n-heap(uv+to_sun*.6));
-		vec3 cloud = mix(shade,light,lit*.8+.2*smoothstep(.0,.25,n-edge+.3));
-		cloud += lamp*pow(near,8.0)*.35*(1.0-body*.5);
-		col = mix(col,cloud,body*smoothstep(.015,.16,y)*(1.0-smoothstep(.55,1.0,y)*.6));
+		float edge = 1.0-cover*.60;
+		float body = smoothstep(edge-.27,edge-.20,n);
+		float lit = smoothstep(-.10,.13,n-heap(uv+to_sun*.6));
+		vec3 cloud = mix(shade,light,smoothstep(0.0,1.0,lit*.75+.35*smoothstep(.0,.22,n-edge+.24)));
+		cloud += lamp*pow(near,8.0)*.30;
+		// A bright seam where the edge is thin.
+		cloud = mix(cloud,light,(1.0-smoothstep(.0,.06,n-edge+.23))*.7);
+		col = mix(col,cloud,body*smoothstep(.015,.16,y)*(1.0-smoothstep(.55,1.0,y)*.6)*.94);
 	} else {
+		// A slow sea of them, two layers deep, melting into the haze far away.
 		float down = max(.0,-y);
-		vec2 uv = d.xz/(down+.24)*1.75+vec2(.016,.006)*TIME;
-		float n = heap(uv);
-		float lit = smoothstep(-.09,.10,n-heap(uv+to_sun*.6));
-		vec3 sea = mix(shade*.92,light,lit);
-		// Between the heaps one can see all the way down.
-		sea = mix(mix(zenith,shade,.45),sea,smoothstep(.34,.46,n));
-		col = mix(col,sea,smoothstep(.0,.13,down));
-		col = mix(col,mix(shade,zenith,.35),smoothstep(.35,1.0,down)*.45);
+		vec2 uv = d.xz/(down+.26)*1.9;
+		float low = heap(uv*.62+vec2(.007,.003)*TIME+31.0);
+		float n = heap(uv+vec2(.016,.006)*TIME);
+		float lit = smoothstep(-.07,.09,n-heap(uv+vec2(.016,.006)*TIME+to_sun*.7));
+		vec3 bed = mix(deep,shade,smoothstep(.25,.62,low));
+		vec3 top = mix(mix(shade,horizon,.15),light,smoothstep(0.0,1.0,lit*.8+.25*smoothstep(.45,.70,n)));
+		vec3 sea = mix(bed,top,smoothstep(.43,.50,n));
+		sea = mix(sea,light,(1.0-smoothstep(.0,.05,abs(n-.50)))*.35);
+		col = mix(col,sea,smoothstep(.0,.20,down));
+		col = mix(col,mix(shade,zenith,.45),smoothstep(.40,1.0,down)*.5);
 	}
 	return mix(horizon*1.02,col,smoothstep(.0,.045,abs(y)));
 }

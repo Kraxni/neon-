@@ -66,8 +66,10 @@ void fragment() {
 	// The occlusion is baked into sRGB paint, so a full decode would square it
 	// into black creases. Decode gently and keep a little body in dark dyes.
 	vec4 dye = textured ? vec4(texture(picture,UV).rgb,1.0) : paint;
-	vec3 col = pow(dye.rgb,vec3(1.62));
-	col = mix(vec3(dot(col,vec3(.3,.55,.15))),col,scenery ? .74 : .86);
+	// Scenery is decoded a little deeper than people: full colour in the ground,
+	// room above it for the sun, and a pale hero stands out against it.
+	vec3 col = pow(dye.rgb,vec3(scenery ? 1.95 : 1.62));
+	col = max(vec3(0.0),mix(vec3(dot(col,vec3(.3,.55,.15))),col,scenery ? 1.10 : .92));
 	float body = max(col.r,max(col.g,col.b));
 	col *= 1.0+.75*(1.0-smoothstep(.04,.4,body));
 	col = (col*.93+vec3(.04,.035,.05))*wash.rgb;
@@ -85,12 +87,16 @@ void fragment() {
 		// The true face, not its shading: rounded corners would smear the pattern.
 		vec3 way = normalize(cross(px,py)+vec3(1e-9));
 		vec4 made = relief(kind,way,TILES[kind]*(scenery ? .5 : 1.0),depth*near,local,px,py,dFdx(VERTEX),dFdy(VERTEX),n);
-		col *= 1.0+(made.b-.5)*(kind==7 ? 1.1 : (kind==6 ? .62 : (kind==3 ? .3 : 1.4)))*near*depth;
+		col *= 1.0+(made.b-.5)*(kind==7 ? .42 : (kind==6 ? .62 : (kind==3 ? .3 : 1.4)))*near*depth;
 		polish = mix(.4,made.a,near);
 	}
 	float broad = noise(local*4.5)-.5;
 	col *= 1.0+broad*(scenery ? (kind==3 ? .05 : (kind==6 ? .08 : .13)) : .03);
-	if (kind==7) col = col*1.22+vec3(.02,.03,.0);
+	if (kind==7) {
+		// Broad brush: sunny patches and cool ones, the way a meadow is painted.
+		float patch_ = noise(world*.42+3.0);
+		col *= mix(vec3(.80,.94,1.12),vec3(1.16,1.12,.92),smoothstep(.28,.72,patch_));
+	}
 	vec3 up = (INV_VIEW_MATRIX*vec4(n,0.0)).xyz;
 	// Outlines follow the shape, not the grain, or rough ground would sparkle.
 	float facing = clamp(dot(kind==1 ? n : plain,VIEW),0.0,1.0);
@@ -128,7 +134,7 @@ void light() {
 	float key = smoothstep(soft ? -.55 : -.38,1.0,d)*mix(kind==3 && !scenery ? .58 : .10,1.0,ATTENUATION);
 	// Skin and wax bleed warm light through the terminator.
 	vec3 bleed = soft ? vec3(.24,.06,.03)*smoothstep(-.4,.1,d)*(1.0-smoothstep(.1,.55,d))*ATTENUATION : vec3(0.0);
-	DIFFUSE_LIGHT += (vec3(key)+bleed)*LIGHT_COLOR*.345*key_gain;
+	DIFFUSE_LIGHT += (vec3(key)+bleed)*LIGHT_COLOR*(scenery ? .315 : .33)*key_gain;
 	float spec = pow(max(0.0,dot(NORMAL,normalize(LIGHT+VIEW))),kind==1 ? 26.0 : (kind==4 ? 90.0 : 14.0));
 	float amount = kind==1 ? .3 : (kind==4 ? .5 : (kind==3 ? .07 : (kind==0 ? .045 : 0.0)));
 	SPECULAR_LIGHT += spec*amount*(.35+1.6*(1.0-ROUGHNESS))*step(0.0,d)*ATTENUATION*LIGHT_COLOR*.32;

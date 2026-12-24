@@ -4,11 +4,11 @@ extends "res://game/saga_acts.gd"
 const LOOKS = {
 	-1:{"turf":"c98a72","trim":"6b3f5c","rock":"5a3d66","path":"e6bf92","stones":["8c5f78","a87684"],"leaf":["e38f6a","f2b46b"],"slab":"b97a63","weak":"9a7484","ghost":"a5d8e8","glow":"ffd27a","banner":"e86f6a","far":"clock"},
 	0:{"turf":"8fd0a4","trim":"d78f8b","rock":"8d6f9e","path":"f7dcc4","stones":["b68cae","d3a5b3"],"leaf":["7cc79a","f5a8b4","ffd0a6"],"slab":"f0c3a8","weak":"c99aa6","ghost":"bfe9f2","glow":"ffe0a0","banner":"ff9d8a","far":"kettle"},
-	1:{"turf":"74b062","trim":"c9713c","rock":"8c5a45","path":"f3dfb4","stones":["b06f52","cc9068"],"leaf":["8fbf45","e8b83c"],"slab":"e2a052","weak":"b98a58","ghost":"9fe6ee","glow":"fff0a0","banner":"e2553f","far":"gear"},
-	2:{"turf":"6f9a76","trim":"8a4f3a","rock":"6d4a4a","path":"efd3b0","stones":["8a5a72","a8747c"],"leaf":["b98b3e","7d9a52"],"slab":"b3714a","weak":"a07a6c","ghost":"ffd9a0","glow":"ffc870","banner":"7f5aa0","far":"book"},
-	3:{"turf":"5f8f8a","trim":"46507e","rock":"3f4368","path":"a9b8cc","stones":["59628c","6f7aa3"],"leaf":["5c9a86","7f8fc0"],"slab":"7886b0","weak":"6a6f8c","ghost":"c4e4ff","glow":"ffe67a","banner":"ffb347","far":"sail"},
-	4:{"turf":"4a4a8c","trim":"b8874f","rock":"2a2456","path":"8d7cc4","stones":["443a78","5b4c94"],"leaf":["6f5fc0","a86fc0"],"slab":"5d4f9e","weak":"54497e","ghost":"a7a2ff","glow":"ffd98a","banner":"c86fd0","far":"star"},
-	5:{"turf":"9d92d0","trim":"5a59a0","rock":"a99dd0","path":"d2c4ea","stones":["8f84bc","b3a8d8"],"leaf":["fff4e2","e8b8d0"],"slab":"e6dcf2","weak":"d8d3cb","ghost":"cfe0ff","glow":"ffe9b8","banner":"e2566c","far":"crane"},
+	1:{"turf":"55a678","trim":"c9713c","rock":"8c5a45","path":"f3dfb4","stones":["b06f52","cc9068"],"leaf":["8fbf45","e8b83c"],"slab":"e2a052","weak":"b98a58","ghost":"9fe6ee","glow":"fff0a0","banner":"e2553f","far":"gear"},
+	2:{"turf":"6aa06a","trim":"8a4f3a","rock":"6d4a4a","path":"efd3b0","stones":["8a5a72","a8747c"],"leaf":["b98b3e","7d9a52"],"slab":"b3714a","weak":"a07a6c","ghost":"ffd9a0","glow":"ffc870","banner":"7f5aa0","far":"book"},
+	3:{"turf":"569c96","trim":"46507e","rock":"3f4368","path":"a9b8cc","stones":["59628c","6f7aa3"],"leaf":["5c9a86","7f8fc0"],"slab":"7886b0","weak":"6a6f8c","ghost":"c4e4ff","glow":"ffe67a","banner":"ffb347","far":"sail"},
+	4:{"turf":"5a58ac","trim":"b8874f","rock":"2a2456","path":"8d7cc4","stones":["443a78","5b4c94"],"leaf":["6f5fc0","a86fc0"],"slab":"5d4f9e","weak":"54497e","ghost":"a7a2ff","glow":"ffd98a","banner":"c86fd0","far":"star"},
+	5:{"turf":"8f86d6","trim":"5a59a0","rock":"9d8cd8","path":"cdb8ee","stones":["8f84bc","b3a8d8"],"leaf":["fff4e2","e8b8d0"],"slab":"e6dcf2","weak":"d8d3cb","ghost":"cfe0ff","glow":"ffe9b8","banner":"e2566c","far":"crane"},
 	6:{"turf":"96608c","trim":"7a2f45","rock":"4a2440","path":"f0d9c2","stones":["7d3b52","9a5263"],"leaf":["d9808a","f0b48c"],"slab":"d8a48e","weak":"9d6f77","ghost":"ffd0c0","glow":"ffd27a","banner":"ff5c74","far":"clock"}}
 func build(world,index):
 	w = world
