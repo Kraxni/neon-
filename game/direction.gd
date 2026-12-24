@@ -99,21 +99,24 @@ func crowded(from,to,f):
 		var gap = Map.flat(o.global_position-from)
 		var along = clampf(gap.dot(line)/maxf(.01,line.length_squared()),0,.94)
 		worst = maxf(worst,1.25-(gap-line*along).length())
-	# The hero may stand at the edge of a close shot, never in the middle of it.
-	if f and shot in ["close","low","high"]:
-		var gap = Map.flat(saga.game.player.position-from)
+	# The hero and the spark may stand at the edge of a shot, never across a face.
+	var small = []
+	if f: small.append([saga.game.player.position,1.0 if shot in ["close","low","high"] else .75])
+	if f!=saga.wick and is_instance_valid(saga.wick) and saga.wick.visible: small.append([saga.wick.global_position,.7])
+	for o in small:
+		var gap = Map.flat(o[0]-from)
 		var along = clampf(gap.dot(line)/maxf(.01,line.length_squared()),0,.94)
-		worst = maxf(worst,1.0-(gap-line*along).length())
+		worst = maxf(worst,o[1]-(gap-line*along).length())
 	return worst
 
 # Swing a shot round its subject until nobody is standing in the way.
-func open_view(goal,centre,f):
+func open_view(goal,centre,f,face):
 	if swing_for!=clock_id:
 		swing_for = clock_id
 		swing = 0.0
 		var least = 9.0
 		for turn in [0.0,.5,-.5,.95,-.95,1.4,-1.4]:
-			var block = crowded(centre+(goal[0]-centre).rotated(Vector3.UP,turn),centre,f)
+			var block = crowded(centre+(goal[0]-centre).rotated(Vector3.UP,turn),face,f)
 			if block<least-.05:
 				least = block
 				swing = turn
@@ -166,8 +169,8 @@ func tick(dt,f,who):
 	var cam = saga.game.camera
 	var flying = f!=null and f==saga.wick
 	var goal = plan(f,flying)
-	if shot in ["close","low","over","high"]: open_view(goal,eyes_of(f,saga.game.player.position),f)
-	elif shot!="sky": open_view(goal,saga.game.player.position+Vector3.UP*1.3,f)
+	if shot in ["close","low","over","high"]: open_view(goal,eyes_of(f,saga.game.player.position),f,eyes_of(f,saga.game.player.position))
+	elif shot!="sky": open_view(goal,saga.game.player.position+Vector3.UP*1.3,f,eyes_of(f,saga.game.player.position))
 	# A camera keeps out of the floor.
 	var under = saga.world.footing(goal[0],goal[0].y+2) if saga.world else null
 	if under: goal[0].y = maxf(goal[0].y,under.p.y+.35)
