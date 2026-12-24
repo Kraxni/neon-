@@ -33,6 +33,10 @@ The hours of the stolen day have become places. There are seven of them, from Si
 
 ![The notice board](docs/story_board.jpg)
 
+- **Two at once.** A friend can join the story at any moment and leave again whenever they like, on the same screen. They play Dally, with every weapon and element you have found. Press Start on a second controller, or open **Pause → Play with a friend** to use one controller or share the keyboard. Stand close to help each other up. Lay an element on a foe and let your friend answer it for a stronger reaction, or fire both novas in one breath. A friend who falls or strays comes back in a bubble, and it costs nothing. The board’s races and wagers, and the classic journey, are still for one.
+
+![Two against a ring of paper birds](docs/story_two.jpg)
+
 ![The good china, and two toasters](docs/story_brunch.jpg)
 
 ![The Unfiled, in the hour that does not exist](docs/story_unfiled.jpg)
@@ -158,6 +162,7 @@ godot --headless --script tests/story.gd
 godot --headless --script tests/fights.gd
 godot --headless --script tests/tricks.gd
 godot --headless --script tests/outings.gd
+godot --headless --script tests/duo.gd
 godot --headless --script tests/options.gd
 godot --windowed --resolution 1280x720 --script tests/showcase.gd
 ```

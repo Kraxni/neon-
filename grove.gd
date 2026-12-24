@@ -5,7 +5,8 @@ const Flight = preload("res://game/flight.gd")
 const Keys = preload("res://game/keys.gd")
 var save_path = "user://bellwake.cfg"
 const TIPS = ["Fire   •   Burst damage and splash","Water   •   Three slowing shots","Nature   •   Root foes and heal every fourth hit","Wind   •   Piercing gusts and a second jump"]
-const PAD = 0
+# The first player's controller.
+var port = 0
 var effects = preload("res://game/effects.gd").new()
 var kit = preload("res://game/atelier.gd").new()
 var island = preload("res://game/isles.gd").new()
@@ -270,9 +271,12 @@ func shout(text,duration=1.8):
 	message_time = duration
 
 func attune(next,announce=true):
+	# Only the first player is told about schools; the other has a badge.
+	var second = saga.duo.side==1
 	if announce and saga.outing and saga.outing.locked(next):
 		sound.cue("warn",1.5,-16)
 		return
+	if next>chapter and second: return
 	if next>chapter:
 		shout(Map.ELEMENTS[next]+" returns in a later hour" if saga.active else Map.ELEMENTS[next]+" awakens at "+Map.PLACES[next])
 		return
@@ -286,6 +290,7 @@ func attune(next,announce=true):
 		burst(player.position+Vector3.UP,Map.COLORS[element],17,1.94)
 		battle.pulse(player.position+Vector3.UP*.15,Map.COLORS[element],2.25)
 		sound.cue("shift",.88+.12*next,-10)
+	if second: return
 	if saga.active and saga.armed(element): shout(Map.ELEMENTS[element]+"    •    "+blade.Arsenal.NAMES[element],1.3)
 	else: shout(TIPS[element],1.6)
 
@@ -454,17 +459,25 @@ func hit_effect(p,damage,el,strong,victim=0):
 		hit_pause = maxf(hit_pause,.032)
 		options.shake(.32,.12,.09)
 
-# Check the vacated hitbox too, so a sidestep can earn a counter.
+# Whoever is in the way is hit, one player or two.
 func test_hit(center,radius,height=INF,ring_radius=0.0,source=null):
+	return saga.duo.all(contact.bind(center,radius,height,ring_radius,source))
+
+# The same for a blow along the floor that a jump clears.
+func test_low(top,center,radius,height=INF,ring_radius=0.0,source=null):
+	return saga.duo.all(func(): return absf(spirit.position.y)<top and contact(center,radius,height,ring_radius,source))
+
+# Check the vacated hitbox too, so a sidestep can earn a counter.
+func contact(center,radius,height,ring_radius,source):
 	var delta = player.position-center
-	var contact = absf(Map.flat(delta).length()-ring_radius)<radius and absf(delta.y)<height
+	var inside = absf(Map.flat(delta).length()-ring_radius)<radius and absf(delta.y)<height
 	var old = dodge_origin-center
 	var previous_contact = absf(Map.flat(old).length()-ring_radius)<radius and absf(old.y)<height
-	return test_zone(contact,previous_contact,source)
+	return test_zone(inside,previous_contact,source)
 
-func test_zone(contact,previous_contact,source=null):
-	if contact and mode=="play" and blade.parry(source): return true
-	if perfect_window>0 and mode=="play" and (contact or previous_contact):
+func test_zone(inside,previous_contact,source=null):
+	if inside and mode=="play" and blade.parry(source): return true
+	if perfect_window>0 and mode=="play" and (inside or previous_contact):
 		perfect_window = 0.0
 		battle.opportunity(source)
 		hit_pause = .055
@@ -472,8 +485,8 @@ func test_zone(contact,previous_contact,source=null):
 		battle.pulse(dodge_origin+Vector3.UP*.25,Map.GOLD,3.8)
 		burst(player.position+Vector3.UP,Map.GOLD,16,2.7)
 		return true
-	if contact: hurt_player(Map.flat(source.position-player.position) if is_instance_valid(source) else Vector3.ZERO)
-	return contact
+	if inside: hurt_player(Map.flat(source.position-player.position) if is_instance_valid(source) else Vector3.ZERO)
+	return inside
 
 func hurt_player(from=Vector3.ZERO):
 	if mode!="play" or invincible>0 or dash>0: return
@@ -489,15 +502,22 @@ func hurt_player(from=Vector3.ZERO):
 	hit_pause = .11 if saga.active else .066
 	saga.bruise()
 	burst(player.position+Vector3.UP,"ff5344",10,1.8)
-	if health<=0:
+	if health<=0 and not saga.duo.falls():
 		slot = 0
 		mode = "lost"
 		sound.cue("fall")
 
 func move_input():
-	var x = int(Keys.down(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Keys.down(KEY_A) or Input.is_key_pressed(KEY_LEFT))
-	var z = int(Keys.down(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Keys.down(KEY_W) or Input.is_key_pressed(KEY_UP))
-	var stick = Vector2(Input.get_joy_axis(PAD,JOY_AXIS_LEFT_X),Input.get_joy_axis(PAD,JOY_AXIS_LEFT_Y))
+	var duo = saga.duo
+	# The arrow keys belong to a second player on the same keyboard.
+	var arrows = not duo.on or duo.device>=0
+	var x = int(Keys.down(KEY_D) or arrows and Input.is_key_pressed(KEY_RIGHT))-int(Keys.down(KEY_A) or arrows and Input.is_key_pressed(KEY_LEFT))
+	var z = int(Keys.down(KEY_S) or arrows and Input.is_key_pressed(KEY_DOWN))-int(Keys.down(KEY_W) or arrows and Input.is_key_pressed(KEY_UP))
+	var stick = Vector2(Input.get_joy_axis(port,JOY_AXIS_LEFT_X),Input.get_joy_axis(port,JOY_AXIS_LEFT_Y))
+	if duo.side==1:
+		stick = duo.stick()
+		x = duo.arrows().x
+		z = duo.arrows().y
 	stick = stick.normalized()*clampf((stick.length()-.18)/.82,0,1)
 	return Vector3(x+stick.x,0,z+stick.y).limit_length(1).rotated(Vector3.UP,saga.bearing() if saga.active else camera.yaw)
 
@@ -515,7 +535,7 @@ func try_jump():
 	if ready or ((element==3 or saga.owns("sky")) and not double_jump):
 		double_jump = not ready
 		if saga.active:
-			if ready: saga.world.tricks.turn()
+			if ready and saga.duo.side==0: saga.world.tricks.turn()
 			saga.airborne()
 		jump_buffer = 0.0
 		jump = 4.9 if short_hop else 8.4
@@ -557,7 +577,9 @@ func dash_distance(t):
 	return DASH_DURATION*(1.4*u-.82*u*u*u*(1.0-.5*u))
 
 func travel(dt):
-	if hollow.ride(dt) or saga.ride(dt): return
+	# The lens and any ride belong to the first player.
+	var second = saga.duo.side==1
+	if not second and (hollow.ride(dt) or saga.ride(dt)): return
 	recovery = maxf(0,recovery-dt)
 	if dash_buffer>0 and recovery<=0 and not (saga.active and air_spent and not saga.grounded()): dodge()
 	dash_buffer = maxf(0,dash_buffer-dt)
@@ -565,21 +587,22 @@ func travel(dt):
 	var dash_before = dash
 	dash = maxf(0,dash-dt)
 	invincible -= dt
-	var axis = int(Keys.down(KEY_E))-int(Keys.down(KEY_Q))
-	var right = Vector2(Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_X),Input.get_joy_axis(PAD,JOY_AXIS_RIGHT_Y))
+	var axis = 0 if second else int(Keys.down(KEY_E))-int(Keys.down(KEY_Q))
+	var right = Vector2(Input.get_joy_axis(port,JOY_AXIS_RIGHT_X),Input.get_joy_axis(port,JOY_AXIS_RIGHT_Y))
+	if second: right = Vector2(saga.duo.axis(JOY_AXIS_RIGHT_X),0)
 	right = right.normalized()*smoothstep(.17,1.0,right.length())
 	if axis!=0: battle.locked = null
 	right.x = battle.camera_axis(right.x)
 	var displacement = Vector3.ZERO
-	camera.adjust((axis+right.x)*dt*2.42*sensitivity,right.y*dt*sensitivity*(-1 if invert_y else 1))
+	if not second: camera.adjust((axis+right.x)*dt*2.42*sensitivity,right.y*dt*sensitivity*(-1 if invert_y else 1))
 	if dash_before>0:
 		var start_time = DASH_DURATION-dash_before
 		speed = lunge*((dash_distance(start_time+dt)-dash_distance(start_time))/dt)
 		displacement = speed*dt
 		if int(dash_before*20)!=int(dash*20): flair.echo(Map.COLORS[element],.62,.24)
 	else:
-		var sprint = Keys.down(KEY_K) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_LEFT)>.5
-		var pace = 2.55 if Keys.down(KEY_CTRL) else (8.55 if sprint else 6.0)
+		var sprint = saga.duo.running() if second else Keys.down(KEY_K) or Input.get_joy_axis(port,JOY_AXIS_TRIGGER_LEFT)>.5
+		var pace = 2.55 if Keys.down(KEY_CTRL) and not second else (8.55 if sprint else 6.0)
 		var desired = move_input()*pace*blade.pace()*(saga.spills.drag() if saga.active else 1.0)
 		speed = speed.limit_length(8.55)
 		var rate = lerpf(56.0,38.0,smoothstep(0,8.55,speed.length()))
@@ -627,8 +650,10 @@ func travel(dt):
 			battle.pulse(waterline,"b0ffff",1.45)
 			burst(waterline,"a9edf6",5,.93)
 		sound.step(underfoot(),false,speed.length())
+	if second: return
 	camera.helpful = saga.active
-	camera.follow(dt,player.position,spirit.position.y,dash>0,saga.boss!=null if saga.active else stage==4 and not quiet,false,speed,gap)
+	if saga.duo.on: saga.duo.film(dt,saga.boss!=null,gap)
+	else: camera.follow(dt,player.position,spirit.position.y,dash>0,saga.boss!=null if saga.active else stage==4 and not quiet,false,speed,gap)
 
 func title_camera():
 	camera.fov=48
@@ -697,7 +722,10 @@ func _physics_process(dt):
 	last_save -= dt
 	if saga.active:
 		saga.world.tick(dt)
-		travel(dt)
+		if saga.duo.down(0):
+			saga.duo.slump(dt)
+			saga.duo.film(dt,saga.boss!=null,Vector3.ZERO)
+		else: travel(dt)
 		saga.tick(dt)
 		if mode!="play": return
 	else: travel(dt)
@@ -709,7 +737,11 @@ func _physics_process(dt):
 		island.tick(dt,opened)
 	if not saga.active: archive.tick(dt)
 	blade.tick(dt)
-	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT if own_mouse() else MOUSE_BUTTON_LEFT) and not (saga.active and not free_look) or Keys.down(KEY_J) or Input.get_joy_axis(PAD,JOY_AXIS_TRIGGER_RIGHT)>.5
+	if saga.duo.on:
+		saga.duo.tick(dt)
+		if mode!="play": return
+	var held = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT if own_mouse() else MOUSE_BUTTON_LEFT) and not (saga.active and not free_look) or Keys.down(KEY_J) or Input.get_joy_axis(port,JOY_AXIS_TRIGGER_RIGHT)>.5
+	if saga.duo.down(0): held = false
 	queued_cast = .22 if attack_buffer else maxf(0,queued_cast-dt)
 	battle.tick(dt,(held or queued_cast>0) and dash<=0 and hollow.riding==0 and saga.flight==null and not blade.busy())
 	attack_buffer = false
@@ -726,6 +758,7 @@ func menu_items():
 				if saga.outing: return ["Resume","Controls","Settings","Start again","Back to the board","Save and return to title","Quit game"]
 				var list = ["Resume","Controls","Settings","Return to lantern"]
 				if saga.level>=0: list.append("Leave for the Waiting Room")
+				list.insert(3,"Player two leaves" if saga.duo.joined else "Play with a friend")
 				return list+["Save and return to title","Quit game"]
 			return ["Resume","Controls","Field notes","Settings","Return to checkpoint","New journey","Quit game"]
 		"confirm": return ["Keep my journey","Start over"]
@@ -803,7 +836,7 @@ func _notification(what):
 
 func _unhandled_input(e):
 	if e is InputEventJoypadMotion:
-		if absf(e.axis_value)>.4: pad=true
+		if absf(e.axis_value)>.4 and not saga.duo.owns(e): pad=true
 		return
 	if e is InputEventMouseMotion:
 		if e.relative.length_squared()>1: pad=false
@@ -827,6 +860,11 @@ func _unhandled_input(e):
 			if index>=0 and options.waiting<0 and (mode!="settings" or index<menu_items().size()): slot=index
 		return
 	if not e is InputEventKey and not e is InputEventMouseButton and not e is InputEventJoypadButton: return
+	var guest = saga.duo.owns(e)
+	if mode=="play" and guest and not (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_START):
+		saga.duo.input(e)
+		return
+	if mode=="play" and saga.active and not guest and e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START and e.device!=port and saga.duo.join(e.device): return
 	if not e.pressed and ((e is InputEventKey and Keys.source(e.physical_keycode)==KEY_L) or (e is InputEventJoypadButton and e.button_index==JOY_BUTTON_DPAD_UP)):
 		if mode=="play": battle.release_charge()
 		else: battle.cancel_charge()
@@ -841,10 +879,15 @@ func _unhandled_input(e):
 			short_hop = true
 			jump = minf(jump,4.9)
 	if not e.pressed or (e is InputEventKey and e.echo): return
-	pad=e is InputEventJoypadButton
+	var joy = e is InputEventJoypadButton
+	if not guest: pad = joy
+	if mode=="invite" and joy and e.button_index in [JOY_BUTTON_A,JOY_BUTTON_START]:
+		mode = "play"
+		saga.duo.join(e.device)
+		return
 	if mode=="lost" and saga.outing: return
 	var key = e.physical_keycode if e is InputEventKey else -1
-	var button = e.button_index if pad else -1
+	var button = e.button_index if joy else -1
 	var mouse = e.button_index if e is InputEventMouseButton else -1
 	if options.waiting>=0:
 		if key>=0: options.give_key(key)
@@ -950,7 +993,7 @@ func _unhandled_input(e):
 				return
 		if escape or button==JOY_BUTTON_B:
 			if mode=="pause": activate("Resume")
-			elif mode in ["help","guide","settings","keys","stories"]: activate("Back")
+			elif mode in ["help","guide","settings","keys","stories","invite"]: activate("Back")
 			elif mode=="confirm": activate("Keep my journey")
 			elif mode=="story": activate("Back to title")
 			elif mode=="story_confirm": activate("Keep my story")
@@ -984,6 +1027,7 @@ func _unhandled_input(e):
 		mode="pause"
 		slot=0
 		return
+	if saga.duo.down(0): return
 	if saga.flight and saga.flight.has("rush") and (act==KEY_SPACE or button==JOY_BUTTON_A):
 		if saga.flight.rush.has_method("hop"): saga.flight.rush.hop()
 		return

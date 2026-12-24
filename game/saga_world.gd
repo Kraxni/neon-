@@ -762,7 +762,7 @@ func move_plat(plat,dt):
 			# Shiver before vanishing, and leave a faint outline while away.
 			plat.node.scale = Vector3.ONE*(1.0 if beat<.5 else (.97+.03*sin(clock*42) if beat<.66 else .16))
 	if plat.crumble:
-		if saga.stand==plat and plat.wear==0: 
+		if saga.bears(plat) and plat.wear==0: 
 			plat.wear = .01
 			game.sound.cue_at("cobble",plat.p,.8,-6)
 		if plat.wear>0:
@@ -779,7 +779,7 @@ func move_plat(plat,dt):
 				plat.node.reset_physics_interpolation()
 	elif plat.get("drawn",false):
 		# Blank paper: the way ahead is only drawn as you come to it.
-		var near = plat.p.distance_to(game.player.position)<13.5
+		var near = saga.duo.nearest(plat.p)<13.5
 		plat.ink = move_toward(plat.get("ink",0.0),1.0 if near else 0.0,dt*3.2)
 		plat.node.visible = plat.ink>.01
 		plat.node.position = plat.p-Vector3.UP*(1-smoothstep(0,1,plat.ink))*1.6
@@ -912,17 +912,21 @@ func tick_prop(item,dt):
 					item.state = "listen"
 					item.heard = 0
 					game.shout("Your turn. Strike the bells in order.",1.7)
-			elif item.state=="listen" and gap.length()>9: item.state = "idle"
+			elif item.state=="listen" and saga.duo.nearest(item.p)>9: item.state = "idle"
 		"trace":
 			if saga.has(item.id): return
 			var here = null
+			var mine = "here" if saga.duo.side==0 else "here_two"
 			for tile in item.tiles:
 				if saga.stand==tile.plat and saga.grounded(): here = tile
 			if here==null:
-				if saga.grounded(): item.here = null
+				if saga.grounded(): item[mine] = null
 				return
-			if here==item.here: return
-			item.here = here
+			if here==item.get(mine): return
+			item[mine] = here
+			# With two, only your own steps can be taken twice, and only by player one.
+			if here.lit and (saga.duo.side==1 or here.get("by",0)==1): return
+			here.by = saga.duo.side
 			if here.lit:
 				for tile in item.tiles: tile.lit = false
 				game.sound.cue("warn",.9,-12)
@@ -1039,7 +1043,9 @@ func tick_storm(dt):
 				from = to
 			game.sound.cue_at("downbeat",s.p,1.4,-2)
 			game.burst(s.p+Vector3.UP*.3,"fff6a0",20,4)
-			if Map.flat(hero-s.p).length()<1.45 and absf(hero.y+game.spirit.position.y-s.p.y)<2.4: game.hurt_player()
+			saga.duo.all(func():
+				var at = game.player.position
+				if Map.flat(at-s.p).length()<1.45 and absf(at.y+game.spirit.position.y-s.p.y)<2.4: game.hurt_player())
 		if s.age>1.15:
 			s.ring.queue_free()
 			if s.bolt: s.bolt.queue_free()

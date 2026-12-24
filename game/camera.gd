@@ -17,6 +17,8 @@ var shake = 0.0
 var fov_boost = 0.0
 # How far the view has bowed to fit a tall opponent under the interface.
 var bow = 0.0
+# Extra room so that two players fit.
+var wide = 0.0
 var framing = 0.0
 var angular_velocity = 0.0
 var shoulder = 0.0
@@ -178,9 +180,9 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		var offset = (error+c*dt)*decay-error
 		angular_velocity = clampf((angular_velocity-response*c*dt)*decay,-6.2,6.2)
 		yaw += clampf(offset,-6.2*dt,6.2*dt)
-	pitch = lerpf(pitch,orbit+(.107-.09*minf(1,gaze) if boss else .045*framing)+.15*brawl-.21*bow,spring)
+	pitch = lerpf(pitch,orbit+(.107-.09*minf(1,gaze) if boss else .045*framing)+.15*brawl-.21*bow+.017*wide,spring)
 	rotation = Vector3(-pitch,yaw,0) # Camera local +Z points toward the boom end.
-	boom = lerpf(boom,reach-closeness+(1.8 if boss else framing*.94)+(.55+.42*room)*brawl+1.3*bow,1.0 if snap else 1-exp(-dt*3.2) if closeness>0 else spring)
+	boom = lerpf(boom,reach-closeness+(1.8 if boss else framing*.94)+(.55+.42*room)*brawl+1.3*bow+wide,1.0 if snap else 1-exp(-dt*3.2) if closeness>0 else spring)
 	var safe = safe_range(focus,basis.z,boom)
 	if snap:
 		distance = safe

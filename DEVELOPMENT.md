@@ -181,6 +181,16 @@ Fights in the new rings were checked with the same two bots as below. The slow o
 
 `tests/outings.gd` runs each hour against the clock, loses and wins every wager and beats the champions’ round; it takes `-- --hour=N` too. The medal times in `game/wagers.gd` come from that bot’s times: gold is about 1.2 times as long, silver 1.6 and bronze 2.2. To add a wager, add a row to `WAGERS` and its lines to `tools/lang/ui_fr.txt`.
 
+### Two players
+
+`game/duo.gd` adds a second hero to the story. Everything that belongs to one hero is named in three lists (`BODY` on the game, `FEET` on the saga, `HANDS` on the battle). `swap()` exchanges those values with the second hero’s, so `travel`, `blade.tick` and the personal half of `battle.tick` run unchanged for either. With nobody else playing, `on` is false, `mine` is empty and no line of it runs. A new per-hero variable belongs in one of those lists; anything that can hurt a hero should go through `duo.all`, `test_hit` or `test_low`.
+
+Each foe follows one hero and thinks again every second or so. With two, foes have 1.45 times the health and one more of them may wind up at once. The same button-mashing bot took as long over a fight with two as alone, and the hits it took were shared between the two.
+
+Dally comes from the same script as the first hero: `tools/spirit_rig.py` with `person='dally'` and `output_path` at `art/dally.glb`. Without `person` the first hero’s file comes out byte for byte the same.
+
+`tests/duo.gd` checks joining, leaving, helping up, falling and shared blows. `tests/story.gd -- --hour=N --two` plays an hour again with the second hero present.
+
 ### Text in two languages
 
 Text in the code is English. `tools/lang/story_fr.txt` and `tools/lang/ui_fr.txt` hold one `English => French` pair per line, and `python3 tools/lang/build.py` turns them into `game/tongue_fr.gd`. New text needs a pair in one of them.

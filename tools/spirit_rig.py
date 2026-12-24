@@ -1,5 +1,6 @@
 """Build the Bellwake spirit in Blender 5.3. Set output_path to a GLB path.
 Only temporary objects created by this script are exported and removed.
+Set person to "dally" for the second player, whose ears hang.
 Lengths and named pivots match game/spirit.gd. Author in X right, Y up, Z front.
 """
 import bpy
@@ -7,6 +8,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from math import sin, cos, pi, tau
 
+person = globals().get('person','spirit')
 palette = {
     'BellIvory': 'ffe9c9', 'BellShadow': 'b66047', 'BellGold': 'ffc451',
     'BellMask': '191931', 'BellBoot': '20234b', 'BellCoat': '263f81',
@@ -136,13 +138,20 @@ def hood():
     jewel(0,1.504,.348,.069,.081,'BellGold','Head')
     jewel(0,1.503,.385,.027,.041,'BellStitch','Head')
     # The eight points of the brass compass on the back of the hood.
-    for j in range(8):
+    if person=='dally':
+        # A moon that is not quite up yet, in place of the compass.
+        rim=[(.125*cos(t),.125*sin(t)) for t in [pi*(.62+1.36*i/14) for i in range(15)]]
+        inner=[(.052+.098*cos(t),.03+.098*sin(t)) for t in [pi*(.62+1.36*i/14) for i in range(15)]]
+        for p,q in zip(zip(rim,inner),zip(rim[1:],inner[1:])):
+            ids=[v((x,1.245+y,-.516+.74*(x*x+y*y)),'Head') for x,y in (p[0],q[0],q[1],p[1])]
+            face(ids[::-1],'BellGold')
+    for j in range(8 if person=='spirit' else 0):
         a=tau*j/8
         radial=.175 if j%2==0 else .125
         shape=[(.072,a-.29),(radial,a),(.072,a+.29),(.048,a)]
         ids=[v((r*cos(t),1.245+r*sin(t),-.51+.74*r*r),'Head') for r,t in shape]
         face(ids[::-1],'BellShadow')
-    jewel(0,1.245,-.511,.068,.089,'BellGold','Head')
+    if person=='spirit': jewel(0,1.245,-.511,.068,.089,'BellGold','Head')
     # Inset compass dial around the back emblem.
     for r in [.187,.207]:
         path=[(r*cos(tau*i/48),1.232+r*sin(tau*i/48),-.499+.777*r*r-.018*cos(tau*i/48)**2)
@@ -356,6 +365,33 @@ def sash(side,key):
         prev=loop
     face(prev[::-1],'BellGold')
 
+def lop(side,joint):
+    # Up, over, and down past the cheek, with a soft round end.
+    path=[(.22,1.41,.075,.07,0),(.30,1.54,.105,.085,0),(.42,1.625,.115,.085,0),(.56,1.61,.122,.078,.25),
+          (.665,1.49,.140,.070,.8),(.715,1.32,.158,.064,1),(.728,1.15,.165,.060,1),(.722,1.00,.140,.052,1),(.712,.915,.075,.036,1),(.708,.885,.012,.010,1)]
+    prev=None
+    for j,(x,y,w,d,tip) in enumerate(path):
+        a,b=path[max(0,j-1)],path[min(len(path)-1,j+1)]
+        tx,ty=side*(b[0]-a[0]),b[1]-a[1]; n=(tx*tx+ty*ty)**.5; tx/=n; ty/=n
+        ids=[]
+        for k in range(24):
+            t=k*tau/24
+            dent=max(0,side*0+sin(t))**3*(.034 if 4<=j<=7 else .008)
+            ids.append(v((side*x+ty*w*.9*cos(t),y-tx*w*.9*cos(t),-.03+.035*(j/9)+d*sin(t)-dent),{joint:1-tip,joint+'Tip':tip}))
+        if prev is not None:
+            for k in range(24):
+                n=(k+1)%24; tint='BellIvory'
+                if j==3: tint='BellGold'
+                if 5<=j<=8 and abs(k-5.5)<(2.5 if j==8 else 3.5): tint='BellScarf'
+                face((prev[k],ids[k],ids[n],prev[n]),tint)
+        else: face(ids,'BellIvory')
+        prev=ids
+    face(prev[::-1],'BellIvory')
+    # One ear has been sewn back on at some point.
+    if side>0:
+        for k in range(4): thread((.60+.035*k,1.33-.012*k,.062),(.615+.035*k,1.27-.012*k,.062),'BellStitch',joint+'Tip')
+    bead((side*.735,.985,.03),(.036,.044,.036),'BellGold',joint+'Tip',10)
+
 def geometry():
     bones['Body']=(None,(0,0,0),.7)
     bones['Head']=('Body',drawn((0,1.2,0)),.4)
@@ -366,13 +402,13 @@ def geometry():
     for side,key in [(-1,'Left'),(1,'Right')]:
         bones['Ear'+key]=('Head',drawn((side*.25,1.46,0)),.42)
         bones['Arm'+key]=('Body',(side*.293,.705,.035),.28)
-        bones['Ear'+key+'Tip']=('Ear'+key,drawn((side*.293,1.798,-.044)),.23)
+        bones['Ear'+key+'Tip']=('Ear'+key,drawn((side*.293,1.798,-.044) if person=='spirit' else (side*.60,1.57,-.02)),.23)
         bones['Arm'+key+'Elbow']=('Arm'+key,(side*.35,.555,.043),.117)
         bones['Arm'+key+'Wrist']=('Arm'+key+'Elbow',(side*.362,.44,.053),.075)
         bones['Leg'+key]=(None,(side*.155,.366,0),.135)
         bones['Leg'+key+'Knee']=('Leg'+key,(side*.155,.231,0),.116)
         bones['Leg'+key+'Ankle']=('Leg'+key+'Knee',(side*.155,.115,0),.103)
-        ear(side,'Ear'+key)
+        (ear if person=='spirit' else lop)(side,'Ear'+key)
         limb(side,'Arm'+key,'Leg'+key)
         prior = 'Body'
         for i in range(7):

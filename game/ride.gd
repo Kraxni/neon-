@@ -532,7 +532,7 @@ func begin(from):
 func pace(): return style.pace*[.86,1.0,1.1][game.options.level]*maxf(.74,1.0-.05*maxi(0,tries-1))
 
 func steer():
-	return game.move_input().rotated(Vector3.UP,-saga.bearing())
+	return saga.duo.steer().rotated(Vector3.UP,-saga.bearing())
 
 func hop():
 	if style.form=="air" or falling>0: return

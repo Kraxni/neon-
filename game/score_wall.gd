@@ -110,5 +110,5 @@ func tick(dt):
 	if age>=0 and previous<0: game.sound.cue_at("downbeat",origin,.86,-8)
 	update_sheet()
 	if age>=0 and not spent:
-		spent = game.test_zone(danger(game.player.position,was),danger(game.dodge_origin,was),caster)
+		spent = game.saga.duo.all(func(): return game.test_zone(danger(game.player.position,was),danger(game.dodge_origin,was),caster))
 	return distance>length

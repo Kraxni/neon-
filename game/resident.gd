@@ -227,7 +227,7 @@ func fly_toast(dt):
 		game.flair.wave(b.to,"ffb36a",2.4,.3)
 		game.flair.puff(b.to,6,2.8,"d99a5a",.3)
 		game.sound.cue_at("plate",b.to,1.5,-10)
-		if absf(game.spirit.position.y)<1.1: game.test_hit(b.to,1.1,1.6,0.0,self)
+		game.test_low(1.1,b.to,1.1,1.6,0.0,self)
 		scrap(b)
 		bakes.remove_at(i)
 
@@ -263,7 +263,7 @@ func stoker(dt,distance,dir,others):
 					game.flair.wave(position,"fff3e0",6.0,.4)
 					game.flair.puff(position,12,6.5,"f6f8ff",.6)
 					game.sound.cue_at("slam",position,1.5,-7)
-					if absf(game.spirit.position.y)<1.0: game.test_hit(position,2.9,1.6,0.0,self)
+					game.test_low(1.0,position,2.9,1.6,0.0,self)
 				else:
 					state = "blow"
 					timer = SWEEP
@@ -278,12 +278,7 @@ func stoker(dt,distance,dir,others):
 			for i in 2:
 				var far = randf()*reach
 				game.flair.add(game.flair.PUFF,position+way*(.9+far*.2)+Vector3.UP*1.1*size,"f4f8ff" if i==0 else "ffd9b0",.3+.16*far/JET,.34,way*(9+4*randf()),2.2,1.2)
-			var spot = Map.flat(game.player.position-position)
-			var along = spot.dot(way)
-			var old = Map.flat(game.dodge_origin-position)
-			var reached = along>.3 and along<reach and (spot-way*along).length()<.34+.08*along and game.spirit.position.y<1.15
-			var was = old.dot(way)>.3 and old.dot(way)<reach and (old-way*old.dot(way)).length()<.7
-			if reached or was: game.test_zone(reached,was,self)
+			game.saga.duo.all(scald.bind(way,reach))
 			if timer<=0 and state=="blow":
 				state = "stuck"
 				timer = 1.3
@@ -331,7 +326,7 @@ func worm(dt,distance,dir,others):
 				game.flair.puff(position,12,5.5,"fff6e4",.44)
 				game.sound.cue_at("slam",position,1.35,-6)
 				if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.06)
-				if game.spirit.position.y<1.7: game.test_hit(position,1.45,2.0,0.0,self)
+				game.test_low(1.7,position,1.45,2.0,0.0,self)
 		"leap":
 			hop = 1.7*sin(PI*clampf(timer/.5,0,1))
 			if timer<=0:
@@ -407,7 +402,7 @@ func cock(dt,distance,dir,others):
 				game.flair.wave(position,"dff6ff",6.2,.36)
 				game.flair.puff(position,12,7.0,"e8fbff",.5)
 				game.sound.cue_at("dash",position,.7,-4)
-				if game.spirit.position.y<1.9: game.test_hit(position,2.75,2.2,0.0,self)
+				game.test_low(1.9,position,2.75,2.2,0.0,self)
 		"gust":
 			if timer<=0 and state=="gust":
 				state = "dizzy"
@@ -542,6 +537,14 @@ func metronome(dt,distance,dir,others):
 
 func tempo(): return .62 if furious else (.86 if hp<maximum*.5 else 1.08)
 
+func scald(way,reach):
+	var spot = Map.flat(game.player.position-position)
+	var along = spot.dot(way)
+	var old = Map.flat(game.dodge_origin-position)
+	var reached = along>.3 and along<reach and (spot-way*along).length()<.34+.08*along and game.spirit.position.y<1.15
+	var was = old.dot(way)>.3 and old.dot(way)<reach and (old-way*old.dot(way)).length()<.7
+	if reached or was: game.test_zone(reached,was,self)
+
 func chime():
 	var n = kit.node(self)
 	kit.part(n,"line",Vector3.ZERO,Vector3(1,1,1),"ff4a6a",1)
@@ -564,15 +567,19 @@ func spread(dt):
 		h.node.scale = Vector3(h.r,1,h.r)
 		var a = h.r*7
 		for j in 3: game.flair.add(game.flair.PUFF,h.at+Vector3(cos(a+j*2.1),.12,sin(a+j*2.1))*Vector3(h.r,1,h.r),"ffd0c0",.2,.25,Vector3.UP,1.5)
-		var gap = Map.flat(game.player.position-h.at).length()
-		if not h.spent and gap>before-.35 and gap<h.r+.3:
-			var low = game.spirit.position.y<.55
-			if low or game.dash>0:
-				game.test_zone(low,game.perfect_window>0,self)
-				h.spent = low
+		game.saga.duo.all(hummed.bind(h,before))
 		if h.r>HUM or h.r>Map.radius(stage)*1.7:
 			h.node.queue_free()
 			hoops.remove_at(i)
+
+func hummed(h,before):
+	var mark = "spent" if game.saga.duo.side==0 else "spent_two"
+	var gap = Map.flat(game.player.position-h.at).length()
+	if h.get(mark,false) or gap<=before-.35 or gap>=h.r+.3: return
+	var low = game.spirit.position.y<.55
+	if low or game.dash>0:
+		game.test_zone(low,game.perfect_window>0,self)
+		h[mark] = low
 
 # Whoever can hear it keeps up.
 func conduct(dt,others):

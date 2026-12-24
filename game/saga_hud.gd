@@ -202,6 +202,7 @@ func illustrate(h):
 func rush(h):
 	var r = saga.flight.rush if saga.flight else saga.pursuit
 	corner(h)
+	second(h)
 	if saga.bark_time>0: bark(h)
 	if game.message_time>0: h.toast()
 	var riding = r.get("on")==true
@@ -233,6 +234,7 @@ func play(h):
 	h.combat()
 	marker(h)
 	corner(h)
+	second(h)
 	h.surge_meter()
 	h.wheel()
 	steel(h)
@@ -247,6 +249,72 @@ func play(h):
 		h.words("%d hits"%b.streak,Vector2(1130,330),roundi(34*pop),h.GOLD,true,h.display,7)
 		h.line(Vector2(1070,346),Vector2(1070+120*b.streak_time/2.6,346),h.GOLD,3)
 	if game.message_time>0 and saga.letter_time<=0: h.toast()
+
+# The other player: school, hearts, nova, and how to be helped up.
+func second(h):
+	var duo = saga.duo
+	if not duo.on: return
+	var el = duo.their(&"element")
+	var most = game.max_hearts()
+	var left = duo.their(&"health")
+	var p = Vector2(56,500)
+	var tint = Color(Map.COLORS[el])
+	var width = 26*most+64
+	h.band(p+Vector2(width*.5+4,0),width,40,h.GLASS,14)
+	h.circle(p,28,h.NIGHT)
+	h.rim(p,25,tint,2.4)
+	h.emblem(p,18,el,tint)
+	var surge = duo.their_hands(&"surge")
+	if surge>0: h.draw_arc(p,25,-PI/2,-PI/2+TAU*surge,48,h.GOLD,3.6,true)
+	for i in most:
+		h.draw_set_transform(p+Vector2(48+26*i,0),0,Vector2.ONE*.86)
+		h.heart(Vector2.ZERO,i<left)
+	h.draw_set_transform(Vector2.ZERO)
+	h.words("Dally",p+Vector2(34,-27),16,h.GOLD,false,h.display,5)
+	if surge>=1: h.words(["Full: nova!","Left stick: nova!"][int(duo.device>=0)],p+Vector2(34+h.measure("Dally",16,h.display)+14,-27),15,h.PEARL,false,null,4)
+	if duo.fresh>0 and saga.bark_time<=0:
+		var fade = minf(1,duo.fresh)
+		var rows = duo.keys()
+		h.band(Vector2(196,166+rows.size()*13),354,rows.size()*26+34,Color(h.GLASS,.92*fade),16)
+		for i in rows.size():
+			h.words(rows[i][0],Vector2(42,176+i*26),16,Color(h.GOLD,fade),false,null,0,140)
+			h.words(rows[i][1],Vector2(192,176+i*26),16,Color(h.PEARL,fade),false,null,0,164)
+	for i in 2: over(h,i)
+
+func over(h,i):
+	var duo = saga.duo
+	var at = duo.at(i)+Vector3.UP*(2.05 if not duo.out[i] else 1.9)
+	if game.camera.is_position_behind(at) or i==1 and duo.carried: return
+	var p = game.camera.unproject_position(at)
+	if not duo.out[i]:
+		if game.battle.enemies.is_empty() and duo.fresh<=0: return
+		var tint = Color(Map.COLORS[game.element if i==0 else duo.their(&"element")])
+		h.poly(p,[[-9,-9],[9,-9],[0,5]],h.NIGHT,1.35)
+		h.poly(p,[[-9,-9],[9,-9],[0,5]],tint)
+		return
+	h.circle(p,30,h.NIGHT)
+	h.draw_arc(p,25,-PI/2,-PI/2+TAU*maxf(.001,duo.wait[i]/duo.WAIT),48,Color(h.DIM,.6),3,true)
+	h.draw_arc(p,25,-PI/2,-PI/2+TAU*maxf(.001,duo.help[i]/duo.HELP),48,h.GOLD,6,true)
+	h.heart(p,duo.help[i]>0)
+	if duo.help[i]<=0: h.words("Stand close",p+Vector2(0,-40),17,h.GOLD,true,null,5)
+
+# Somebody else sits down.
+func invite(h):
+	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("0c1228af"))
+	h.band(Vector2(640,350),1060,560,Color("0c1531ee"),46)
+	h.words("Two at once",Vector2(640,142),44,h.PAPER,true,h.display,6)
+	h.words("A friend plays Dally, on this screen, for as long as they like.",Vector2(640,180),20,h.PEARL)
+	var sides = [["With a controller","Press A on it now",saga.duo.keys(0)],["On this keyboard","Player one keeps the mouse",saga.duo.keys(-1)]]
+	for i in 2:
+		var x = 146+508*i
+		h.band(Vector2(x+240,357),484,288,Color("1a2348"),18)
+		h.words(sides[i][0],Vector2(x+240,250),24,h.GOLD,true,h.display)
+		h.words(sides[i][1],Vector2(x+240,278),17,h.DIM)
+		var rows = sides[i][2]
+		for j in rows.size():
+			h.words(rows[j][0],Vector2(x+26,312+j*27),18,h.GOLD,false,null,0,206)
+			h.words(rows[j][1],Vector2(x+244,312+j*27),18,h.PEARL,false,null,0,220)
+	buttons(h,game.menu_items(),Vector2(640,548),54)
 
 # A fight's result, one line, gone before the next step.
 func outcome(h):
@@ -541,6 +609,7 @@ func draw(h):
 		"coats": saga.board.coats(h)
 		"result": saga.board.result(h)
 		"talk": talk(h)
+		"invite": invite(h)
 		"play":
 			if not saga.active: return false
 			if game.spirit.hurt>0: h.hurt_veil()

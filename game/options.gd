@@ -187,4 +187,4 @@ func give_key(code):
 # --- Gamepad --------------------------------------------------------------
 
 func shake(weak,strong,seconds):
-	if rumble and game.pad: Input.start_joy_vibration(game.PAD,weak,strong,seconds)
+	if rumble and game.pad: Input.start_joy_vibration(game.port,weak,strong,seconds)

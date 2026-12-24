@@ -31,6 +31,8 @@ var kit
 var cast = preload("res://game/saga_cast.gd").new()
 var page = preload("res://game/saga_hud.gd").new()
 var board = preload("res://game/notice_board.gd").new()
+# The second player, while there is one.
+var duo = preload("res://game/duo.gd").new()
 var world = null
 var active = false
 var level = HUB
@@ -136,6 +138,8 @@ func setup(world_game):
 	cast.game = game
 	page.setup(self)
 	board.setup(self)
+	add_child(duo)
+	duo.setup(self)
 	direction.setup(self)
 	game.add_child(spills)
 	spills.setup(game)
@@ -287,6 +291,7 @@ func power():
 
 func close():
 	# Hand the scene back to the title screen.
+	duo.leave()
 	active = false
 	outing = null
 	game.spirit.robe()
@@ -352,6 +357,7 @@ func respawn():
 	report = null
 	game.battle.surge = 0
 	game.battle.clear()
+	duo.arrive()
 	game.quiet = true
 	game.sound.play_song(false)
 	game.invincible = 1.25
@@ -376,6 +382,9 @@ func dismount():
 	latched = null
 	unlatch = false
 	game.player.basis = Basis.IDENTITY
+
+# Either hero counts as weight on a board.
+func bears(plat): return is_same(stand,plat) or duo.bears(plat)
 
 func bearing(): return latched if latched!=null else game.camera.yaw
 
@@ -501,8 +510,7 @@ func smashed(tag):
 
 func light(item):
 	checkpoint = item.id
-	game.heal()
-	game.heal()
+	duo.each(func(): for i in 2: game.heal())
 	game.sound.cue_at("fire",item.p,1.2,-4)
 	game.burst(item.p+Vector3.UP*1.6,"ffc24e",26,3)
 	game.shout("Lantern lit",1.4)
@@ -665,6 +673,7 @@ func helping():
 
 func enter_arena(a):
 	arena = a
+	if duo.on and Map.flat(duo.hero(1).position-a.center).length()>a.radius-1.0: duo.fetch()
 	if helping()>0:
 		game.health += helping()
 		bark_rest = 0
@@ -752,8 +761,9 @@ func wave_done():
 		if not world.props.any(func(q): return q.kind=="person" and q.who=="bombazine" and q.get("guest",false)): world.guest("bombazine",a.center+Vector3(-3.4,0,-1),PI/2)
 	game.quiet = true
 	# Between champions the outing has its own sums.
-	if outing==null: game.heal()
-	game.health = mini(game.health,max_hearts())
+	if duo.on: for i in 2: duo.rise(i,1)
+	if outing==null: duo.each(func(): game.heal())
+	duo.each(func(): game.health = mini(game.health,max_hearts()))
 	game.sound.play_song(false)
 	game.sound.flourish("triumph" if a.boss else "clear",level)
 	game.spirit.acting.rejoice()
@@ -790,7 +800,7 @@ func upheaval(foe):
 func boss_shift():
 	boss_phase = boss.phase
 	comebacks = 0
-	for i in game.options.terms().breath: game.heal()
+	for i in game.options.terms().breath: duo.each(func(): game.heal())
 	upheaval(boss)
 	var title = boss.guardian.name_tag
 	for e in BOSSES[title].company: summon(e)
@@ -840,6 +850,7 @@ func speak(list,then=Callable()):
 	game.blade.reset()
 	game.speed = Vector3.ZERO
 	game.mode = "talk"
+	duo.due = true
 	direction.begin()
 	begin_line()
 
@@ -1018,6 +1029,7 @@ func end_scene():
 		wick.mood = ""
 		wick.pose = ""
 	game.mode = "play"
+	duo.resume()
 	game.attack_buffer = false
 	game.use_buffer = false
 	game.invincible = maxf(game.invincible,.7)
@@ -1054,6 +1066,7 @@ func figure(who):
 
 func talk_tick(dt):
 	see_out(dt)
+	duo.listen(dt)
 	var text = words()
 	var who = "hero" if asking() else lines[line][0]
 	var was = int(shown)
@@ -1148,6 +1161,8 @@ func fall(dt):
 	if feet<safe_point.y-FALL_DEPTH: slip()
 
 func slip():
+	# The second player never costs anybody a heart by falling.
+	if duo.side==1: return duo.fetch()
 	if pursuit and pursuit.state=="run": return pursuit.slipped()
 	falls += 1
 	level_falls += 1
@@ -1342,12 +1357,12 @@ func tick_cuts(dt):
 				var spot = c.at+c.dir*(k-7)*c.span*.066+Vector3.UP*.15
 				game.flair.add(game.flair.LINE,spot,"fff4e0",.05,.3,Vector3.UP*randf_range(5,9)+side*randf_range(-3,3),.4,2.0,6.0,7)
 				if k%3==0: game.flair.add(game.flair.STAR,spot+Vector3.UP*.4,"fff0dc",.5,.2,Vector3.ZERO,1.7,0)
-			var gap = Map.flat(game.player.position-c.at)
-			var off = (gap-c.dir*gap.dot(c.dir)).length()
 			game.sound.cue_at("plate",c.at,1.9,-2)
 			game.camera.shake = maxf(game.camera.shake,.1)
 			for k in 9: game.burst(c.at+c.dir*(k-4)*c.span*.11+Vector3.UP*.4,"fff3dc",5,3)
-			if off<.85 and game.spirit.position.y<1.5: game.test_hit(game.player.position,.6,INF,0.0,boss if is_instance_valid(boss) else null)
+			duo.all(func():
+				var over = Map.flat(game.player.position-c.at)
+				if (over-c.dir*over.dot(c.dir)).length()<.85 and game.spirit.position.y<1.5: game.contact(game.player.position,.6,INF,0.0,boss if is_instance_valid(boss) else null))
 		if c.age>.95: c.node.scale = Vector3(maxf(.02,1.7*(1-pow((c.age-.95)/.25,2))),1,1)
 		if c.age>1.2:
 			c.node.queue_free()
@@ -1522,6 +1537,7 @@ func menu_items(mode):
 			for pair in preload("res://game/arsenal.gd").FORMS:
 				for f in pair: list.append(f[0])
 			return list+["Back to the counter"]
+		"invite": return ["On this keyboard","Back"]
 		"tally": return ["On to the Waiting Room","Play this hour again"]
 	return board.items(mode)
 
@@ -1550,6 +1566,16 @@ func activate(choice):
 		"Save and return to title":
 			save()
 			close()
+		"Play with a friend":
+			game.previous = "pause"
+			game.mode = "invite"
+			game.slot = 0
+		"On this keyboard":
+			game.mode = "play"
+			duo.join(-1)
+		"Player two leaves":
+			duo.leave()
+			game.mode = "play"
 		"Leave the counter": game.mode = "play"
 		"The workbench":
 			game.mode = "smith"

@@ -953,6 +953,8 @@ func run():
 		stagecraft()
 		resume()
 	s.begin(false)
+	# The whole hour again with a second hero at the side: -- --hour=3 --two
+	if "--two" in OS.get_cmdline_user_args(): s.duo.join(-1)
 	if only>0:
 		s.done = only
 		s.enter(only)

@@ -232,7 +232,7 @@ func crowded(others):
 	var busy = 0
 	for ally in others:
 		if ally!=self and ally.hp>0 and ally.state in ["tell","charge","leap","blow","serve","mound","inhale"]: busy += 1
-	return busy>=(3 if role==INKLING else 2)
+	return busy>=(3 if role==INKLING else 2)+int(game.saga.duo.on)
 
 func apart(others,dt):
 	for other in others:
@@ -510,7 +510,7 @@ func brute(dt,distance,dir,others):
 				game.camera.punch(Vector3.DOWN,.8)
 				game.sound.cue_at("slam",position,.95,-4)
 				if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.13)
-				if absf(game.spirit.position.y)<1.0: game.test_hit(position,2.7,1.4,0.0,self)
+				game.test_low(1.0,position,2.7,1.4,0.0,self)
 				for other in others:
 					if other!=self and other.hp>0 and Map.flat(other.position-position).length()<2.7: other.push(Map.flat(other.position-position).normalized()*1.4)
 

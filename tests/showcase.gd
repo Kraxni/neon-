@@ -513,6 +513,48 @@ func moments():
 			saga.respawn()
 			tick(3)
 
+# Two at once: the page that asks, a fight, somebody down, and a ride.
+func pair():
+	var saga = game.saga
+	var duo = saga.duo
+	saga.enter(3)
+	saga.end_scene()
+	game.mode = "invite"
+	await capture("two_invite")
+	game.mode = "play"
+	if not duo.join(-1):
+		printerr("Nobody joined")
+		failures += 1
+		return
+	duo.fresh = 0
+	var ring = saga.world.arenas[0]
+	saga.place_hero(ring.center+Vector3(-2.6,0,2))
+	saga.enter_arena(ring)
+	tick(90)
+	duo.put(ring.center+Vector3(2.6,0,1.6),Vector3.FORWARD)
+	tick(40)
+	duo.within(func(): game.attune(1,false))
+	for i in 3:
+		game.blade.press()
+		duo.within(func(): game.blade.press())
+		tick(7)
+	await capture("two_fight")
+	duo.within(func():
+		game.invincible = 0
+		game.dash = 0
+		game.health = 1
+		game.hurt_player())
+	game.invincible = 4
+	saga.place_hero(duo.hero(1).position+Vector3(-1.2,0,.4))
+	tick(45)
+	await capture("two_help")
+	if not duo.out[1]:
+		printerr("Dally is not down")
+		failures += 1
+	duo.leave()
+	saga.respawn()
+	tick(3)
+
 # The story brings its own score. Every hour must be audible and never clip.
 func story_sound_check(monitor):
 	game.saga.begin(false)
@@ -634,6 +676,7 @@ func sound_check():
 	game.sound.effects_level = 4
 	await story_sound_check(monitor)
 	await moments()
+	await pair()
 	for speaker in game.sound.get_children()+game.sound.story.get_children():
 		if "bus" in speaker: speaker.bus = "Master"
 	AudioServer.remove_bus(bus)

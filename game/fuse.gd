@@ -71,7 +71,7 @@ func explode():
 		var gap = Map.flat(foe.position-position)
 		if gap.length()>BLAST+foe.radius: continue
 		foe.blasted(70 if batted else 34,gap.normalized())
-	if not batted and absf(game.spirit.position.y)<1.6: game.test_hit(position,BLAST,INF,0.0,self)
+	if not batted: game.test_low(1.6,position,BLAST,INF,0.0,self)
 
 func step(dt,others):
 	animate(dt)

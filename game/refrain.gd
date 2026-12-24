@@ -82,9 +82,12 @@ func tick(dt):
 		n.show()
 		if prev<0: game.sound.cue_at("downbeat",n.position,1.24,-10)
 		entry.mat.set_shader_parameter("travel",radius)
-		if not entry.hit and game.spirit.position.y<.45:
+		game.saga.duo.all(func():
+			# A ring passes each player once.
+			var mark = "hit" if game.saga.duo.side==0 else "hit_two"
+			if entry.get(mark,false) or game.spirit.position.y>=.45: return
 			var inside = Map.flat(game.player.position-Map.center(entry.island)).length()<Map.radius(entry.island)
-			if inside and game.test_hit(n.position,.48,INF,radius,entry.owner): entry.hit = true
+			if inside and game.contact(n.position,.48,INF,radius,entry.owner): entry[mark] = true)
 		if radius>Map.radius(entry.island)+Map.flat(n.position-Map.center(entry.island)).length()+.7:
 			n.queue_free()
 			rings.remove_at(i)

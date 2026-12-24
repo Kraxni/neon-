@@ -88,7 +88,9 @@ func start(age,run,extra={}):
 	return act
 
 # True when the hero, or where they dodged from, stood in the bad place.
-func strike(inside,height=1.6):
+func strike(inside,height=1.6): game.saga.duo.all(caught.bind(inside,height))
+
+func caught(inside,height):
 	var low = game.spirit.position.y<height
 	var here = inside.call(game.player.position-center) and low
 	var there = inside.call(game.dodge_origin-center) and low
@@ -116,11 +118,14 @@ func sweep(dt):
 		h.node.rotation.y = h.angle
 		h.node.scale = Vector3(minf(1,h.age/1.4),1,1 if live else .3+.2*sin(h.age*30))
 		if not live: continue
-		var hero = Map.flat(game.player.position-center)
-		if hero.length()<1.0 or hero.length()>radius or game.spirit.position.y>.78: continue
-		var part = TAU/h.arms
-		var off = fposmod(atan2(-hero.z,hero.x)-h.angle+part*.5,part)-part*.5
-		if absf(sin(off))*hero.length()<.42 and absf(off)<1.2: game.test_zone(true,true,boss)
+		game.saga.duo.all(brushed.bind(h))
+
+func brushed(h):
+	var hero = Map.flat(game.player.position-center)
+	if hero.length()<1.0 or hero.length()>radius or game.spirit.position.y>.78: return
+	var part = TAU/h.arms
+	var off = fposmod(atan2(-hero.z,hero.x)-h.angle+part*.5,part)-part*.5
+	if absf(sin(off))*hero.length()<.42 and absf(off)<1.2: game.test_zone(true,true,boss)
 
 # --- The Hushkeeper: half the ring is a page about to be turned ------------
 
@@ -197,9 +202,11 @@ func drive(act,_dt):
 	var inside = func(v):
 		var gap = Map.flat(v-at)
 		return absf(gap.dot(ahead))<1.7 and absf(gap.cross(ahead).y)<1.12
-	if not "hero" in act.hurt and (inside.call(game.player.position-center) and game.spirit.position.y<1.9):
-		act.hurt.append("hero")
-		strike(inside,1.9)
+	game.saga.duo.all(func():
+		var who = "hero%d"%game.saga.duo.side
+		if who in act.hurt or not inside.call(game.player.position-center) or game.spirit.position.y>=1.9: return
+		act.hurt.append(who)
+		caught(inside,1.9))
 	# The traffic does not care whose side anybody is on.
 	for foe in game.battle.enemies:
 		if foe.hp<=0 or foe in act.hurt or not inside.call(foe.position-center): continue

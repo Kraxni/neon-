@@ -68,6 +68,9 @@ func silk(parent,mesh,x,y,z,w,h,d,rz=0.0):
 
 const EYE = Vector3(.124,-.004,.411)
 const SKIN = preload("res://art/spirit.glb")
+# Which body to put on. The second player brings another.
+var wear = SKIN
+var cloth = FABRIC
 const FABRIC = {
 	"BellIvory":"ffeaca", "BellShadow":"a6583e", "BellGold":"ffb94e",
 	"BellMask":"18162f", "BellBoot":"1d2347", "BellCoat":"233c79",
@@ -170,7 +173,7 @@ func watch(gap):
 
 func build(atelier):
 	kit = atelier
-	var model = SKIN.instantiate()
+	var model = wear.instantiate()
 	add_child(model)
 	rig = model.get_node("SpiritRig/Skeleton3D")
 	skin = rig.get_node("SpiritSkin")
@@ -181,7 +184,7 @@ func build(atelier):
 		var mat = ShaderMaterial.new()
 		mat.shader = FABRIC_SHADER
 		mat.set_shader_parameter("surface",SURFACES.get(label,0))
-		mat.set_shader_parameter("dye",Color(FABRIC[label]))
+		mat.set_shader_parameter("dye",Color(cloth[label]))
 		mat.set_shader_parameter("surfaces",preload("res://art/surfaces.png"))
 		materials[label] = mat
 		skin.set_surface_override_material(i,mat)

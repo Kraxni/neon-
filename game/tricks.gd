@@ -75,8 +75,8 @@ func couple(a,b):
 	pairs.append({"a":a,"b":b,"tilt":0.0,"ay":a.base.y,"by":b.base.y,"arm":arm,"reach":reach,"cords":cords})
 
 func weigh(pair,dt):
-	var on = w.saga.stand
-	var goal = 1.0 if is_same(on,pair.a) else (-1.0 if is_same(on,pair.b) else 0.0)
+	# With two players, one on each pan balances it.
+	var goal = float(w.saga.bears(pair.a))-float(w.saga.bears(pair.b))
 	var was = pair.tilt
 	pair.tilt = move_toward(pair.tilt,goal,dt*(.62 if goal!=0 else .9))
 	if goal!=0 and was==0 and pair.tilt!=0: w.game.sound.cue_at("plate",pair.a.p,.8,-10)
@@ -162,7 +162,7 @@ func balloon(plat,wide,deep):
 
 func rise(plat,dt):
 	var tall = plat.climb.length()
-	var on = is_same(w.saga.stand,plat)
+	var on = w.saga.bears(plat)
 	var was = plat.lift
 	plat.lift = move_toward(plat.lift,1.0 if on else 0.0,dt*(LIFT if on else 1.5)/tall)
 	if on and was==0: w.game.sound.cue_at("wind",plat.p,1.5,-14)
@@ -223,11 +223,11 @@ func hue(plat,wide,deep):
 	plat.fill = ride(plat,func(): kit.add("box",Vector3.DOWN*.1,Vector3(wide-.2,.2,deep-.2),Color(tint).lightened(.3).to_html(false),40))
 	plat.badge = kit.node(plat.node,Vector3(wide*.5-.1,.95,-deep*.5+.1))
 	kit.part(plat.badge,["WpnFire","WpnWater","WpnNature","WpnWind"][plat.school],Vector3.DOWN*.35,Vector3.ONE*.5,"ffffff",kit.CLAY)
-	plat.on = w.game.element==plat.school
+	plat.on = w.game.element==plat.school or w.saga.duo.wields(plat.school)
 	plat.full = float(plat.on)
 
 func tint(plat,dt):
-	plat.on = w.game.element==plat.school
+	plat.on = w.game.element==plat.school or w.saga.duo.wields(plat.school)
 	plat.full = move_toward(plat.full,float(plat.on),dt*7)
 	plat.fill.visible = plat.full>.02
 	plat.fill.scale = Vector3(maxf(.02,plat.full),1,maxf(.02,plat.full))

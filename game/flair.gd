@@ -13,7 +13,7 @@ var bits
 var shards = []
 var cut
 var cut_mesh = ImmediateMesh.new()
-var trails = [[],[]]
+var trails = [[],[],[],[]]
 # The same kind of cut, drawn by whoever is trying to hit you.
 var swipes = {}
 var travelled = 0.0
@@ -92,7 +92,7 @@ func dress(n,path):
 func reset():
 	shards.clear()
 	bits.multimesh.visible_instance_count = 0
-	trails = [[],[]]
+	trails = [[],[],[],[]]
 	swipes.clear()
 	cut_mesh.clear_surfaces()
 	for g in ghosts:
@@ -177,6 +177,7 @@ func quake(p,el,size=1.0):
 
 # --- The cut ------------------------------------------------------------------
 func slice(j,base,tip,tint,el,strength=1.0):
+	j += 2*game.saga.duo.side
 	var path = trails[j]
 	if not path.is_empty() and path[0]!=null: travelled += path[0][1].distance_to(tip)*.28
 	path.push_front([base,tip,0.0,Color(tint),el,strength,travelled])
@@ -184,6 +185,7 @@ func slice(j,base,tip,tint,el,strength=1.0):
 
 func sever(j):
 	# The next sample starts a new cut instead of joining the last one.
+	j += 2*game.saga.duo.side
 	if not trails[j].is_empty() and trails[j][0]!=null: trails[j].push_front(null)
 
 # A thrust has no arc to draw, so it leaves a streak of light and rings of

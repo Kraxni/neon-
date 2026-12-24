@@ -284,6 +284,10 @@ func run(dt):
 	game.camera.shake = maxf(game.camera.shake,.055*smoothstep(9.0,2.5,g))
 	if kind=="press": stamps(calm)
 	if g<(.25 if up() else 1.1): return caught()
+	if saga.duo.on:
+		# Whoever trails behind is carried out of harm's way.
+		var other = saga.duo.at(1)
+		if (other.y-front if up() else front-other.z)<(.25 if up() else 1.1): saga.duo.fetch()
 	if saga.grounded() and saga.stand and not saga.stand in plats and (done>.97 or h<to-.3 and not up()): escaped()
 
 func ruin(plat):
@@ -314,7 +318,7 @@ func stamps(dt):
 		if e.down and not was:
 			game.sound.cue_at("plate",plat.p,.7,0)
 			game.flair.puff(plat.p+Vector3.UP*.1,8,3.4,"fff0dc",.5)
-			if saga.stand==plat or w.over(plat,game.player.position,-.2) and absf(game.player.position.y+game.spirit.position.y-plat.p.y)<2.2: squash()
+			saga.duo.all(func(): if saga.stand==plat or w.over(plat,game.player.position,-.2) and absf(game.player.position.y+game.spirit.position.y-plat.p.y)<2.2: squash())
 
 func beat(plat): return fposmod(w.clock/2.7+plat.stamp,1.0)
 

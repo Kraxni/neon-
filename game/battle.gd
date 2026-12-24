@@ -102,6 +102,7 @@ func clear():
 	reset_chain()
 	refrain.reset()
 	arts.reset()
+	game.saga.duo.disarm()
 	for foe in enemies: foe.queue_free()
 	for shot in shots: shot.node.queue_free()
 	for fx in effects: fx.node.queue_free()
@@ -136,7 +137,7 @@ func enlist(foe,index,kind,element,p):
 	return foe
 
 func toughen(foe):
-	foe.maximum = maxi(1,roundi(foe.maximum*game.options.terms().hp))
+	foe.maximum = maxi(1,roundi(foe.maximum*game.options.terms().hp*(game.saga.duo.TOUGHER if game.saga.duo.on else 1.0)))
 	foe.hp = foe.maximum
 
 func toggle_lock():
@@ -446,11 +447,7 @@ func advance(dt,s):
 	if s.enemy:
 		# Test the travelled segment against the moving hurt volume. A late
 		# step must not skip over a well-timed evade or a nearby projectile.
-		var hero = game.player.position+Vector3.UP*(.86+game.spirit.position.y)
-		var old_hero = game.dodge_origin+Vector3.UP*(.86+game.dodge_air)
-		var touching = crosses(prior,n.position,hero,.61,.86)
-		if (touching and arts.block()) or game.test_zone(touching,game.perfect_window>0 and crosses(prior,n.position,old_hero,.61,.86),s.owner):
-			s.left = 0
+		if game.saga.duo.all(meets.bind(s,prior)): s.left = 0
 	else:
 		var hits = []
 		var segment = Map.flat(n.position-prior)
@@ -472,6 +469,13 @@ func advance(dt,s):
 				if s.element!=3: n.position = prior.lerp(n.position,hit[0])
 				strike(foe,s)
 				if s.left<=0: break
+
+func meets(s,prior):
+	var n = s.node
+	var hero = game.player.position+Vector3.UP*(.86+game.spirit.position.y)
+	var old_hero = game.dodge_origin+Vector3.UP*(.86+game.dodge_air)
+	var touching = crosses(prior,n.position,hero,.61,.86)
+	return (touching and arts.block()) or game.test_zone(touching,game.perfect_window>0 and crosses(prior,n.position,old_hero,.61,.86),s.owner)
 
 static func crosses(from,to,center,radius,height):
 	# Intersect the swept vertical interval and the horizontal footprint.
@@ -508,8 +512,8 @@ func echo(dt):
 	kit.part(echo_shot.node,"ReefDart",Vector3.ZERO,Vector3.ONE*.72,"8df2ff",30,Vector3(0,-PI/2,0))
 	game.sound.cue("tinkle",1.33,-14)
 
-func tick(dt,shooting):
-	echo(dt)
+# What one pair of hands goes through each tick, before and after the foes move.
+func wind(dt):
 	reticle = maxf(.0,reticle-dt)
 	heavy_rest = maxf(0,heavy_rest-dt)
 	if charging:
@@ -524,6 +528,14 @@ func tick(dt,shooting):
 	chain_time = maxf(0,chain_time-dt)
 	if chain_time<=0: combo = 0
 	cooldown -= dt
+
+func loose(shooting):
+	acquire()
+	if (heavy_ready or (shooting and not charging)) and game.mode=="play" and game.dash<=0: shoot()
+
+func tick(dt,shooting):
+	echo(dt)
+	wind(dt)
 	arts.tick(dt)
 	brawl.tick(dt)
 	# A perfect read slows everyone except the hero.
@@ -533,9 +545,10 @@ func tick(dt,shooting):
 		pace *= game.saga.outing.haste()
 		game.saga.outing.struck("")
 	# Champions are too large to stop altogether.
-	for foe in enemies: foe.step(maxf(pace,dt*.35) if foe.guardian else pace,enemies)
-	acquire()
-	if (heavy_ready or (shooting and not charging)) and game.mode=="play" and game.dash<=0: shoot()
+	if game.saga.duo.on: game.saga.duo.drive(enemies,pace,dt)
+	else:
+		for foe in enemies: foe.step(maxf(pace,dt*.35) if foe.guardian else pace,enemies)
+	loose(shooting)
 	for i in range(shots.size()-1,-1,-1):
 		var s = shots[i]
 		advance(pace if s.enemy else dt,s)
@@ -553,6 +566,7 @@ func tick(dt,shooting):
 		if aim==foe: aim=null
 		if locked==foe: locked=null
 		if challenger==foe: challenger=null
+		game.saga.duo.forget(foe)
 		enemies.remove_at(i)
 		if game.gifts&8: game.heal()
 		game.saga.on_kill(foe)
@@ -615,10 +629,13 @@ func mark_hit(foe,el,art=-1):
 					shot.left=0
 		return 24
 	if first<0 or el==first:
+		if first<0: foe.set_meta("noted",game.saga.duo.side)
 		foe.mark = el
 		foe.mark_timer = 2.65
 		return 0
 	foe.mark = -1
+	var pair = game.saga.duo.answered(foe)
+	if pair: game.saga.duo.reward(foe)
 	var key = (1<<el)|(1<<first)
 	if el==2 and art==1: arts.pollen(foe)
 	foe.chord = key
@@ -649,7 +666,7 @@ func mark_hit(foe,el,art=-1):
 					other.burn_clock = .44
 				elif other.is_husk(): other.push(-dir*1.24)
 				other.take_hit(24,0,dir)
-	return 31 if key in [5,9] else 19
+	return roundi((31 if key in [5,9] else 19)*(game.saga.duo.TOGETHER if pair else 1.0))
 
 func nova():
 	if surge<1.0 or game.dash>0: return
@@ -684,6 +701,7 @@ func nova():
 			if foe.kind!=2: foe.push(v.normalized()*2)
 	# Nova can finish a chord, but never feeds its own meter.
 	surge = 0.0
+	game.saga.duo.chorus()
 
 # The last blow against a champion gets the whole stage to itself.
 func finale(foe):
