@@ -556,7 +556,7 @@ func repay(blows):
 	if arena: comebacks += 1
 	game.heal()
 	game.battle.numbers.append({"pos":game.player.position+Vector3.UP*2.8,"text":"Took it back","life":.95,"strong":true})
-	game.sound.cue("chime",1.5,-7)
+	game.sound.cue("back",1.0,-9)
 	game.flair.add(game.flair.RING,game.player.position+Vector3.UP,"8ef6ff",.5,.4,Vector3.ZERO,3.6,0)
 
 func tick_owed(dt):

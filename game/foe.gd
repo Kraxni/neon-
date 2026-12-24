@@ -147,7 +147,7 @@ func break_guard():
 	if not guarded(): return
 	broken = 2.2
 	game.battle.numbers.append({"pos":position+Vector3.UP*2.4,"text":"Guard broken","life":.8,"strong":true})
-	game.sound.cue_at("plate",position,.94,-10)
+	game.sound.cue_at("crack",position,1.0,-6)
 
 # A knight reads plain cuts to the front. Heavy blows, arts and backs get through.
 func swat(dir):
@@ -156,7 +156,7 @@ func swat(dir):
 	clang = .22
 	timer = minf(timer,.12)
 	push(dir*.35)
-	game.sound.cue_at("plate",position,1.5,-9)
+	game.sound.cue_at("block",position,1.0,-7)
 	game.burst(position+Vector3.UP*1.1-dir*.6,"fff3c8",9,2.8)
 	if block_feedback<=0:
 		game.battle.numbers.append({"pos":position+Vector3.UP*2.2,"text":"Blocked","life":.6,"strong":false})
@@ -177,7 +177,7 @@ func interrupt():
 	if role==BROLLY and folded<=0:
 		folded = 2.8
 		game.battle.numbers.append({"pos":position+Vector3.UP*2.7,"text":"Folded","life":.8,"strong":true})
-		game.sound.cue_at("plate",position,1.25,-9)
+		game.sound.cue_at("crack",position,1.25,-8)
 	super.interrupt()
 
 # Turning a blow aside costs whoever threw it.
@@ -213,7 +213,7 @@ func show_tell(seconds,sound=1.0):
 	windup = timer
 	tell.show()
 	tell.scale = Vector3.ONE*(1+radius*.82)
-	game.sound.cue_at("warn",position,sound,-12)
+	game.sound.cue_at("tell",position,sound,-7)
 
 # Only so many may wind up at once, or a crowd stops being readable.
 func crowded(others):
@@ -394,7 +394,7 @@ func bonk():
 	broken = 0
 	recoil_speed -= Vector3.BACK*9
 	game.flair.sparks(position+Vector3.UP+charge_dir*.7,-charge_dir,10,"ffe08a",8,1.0)
-	game.sound.cue_at("plate",position,.75,-5)
+	game.sound.cue_at("block",position,.8,-5)
 	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.07)
 	game.battle.brawl.dazzle(self,1.0)
 	return true
@@ -496,7 +496,7 @@ func brute(dt,distance,dir,others):
 				game.flair.puff(position,12,6.0,"f2e2d4",.62)
 				game.flair.sparks(position+Vector3.UP*.3,Vector3.UP,10,"ffc58a",9,1.4)
 				game.camera.punch(Vector3.DOWN,.8)
-				game.sound.cue_at("plate",position,.45,-3)
+				game.sound.cue_at("slam",position,.95,-4)
 				if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.13)
 				if absf(game.spirit.position.y)<1.0: game.test_hit(position,2.7,1.4,0.0,self)
 				for other in others:

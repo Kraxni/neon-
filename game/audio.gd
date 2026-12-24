@@ -8,6 +8,12 @@ const SCORE = ["isles","guardian","bronze","blossom","kites","returning","proces
 const PARTS = ["bronze","blossom","kites","returning","procession","rill","breeze","tideglass","undercurrent"]
 const BASE_DB = [-7.5,-7.5,-20.0,-23.0,-25.0,-23.0,-18.0,-17.0]
 const REGION = [-1,2,3,4,5]
+# The noises of a fight, made by tools/blows.py. Several takes each: whichever
+# was heard last sits the next one out.
+const TAKES = {"swing_fire":3,"swing_water":3,"swing_nature":3,"swing_wind":3,"hit_fire":3,"hit_water":3,"hit_nature":3,"hit_wind":3,
+	"heavy":3,"parry":3,"block":3,"crack":3,"hurt":3,"pop":3,"slam":3,"slip":1,"rise":1,"tell":1,"back":1}
+const TOOLS = ["fire","water","nature","wind"]
+var heard = {}
 const VOLUMES = [0.0,.25,.50,.75,1.0]
 var music
 var tracks = []
@@ -40,6 +46,11 @@ func gain_db(level):
 func _ready():
 	rng.seed = 463501
 	silent_driver = DisplayServer.get_name()=="headless"
+	# A busy moment is allowed to be loud, never to crackle.
+	if AudioServer.get_bus_effect_count(0)==0:
+		var ceiling = AudioEffectHardLimiter.new()
+		ceiling.ceiling_db = -1.0
+		AudioServer.add_bus_effect(0,ceiling)
 	for id in ["isles","guardian","fire","water","nature","wind","jump","dash","hit","ouch","warn","foot","fall","chime","seed","shift","open","win"]+["story/clear","story/gift","story/triumph"]:
 		clips[id] = load("res://audio/"+id+".ogg")
 	for id in PARTS+["soil","timber","cobble","wading","tinkle","answer","plate","downbeat","warble","facet","dive"]:
@@ -48,6 +59,8 @@ func _ready():
 			sample.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			sample.loop_end = roundi(sample.get_length()*sample.mix_rate)
 		clips[id] = sample
+	for id in TAKES:
+		for i in TAKES[id]: clips["%s_%d"%[id,i]] = load("res://audio/combat/%s_%d.wav"%[id,i])
 	clips.isles.loop = true
 	clips.guardian.loop = true
 	for i in SCORE.size():
@@ -149,11 +162,18 @@ func mix(dt,game):
 		var side = Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)
 		cue_at("warble",game.player.position+side*7+Vector3.UP*3.25,rng.randf_range(.73,1.35),-24)
 
+func clip(id):
+	if not TAKES.has(id): return clips[id]
+	var i = 0
+	if TAKES[id]>1: i = (heard.get(id,0)+1+rng.randi()%(TAKES[id]-1))%TAKES[id]
+	heard[id] = i
+	return clips["%s_%d"%[id,i]]
+
 func cue(id,pitch=1.0,volume=-8.0):
 	if ending or effects_level==0 or silent_driver: return
 	var fx = voices[voice]
 	voice = (voice+1)%voices.size()
-	fx.stream = clips[id]
+	fx.stream = clip(id)
 	fx.pitch_scale = pitch
 	fx.set_meta("level",volume)
 	fx.volume_db = volume+gain_db(effects_level)
@@ -170,7 +190,7 @@ func cue_at(id,p,pitch=1.0,volume=-8.0):
 	source = (source+1)%space.size()
 	fx.position = p
 	fx.reset_physics_interpolation()
-	fx.stream = clips[id]
+	fx.stream = clip(id)
 	fx.pitch_scale = pitch
 	fx.set_meta("level",volume)
 	fx.volume_db = volume+gain_db(effects_level)

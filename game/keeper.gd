@@ -285,6 +285,7 @@ func take_hit(damage,el,dir):
 		state = "gone"
 		tell.hide()
 		trace.hide()
+		if is_husk(): game.sound.cue_at("pop",position,randf_range(.94,1.1),-8)
 		return
 	if guardian: guardian.shift_if_due()
 
@@ -497,7 +498,7 @@ func prepare(dir,distance):
 	attack_index += 1
 	tell.show()
 	tell.scale = Vector3.ONE*(1+radius*.82)
-	if is_husk(): game.sound.cue_at("warn",position,[1.08,1.26,1,1,.76,1.45][kind],-13)
+	if is_husk(): game.sound.cue_at("tell",position,[1.0,1.16,1,1,.76,1.3][kind],-8)
 	if guardian: game.sound.cue_at("warn",position,.85+phase*.08,-9)
 
 func strike():

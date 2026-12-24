@@ -124,7 +124,7 @@ func launch(foe,power):
 	foe.tell.hide()
 	foe.trace.hide()
 	game.battle.pulse(foe.position+Vector3.UP*.2,"fff3cf",3.0)
-	game.sound.cue_at("wind",foe.position,1.5,-9)
+	game.sound.cue_at("rise",foe.position,1.15,-11)
 
 func throw(foe,dir,force=THROW):
 	foe.flung = Map.flat(dir).normalized()*force
@@ -150,7 +150,7 @@ func full_stop(foe,dir):
 	game.battle.ribbons.hit(p,game.element,2.4,true)
 	for i in 3: game.battle.pulse(p+Vector3.UP*.2*i,Map.GOLD if i%2==0 else "ffffff",9.0-2*i)
 	game.burst(p,"fff3cf",34,5.2)
-	game.sound.cue("plate",.62,-4)
+	game.sound.cue("heavy",.86,-5)
 	game.sound.cue("chime",.8,-9)
 	if throwable(foe): throw(foe,dir,19)
 	foe.take_hit(105 if foe.guardian else 30+foe.maximum/4,foe.weak,dir)
@@ -181,7 +181,7 @@ func carry(foe,dt,others):
 			flourish("bowl",.8)
 			say(other,"Collision",.8)
 			game.battle.pulse(other.position+Vector3.UP,"ffd27a",4.2)
-			game.sound.cue_at("hit",other.position,.7,-6)
+			game.sound.cue_at("block",other.position,.72,-6)
 			game.hit_pause = maxf(game.hit_pause,.05)
 			dazzle(other,.45)
 			if other.has_method("explode"): other.swat(dir)
@@ -212,7 +212,7 @@ func carry(foe,dt,others):
 
 func slam(foe,others):
 	flourish("slam",.7)
-	game.sound.cue_at("plate",foe.position,.7,-5)
+	game.sound.cue_at("slam",foe.position,1.05,-6)
 	game.battle.pulse(foe.position+Vector3.UP*.2,Map.GOLD,6.4)
 	game.burst(foe.position+Vector3.UP*.3,"ffe7b9",18,3.6)
 	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.1)

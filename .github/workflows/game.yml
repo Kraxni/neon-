@@ -1,0 +1,64 @@
+name: Game
+# Every push plays the whole game from end to end without a screen, then builds
+# it for Windows and Linux. The builds are on the run's page, under Artifacts.
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: game-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  RELEASE: https://github.com/godotengine/godot/releases/download/4.8-stable
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot
+        run: |
+          curl -fsSL --retry 4 -o godot.zip "$RELEASE/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q godot.zip && sudo mv Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot && rm godot.zip
+      - name: Import
+        run: timeout 600 godot --headless --import --path .
+      - name: Play
+        run: |
+          failed=0
+          play() {
+            name="$1"; shift
+            if timeout 600 godot --headless --path . "$@" > "$name.log" 2>&1; then code=0; else code=$?; fi
+            if [ $code -ne 0 ] || grep -qE "SCRIPT ERROR|Parse Error" "$name.log"; then
+              echo "::error::$name failed (exit $code)"; grep -E "FAIL|ERROR|failed|failures" "$name.log" | head -20; failed=1
+            else echo "$name: $(grep -E 'checks|failures|ticks' "$name.log" | tail -1)"; fi
+          }
+          for suite in run combat options fights journey; do play "$suite" -s "tests/$suite.gd"; done
+          for hour in 0 1 2 3 4 5 6; do play "hour$hour" -s tests/story.gd -- "--hour=$hour"; done
+          exit $failed
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot and its export templates
+        run: |
+          curl -fsSL --retry 4 -o godot.zip "$RELEASE/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q godot.zip && sudo mv Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot && rm godot.zip
+          curl -fsSL --retry 4 -o templates.tpz "$RELEASE/Godot_v4.8-stable_export_templates.tpz"
+          to="$HOME/.local/share/godot/export_templates/4.8.stable"; mkdir -p "$to"
+          unzip -qj templates.tpz 'templates/linux_release.x86_64' 'templates/windows_release_x86_64*' 'templates/version.txt' -d "$to" && rm templates.tpz
+      - name: Build
+        run: |
+          mkdir -p build/linux build/windows
+          timeout 600 godot --headless --import --path .
+          godot --headless --path . --export-release "Linux" build/linux/Elementa.x86_64
+          godot --headless --path . --export-release "Windows Desktop" build/windows/Elementa.exe
+          test -s build/linux/Elementa.pck && test -s build/windows/Elementa.pck && test -s build/windows/Elementa.exe
+      - name: Start the Linux build once
+        run: timeout 120 build/linux/Elementa.x86_64 --headless --quit-after 120
+      - uses: actions/upload-artifact@v4
+        with: { name: Elementa-Windows, path: build/windows, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: Elementa-Linux, path: build/linux, if-no-files-found: error }

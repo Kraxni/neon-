@@ -338,7 +338,7 @@ func begin():
 		# Cross the floor to whoever is next instead of swinging at the air.
 		if game.saga.active and game.saga.arena: chase = clampf((gap.length()-foe.radius-move[2]*.55)/(move[1]+.05),0,26)
 		if chase>12: game.burst(game.player.position+Vector3.UP*.5,Map.COLORS[game.element],6,1.6)
-	game.sound.cue("dash",[1.5,1.65,1.4,1.0,1.8,1.2,1.1,1.8,.9][stance]*(.75 if tool==2 else 1.0),-17)
+	game.sound.cue("swing_"+game.sound.TOOLS[tool],[1.0,1.08,.94,.82,1.14,1.0,.9,1.16,.8][stance],-8)
 
 var last = -1
 var air = false
@@ -388,8 +388,7 @@ func parry(source):
 	game.invincible = maxf(game.invincible,.45)
 	game.hit_pause = .075
 	game.options.shake(.6,.3,.14)
-	game.sound.cue("plate",1.3,-7)
-	game.sound.cue("answer",1.25,-9)
+	game.sound.cue("parry",1.0,-6)
 	var p = game.player.position+Vector3.UP+game.spirit.facing*.6
 	guard = .26
 	game.flair.add(game.flair.STAR,p,"fff3c0",1.25,.24,Vector3.ZERO,1.3,0)
@@ -503,8 +502,8 @@ func spring():
 	game.flair.add(game.flair.RING,at,game.flair.PALE[game.element],.5,.3,Vector3.DOWN*2,3.2,0)
 	game.flair.sparks(at,Vector3.UP,12,"fff0cf",9,1.2)
 	game.camera.punch(Vector3.DOWN,.28)
-	game.sound.cue("jump",1.1+.07*mini(springs,6),-9)
-	game.sound.cue("hit",.8,-9)
+	game.sound.cue("rise",1.0+.07*mini(springs,6),-12)
+	game.sound.cue("hit_"+game.sound.TOOLS[tool],.9,-9)
 	game.spirit.launch(true)
 	return true
 
@@ -518,7 +517,7 @@ func land():
 	contact(p,3.1,PI,30,true,"plunge")
 	stuck = .24
 	game.flair.quake(p+game.spirit.facing*.7,game.element,.8)
-	game.sound.cue("plate",.72,-7)
+	game.sound.cue("slam",1.12,-8)
 	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.11)
 
 # The hero keeps moving while an art plays out.
@@ -537,7 +536,7 @@ func perform(dt):
 					if hits and Map.flat(foe.position-p).length()<3.4:
 						foe.burn_ticks = maxi(foe.burn_ticks,2)
 						foe.burn_clock = .44
-				game.sound.cue("dash",1.2+.08*act_beat,-14)
+				game.sound.cue("swing_fire",1.0+.06*act_beat,-9)
 				game.flair.wave(p,"ff8a45",3.2,.34)
 				for i in 7:
 					var a = TAU*i/7+act_beat
@@ -583,7 +582,7 @@ func perform(dt):
 				game.flair.rush(1.0)
 				game.camera.punch(Vector3.DOWN,.7)
 				game.hit_pause = maxf(game.hit_pause,.09)
-				game.sound.cue("plate",.5,-3)
+				game.sound.cue("slam",.86,-5)
 				if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.2)
 				var crowd = 0
 				for foe in game.battle.enemies:
@@ -607,7 +606,7 @@ func perform(dt):
 				game.flair.echo("b99bff",.8,.3)
 				for i in 3: game.flair.add(game.flair.CURL,p+Vector3(randf_range(-1.8,1.8),randf_range(.3,1.7),randf_range(-1.8,1.8)),"d9c8ff",.8,.34,Vector3.ZERO,1.6,0)
 				if last_one: game.flair.quake(p,3,1.1)
-				game.sound.cue("dash",1.5+.06*act_beat,-13)
+				game.sound.cue("swing_wind",1.0+.05*act_beat,-9)
 				act_dir = act_dir.rotated(Vector3.UP,2.4)
 				game.spirit.facing = act_dir
 			if act_age>1.1: act = -1
@@ -656,7 +655,9 @@ func tick(dt):
 		if stance==6: game.flair.add(game.flair.WAVE,game.player.position+Vector3.UP*.07,"fff2dc",.4,.36,Vector3.ZERO,4,0)
 		var hits = contact(game.player.position,move[2]+(1.1 if tool==1 and form()==1 else 0.0),move[3],move[4],blow in ["thrust","heavy","quake"],blow)
 		if blow=="quake": quake()
-		if hits>0: game.sound.cue("hit",[1.1,1.25,.95,.72,1.35,.9,.8,1.3,.6][stance]*(.7 if tool==2 else 1.0),-10)
+		if hits>0:
+			game.sound.cue("hit_"+game.sound.TOOLS[tool],[1.0,1.07,.95,.86,1.1,1.0,.92,1.1,.84][stance],-9)
+			if step==moves().size()-1: game.sound.cue("heavy",1.0,-9)
 		if game.saga.active:
 			act_dir = game.spirit.facing
 			var spot = game.player.position
@@ -720,7 +721,7 @@ func quake():
 	game.flair.quake(p,2,1.0)
 	game.flair.rush(.8)
 	game.camera.punch(Vector3.DOWN,.4)
-	game.sound.cue("plate",.55,-6)
+	game.sound.cue("slam",1.0,-7)
 	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.13)
 
 # --- The body ---------------------------------------------------------------

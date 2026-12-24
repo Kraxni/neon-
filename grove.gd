@@ -67,6 +67,7 @@ var message_time = 0.0
 var hit_pause = 0.0
 var lunge = Vector3.ZERO
 var fading = 0.0
+var last_thud = 0.0
 var last_save = 0.0
 var save_failed = false
 var melody = [0,1,2,3,0]
@@ -429,7 +430,10 @@ func hostile_shot(p,dir,boss):
 
 func hit_effect(p,damage,el,strong,victim=0):
 	burst(p,Map.COLORS[el],7,2.4)
-	sound.cue_at("hit",p,randf_range(.9,1.25),-13)
+	# One thud is enough for a blow that catches four of them.
+	if elapsed-last_thud>.05 or elapsed<last_thud:
+		last_thud = elapsed
+		sound.cue_at("hit_"+sound.TOOLS[clampi(el,0,3)],p,randf_range(.94,1.08)*(1.0 if strong else .9),-13)
 	camera.shake = maxf(camera.shake,.036 if strong else .016)
 	# Combine closely spaced streams of one Water cast into one readable value.
 	var combined = false
@@ -461,7 +465,7 @@ func test_zone(contact,previous_contact,source=null):
 		perfect_window = 0.0
 		battle.opportunity(source)
 		hit_pause = .055
-		sound.cue("answer",1.0,-8)
+		sound.cue("slip",1.0,-8)
 		battle.pulse(dodge_origin+Vector3.UP*.25,Map.GOLD,3.8)
 		burst(player.position+Vector3.UP,Map.GOLD,16,2.7)
 		return true
@@ -472,7 +476,8 @@ func hurt_player(from=Vector3.ZERO):
 	if mode!="play" or invincible>0 or dash>0: return
 	camera.shake = .154
 	battle.brawl.hurt()
-	sound.cue("ouch")
+	sound.cue("hurt",1.0,-5)
+	sound.cue("ouch",1.0,-13)
 	health-=1
 	invincible = options.terms().mercy
 	options.shake(.5,.9,.28)
