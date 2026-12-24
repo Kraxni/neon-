@@ -546,7 +546,7 @@ func pierce():
 		var off = Vector3(randf_range(-.35,.35),randf_range(-.3,.35),0).rotated(Vector3.UP,game.spirit.face)
 		game.flair.add(game.flair.LINE,p+dir*randf_range(.8,2.2)+off,game.flair.PALE[game.element],.045,.17,dir*16,1,0,0,24)
 	game.flair.add(game.flair.LINE,p+dir*1.7,Map.GOLD if crisp else tint(),.16,.15,dir*14,1,0,0,12)
-	for i in 3: game.flair.add(game.flair.RING,p+dir*(1.3+.8*i),game.flair.PALE[game.element],.16+.05*i,.18+.05*i,dir*3,2.6,0)
+	game.flair.lance(p-dir*.1,dir,move[2],game.element)
 
 # Leave the ground in the middle of a stroke and whoever was hit comes along.
 func hoist():

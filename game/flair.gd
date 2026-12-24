@@ -186,6 +186,22 @@ func sever(j):
 	# The next sample starts a new cut instead of joining the last one.
 	if not trails[j].is_empty() and trails[j][0]!=null: trails[j].push_front(null)
 
+# A thrust has no arc to draw, so it leaves a streak of light and rings of
+# parted air down its whole length.
+func lance(from,front,reach,element):
+	var side = front.cross(Vector3.UP)
+	# Two crossed ribbons, so the streak has width from behind and from the side.
+	for flat in 2:
+		var path = []
+		for k in 9:
+			var u = k/8.0
+			var wide = (side if flat==0 else Vector3.UP)*(.62 if flat==0 else .34)*sin(PI*clampf(u*.86+.08,0,1))
+			var p = from+front*(.5+(reach+.5)*(1.0-u))
+			path.append([p-wide,p+wide,SPAN*.62*u-.06,Color(HOT[element]),element,1.0,clock*3.0])
+		swipes["lance%d"%flat] = path
+	for k in 3: add(RING,from+front*reach*(.45+.3*k),HOT[element] if k==1 else PALE[element],.26+.06*k,.2+.04*k,front*2.0,2.2,2.0)
+	add(STAR,from+front*reach*1.05,"fffaf0",.42,.16,Vector3.ZERO,1.5,0)
+
 const SPAN = .17
 func draw_cuts(dt):
 	cut_mesh.clear_surfaces()
