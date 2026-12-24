@@ -8,6 +8,8 @@ A small spirit follows a lost sky ray through five floating islands. Wake the be
 
 The first entry on the title screen is a full story of its own. Yesterday was Monday and today is Wednesday. There is a day missing, and only a small spark called Wick seems to mind. Hour by hour the two of you climb back into it, to find out who took it, and why your hands know the way.
 
+![Some of the people you meet](docs/story_cast.jpg)
+
 ![Noon, wound a little too tight](docs/story_noon.png)
 
 The hours of the lost day have become places. There are seven of them, from Six in the Morning to The Last Minute, and one that should not exist. What you say to people along the way is remembered, and Tuesday can end in three ways.
