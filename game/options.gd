@@ -11,7 +11,7 @@ const HINTS = ["Choose the height and distance behind the spirit.","Adjust camer
 	"Mute the whole game without losing your mix.","Adjust the score, including its combat rhythm.",
 	"Adjust the world, menus, footsteps and attack cues.","Reverse vertical camera movement on mouse and stick.",
 	"Turn off the brief pause on strong hits and perfect dodges.","Free look: move the mouse to look, left click strikes, right click casts.",
-	"Choose the language of the whole game.","Gentle: more hearts, slower blows. Balanced: as intended. Fierce: tougher foes, faster blows.",
+	"Choose the language of the whole game.","Gentle: more hearts, slower blows, sword hits heal. Balanced: heavy blows cost two hearts. Fierce: faster, and no help.",
 	"Let the gamepad shake on hits, parries and explosions.","Makes conversations and letters easier to read.",
 	"Adds bright outlines and shapes, so no danger is told by colour alone.","Turn shadows off to gain a lot of speed.",
 	"Softens jagged edges. Costs some speed.","A lower limit keeps the computer cool and quiet.","Stops the picture from tearing.",
@@ -20,14 +20,22 @@ const HINTS = ["Choose the height and distance behind the spirit.","Adjust camer
 const MIXES = [MUSIC,NOISES,VOICES]
 const RATES = [0,30,60,120]
 const MODES = ["Gentle","Balanced","Fierce"]
-# How each difficulty bends a fight: foe strength, time to read a blow, room to
-# parry, hearts added, seconds of mercy after a hit, time to win a heart back, and hearts
-# given back whenever a champion changes its verse, and how much
-# dearer each heart won back in one fight gets.
+# How each difficulty bends a fight.
+#   hp      foe strength            tell    time to read a blow
+#   parry   room to parry           hearts  hearts added
+#   mercy   seconds of safety after being hit
+#   owed    time to win a heart back, and dear: how much dearer each one gets
+#   blows   whether plain hits win it back, or only a parry or a perfect dodge
+#   heavy   hearts a heavy blow takes
+#   breath  hearts given back when a champion changes its verse
+#   pause   seconds of quiet between two attacks
+#   crowd   how much of a wave may be on the floor at once
+#   rest    how long a champion is out of breath after its phrase
+#   tonic   seconds between two hearts won by tricks: flowers, manners, seeds
 const TERMS = [
-	{"hp":.72,"tell":1.32,"parry":1.55,"hearts":2,"mercy":2.1,"owed":1.5,"breath":2,"dear":0.0},
-	{"hp":1.0,"tell":1.0,"parry":1.0,"hearts":0,"mercy":1.4,"owed":1.0,"breath":1,"dear":1.5},
-	{"hp":1.3,"tell":.84,"parry":.85,"hearts":0,"mercy":1.1,"owed":.75,"breath":0,"dear":2.5}]
+	{"hp":.72,"tell":1.32,"parry":1.55,"hearts":2,"mercy":1.9,"owed":1.5,"breath":2,"dear":0.0,"blows":true,"heavy":1,"pause":.70,"crowd":2.6,"rest":4.4,"tonic":9.0},
+	{"hp":1.0,"tell":1.0,"parry":1.0,"hearts":0,"mercy":1.0,"owed":1.0,"breath":0,"dear":1.0,"blows":false,"heavy":2,"pause":.30,"crowd":3.1,"rest":3.5,"tonic":30.0},
+	{"hp":1.2,"tell":.84,"parry":.85,"hearts":0,"mercy":.8,"owed":.8,"breath":0,"dear":1.0,"blows":false,"heavy":2,"pause":.12,"crowd":3.8,"rest":2.8,"tonic":45.0}]
 var game
 var sheet = 0
 var level = 1

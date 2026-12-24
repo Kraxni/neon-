@@ -16,15 +16,17 @@ const HUB = -1
 const LAST = 6
 const LETTERS = 28
 # Every hour's champion: stamina, one phrase of attacks per phase, and company
-# that arrives with the later phases as [x, z, kind, element].
+# that arrives between phases as [x, z, kind, element]. A phrase is always
+# played in this order, and always ends out of breath. The last move of all of
+# them is the champion's own, so it is also the sign that the opening is near.
 const BOSSES = {
-	"Dame Nettle":{"hp":2300,"pages":[[Guardian.RUSH,Guardian.FAN],[Guardian.RUSH,Guardian.PULSE,Guardian.RUSH]],"company":[[-5,3,7,2],[5,3,7,2]]},
-	"The Overwinder":{"hp":5200,"pages":[[Guardian.RAIN,Guardian.RUSH],[Guardian.CROSS,Guardian.FAN,Guardian.RAIN],[Guardian.PULSE,Guardian.RUSH,Guardian.CROSS]],"company":[[-5,3,6,0],[5,3,6,0],[0,6,7,0]]},
-	"The Hushkeeper":{"hp":6200,"pages":[[Guardian.FAN,Guardian.VOLLEY],[Guardian.STAFF,Guardian.FAN],[Guardian.WHEEL,Guardian.DOUBLE,Guardian.FAN]],"company":[[-6,0,1,3],[6,0,10,3]]},
-	"Old Rush Hour":{"hp":5000,"pages":[[Guardian.PULSE,Guardian.VOLLEY],[Guardian.DOUBLE,Guardian.RUSH],[Guardian.STAFF,Guardian.PULSE,Guardian.CROSS]],"company":[[-6,2,5,2],[6,2,6,2],[0,6,7,2]]},
+	"Dame Nettle":{"hp":2300,"pages":[[Guardian.FAN,Guardian.RUSH],[Guardian.PULSE,Guardian.FAN,Guardian.RUSH]],"company":[[-5,3,7,2],[5,3,7,2]]},
+	"The Overwinder":{"hp":5200,"pages":[[Guardian.RAIN,Guardian.RUSH],[Guardian.HANDS,Guardian.RAIN,Guardian.RUSH],[Guardian.CROSS,Guardian.HANDS,Guardian.PULSE,Guardian.RUSH]],"company":[[-5,3,6,0],[5,3,6,0],[0,6,7,0]]},
+	"The Hushkeeper":{"hp":6200,"pages":[[Guardian.FAN,Guardian.BOOK],[Guardian.STAFF,Guardian.FAN,Guardian.BOOK],[Guardian.WHEEL,Guardian.DOUBLE,Guardian.FAN,Guardian.BOOK]],"company":[[-6,0,1,3],[6,0,10,3]]},
+	"Old Rush Hour":{"hp":5000,"pages":[[Guardian.PULSE,Guardian.TRAFFIC],[Guardian.TRAFFIC,Guardian.DOUBLE,Guardian.RUSH],[Guardian.STAFF,Guardian.TRAFFIC,Guardian.PULSE,Guardian.RUSH]],"company":[[-6,2,5,2],[6,2,6,2],[0,6,7,2]]},
 	"The Evening":{"hp":3600,"pages":[],"company":[]},
-	"The Unfiled":{"hp":5300,"pages":[[Guardian.RAIN,Guardian.PULSE],[Guardian.RUSH,Guardian.CROSS,Guardian.FAN],[Guardian.DOUBLE,Guardian.RAIN,Guardian.RUSH,Guardian.WHEEL]],"company":[[-6,1,7,1],[6,1,7,0],[0,6,5,2]]},
-	"Miss Almanac":{"hp":6600,"pages":[[Guardian.CUT,Guardian.FAN],[Guardian.CUT,Guardian.RAIN,Guardian.PULSE],[Guardian.STAFF,Guardian.CUT,Guardian.VOLLEY],[Guardian.CUT,Guardian.WHEEL,Guardian.CUT,Guardian.DOUBLE]],"company":[[-6,1,9,2],[6,1,5,3]]}}
+	"The Unfiled":{"hp":5300,"pages":[[Guardian.PULSE,Guardian.SQUARES],[Guardian.FAN,Guardian.SQUARES,Guardian.RUSH],[Guardian.DOUBLE,Guardian.WHEEL,Guardian.SQUARES,Guardian.RUSH]],"company":[[-6,1,7,1],[6,1,7,0],[0,6,5,2]]},
+	"Miss Almanac":{"hp":6600,"pages":[[Guardian.FAN,Guardian.CUT],[Guardian.RAIN,Guardian.PULSE,Guardian.CUT],[Guardian.STAFF,Guardian.VOLLEY,Guardian.CUT],[Guardian.WHEEL,Guardian.CUT,Guardian.DOUBLE,Guardian.CUT]],"company":[[-6,1,9,2],[6,1,5,3]]}}
 const FALL_DEPTH = 8.5
 var game
 var kit
@@ -72,6 +74,11 @@ var level_falls = 0
 var arena = null
 var wave = 0
 var wave_delay = 0.0
+# Whose move it is, and who is still waiting in the wings.
+var turns = preload("res://game/turns.gd").new()
+var understudies = []
+var entrance = 0.0
+var sheets = {}
 var boss = null
 var boss_phase = 0
 var ring_trick = null
@@ -145,6 +152,7 @@ func setup(world_game):
 	direction.setup(self)
 	game.add_child(spills)
 	spills.setup(game)
+	turns.setup(self)
 	volume = clampi(game.config.get_value("prefs","story_book",0),0,2)
 
 # --- Save and session -----------------------------------------------------
@@ -345,6 +353,8 @@ func spawn_point():
 func respawn():
 	if arena and game.health<=0 and outing==null: stumbles[arena.id] = stumbles.get(arena.id,0)+1
 	spills.clear()
+	understudies.clear()
+	turns.reset()
 	arena = null
 	boss = null
 	dismount()
@@ -605,10 +615,10 @@ var bruises = 0
 var fight_time = 0.0
 var report = null
 
-func bruise():
+func bruise(lost=1):
 	if not active: return
 	bruises += 1
-	if outing: outing.hurts += 1
+	if outing: outing.hurts += lost
 	owed = OWED*game.options.terms().owed if game.health>0 else 0.0
 	repaid = 0.0
 	# The blow that lands also clears a little air to stand up in.
@@ -616,11 +626,23 @@ func bruise():
 		var gap = Map.flat(foe.position-game.player.position)
 		if foe.hp>0 and foe.is_husk() and gap.length()<3.2: foe.push(gap.normalized()*.9)
 
-func price(): return OWED_BLOWS+minf(6,comebacks*game.options.terms().dear)
+# On Gentle any blow helps. Otherwise only a clean answer to an attack does.
+func by_blows(): return game.options.terms().blows or arena==null
+
+func price():
+	var dear = comebacks*game.options.terms().dear
+	return OWED_BLOWS+minf(6,dear) if by_blows() else 1.0+minf(3,dear)
 
 func repay(blows):
+	if by_blows(): settle_up(blows)
+
+# A parry, or a dodge at the very last moment.
+func answer():
+	if not by_blows(): settle_up(1.0)
+
+func settle_up(part):
 	if owed<=0 or not active: return
-	repaid += blows
+	repaid += part
 	if repaid<price(): return
 	owed = 0.0
 	if arena: comebacks += 1
@@ -629,8 +651,18 @@ func repay(blows):
 	game.sound.cue("back",1.0,-9)
 	game.flair.add(game.flair.RING,game.player.position+Vector3.UP,"8ef6ff",.5,.4,Vector3.ZERO,3.6,0)
 
+# Hearts from clever tricks. In a ring they come now and then, not all the time.
+var tonic_rest = 0.0
+func tonic():
+	if active and arena:
+		if tonic_rest>0 or game.health>=game.max_hearts(): return false
+		tonic_rest = game.options.terms().tonic
+	game.heal()
+	return true
+
 func tick_owed(dt):
 	owed = maxf(0,owed-dt)
+	tonic_rest = maxf(0,tonic_rest-dt)
 	if arena and wave_delay<=0: fight_time += dt
 	if report:
 		report.left -= dt
@@ -653,7 +685,7 @@ func struck(center,radius,el,facing):
 	return active and world.struck(center+Vector3.UP*.6,radius,el,facing)
 
 func on_parry():
-	if owns("thanks"): game.heal()
+	if owns("thanks"): tonic()
 	if active and randf()<.4: bark("wick",Script_.PARRIES.pick_random())
 
 func on_kill(foe):
@@ -670,10 +702,10 @@ func on_kill(foe):
 			farewells.append(figure)
 	if randf()<.16: bark("wick",Script_.CHEERS.pick_random())
 
-# Twice beaten in the same ring, the third try starts a little kinder. Never on Fierce.
+# Three times beaten in the same ring, the next try starts a little kinder. Never on Fierce.
 func helping():
 	if arena==null or outing or game.options.terms().hp>1.0: return 0
-	return clampi(stumbles.get(arena.id,0)-1,0,2)
+	return clampi(stumbles.get(arena.id,0)-2,0,2)
 
 func enter_arena(a):
 	arena = a
@@ -684,6 +716,9 @@ func enter_arena(a):
 		bark("wick","Again? Right. Take some of mine. I was only using it to be warm.")
 	bruises = 0
 	comebacks = 0
+	tonic_rest = 0.0
+	turns.reset()
+	understudies.clear()
 	fight_time = 0.0
 	game.battle.brawl.best = 0
 	wave = outing.first_wave(a) if outing else 0
@@ -722,28 +757,64 @@ func summon(e):
 
 func spawn_wave():
 	if arena==null: return
-	var list = queue_wave() if arena.endless else arena.waves[wave]
-	for e in list:
-		var foe = summon(e)
-		game.burst(foe.position+Vector3.UP,Map.COLORS[e[3]],14,2.6)
-		if foe.guardian:
-			boss = foe
-			boss_phase = 0
-			cast.dress(foe,arena.boss)
-			var card = BOSSES[arena.boss]
-			foe.maximum = card.hp
-			game.battle.toughen(foe)
-			if card.pages.size()>0: foe.guardian.arrange(card.pages)
-			world.dismiss_guests()
-			game.sound.play_song(true)
-			ring_trick = preload("res://game/stagecraft.gd").new()
-			add_child(ring_trick)
-			ring_trick.setup(self,foe,arena.boss,arena)
+	understudies = (queue_wave() if arena.endless else arena.waves[wave]).duplicate()
+	turns.reset()
+	entrance = 0.0
+	admit(true)
 	if boss==null and arena.waves.size()>1 and (outing==null or outing.kind!="trial") or arena.endless:
 		game.shout("Wave %d"%(wave+1) if arena.endless else "Wave %d of %d"%[wave+1,arena.waves.size()],1.4)
 
+# Only as many as anybody can keep an eye on. The rest come in when there is room.
+func admit(opening=false):
+	while not understudies.is_empty():
+		var e = understudies[0]
+		var there = turns.presence()
+		if there>0 and there+turns.weight(e)>turns.room(): return
+		understudies.pop_front()
+		come_on(e,opening)
+		if not opening:
+			entrance = .7
+			return
+
+func come_on(e,opening=true):
+	if not opening:
+		# Latecomers use the far side, where they can be seen arriving.
+		var here = Map.flat(game.player.position-arena.center)
+		var at = Vector3(e[0],0,e[1])
+		if at.distance_to(here)<4.6:
+			var out = -here.normalized() if here.length()>1.0 else Map.flat(game.camera.global_basis.z).normalized()*-1.0
+			at = out.rotated(Vector3.UP,.5*signf(e[0]+.01))*minf(5.6,arena.radius-2.4)
+			e = e.duplicate()
+			e[0] = at.x
+			e[1] = at.z
+	var foe = summon(e)
+	foe.set_meta("heft",turns.weight(e))
+	game.burst(foe.position+Vector3.UP,Map.COLORS[e[3]],14,2.6)
+	if not opening: game.sound.cue_at("shift",foe.position,.8,-9)
+	if foe.guardian: crown_champion(foe)
+
+func crown_champion(foe):
+	boss = foe
+	boss_phase = 0
+	cast.dress(foe,arena.boss)
+	var card = BOSSES[arena.boss]
+	foe.maximum = card.hp
+	game.battle.toughen(foe)
+	if card.pages.size()>0: foe.guardian.arrange(card.pages)
+	# What was learnt on the last try is still known on this one.
+	if not sheets.has(arena.boss): sheets[arena.boss] = {}
+	foe.guardian.keep_score(sheets[arena.boss])
+	world.dismiss_guests()
+	game.sound.play_song(true)
+	ring_trick = preload("res://game/stagecraft.gd").new()
+	add_child(ring_trick)
+	ring_trick.setup(self,foe,arena.boss,arena)
+
 func wave_done():
 	if arena==null: return
+	if not understudies.is_empty():
+		entrance = minf(entrance,.3)
+		return
 	wave += 1
 	if arena.endless:
 		pay(3+wave,game.player.position+Vector3.UP)
@@ -807,7 +878,8 @@ func boss_shift():
 	for i in game.options.terms().breath: duo.each(func(): game.heal())
 	upheaval(boss)
 	var title = boss.guardian.name_tag
-	for e in BOSSES[title].company: summon(e)
+	for e in BOSSES[title].company: summon(e).set_meta("heft",turns.weight(e))
+	if not BOSSES[title].company.is_empty(): boss.guardian.step_aside()
 	if title=="Miss Almanac":
 		var id = ["","phase7a","phase7b",""][boss_phase]
 		if id!="" and not has("seen:"+id): play(id)
@@ -1131,7 +1203,30 @@ func move(displacement):
 	if arena: 
 		var v = Map.flat(p-arena.center).limit_length(arena.radius-.55)
 		p = Vector3(arena.center.x+v.x,p.y,arena.center.z+v.z)
+		p = elbow(p)
 	return p
+
+# Bodies are solid. A dodge slips between the small ones, nobody runs through
+# a champion, and a jump clears whatever is lower than the jump.
+func elbow(p):
+	for foe in game.battle.enemies:
+		if foe.hp<=0 or foe.lift>.5 or foe.dropping or foe.guardian==null and (foe.away() or game.dash>0): continue
+		if game.spirit.position.y>(3.0 if foe.guardian else 1.25): continue
+		var gap = Map.flat(p-foe.position)
+		var need = foe.radius+(.30 if foe.guardian else .26)
+		var near = gap.length()
+		if near>=need: continue
+		var out = gap/near if near>.02 else -Map.flat(game.spirit.facing).normalized()
+		var press = need-near
+		p += out*press*(.7 if foe.guardian or foe.heavyweight() else .45)
+		# Walking straight into somebody big slides round them, not into them.
+		var going = Map.flat(game.speed)
+		if foe.guardian and going.length()>2.0 and going.normalized().dot(out)<-.6:
+			var round_ = out.cross(Vector3.UP)
+			p += round_*(1.0 if going.dot(round_)>=0 else -1.0)*going.length()*.75/60.0
+		if not foe.guardian: foe.push(-out*press*.4)
+	var v = Map.flat(p-arena.center).limit_length(arena.radius-.55)
+	return Vector3(arena.center.x+v.x,p.y,arena.center.z+v.z)
 
 func fall(dt):
 	var pos = game.player.position
@@ -1290,6 +1385,9 @@ func tick(dt):
 		if wave_delay>0:
 			wave_delay -= dt
 			if wave_delay<=0: spawn_wave()
+		elif not understudies.is_empty():
+			entrance -= dt
+			if entrance<=0: admit()
 		if is_instance_valid(boss) and boss.phase!=boss_phase: boss_shift()
 		return
 	if not rooted: return
@@ -1326,8 +1424,10 @@ func see_out(dt):
 # A champion with a face acts out what it is about to do.
 func act_boss(dt):
 	var f = boss.get_meta("figure")
-	f.mood = "sad" if boss.dazed>0 else ("shock" if boss.stagger>0 or boss.stun>0 else ("angry" if boss.state!="sleep" else "proud"))
-	f.pose = "slump" if boss.dazed>0 else ("cheer" if boss.state=="tell" else ("point" if boss.release>0 or boss.state=="charge" else ""))
+	var spent = boss.guardian.open_now()
+	var idle = boss.guardian.watching
+	f.mood = "sad" if boss.dazed>0 or spent else ("proud" if idle else ("shock" if boss.stagger>0 or boss.stun>0 else ("angry" if boss.state!="sleep" else "proud")))
+	f.pose = "slump" if boss.dazed>0 or spent else ("cheer" if boss.state=="tell" else ("point" if boss.release>0 or boss.state=="charge" else ""))
 	f.talking = 0
 	f.tick(dt*2.0)
 	if not "reach" in f: return
@@ -1348,9 +1448,27 @@ func cut(at,angle,delay):
 	var n = kit.node(self,Vector3(at.x,at.y+.16,at.z))
 	n.rotation.y = angle
 	var span = (arena.radius if arena else 9.0)*2
-	for i in int(span/.9): kit.part(n,"box",Vector3(0,0,-span*.5+(i+.5)*.9),Vector3(.2,.03,.52),"ff4d68",1)
+	var way = Vector3(sin(angle),0,cos(angle))
+	var mat = null
+	if arena:
+		var off = Map.flat(at-arena.center)
+		mat = game.battle.refrain.overlay(n,arena.center,5,arena_index())
+		mat.set_shader_parameter("axis",Vector2(way.x,way.z))
+		mat.set_shader_parameter("gap",off.dot(Vector3(-way.z,0,way.x)))
+		mat.set_shader_parameter("opening",.80)
+	for i in int(span/1.1): kit.part(n,"box",Vector3(0,.03,-span*.5+(i+.5)*1.1),Vector3(.13,.03,.55),"fff2dc",1)
 	n.hide()
-	cuts.append({"node":n,"age":-delay,"at":at,"dir":Vector3(sin(angle),0,cos(angle)),"span":span})
+	cuts.append({"node":n,"age":-delay,"at":at,"dir":way,"span":span,"mat":mat})
+
+# A new verse starts on a clean floor.
+func clear_floor():
+	for c in cuts: c.node.queue_free()
+	cuts.clear()
+	for d in spills.drops:
+		d.node.queue_free()
+		d.mark.queue_free()
+	spills.drops.clear()
+	if ring_trick: ring_trick.sweep_away()
 
 func drop_cuts():
 	if ring_trick: ring_trick.queue_free()
@@ -1366,9 +1484,11 @@ func tick_cuts(dt):
 		c.age += dt
 		if c.age<0: continue
 		c.node.show()
+		if c.mat and c.age<.95: c.mat.set_shader_parameter("travel",clampf(c.age/.95,0,1))
 		if was<0: game.sound.cue_at("warn",c.at,1.7,-9)
 		if was<.95 and c.age>=.95:
 			for part in c.node.get_children(): part.queue_free()
+			c.mat = null
 			# The two edges meet: a white seam, a red one either side, scraps flying.
 			kit.part(c.node,"box",Vector3.UP*.03,Vector3(.16,.05,c.span),"fff8ea",1)
 			for s in [-1,1]: kit.part(c.node,"box",Vector3(.42*s,0,0),Vector3(.09,.03,c.span),"ff4d68",1)

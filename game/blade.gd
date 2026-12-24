@@ -172,6 +172,7 @@ func reset():
 	plunging = false
 	parry_time = 0
 	parry_rest = 0
+	idle_press = 9.0
 	streak = 0
 	streak_time = 0
 	drawn = 0
@@ -249,8 +250,11 @@ func on_time():
 
 func press():
 	if plunging or act>=0: return
+	if game.reel>0: return
 	var fresh = on_time()
 	if fresh: crisp = true
+	# A parry is one press on purpose, not whichever of twenty happened to fit.
+	var meant = not game.saga.active or idle_press>.38
 	idle_press = 0.0
 	drawn = 2.6
 	game.battle.cancel_charge()
@@ -268,7 +272,7 @@ func press():
 	if game.spirit.position.y>.75:
 		dive()
 		return
-	if parry_rest<=0:
+	if parry_rest<=0 and meant:
 		parry_time = PARRY*game.options.terms().parry*(1.3 if game.saga.thanked(0) else 1.0)
 		parry_rest = .62
 	if step>=0:
@@ -400,7 +404,7 @@ func parry(source):
 	game.battle.numbers.append({"pos":p+Vector3.UP,"text":"Parry","life":.8,"strong":true})
 	if is_instance_valid(source) and source.hp>0:
 		if game.saga.active: source.parried()
-		if source.is_husk(): source.interrupt()
+		if source.is_husk(): source.interrupt(true)
 		elif source.guardian: source.guardian.interrupt(source.weak,true)
 		if Map.flat(source.position-game.player.position).length()>3.2:
 			# A turned shot flies home.
@@ -439,7 +443,7 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 		game.flair.hit(spot,el,facing.lerp(dir,.5),finisher,crisp and step>=0)
 		if foe.has_method("jolt"): foe.jolt(dir,1.5 if finisher else .8)
 		foe.take_hit(roundi(power*bite*(1.35 if game.battle.counter>0 else 1.0)*((1.5 if game.saga.thanked(5) else 1.3) if crisp and step>=0 else 1.0))+game.battle.mark_hit(foe,el),el,dir)
-		if foe.is_husk() and is_instance_valid(foe) and foe.hp>0: foe.push(dir*(.95 if finisher else .22))
+		if foe.is_husk() and is_instance_valid(foe) and foe.hp>0 and not foe.braced(): foe.push(dir*(.95 if finisher else .22))
 		game.battle.brawl.struck(foe,dealt,dir)
 		hits += 1
 	reached = hits
@@ -447,8 +451,7 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 		tally += hits
 		if tally>=15:
 			tally = 0
-			game.heal()
-			game.battle.numbers.append({"pos":center+Vector3.UP*2.8,"text":"An extra hour","life":.9,"strong":true})
+			if game.saga.tonic(): game.battle.numbers.append({"pos":center+Vector3.UP*2.8,"text":"An extra hour","life":.9,"strong":true})
 	if hits>0: game.saga.repay(hits if kind!="cut" or act<0 else .3)
 	if game.saga.struck(center+facing*reach*.5,reach*.62 if half<PI else reach,el,facing): hits += 1
 	if hits>0:
@@ -594,7 +597,7 @@ func perform(dt):
 					if Map.flat(foe.position-p).length()<5.2:
 						crowd += 1
 						if foe.is_husk(): foe.stun = maxf(foe.stun,1.6)
-				if crowd>=3: game.heal()
+				if crowd>=3: game.saga.tonic()
 				act_age = 2.0
 			if act_beat==1 and act_age>2.24: act = -1
 		3:

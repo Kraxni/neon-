@@ -454,7 +454,7 @@ func corner(h):
 	if saga.outing and task=="": task = saga.board.task()
 	if saga.arena:
 		if saga.arena.endless: task = "Wave %d     Best %d"%[saga.wave+1,saga.queue_best]
-		elif saga.boss==null: task = "%d left in this wave"%game.battle.enemies.size()
+		elif saga.boss==null: task = "%d left in this wave"%(game.battle.enemies.size()+saga.understudies.size())
 	h.band(Vector2(1070,57),378,71,h.GLASS,22)
 	h.words(saga.place().name,Vector2(1070,51),20,h.GOLD,true,h.display,0,340)
 	h.words(task,Vector2(1070,77),17,h.PEARL,true,null,0,344)

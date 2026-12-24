@@ -34,7 +34,7 @@ func build(world,index,type,element,p):
 
 func guarded(): return false
 
-func interrupt(): pass
+func interrupt(_answered=false): pass
 
 func swat(dir):
 	flying = .75
@@ -105,11 +105,11 @@ func step(dt,others):
 		tell.scale = Vector3.ONE*BLAST*(1.0-.25*maxf(0,fuse))
 		if fuse<=0: explode()
 		return
-	if gap.length()<1.9:
+	if gap.length()<1.9 and game.saga.turns.may(self):
 		fuse = FUSE
 		game.sound.cue_at("warn",position,1.7,-8)
 		return
-	push(gap.normalized()*dt*3.7)
+	if gap.length()>1.7: push(gap.normalized()*dt*3.7)
 	for other in others:
 		if other==self: continue
 		var apart = Map.flat(position-other.position)

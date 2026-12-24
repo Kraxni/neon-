@@ -173,7 +173,7 @@ func tick(dt):
 		flower.rotation.y = .55*sin(clock*1.48)
 		if garden<FLOWER-.33 and game.health<game.max_hearts() and game.player.position.distance_to(bud.position)<1.37:
 			garden = 0.
-			game.heal()
+			game.saga.tonic()
 			battle.pulse(bud.position,"bbef79",2.21)
 			game.sound.cue("seed",1.11,-12)
 		if garden<=0: bud.hide()

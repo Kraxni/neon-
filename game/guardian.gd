@@ -2,12 +2,19 @@ extends RefCounted
 ## Patterns are shared motifs. The regional sentries teach them separately,
 ## then the Keeper plays its own four arrangements in the final arena.
 const Map = preload("res://game/chart.gd")
-enum { RUSH, VOLLEY, WHEEL, RAIN, FAN, PULSE, STAFF, DOUBLE, CROSS, CUT }
+enum { RUSH, VOLLEY, WHEEL, RAIN, FAN, PULSE, STAFF, DOUBLE, CROSS, CUT, HANDS, BOOK, TRAFFIC, SQUARES }
+# What the ring itself does, for the champions who own one.
+const TRICKS = {HANDS:"hands",BOOK:"book",TRAFFIC:"traffic",SQUARES:"squares"}
+# These cost two hearts. The rest cost one.
+const HEAVY = [RUSH,CUT,BOOK,TRAFFIC,SQUARES]
+# A jump answers these. Everything else wants a sidestep.
+const LOW = [PULSE,DOUBLE,HANDS]
 const NAMES = ["","The Copper Diver","The Petal Weaver","The Cloud Drummer","The Hollow Keeper"]
 const CALL = [
 	"Sidestep the charge", "Move between the paths", "Slip between the spokes",
 	"Leave the circles", "Dodge the fan", "Jump the pulse",
-	"Pass between the lanterns", "Jump both pulses", "Move between circles", "Step off the dotted line"]
+	"Pass between the lanterns", "Jump both pulses", "Move between circles", "Step off the dotted line",
+	"Jump the clock hands", "Get to the bright page", "Keep out of the lanes", "Stand on a clean square"]
 const PAGES = [
 	[],
 	[[RAIN,RAIN],[CROSS,STAFF,RAIN]],
@@ -30,6 +37,17 @@ var caption = ""
 var name_tag = ""
 var pages = []
 var phase_count = 2
+# In the story a champion keeps to its score: every phrase is played in the
+# same order, and at the end of it the player is out of breath.
+var scored = false
+var bar = 0
+var seen = {}
+var winded = 0.0
+var winded_full = 1.0
+var hold = 0.0
+var watching = false
+var watch_time = 0.0
+var perch = Vector3.ZERO
 
 func bind(actor):
 	foe = actor
@@ -91,6 +109,103 @@ func arrange(phrases):
 	pages = phrases
 	phase_count = pages.size()
 
+func phrase(): return pages[mini(foe.phase,pages.size()-1)]
+
+func keep_score(known={}):
+	scored = true
+	bar = 0
+	seen = known
+
+func knows(verse,i): return seen.has("%d:%d"%[verse,i])
+
+# One tick of a scored fight between two moves. True while the score decides.
+func conduct(dt,distance,dir):
+	if not scored: return false
+	if watching: return watch(dt,dir)
+	if foe.state=="winded":
+		winded = maxf(0,winded-dt)
+		if winded<=0: rise()
+		return true
+	if foe.state!="rest": return false
+	face(dir,dt)
+	var turns = game.saga.turns
+	if bar>=phrase().size():
+		# The last note has to die away before anybody sits down.
+		hold = hold+dt if turns.quiet_floor() else 0.0
+		if hold>.12: tire()
+		return true
+	if distance>7.4: foe.push(dir*dt*3.6)
+	elif distance<1.9: foe.push(-dir*dt*1.4)
+	if foe.timer<=0 and distance<12.5 and turns.may(foe):
+		foe.prepare(dir,distance)
+		bar += 1
+	return true
+
+func face(dir,dt):
+	if dir.length()>.1: foe.rotation.y = lerp_angle(foe.rotation.y,atan2(dir.x,dir.z),1-exp(-dt*9))
+
+# Out of breath, down on one knee, and wide open.
+func tire():
+	hold = 0
+	foe.state = "winded"
+	winded_full = game.options.terms().rest
+	winded = winded_full
+	guard = 0
+	opening = 0
+	foe.tell.hide()
+	foe.trace.hide()
+	var top = foe.position+Vector3.UP*2.2
+	game.battle.numbers.append({"pos":top+Vector3.UP*1.4,"text":"Now!","life":1.2,"strong":true})
+	game.sound.cue_at("answer",foe.position,.74,-5)
+	game.flair.add(game.flair.RING,top,"8ef6ff",.7,.5,Vector3.ZERO,5.0,0)
+	game.flair.puff(foe.position,12,3.6,"f2e6da",.7)
+
+# Back on its feet. Whoever is still standing close is shoved, not hurt.
+func rise():
+	foe.state = "rest"
+	foe.timer = .55
+	bar = 0
+	foe.attack_index = 0
+	game.flair.wave(foe.position,"fff2d8",5.2,.42)
+	game.flair.puff(foe.position,10,5.0,"f2e6da",.55)
+	game.sound.cue_at("wind",foe.position,.7,-6)
+	game.saga.duo.all(func():
+		var gap = Map.flat(game.player.position-foe.position)
+		if gap.length()<foe.radius+2.6: game.shove(gap.normalized() if gap.length()>.05 else Vector3.BACK,9.0))
+
+# Between verses it steps back and lets its company have the floor.
+func step_aside():
+	watching = true
+	watch_time = 24.0
+	bar = 0
+	foe.state = "rest"
+	foe.dazed = 0
+	foe.daze = 0
+	var c = Map.center(foe.stage)
+	var away = Map.flat(foe.position-game.player.position)
+	if away.length()<.5: away = Vector3.FORWARD
+	perch = c+away.normalized()*(Map.radius(foe.stage)-foe.radius-1.5)
+
+func watch(dt,dir):
+	face(dir,dt)
+	watch_time -= dt
+	var gap = Map.flat(perch-foe.position)
+	foe.push(gap.limit_length(dt*9.0))
+	if int(foe.elapsed*60)%9==0:
+		var a = foe.elapsed*2.3
+		for i in 2: game.battle.mote(foe.position+Vector3(cos(a+PI*i),.25,sin(a+PI*i))*(foe.radius+.7),"ffe39a",Vector3.UP*1.6,.13,.8)
+	var alone = game.saga.understudies.is_empty() and not game.battle.enemies.any(func(q): return q!=foe and q.hp>0)
+	if not alone and watch_time>0: return true
+	watching = false
+	foe.timer = .9
+	game.flair.wave(foe.position,"fff2d8",7.0,.5)
+	game.sound.cue_at("warn",foe.position,.62,-5)
+	return true
+
+func open_now(): return foe.state=="winded"
+
+func out_of_reach(): return scored and watching
+
 func pose(dt):
 	intro = maxf(intro-dt,0.0)
 	shift = maxf(shift-dt,0.0)
@@ -126,21 +241,25 @@ func pose(dt):
 				n.visible = j>=foe.phase and game.mode!="talk"
 
 func choose():
-	var phrase = pages[foe.phase]
-	var action = phrase[foe.attack_index%phrase.size()]
+	var list = pages[foe.phase]
+	var action = list[(bar if scored else foe.attack_index)%list.size()]
 	caption = CALL[action]
 	show_call = 1.86
-	if action in [STAFF,DOUBLE,CROSS]: show_call = 3.45
+	if action in [STAFF,DOUBLE,CROSS,HANDS,BOOK,TRAFFIC,SQUARES]: show_call = 3.45
+	seen["%d:%d"%[foe.phase,bar]] = true
 	return action
 
 func windup():
-	return [.92,.88,1.04,.78,.84,.81,.71,.79,.82,.62][foe.attack]-.031*foe.phase
+	return [.92,.88,1.04,.78,.84,.81,.71,.79,.82,.62,.80,.62,.62,.62][foe.attack]-.031*foe.phase
 
 func shift_if_due():
 	if foe.phase>=phase_count-1: return
 	if foe.hp>foe.maximum*(1.0-float(foe.phase+1)/phase_count): return
 	foe.phase += 1
 	foe.attack_index = 0
+	bar = 0
+	hold = 0
+	winded = 0
 	foe.state = "rest"
 	foe.timer = .79
 	foe.tell.hide()
@@ -149,6 +268,7 @@ func shift_if_due():
 	game.battle.refrain.reset()
 	for shot in game.battle.shots:
 		if shot.enemy: shot.left = 0
+	if scored: game.saga.clear_floor()
 	shift = .94
 	opening = 0
 	show_call = 0
@@ -201,8 +321,10 @@ func strike():
 			for j in mini(3,foe.phase+1): game.saga.cut(target+game.speed.limit_length(5)*.3*j,angle+[PI/2,.8,-.8][j],.42*(j+1))
 		STAFF:
 			spells.score_wall(foe,dir,foe.strafe)
+		HANDS,BOOK,TRAFFIC,SQUARES:
+			game.saga.ring_trick.perform(TRICKS[foe.attack])
 		_: return false
 	foe.state = "rest"
-	foe.timer = 1.83 if foe.attack in [STAFF,DOUBLE] else 1.31
+	foe.timer = .30 if scored else (1.83 if foe.attack in [STAFF,DOUBLE] else 1.31)
 	game.sound.cue_at("downbeat",pos,1.09,-8)
 	return true

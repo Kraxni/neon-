@@ -22,5 +22,5 @@ const FORMS = [
 	[["Long Flame","The last stroke leaves a fire on the floor."],["Second Spark","A stroke on the dot throws a spark."]],
 	[["Undertow","The last stroke drags everybody in."],["Riptide","Thrusts go further, and bite at the tip."]],
 	[["Aftershock","The great blow lands a second time, wider."],["Early Riser","Every swing is a quarter faster."]],
-	[["Echo","Every cut lands again, a moment late."],["Extra Hour","Every fifteenth hit gives back a heart."]]]
+	[["Echo","Every cut lands again, a moment late."],["Extra Hour","Keep hitting. Now and then a heart comes back."]]]
 const FORM_COST = 120

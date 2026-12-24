@@ -33,7 +33,8 @@ func overlay(parent,point,shape,index):
 	var plate = MeshInstance3D.new()
 	parent.add_child(plate)
 	plate.mesh = game.saga.floor_mesh(index) if index>=Map.STORY_BASE else game.island.landscape.surfaces[index]
-	plate.global_position = Map.center(index)+Vector3.UP*.147
+	# The parent may be turned. The floor is not.
+	plate.global_transform = Transform3D(Basis(),Map.center(index)+Vector3.UP*.147)
 	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plate.material_override = mat
 	return mat

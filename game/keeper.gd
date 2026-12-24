@@ -11,6 +11,8 @@ const GROWTH = [24,19,0,55,18,16]
 const REACH = [4.25,8.5,11.0,11.5,5.1,9.15]
 const SPEED = [2.51,1.83,2.1,2.38,1.94,2.24]
 const SIZES = [1.0,1.0,2.45,1.56,1.09,.94]
+# How far a champion runs when it runs.
+const CHARGE = 8.6
 const HEIGHT = [.83,1.43,2.12,2.13,1.01,1.89]
 const Map = preload("res://game/chart.gd")
 const INK = "361f4d"
@@ -90,7 +92,13 @@ func is_husk():
 	return kind!=2 and kind!=3
 
 # Somewhere a plain blow cannot reach, and how a heavy one brings it back.
-func away(): return false
+func away(): return guardian!=null and guardian.out_of_reach()
+
+# Two hearts instead of one.
+func heavy_blow():
+	if not game.saga.active: return false
+	if guardian: return attack in guardian.HEAVY
+	return state=="charge"
 
 func unearth(): pass
 
@@ -254,8 +262,18 @@ func set_element(element):
 	for mesh in [halo,pulse]:
 		mesh.material_override = kit.material(Map.COLORS[element],1)
 
-func interrupt():
-	if hp<=0 or not is_husk() or resolve_time>0: return
+# Once a blow is on its way a sword does not stop it. A parry does, and so do
+# an art and a full chord. That is what makes mashing a bad idea.
+func braced():
+	return hp>0 and game.saga.turns.on() and is_husk() and state in game.saga.turns.BUSY and game.battle.counter<=0 and game.blade.act<0
+
+func shrug(at):
+	game.flair.sparks(at,Vector3.UP,4,"ff8a6a",6,.7)
+	game.sound.cue_at("block",position,1.5,-15)
+
+func interrupt(answered=false):
+	if hp<=0 or not is_husk() or resolve_time>0 and not answered: return
+	if not answered and braced(): return
 	resolve_time = 2.2
 	stagger = .46
 	state = "rest"
@@ -266,6 +284,14 @@ func interrupt():
 
 func take_hit(damage,el,dir):
 	if hp<=0: return
+	if guardian and guardian.scored:
+		if guardian.watching:
+			if block_feedback<=0:
+				block_feedback = .8
+				game.battle.numbers.append({"pos":position+Vector3.UP*3.4,"text":"Not yet","life":.7,"strong":false})
+			return
+		# On its guard it hardly feels a thing. Out of breath it feels everything.
+		damage = maxi(1,roundi(damage*(1.7 if guardian.open_now() or dazed>0 else .6)))
 	if game.saga.outing:
 		damage = game.saga.outing.weigh(damage,self)
 		if damage<=0: return
@@ -284,10 +310,10 @@ func take_hit(damage,el,dir):
 	flash = .14
 	if is_husk():
 		if el==1: slow = 1.65
-		if el==2 and stun_guard<=0:
+		if el==2 and stun_guard<=0 and not braced():
 			stun = maxf(stun,.61)
 			stun_guard = 1.41
-		push(dir*(1.38 if el==3 else .14))
+		push(dir*(1.38 if el==3 else .14)*(.2 if braced() else 1.0))
 	game.hit_effect(position+Vector3.UP*body.position.y,damage,el,strong,get_instance_id())
 	if hp<=0:
 		state = "gone"
@@ -411,13 +437,18 @@ func step(dt,others):
 		if timer<=0: strike()
 		return
 	if state=="charge":
+		var story = game.saga.active
 		var velocity = 15.0 if kind==2 else (10.0 if kind==SHELL else 11.0)
+		if story and guardian: velocity = CHARGE/.52
 		push(charge_dir*minf(dt,maxf(0,timer+dt))*velocity)
-		if game.test_hit(position,radius+.46,INF,0.0,self):
+		if story and not guardian:
+			# A beetle is low enough to jump over.
+			if game.test_low(.80,position,radius+.30,INF,0.0,self): timer = 0
+		elif game.test_hit(position,radius+(.36 if story else .46),INF,0.0,self):
 			timer = 0
 		if timer<=0:
 			state = "rest"
-			timer = 1.21 if kind==SHELL else 1.05
+			timer = 1.21 if kind==SHELL else (.35 if guardian and guardian.scored else 1.05)
 			if kind==SHELL: broken = maxf(broken,1.12)
 		return
 	if distance>.1: rotation.y = atan2(dir.x,dir.z)
@@ -455,6 +486,10 @@ func step(dt,others):
 		if separation.length()<radius+other.radius+.3:
 			push(separation.normalized()*dt*2.5)
 	if distance<reach and timer<=0:
+		if game.saga.turns.on():
+			if game.saga.turns.may(self): prepare(dir,distance)
+			else: timer = .1
+			return
 		for ally in others:
 			if ally==self or ally.hp<=0: continue
 			if ally.state=="tell" and (ally.windup-ally.timer<.33 or absf(ally.timer-next_windup()*game.options.terms().tell)<.28):
@@ -463,7 +498,7 @@ func step(dt,others):
 		prepare(dir,distance)
 
 # Story creatures replace everything below the shared reactions.
-func think(_dt,_distance,_dir,_others): return false
+func think(dt,distance,dir,_others): return guardian!=null and guardian.conduct(dt,distance,dir)
 
 func heavyweight(): return false
 
@@ -489,6 +524,7 @@ func prepare(dir,distance):
 	attack_length = 0
 	if attack==0:
 		attack_length = 8.4 if kind==2 else (6.2 if kind==SHELL else 5.5)
+		if guardian and guardian.scored: attack_length = CHARGE
 		trace.lane(stage,attack_length,radius+.46,[0.0],true)
 	elif guardian and attack==guardian.FAN:
 		aim_angles = [-.56,-.28,0.0,.28,.56]
@@ -517,6 +553,7 @@ func strike():
 	if attack==0:
 		state = "charge"
 		timer = .56 if kind==2 else (.62 if kind==SHELL else .5)
+		if guardian and guardian.scored: timer = .52
 		return
 	for angle in aim_angles:
 		game.hostile_shot(position,charge_dir.rotated(Vector3.UP,angle),kind==2)
@@ -525,4 +562,4 @@ func strike():
 		shot.node.position.y += shot.loft
 		shot.owner = self
 	state = "rest"
-	timer = 1.05-phase*.08 if guardian else 1.93
+	timer = (.30 if guardian.scored else 1.05-phase*.08) if guardian else 1.93

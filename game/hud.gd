@@ -1,5 +1,6 @@
 extends Control
 ## A 1280 x 720 canvas. All emblems and menu hitboxes share these coordinates.
+const Sheet = preload("res://game/score_sheet.gd")
 const Atlas = preload("res://game/atlas.gd")
 const Map = preload("res://game/chart.gd")
 const Tongue = preload("res://game/tongue.gd")
@@ -433,9 +434,15 @@ func combat():
 			if actor.opening>0: hint = "Guard broken"
 			elif actor.show_call>0: hint = actor.caption
 			elif actor.shift>0 and enemy.kind==2: hint = "Jump the pulse"
+			var low = 128
+			if actor.scored:
+				Sheet.paint(self,enemy,136)
+				low = 184
+				if actor.watching: hint = "Beat its company first"
+				elif actor.open_now(): hint = "Out of breath. Hit it now!"
 			if hint!="":
-				band(Vector2(640,128),measure(hint,18)+62,34,NIGHT,15)
-				words(hint,Vector2(640,134),18,GOLD)
+				band(Vector2(640,low),measure(hint,18)+62,34,NIGHT,15)
+				words(hint,Vector2(640,low+6),18,GOLD)
 		elif game.camera.is_position_behind(p) or not game.camera.is_position_in_frustum(p):
 			var danger = enemy.state in ["tell","charge"]
 			if enemy==game.battle.aim or danger: mark(p,enemy.weak,danger)
@@ -502,7 +509,7 @@ func combat():
 		if game.camera.is_position_behind(number.pos): continue
 		var spot = game.camera.unproject_position(number.pos)
 		# A tall champion must not print its bruises over its own name.
-		if game.saga.boss and spot.x>400 and spot.x<880: spot.y = maxf(spot.y,176)
+		if game.saga.boss and spot.x>400 and spot.x<880: spot.y = maxf(spot.y,232)
 		words(number.text,spot,26 if number.strong else 21,GOLD if number.strong else PEARL,true,bold,5)
 
 func _draw():

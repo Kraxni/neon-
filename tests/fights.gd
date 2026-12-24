@@ -350,10 +350,10 @@ func bench():
 func mercy():
 	ring()
 	var id = g.saga.arena.id
-	g.saga.stumbles = {id:1}
-	check(g.saga.helping()==0,"one fall is only a fall")
-	g.saga.stumbles[id] = 2
-	check(g.saga.helping()==1 and g.saga.max_hearts()==6,"after two, a friend helps")
+	g.saga.stumbles = {id:2}
+	check(g.saga.helping()==0,"two falls are only two falls")
+	g.saga.stumbles[id] = 3
+	check(g.saga.helping()==1 and g.saga.max_hearts()==6,"after three, a friend helps")
 	g.options.level = 2
 	check(g.saga.helping()==0,"nobody helps on Fierce")
 	g.options.level = 1

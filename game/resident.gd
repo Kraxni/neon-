@@ -111,10 +111,10 @@ func tear():
 	tell.hide()
 	trace.hide()
 
-func interrupt():
+func interrupt(answered=false):
 	if away(): return
 	if role==METRONOME: pause = 1.6
-	super.interrupt()
+	super.interrupt(answered)
 
 func bow_out():
 	for b in bakes: scrap(b)
@@ -227,7 +227,7 @@ func fly_toast(dt):
 		game.flair.wave(b.to,"ffb36a",2.4,.3)
 		game.flair.puff(b.to,6,2.8,"d99a5a",.3)
 		game.sound.cue_at("plate",b.to,1.5,-10)
-		game.test_low(1.1,b.to,1.1,1.6,0.0,self)
+		game.test_low(.8,b.to,1.1,1.6,0.0,self)
 		scrap(b)
 		bakes.remove_at(i)
 
@@ -263,7 +263,7 @@ func stoker(dt,distance,dir,others):
 					game.flair.wave(position,"fff3e0",6.0,.4)
 					game.flair.puff(position,12,6.5,"f6f8ff",.6)
 					game.sound.cue_at("slam",position,1.5,-7)
-					game.test_low(1.0,position,2.9,1.6,0.0,self)
+					game.test_low(.60,position,2.9,1.6,0.0,self)
 				else:
 					state = "blow"
 					timer = SWEEP
@@ -307,7 +307,7 @@ func worm(dt,distance,dir,others):
 			push(dir*minf(distance,dt*(6.4 if furious else 5.5)))
 			trail(dt)
 			if (distance<.8 and timer<2.0) or timer<=0:
-				if crowded(others) and timer>-1.2: return
+				if timer>-5.0 and crowded(others): return
 				show_tell(.62,.8)
 				state = "mound"
 				aim_point = position
@@ -424,7 +424,7 @@ func snuffer(dt,distance,dir,others):
 			dim = move_toward(dim,0,dt*3)
 			face_to(dir)
 			drift(dir,distance,3.6,6.2,2.5,dt,others)
-			if timer<=0 and distance<10.5 and not crowded(others):
+			if timer<=0 and distance<10.5:
 				state = "fade"
 				timer = .45
 				game.sound.cue_at("shift",position,.6,-6)
@@ -444,7 +444,7 @@ func snuffer(dt,distance,dir,others):
 			face_to(dir)
 			if int(elapsed*60)%5==0: game.battle.mote(position+Vector3(0,1.35,0)+Vector3(randf_range(-.1,.1),0,randf_range(-.1,.1)),"e79bff",Vector3.UP*.7,.15,.6)
 			if int(elapsed*60)%16==0: game.flair.stain(position,"4a2a8a",.55,1.2)
-			if timer<=0 and (gap.length()<1.6 or timer<-1.0):
+			if timer<=0 and (gap.length()<1.6 or timer<-1.0) and (timer<-6.0 or not crowded(others)):
 				charge_dir = dir
 				show_tell(.72,1.1)
 				game.flair.flash(position+Vector3.UP*1.4,"ffd98a",2.6,.5)
@@ -463,7 +463,7 @@ func snuffer(dt,distance,dir,others):
 				game.sound.cue_at("dash",position,.8,-7)
 		"charge":
 			push(charge_dir*dt*(13.0 if distance>1.2 else 2.0))
-			if game.test_hit(position+charge_dir*.7,1.25,2.2,0.0,self): timer = minf(timer,.02)
+			if game.test_low(1.0,position+charge_dir*.7,1.12,2.2,0.0,self): timer = minf(timer,.02)
 			if timer<=0 and state=="charge":
 				state = "rest"
 				timer = 2.0
@@ -503,7 +503,7 @@ func doll(dt,distance,dir,others):
 		"leap":
 			push(charge_dir*dt*12.0)
 			hop = .35*absf(sin(TAU*clampf(timer/.52,0,1)))
-			if game.test_hit(position,.92,1.7,0.0,self): timer = 0
+			if game.test_low(.95,position,.88,1.7,0.0,self): timer = 0
 			if timer<=0:
 				hop = 0
 				state = "rest"
@@ -524,6 +524,10 @@ func metronome(dt,distance,dir,others):
 				if beat%2==1 or pause>0 or distance>11:
 					timer = tempo()
 					game.sound.cue_at("block",position,1.6,-12)
+				elif crowded(others):
+					# It waits for the bar line like everybody else.
+					beat -= 1
+					timer = .12
 				else: show_tell(.6,.55)
 		"tell":
 			face_to(dir)
@@ -576,7 +580,7 @@ func hummed(h,before):
 	var mark = "spent" if game.saga.duo.side==0 else "spent_two"
 	var gap = Map.flat(game.player.position-h.at).length()
 	if h.get(mark,false) or gap<=before-.35 or gap>=h.r+.3: return
-	var low = game.spirit.position.y<.55
+	var low = game.spirit.position.y<.42
 	if low or game.dash>0:
 		game.test_zone(low,game.perfect_window>0,self)
 		h[mark] = low

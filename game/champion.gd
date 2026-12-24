@@ -77,10 +77,11 @@ func tick(dt,_gap=Vector3.ZERO):
 	var cast = clampf(foe.release/.29,0,1)
 	var hurt = foe.stagger>0 or foe.stun>0
 	var dizzy = foe.dazed>0
+	var spent = foe.guardian!=null and foe.guardian.open_now()
 	var anger = foe.phase*.5
 	var step = sin(stride)
 	var hover = .35+.16*sin(clock*2.1) if who in ["hushkeeper","unfiled"] else 0.0
-	if dizzy: hover = 0
+	if dizzy or spent: hover = 0
 	var squash = .09*ready-.08*float(rush)-.12*cast+.016*sin(clock*2.4)
 	if foe.flash>0: squash += .07*sin(foe.flash/.14*PI)
 	squash = lerpf(squash,act.squash,own)
@@ -95,11 +96,12 @@ func tick(dt,_gap=Vector3.ZERO):
 	posture = Vector3(lerpf(posture.x,lean.x,.3),lean.y if own>.99 and act.last==act.WHEEL and act.after>0 else lerp_angle(posture.y,lean.y,.3),lerpf(posture.z,lean.z,.3))
 	body.rotation = posture+Vector3(rocked.z,0,-rocked.x)*.55
 	show_strain(dt,ready,cast)
-	ember = move_toward(ember,1.0+2.4*ready+.7*anger if not dizzy else .3,dt*12)
+	ember = move_toward(ember,1.0+2.4*ready+.7*anger if not dizzy and not spent else .3,dt*12)
 	for skin in skins:
 		skin.set_instance_shader_parameter("flash",clampf(foe.flash/.14,0,1))
 		if skin==joints.get("head_mesh"): skin.set_instance_shader_parameter("ember",ember)
 	var nod = Vector3(.07*sin(clock*1.9)-.16*ready,.14*sin(clock*.9),.05*sin(clock*1.4))
+	if spent: nod = Vector3(.42+.10*sin(clock*5.4),.12*sin(clock*1.7),0)
 	if dizzy: nod = Vector3(.35,.3*sin(clock*5),.25*cos(clock*5))
 	if talking: nod.x += .1*sin(clock*13)
 	bend("head",nod)
@@ -120,7 +122,7 @@ func tick(dt,_gap=Vector3.ZERO):
 		arm = arm.lerp(act.arms[(s+1)/2],own)
 		bend("arm"+k,arm,Vector3.ZERO,26.0 if own>.3 else 11.0)
 		var beat = sin(clock*(3.6 if not rush else 14.0))
-		var fold = .62 if dizzy else 0.0
+		var fold = .62 if dizzy or spent else 0.0
 		bend("wing"+k,Vector3(0,s*(.32*beat+.3*ready),s*(.13*beat+.3*ready-fold)),Vector3.ZERO,30)
 		bend("tip"+k,Vector3(0,s*(.36*sin(clock*(3.6 if not rush else 14.0)-.9)+.25*ready),s*(.1*beat-.2*ready-fold*.5)),Vector3.ZERO,30)
 		var i = 1 if s>0 else 0

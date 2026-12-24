@@ -61,6 +61,10 @@ var queued_cast = 0.0
 var dash = 0.0
 var recovery = 0.0
 var invincible = 0.0
+# Being knocked back, and how many rolls came without a breath in between.
+var reel = 0.0
+var puffs = 0
+var puff_time = 0.0
 var elapsed = 0.0
 var title_time = 0.0
 var message = ""
@@ -204,6 +208,9 @@ func reset_hero(p):
 	dash_buffer = 0.0
 	recovery = 0
 	perfect_window = 0.0
+	reel = 0.0
+	puffs = 0
+	puff_time = 0.0
 	queued_cast = 0.0
 	attack_buffer = false
 	use_buffer = false
@@ -485,27 +492,46 @@ func test_zone(inside,previous_contact,source=null):
 		battle.pulse(dodge_origin+Vector3.UP*.25,Map.GOLD,3.8)
 		burst(player.position+Vector3.UP,Map.GOLD,16,2.7)
 		return true
-	if inside: hurt_player(Map.flat(source.position-player.position) if is_instance_valid(source) else Vector3.ZERO)
+	if inside: hurt_player(Map.flat(source.position-player.position) if is_instance_valid(source) else Vector3.ZERO,source)
 	return inside
 
-func hurt_player(from=Vector3.ZERO):
-	if mode!="play" or invincible>0 or dash>0: return
-	camera.shake = .154
+func hurt_player(from=Vector3.ZERO,source=null):
+	if mode!="play" or invincible>0 or (dash>0 and puffs<2): return
+	var story = saga.active and saga.arena!=null
+	var heavy = story and is_instance_valid(source) and source.has_method("heavy_blow") and source.heavy_blow()
+	var lost = options.terms().heavy if heavy else 1
+	camera.shake = .22 if heavy else .154
 	battle.brawl.hurt()
-	sound.cue("hurt",1.0,-5)
+	sound.cue("hurt",.8 if heavy else 1.0,-3 if heavy else -5)
 	sound.cue("ouch",1.0,-13)
-	health-=1
-	invincible = options.terms().mercy
-	options.shake(.5,.9,.28)
+	lost = mini(lost,health)
+	health -= lost
+	invincible = options.terms().mercy+(0.0 if saga.active else .4)
+	options.shake(.8 if heavy else .5,.9,.28)
 	spirit.hurt = .31
 	spirit.acting.wound(spirit,from)
-	hit_pause = .11 if saga.active else .066
-	saga.bruise()
-	burst(player.position+Vector3.UP,"ff5344",10,1.8)
+	hit_pause = (.17 if heavy else .11) if saga.active else .066
+	saga.bruise(lost)
+	burst(player.position+Vector3.UP,"ff5344",18 if heavy else 10,2.6 if heavy else 1.8)
+	if story:
+		# A blow that lands also ends whatever the hero was in the middle of.
+		shove(-from.normalized() if from.length()>.05 else -spirit.facing,12.5 if heavy else 8.5,.40 if heavy else .26)
+		blade.step = -1
+		blade.buffered = 0
+		blade.chain = 0
+		battle.cancel_charge()
+		flair.sparks(player.position+Vector3.UP,-from.normalized()+Vector3.UP*.4,14 if heavy else 8,"ff8a6a",9,1.0)
+		if heavy: flair.wave(player.position,"ff6a5a",3.6,.34)
 	if health<=0 and not saga.duo.falls():
 		slot = 0
 		mode = "lost"
 		sound.cue("fall")
+
+# Sent backwards, feet dragging. Nothing else can be done until it is over.
+func shove(dir,force,seconds=.2):
+	speed = Map.flat(dir)*force
+	reel = seconds
+	dash = 0
 
 func move_input():
 	var duo = saga.duo
@@ -547,6 +573,9 @@ func try_jump():
 		else: flair.puff(player.position,6,2.0,"f6eadc",.30)
 
 func dodge():
+	if reel>0:
+		dash_buffer = maxf(dash_buffer,.25)
+		return
 	if recovery>0 or (saga.active and air_spent and not saga.grounded()):
 		if recovery<=(.24 if saga.active else .105): dash_buffer = .25 if saga.active else .11
 		return
@@ -564,8 +593,15 @@ func dodge():
 	air_spent = saga.active and not saga.grounded()
 	if element==3 and spirit.position.y>.1 and mastery.equipped(self,3)==0: recovery *= .5
 	recovery_length = recovery
-	invincible = maxf(invincible,.32)
-	sound.cue("dash",1.0,-10)
+	# The third roll in a row is only a roll.
+	puffs = puffs+1 if saga.active and saga.arena and puff_time>0 else 0
+	puff_time = 1.05
+	var tired = mini(puffs,2)
+	lunge *= [1.0,.92,.78][tired]
+	perfect_window = [.135,.10,0.0][tired]
+	invincible = maxf(invincible,[.32,.22,.08][tired])
+	if puffs==2: battle.numbers.append({"pos":player.position+Vector3.UP*2.4,"text":"Out of breath","life":.7,"strong":false})
+	sound.cue("dash",[1.0,.92,.8][tired],-10)
 	if spirit.position.y<.3: spirit.dive_roll()
 	flair.puff(player.position-lunge.normalized()*.2,6,2.6,"f6eadc",.34)
 	for i in 7: flair.add(flair.LINE,player.position+Vector3(randf_range(-.5,.5),randf_range(.2,1.7),randf_range(-.5,.5)),flair.PALE[element],.032,.22,-lunge*randf_range(.2,.5),.4,1.5,0,11)
@@ -584,6 +620,8 @@ func travel(dt):
 	if dash_buffer>0 and recovery<=0 and not (saga.active and air_spent and not saga.grounded()): dodge()
 	dash_buffer = maxf(0,dash_buffer-dt)
 	perfect_window = maxf(0,perfect_window-dt)
+	reel = maxf(0,reel-dt)
+	puff_time = maxf(0,puff_time-dt)
 	var dash_before = dash
 	dash = maxf(0,dash-dt)
 	invincible -= dt
@@ -604,11 +642,13 @@ func travel(dt):
 		var sprint = saga.duo.running() if second else Keys.down(KEY_K) or Input.get_joy_axis(port,JOY_AXIS_TRIGGER_LEFT)>.5
 		var pace = 2.55 if Keys.down(KEY_CTRL) and not second else (8.55 if sprint else 6.0)
 		var desired = move_input()*pace*blade.pace()*(saga.spills.drag() if saga.active else 1.0)
-		speed = speed.limit_length(8.55)
+		if reel<=0: speed = speed.limit_length(8.55)
+		if reel>0: desired = Vector3.ZERO
 		var rate = lerpf(56.0,38.0,smoothstep(0,8.55,speed.length()))
 		if speed.dot(desired)<0: rate = 82.0
 		if desired.is_zero_approx(): rate = 61.0
 		elif spirit.position.y>.1: rate *= .87
+		if reel>0: rate = 30.0
 		var prior_speed = speed
 		var ramp = minf(dt,prior_speed.distance_to(desired)/rate)
 		speed = speed.move_toward(desired,rate*dt)

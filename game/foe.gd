@@ -177,7 +177,7 @@ func swat(dir):
 
 func push(v): super.push(v*(.18 if heavyweight() else (1.35 if role==INKLING else 1.0)))
 
-func interrupt():
+func interrupt(answered=false):
 	if heavyweight(): return
 	if elite and dazed<=0:
 		# It takes three to make this one lose its place.
@@ -190,7 +190,7 @@ func interrupt():
 		folded = 2.8
 		game.battle.numbers.append({"pos":position+Vector3.UP*2.7,"text":"Folded","life":.8,"strong":true})
 		game.sound.cue_at("crack",position,1.25,-8)
-	super.interrupt()
+	super.interrupt(answered)
 
 # Turning a blow aside costs whoever threw it.
 func parried():
@@ -227,8 +227,15 @@ func show_tell(seconds,sound=1.0):
 	tell.scale = Vector3.ONE*(1+radius*.82)
 	game.sound.cue_at("tell",position,sound,-7)
 
-# Only so many may wind up at once, or a crowd stops being readable.
+# Two hearts: anything with a crown on, and everything the big one does.
+func heavy_blow():
+	if elite or role==BRUTE: return true
+	if role==KNIGHT: return combo_left<=1
+	return role==4
+
+# One at a time, or a crowd stops being readable. See turns.gd.
 func crowded(others):
+	if game.saga.turns.on(): return not game.saga.turns.may(self)
 	var busy = 0
 	for ally in others:
 		if ally!=self and ally.hp>0 and ally.state in ["tell","charge","leap","blow","serve","mound","inhale"]: busy += 1
@@ -295,7 +302,7 @@ func blot(dt,distance,dir,others):
 					game.sound.cue_at("jump",position,.9,-12)
 		"charge":
 			push(charge_dir*dt*(10.5 if distance>1.25 else 2.0))
-			if game.test_hit(position+charge_dir*.45,.92,1.7,0.0,self): timer = 0
+			if game.test_low(.80,position+charge_dir*.45,.88,1.7,0.0,self): timer = 0
 			if timer<=0 and state=="charge":
 				combo_left -= 1
 				if combo_left>0 and distance<3.6:
@@ -316,7 +323,7 @@ func blot(dt,distance,dir,others):
 				game.flair.wave(position,"cbb8ff",2.6,.3)
 				game.flair.puff(position,7,3.2,"f2e2d4",.36)
 				game.sound.cue_at("plate",position,.9,-14)
-				game.test_hit(position,1.25,1.0,0.0,self)
+				game.test_low(.60,position,1.25,1.0,0.0,self)
 
 # It throws a fan of folded darts, or folds up and comes down beak first. A
 # beak in the floor is an invitation.
@@ -371,7 +378,7 @@ func crane(dt,distance,dir,others):
 		"swoop":
 			push(leap*dt)
 			hop = lerpf(-.66,1.15,clampf(timer/.34,0,1))
-			if game.test_hit(position,.85,1.5,0.0,self): timer = 0
+			if game.test_low(.95,position,.82,1.5,0.0,self): timer = 0
 			if timer<=0:
 				state = "stuck"
 				timer = 1.35
@@ -442,7 +449,7 @@ func inkling(dt,distance,dir,others):
 		"leap":
 			push(charge_dir*dt*8.6)
 			hop = 1.0*sin(PI*clampf(timer/.36,0,1))
-			if game.test_hit(position,.78,1.5,0.0,self): timer = 0
+			if game.test_low(.60,position,.72,1.5,0.0,self): timer = 0
 			if timer<=0:
 				hop = 0
 				state = "rest"
@@ -510,7 +517,7 @@ func brute(dt,distance,dir,others):
 				game.camera.punch(Vector3.DOWN,.8)
 				game.sound.cue_at("slam",position,.95,-4)
 				if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.13)
-				game.test_low(1.0,position,2.7,1.4,0.0,self)
+				game.test_low(.60,position,2.7,1.4,0.0,self)
 				for other in others:
 					if other!=self and other.hp>0 and Map.flat(other.position-position).length()<2.7: other.push(Map.flat(other.position-position).normalized()*1.4)
 
@@ -543,7 +550,7 @@ func knight(dt,distance,dir,others):
 		"charge":
 			swing = maxf(0,swing-dt)
 			push(charge_dir*dt*(17 if distance>1.7 else 3))
-			if game.test_hit(position+charge_dir*.7,1.15,2.0,0.0,self): timer = minf(timer,0.02)
+			if game.test_low(1.0,position+charge_dir*.7,1.08,2.0,0.0,self): timer = minf(timer,0.02)
 			if timer<=0 and state=="charge":
 				combo_left -= 1
 				if combo_left>0:
@@ -632,7 +639,7 @@ func brolly(dt,distance,dir,others):
 		"charge":
 			push(charge_dir*dt*9.4)
 			if int(elapsed*24)%2==0: game.flair.add(game.flair.CURL,position+Vector3.UP*1.1+charge_dir,"ffe9a8",.5,.22,charge_dir*2,1.4,2)
-			if game.test_hit(position+charge_dir*.7,1.15,2.0,0.0,self): timer = 0
+			if game.test_low(1.0,position+charge_dir*.7,1.08,2.0,0.0,self): timer = 0
 			if timer<=0 and state=="charge":
 				state = "rest"
 				timer = 1.9

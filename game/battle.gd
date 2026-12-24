@@ -87,6 +87,7 @@ func reset_chain():
 	challenger = null
 
 func opportunity(source):
+	game.saga.answer()
 	brawl.slow_motion(.95)
 	brawl.flourish("dodge",.7)
 	arts.dodge()
@@ -393,7 +394,7 @@ func strike(foe,s):
 	foe.take_hit(roundi(SHOTS[el][2]*s.power)+mark_hit(foe,el,s.art)+(3 if game.gifts&2 else 0),el,Map.flat(s.direction).normalized())
 	if el==2:
 		life_sap += 1
-		if life_sap%(3 if s.skill==0 else 4)==0: game.heal()
+		if life_sap%(3 if s.skill==0 else 4)==0: game.saga.tonic()
 	if el==0:
 		pulse(s.node.position,Map.COLORS[el],2.8)
 		var radius = 3.7 if s.finisher else 2.45
@@ -538,6 +539,7 @@ func tick(dt,shooting):
 	wind(dt)
 	arts.tick(dt)
 	brawl.tick(dt)
+	game.saga.turns.tick(dt)
 	# A perfect read slows everyone except the hero.
 	var pace = dt*(brawl.SLOW if brawl.warp>0 else 1.0)*game.saga.flow()
 	refrain.tick(pace)
@@ -617,7 +619,7 @@ func mark_hit(foe,el,art=-1):
 		foe.mark = -1
 		surge = minf(1.0,surge+.25)
 		heavy_rest = maxf(0,heavy_rest-1.2)
-		foe.interrupt()
+		foe.interrupt(true)
 		var point = foe.position+Vector3.UP*foe.body.position.y
 		ribbons.hit(point,el,1.61,true)
 		numbers.append({"pos":point+Vector3.UP*1.4,"text":"Full chord","life":.95,"strong":true})
@@ -651,7 +653,7 @@ func mark_hit(foe,el,art=-1):
 		3: # Steam blankets nearby enemies.
 			for other in enemies:
 				if other.position.distance_to(foe.position)<5: other.slow=2.4
-		6: game.heal()
+		6: game.saga.tonic()
 		10: # Squalls sweep incoming shots away.
 			for s in shots:
 				if s.enemy and s.node.position.distance_to(foe.position)<6: s.left=0

@@ -62,7 +62,10 @@ func tick(dt):
 
 func dazzle(foe,amount):
 	if foe.hp<=0 or foe.dazed>0 or foe.has_method("explode"): return
-	foe.daze += amount*(.3 if foe.guardian else 1.0)
+	# A champion does not lose its head over a sword. A parry is another matter.
+	foe.daze += amount*((.09 if foe.guardian.scored else .3) if foe.guardian else 1.0)
+	# Too busy to see stars until the blow is done.
+	if foe.is_husk() and foe.braced(): foe.daze = minf(foe.daze,.97)
 	if foe.daze<1: return
 	foe.daze = 0
 	foe.dazed = DAZE
@@ -70,6 +73,10 @@ func dazzle(foe,amount):
 	foe.trace.hide()
 	foe.state = "rest"
 	foe.timer = .5
+	if foe.guardian:
+		# Seeing stars, it loses its place and has to start the phrase again.
+		foe.guardian.bar = 0
+		foe.guardian.winded = 0.0
 	say(foe,"Dazed",1.1)
 	game.sound.cue("answer",.82,-9)
 	game.battle.pulse(foe.position+Vector3.UP*1.4,Map.GOLD,3.4)
@@ -99,6 +106,9 @@ func struck(foe,move,dir):
 	dazzle(foe,{"cut":.13,"spin":.17,"heavy":.26,"heavy_side":.36,"quake":.62,"thrust":.2,"air":.12,"plunge":.3}.get(move,.12))
 	flourish(move,{"heavy":.5,"heavy_side":.35,"quake":.6,"thrust":.45,"air":.5,"plunge":.6}.get(move,.22))
 	if not throwable(foe): return
+	if foe.braced():
+		foe.shrug(foe.position+Vector3.UP*1.1)
+		return
 	match move:
 		"quake": launch(foe,6.4)
 		"heavy_side":

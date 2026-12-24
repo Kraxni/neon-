@@ -6,7 +6,7 @@ extends Node3D
 const Map = preload("res://game/chart.gd")
 const Keys = preload("res://game/keys.gd")
 const BODY: Array[StringName] = [&"player",&"spirit",&"blade",&"health",&"element",&"speed",&"jump_buffer",&"short_hop",&"jump",&"double_jump",&"dash_buffer",&"air_spent",
-	&"recovery_length",&"dodge_origin",&"dodge_air",&"perfect_window",&"queued_cast",&"dash",&"recovery",&"invincible",&"lunge",&"attack_buffer",&"use_buffer"]
+	&"recovery_length",&"dodge_origin",&"dodge_air",&"perfect_window",&"queued_cast",&"dash",&"recovery",&"invincible",&"lunge",&"attack_buffer",&"use_buffer",&"reel",&"puffs",&"puff_time"]
 const FEET: Array[StringName] = [&"stand",&"rooted",&"coyote",&"over_ground",&"safe_plat",&"safe_point",&"owed",&"repaid"]
 const HANDS: Array[StringName] = [&"locked",&"flick_armed",&"reticle",&"aim",&"last_element",&"charging",&"charge_time",&"heavy_ready",&"heavy_rest",&"combo",&"chain_time",
 	&"counter",&"challenger",&"cooldown",&"surge",&"life_sap"]
@@ -519,7 +519,7 @@ func drive(foes,pace,dt):
 		var eye = foe.get_meta("eye",0)
 		var left = foe.get_meta("eye_left",0.0)-dt
 		if not standing(eye): eye = 1-eye if standing(1-eye) else eye
-		elif left<=0 and standing(1-eye) and not foe.state in ["tell","charge","swoop","leap"]:
+		elif left<=0 and standing(1-eye) and not foe.state in ["tell","charge","swoop","leap","blow","serve","mound","inhale","gust"]:
 			var a = foe.position.distance_to(hero(eye).position)
 			var b = foe.position.distance_to(hero(1-eye).position)
 			if b+1.2<a or randf()<.22: eye = 1-eye

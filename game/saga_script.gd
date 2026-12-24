@@ -804,7 +804,7 @@ const WARES = [
 	{"id":"edge","name":"Long Edge","cost":60,"note":"Every weapon reaches further."},
 	{"id":"heart1","name":"Stout Heart","cost":80,"note":"One more heart."},
 	{"id":"magnet","name":"Loose Change","cost":90,"note":"Seconds drift towards you."},
-	{"id":"thanks","name":"Good Manners","cost":120,"note":"A parry restores a heart."},
+	{"id":"thanks","name":"Good Manners","cost":120,"note":"A parry restores a heart, now and then."},
 	{"id":"wave","name":"Full Stop","cost":150,"note":"The last stroke throws an elemental bolt."},
 	{"id":"heart2","name":"Stouter Heart","cost":180,"note":"Another heart."},
 	{"id":"sky","name":"Second Thoughts","cost":220,"note":"Double jump with every element."}]
