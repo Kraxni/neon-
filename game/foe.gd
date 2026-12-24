@@ -9,15 +9,25 @@ const KNIGHT = 9
 const NURSE = 10
 const BROLLY = 11
 const SPILLER = 12
+# One for each hour. How they fight is in resident.gd.
+const POPPER = 13
+const STOKER = 14
+const WORM = 15
+const COCK = 16
+const SNUFFER = 17
+const DOLL = 18
+const METRONOME = 19
 # How far an umbrella reaches, and how little gets through.
 const SHELTER = 3.9
 const DRY = .25
 # look, which classic row it borrows, stamina, growth, radius, size
 const ROLES = {
 	0:["blot",0,72,20,.6,1.04],1:["quill",1,58,17,.6,.94],4:["beetle",4,96,20,.72,1.0],5:["crane",5,56,16,.62,1.0],
-	7:["inkling",0,24,6,.42,.74],8:["brute",0,250,46,.98,1.3],9:["knight",0,128,24,.62,1.04],10:["glass",1,74,16,.55,1.0],11:["brolly",0,96,18,.6,1.0],12:["spiller",1,84,17,.62,1.04]}
+	7:["inkling",0,24,6,.42,.74],8:["brute",0,250,46,.98,1.3],9:["knight",0,128,24,.62,1.04],10:["glass",1,74,16,.55,1.0],11:["brolly",0,96,18,.6,1.0],12:["spiller",1,84,17,.62,1.04],
+	13:["popper",0,80,16,.7,1.2],14:["stoker",0,124,20,.74,1.1],15:["worm",0,104,18,.62,1.04],16:["cock",0,90,17,.62,1.02],17:["snuffer",0,84,17,.56,.86],18:["doll",0,92,17,.55,1.02],19:["metronome",0,132,20,.72,1.06]}
 # Where each one's face is: height, and how far in front.
-const FACES = {0:[.98,.5],1:[1.6,.3],4:[.64,.9],5:[1.75,.95],7:[.52,.42],8:[1.16,.66],9:[1.82,.3],10:[1.82,.28],11:[1.56,.3],12:[.62,.62]}
+const FACES = {0:[.98,.5],1:[1.6,.3],4:[.64,.9],5:[1.75,.95],7:[.52,.42],8:[1.16,.66],9:[1.82,.3],10:[1.82,.28],11:[1.56,.3],12:[.62,.62],
+	13:[.74,.46,1.3],14:[.84,.62,1.5],15:[1.5,.5,1.95],16:[1.7,.66,2.1],17:[1.78,.25,1.98],18:[1.72,.1,2.12],19:[.53,.56,2.2]}
 var role = 0
 var model
 var joints = {}
@@ -42,7 +52,7 @@ var tips = {}
 var strode = 0.0
 var landing = 0.0
 var was_up = false
-const INKS = {0:"2c2468",1:"1f5f62",4:"6a4a22",5:"8a2a42",7:"6a2a6a",8:"5a2338",9:"2a3f86",10:"2a7a62",11:"8a6320",12:"2438a8"}
+const INKS = {0:"2c2468",1:"1f5f62",4:"6a4a22",5:"8a2a42",7:"6a2a6a",8:"5a2338",9:"2a3f86",10:"2a7a62",11:"8a6320",12:"2438a8",13:"8a3a24",14:"6a2a22",15:"5a2a3a",16:"1f5a62",17:"3a2470",18:"8a2a44",19:"6a1a30"}
 # Joints swing on springs towards the pose of the moment, so everything that
 # winds up also follows through.
 var swings = {}
@@ -111,7 +121,7 @@ func is_husk(): return true
 func crown_it():
 	for n in model.find_children("*","MeshInstance3D",true,false): n.set_instance_shader_parameter("wash",Color(1.0,.86,.55))
 	var face = FACES[role]
-	var top = kit.node(joints.head,Vector3(0,face[0]+(.62 if role in [0,8,12] else .46),0)-rests.body-rests.head)
+	var top = kit.node(joints.head,Vector3(0,face[2] if face.size()>2 else face[0]+(.62 if role in [0,8,12] else .46),0)-rests.body-rests.head)
 	kit.part(top,"hoop",Vector3.ZERO,Vector3(.52,.7,.52),"ffcf5a",.35)
 	for i in 5:
 		var a = TAU*i/5
@@ -221,7 +231,7 @@ func show_tell(seconds,sound=1.0):
 func crowded(others):
 	var busy = 0
 	for ally in others:
-		if ally!=self and ally.hp>0 and ally.state in ["tell","charge","leap"]: busy += 1
+		if ally!=self and ally.hp>0 and ally.state in ["tell","charge","leap","blow","serve","mound","inhale"]: busy += 1
 	return busy>=(3 if role==INKLING else 2)
 
 func apart(others,dt):
@@ -673,6 +683,9 @@ func spiller(dt,distance,dir,others):
 				state = "rest"
 				timer = 1.6
 
+# How a resident holds itself. Written over the shared poses.
+func mime(_q,_coil,_tremble,_pace): pass
+
 # One damped spring per joint. Stiff for a blow, loose for cloth.
 func swing_to(id,goal,dt,k=130.0,c=15.0):
 	var s = swings.get(id)
@@ -701,7 +714,7 @@ func animate(dt):
 	var stars = dazed>0 and lift<=0
 	var tumble = lift>0
 	var telling = state=="tell"
-	var striking = state in ["charge","leap","swoop"]
+	var striking = state in ["charge","leap","swoop","blow","serve","gust"]
 	var through = clampf(1-timer/maxf(.01,windup),0,1) if telling else 0.0
 	# Down into the crouch fast, hold it, then sink a last inch before the blow.
 	var coil = (smoothstep(0,.38,through)+.22*smoothstep(.7,1.0,through)) if telling else 0.0
@@ -903,6 +916,16 @@ func animate(dt):
 				arms = [Vector3(-1.7,0,.1),Vector3(.5,0,.4)]
 				stiff = 700
 				damp = 40
+	var wheel = 0.0
+	if role>=POPPER:
+		var q = {"lean":lean,"squash":squash,"rise":rise,"head":head,"arms":arms,"feet":feet,"hinge":hinge,"wheel":wheel}
+		mime(q,coil,tremble,pace)
+		lean = q.lean
+		squash = q.squash
+		rise = q.rise
+		head = q.head
+		hinge = q.hinge
+		wheel = q.wheel
 	if tumble:
 		stiff = 90
 		damp = 9
@@ -940,7 +963,7 @@ func animate(dt):
 	var fat = clampf(press.x,-.3,.42)
 	model.scale = Vector3(1+fat*.8,1-fat,1+fat*.8)*size*grown
 	var float_by = .82+.14*sin(elapsed*3.4) if role==5 else 0.0
-	var pose = Vector3(held.x+roll,held.y,held.z)
+	var pose = Vector3(held.x+roll,held.y,held.z+wheel)
 	var over = Vector3(recoil.z,0,-recoil.x)
 	if dropping: pose.x = elapsed*9
 	if role==4 and broken>0 and not tumble:
@@ -952,7 +975,7 @@ func animate(dt):
 			feet[i] = Vector3(0,.7*sin(elapsed*13+i),0)
 			arms[i] = Vector3(0,.7*sin(elapsed*13+i+2),0)
 	# On its feet, a body leans from the hips and leaves its boots where they are.
-	var upright = not (tumble or dropping) and broken<=0 and role!=5
+	var upright = not (tumble or dropping) and broken<=0 and role!=5 and wheel==0
 	joints.body.rotation = Vector3(held.x,held.y,held.z)*(.6 if upright else 0.0)
 	if upright: pose -= joints.body.rotation
 	model.rotation = pose+over
@@ -1000,7 +1023,7 @@ func animate(dt):
 	if joints.has("sand"): joints.sand.scale = Vector3(1,.75+.25*absf(sin(elapsed*.8)),1)
 	if game.flair:
 		var face = joints.head.to_global(Vector3(0,FACES[role][0],FACES[role][1])-rests.body-rests.head)-position
-		game.flair.watch(self,face.y,Vector2(face.x,face.z).length(),size)
+		if not away(): game.flair.watch(self,face.y,Vector2(face.x,face.z).length(),size)
 		if state=="charge" and hp>0:
 			for id in tips:
 				if id=="arm_l" and role==KNIGHT: continue
@@ -1008,7 +1031,7 @@ func animate(dt):
 				var m = joints.get(id.replace("arm","fore"),joints[id]).global_transform
 				game.flair.swipe(str(get_instance_id(),id),m*(tips[id]*.45),m*(tips[id]*1.12),"ff8a5c")
 		strode += pace*dt
-		if strode>.34 and lift<=0 and hop<=0 and role not in [5,NURSE]:
+		if strode>.34 and lift<=0 and hop<=0 and role not in [5,NURSE,WORM,COCK,SNUFFER]:
 			strode = 0.0
 			game.flair.puff(position-Vector3.BACK.rotated(Vector3.UP,rotation.y)*.3,1,.5,"f3e6da",.17*size)
 	for i in 2:

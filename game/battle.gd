@@ -162,7 +162,7 @@ func focus_next(direction=1):
 	var best = INF
 	var choice = null
 	for foe in enemies:
-		if foe==locked or foe.hp<=0: continue
+		if foe==locked or foe.hp<=0 or foe.away(): continue
 		var delta = Map.flat(foe.position-hero)
 		if delta.length()>9.2+foe.radius: continue
 		var angle = fposmod(direction*(atan2(delta.x,-delta.z)-bearing),TAU)
@@ -185,7 +185,7 @@ func camera_axis(value):
 	return .0
 
 func lock_vector():
-	if not is_instance_valid(locked) or locked.hp<=0:
+	if not is_instance_valid(locked) or locked.hp<=0 or locked.away():
 		locked = null
 		return Vector3.ZERO
 	var gap = Map.flat(locked.position-game.player.position)
@@ -210,7 +210,7 @@ func acquire():
 	for foe in enemies:
 		var gap = Map.flat(foe.position-game.player.position)
 		var dist = gap.length()
-		if foe.hp<=0 or dist>9.2+foe.radius: continue
+		if foe.hp<=0 or foe.away() or dist>9.2+foe.radius: continue
 		var alignment = gap.normalized().dot(forward)
 		var score = dist-2.5*alignment
 		if previous==foe: score -= 1.15
@@ -454,7 +454,7 @@ func advance(dt,s):
 		var hits = []
 		var segment = Map.flat(n.position-prior)
 		for foe in enemies:
-			if foe.hp<=0 or foe in s.hits: continue
+			if foe.hp<=0 or foe in s.hits or foe.away(): continue
 			if s.riposte and is_instance_valid(s.target) and s.target.hp>0 and s.target!=foe: continue
 			var gap = Map.flat(foe.position-prior)
 			var radius = foe.radius+(.68 if s.element==3 else .23)

@@ -11,13 +11,13 @@ extends RefCounted
 ## a clock to save a friend and paid with the memory of having done so.
 const TITLE = "The Missing Tuesday"
 const CHAPTERS = [
-	{"name":"Six in the Morning","sub":"The hour that still has sleep in its eyes","par":520,"power":0},
-	{"name":"Noon, More or Less","sub":"Where every shadow is standing on itself","par":650,"power":1},
-	{"name":"Half Past Three","sub":"The hour nobody has ever stayed awake for","par":650,"power":2},
-	{"name":"The Five O’Clock Storm","sub":"Everything is trying to get home at once","par":690,"power":3},
-	{"name":"One Minute to Midnight","sub":"The day is nearly over. It has been for weeks.","par":840,"power":3},
-	{"name":"Thirteen O’Clock","sub":"Where they put the things that do not fit","par":710,"power":3},
-	{"name":"The Last Minute","sub":"There is one left. It is yours.","par":930,"power":3}]
+	{"name":"Six in the Morning","sub":"The hour that still has sleep in its eyes","par":900,"power":0},
+	{"name":"Noon, More or Less","sub":"Where every shadow is standing on itself","par":1140,"power":1},
+	{"name":"Half Past Three","sub":"The hour nobody has ever stayed awake for","par":1160,"power":2},
+	{"name":"The Five O’Clock Storm","sub":"Everything is trying to get home at once","par":1240,"power":3},
+	{"name":"One Minute to Midnight","sub":"The day is nearly over. It has been for weeks.","par":1420,"power":3},
+	{"name":"Thirteen O’Clock","sub":"Where they put the things that do not fit","par":1280,"power":3},
+	{"name":"The Last Minute","sub":"There is one left. It is yours.","par":1680,"power":3}]
 
 # Who may be holding ten seconds for you by the end, and what earned them.
 const KEEPERS = {
@@ -84,6 +84,86 @@ const SCENES = {
 	["bombazine","The clockwork has gone into REVERSE! Everything that ever fell is falling UP!","shock"],
 	["bombazine","So have I! Twice! I recommend it! Hold on to your hat!","happy"],
 	["hero","( You do not have a hat. )"]],
+"say_scales0":[
+	["wick","Kitchen scales! Somebody was weighing out breakfast and never came back for the answer."],
+	["wick","If you stand on that side, the other side goes up. If you stand on it for a LONG time, it goes up without you.","sly"],
+	["wick","I don’t weigh anything. I checked. I stood on it for ages and it said “sorry?”","sad"]],
+"say_tiles0":[
+	["wick","Ooh. Somebody buttered half the floor and gave up."],
+	["wick","Once each. That’s the rule with butter. Twice is showing off.","proud"]],
+"say_tray0":[
+	["wick","A breakfast tray. For two. Look, one of the cups is a thimble.","soft"],
+	["hero","( The porridge is still warm. There is a very small bite out of the toast. )"],
+	["wick","I’ve never been here before. I’d remember. I’ve got a list for places I’ve been.","shock"],
+	["wick","...It’s a really good thimble, though. It’s exactly my size.","soft"]],
+"say_belts1":[
+	["tock","Ah! You have found the bottling plant. This is where noon is put into jars, for people who missed it.","proud"],
+	["wick","The floor’s MOVING."],
+	["tock","The floor is DELIVERING. It is only that nobody has told it to where.","happy"],
+	["tock","I did think of adding a switch. Then it would have had to decide something, and it is only a floor.","soft"]],
+"say_bottles1":[
+	["wick","What’s in the bottles?"],
+	["tock","The left one is twelve o’clock. The right one is also twelve o’clock, but from the other side.","proud"],
+	["wick","What happens if you mix them up?","scared"],
+	["tock","Lunch.","sad"]],
+"say_pages2":[
+	["wick","This chapter’s not finished! There’s only the odd pages. The even ones are hanging off the back."],
+	["wick","I think they turn over when you jump. I jumped, and one hit me.","shock"],
+	["hero","( Red side, blue side. One lies flat while the other one waits. )"],
+	["wick","So if the one you want is hanging, just hop. Hop on the spot, very calmly, like someone with a plan.","sly"]],
+"say_worm2":[
+	["wick","They’ve been eating the MARGINS. That’s where all the good bits get written!","angry"],
+	["wick","This one says “ask her about the bell”. And this one says “she keeps humming it”. And it stops.","soft"],
+	["hero","( You were humming. You stop. )","shock"],
+	["wick","Whose handwriting is that? It’s got ears drawn on the capital letters.","sly"]],
+"say_balloon3":[
+	["wick","The five o’clock regatta! Everybody who’s sick of traffic just goes UP."],
+	["wick","You stand on it, and it thinks about it, and then it goes. You mustn’t fidget. I’ve been told that about a lot of things.","proud"],
+	["hero","( The number on the balloon is nine. You have seen a good many nines today. )"],
+	["wick","If lightning hits the balloon we’re going to have a very short conversation about whose idea this was.","scared"]],
+"say_home3":[
+	["wick","Look, you can see in all the windows from up here. Everybody’s getting their shoes off.","soft"],
+	["wick","What’s it like? Going home. Is it just a place with your shoes in it?"],
+	{"ask":"The spark is looking at the windows.","options":[
+		["It’s wherever someone asks how it went.","",[["wick","...How did it go?","soft"],["hero","( You tell her. It takes a while. She interrupts eleven times. )","happy"]]],
+		["Mostly shoes.","",[["wick","I knew it. I’m going to get some shoes. Really small ones. And put them somewhere.","happy"]]]]}],
+"say_stars4":[
+	["wick","It’s an observatory! That’s where stars go to be looked at."],
+	["wick","The stairs are only there while the lamp’s lit. Give it a whack. Politely. It’s asleep, not stupid."],
+	["vesper","I hung those myself. They do not last. It is rather the point of them.","soft"],
+	["wick","He’s LISTENING? Has he been listening this whole time? I said a thing about his hat!","shock"],
+	["vesper","I thought it was a fair remark.","soft"]],
+"say_dark4":[
+	["wick","Those things go round putting candles out. That’s their whole job. Somebody PAYS them.","angry"],
+	["wick","One of them looked at me. Not a nasty look. Like I was next on the sheet.","scared"],
+	["hero","( You cup your hands round her. It is not very dignified. She lets you. )","soft"],
+	["wick","I’m not scared. I’m only small in here because your hands are big."]],
+"say_paint5":[
+	["tock","I found a cupboard! It has every colour in it that she did not have a box for.","happy"],
+	["vesper","The floor here is particular. It will hold only somebody wearing the same shade.","soft"],
+	["nettle","So change your coat on the way over. I once changed in the middle of a duel. Nobody has mentioned it since.","proud"],
+	["tock","Fire for red, Water for blue, Nature for green, and Wind for that one nobody can spell.","happy"]],
+"say_doll5":[
+	["vesper","She cuts them out herself, you know. All holding hands. She was very fond of them.","sad"],
+	["nettle","And then?"],
+	["vesper","And then she needed them to be useful.","sad"],
+	["hero","( One of them has been given a name, in pencil, on the back. It has been rubbed out. You can still read it: “Tues.” )","shock"]],
+"say_week6":[
+	["tock","She has given every day its own floor! Monday is weighed. Wednesday is on its way to work.","happy"],
+	["bombazine","THURSDAY TURNS OVER WHEN YOU JUMP! I found that out! I was having a lie down!","shock"],
+	["nettle","And Tuesday?"],
+	["tock","There is a floor for it. It is just that nothing has been drawn there.","sad"]],
+"say_blank6":[
+	["hero","( Tuesday. A white room, very clean. There is a small nail in the wall where something used to hang. )","sad"],
+	["vesper","She could not bring herself to put anything else here. I should have expected a shelf, at the very least.","soft"],
+	["nettle","People do not leave a room empty because they have forgotten it.","soft"],
+	["hero","( You take the list out of your pocket, and hang it on the nail for a moment, to see. Then you take it with you. )","angry"]],
+"say_friday6":[
+	["bombazine","FRIDAY! Friday floats off early! I have always RESPECTED that about Friday!","happy"],
+	["tock","Her diary is up here. It is completely full. Every single square.","shock"],
+	["vesper","What does it say?"],
+	["tock","“Busy.” It only says “busy”. It says it three hundred and sixty times.","sad"],
+	["nettle","Hm. I kept one of those.","soft"]],
 "prologue":[
 	["wick","Hello! Don’t scream. I screamed already, on behalf of both of us.","happy","","shot:close"],
 	["wick","Quick question. What day was yesterday?"],
@@ -589,13 +669,13 @@ const SCENES = {
 
 # Said along the way without stopping anybody: hour, then lines in order.
 const BANTER = {
-	0:[["wick","That teapot is an ISLAND. Somebody’s having a very big breakfast."],["wick","Don’t look down. I looked down. It’s just more six o’clock."],["wick","Do you hum? You’re humming. I know that one. How do I know that one?"],["wick","If I were a stolen day, I’d hide under a bed. Do days have beds?"]],
-	1:[["wick","No shadows! They’re all underneath us. Mine tickles."],["wick","Tock says these trees grow minutes. I ate one. I feel slightly later."],["tock","I am with you in spirit! My spirit is also running a little behind."],["wick","Nettle fought her own SHADOW for forty years. I can’t even win against a hiccup."]],
-	2:[["wick","Shhh. That book just rolled over."],["wick","If you hear me snoring, hit something. Not me."],["wick","Why would anybody eat the END of a story? That’s where the cake is."],["wick","The pages smell like rain. Did it rain on Tuesday? I ought to know that."]],
-	3:[["wick","Lost umbrella. Lost umbrella. Lost... is that somebody’s TROMBONE?"],["wick","I can see lightning! It’s like me, but with no manners!"],["wick","Everybody’s in such a hurry to get home. I never had to think about what home was."],["wick","One more hour after this one. Then it’s the late one. Then it’s... anyway! Jump!"]],
-	4:[["wick","It’s so quiet up here. You can hear the candles thinking."],["wick","I know these stairs. I came down them very fast."],["wick","If I go a bit dim it’s only the altitude."],["wick","Whatever’s at the top. Thank you. I’m saying it now in case it gets loud."]],
-	5:[["vesper","She talked a great deal, your friend. I find I keep leaving gaps for her."],["nettle","Walk as if the ground is there. Usually it takes the hint."],["tock","I make it exactly thirteen o’clock! I have never been able to say that before!"],["bombazine","Left at the nothing! Straight on past the other nothing!"]],
-	6:[["nettle","Shoulders down. Chin up. You are going to be magnificent, and I shall say I was not watching."],["tock","The third gear from the top would like you to know it is rooting for you."],["bombazine","I am in the WALLS! Do not be alarmed! It is a very large letterbox!"],["vesper","The dark is quite well behaved this evening. I told it who you were."]]}
+	0:[["wick","That teapot is an ISLAND. Somebody’s having a very big breakfast."],["wick","Don’t look down. I looked down. It’s just more six o’clock."],["wick","Do you hum? You’re humming. I know that one. How do I know that one?"],["wick","If I were a stolen day, I’d hide under a bed. Do days have beds?"],["wick","I’ve decided toast is just bread that’s been told off."],["wick","Six o’clock’s got a smell. It’s dew, and butter, and somebody being kind to a cat."],["wick","If you ever get lost, stand still and shout. That’s what I do. I don’t get found, but it passes the time."]],
+	1:[["wick","No shadows! They’re all underneath us. Mine tickles."],["wick","Tock says these trees grow minutes. I ate one. I feel slightly later."],["tock","I am with you in spirit! My spirit is also running a little behind."],["wick","Nettle fought her own SHADOW for forty years. I can’t even win against a hiccup."],["wick","That kettle’s got a UNION badge. I think we’re the ones in the wrong here."],["tock","Do not worry about the steam. It is mostly opinions."],["wick","Every belt in here is going somewhere else. How does anybody get ANYWHERE?"]],
+	2:[["wick","Shhh. That book just rolled over."],["wick","If you hear me snoring, hit something. Not me."],["wick","Why would anybody eat the END of a story? That’s where the cake is."],["wick","The pages smell like rain. Did it rain on Tuesday? I ought to know that."],["wick","I read a page while you were jumping. It was upside down. The dragon still won."],["wick","If I had a book, I’d want it to be short, and for somebody to cry at the end, but in a nice way."],["wick","You turn pages like you’ve done it before. Everything you do is like you’ve done it before."]],
+	3:[["wick","Lost umbrella. Lost umbrella. Lost... is that somebody’s TROMBONE?"],["wick","I can see lightning! It’s like me, but with no manners!"],["wick","Everybody’s in such a hurry to get home. I never had to think about what home was."],["wick","One more hour after this one. Then it’s the late one. Then it’s... anyway! Jump!"],["wick","A weathercock only knows one thing, and it changes its MIND about it."],["wick","Is it still a race if nobody else is going our way?"],["wick","That window’s got a cake in it. I’m not saying anything. I’m just saying where the window is."]],
+	4:[["wick","It’s so quiet up here. You can hear the candles thinking."],["wick","I know these stairs. I came down them very fast."],["wick","If I go a bit dim it’s only the altitude."],["wick","Whatever’s at the top. Thank you. I’m saying it now in case it gets loud."],["wick","That star’s got the same name as me. It says so on the chart. “Wick. Very small. Rather loud.”"],["vesper","You are both making excellent time. I say so with some regret."],["wick","If a lamp goes out, you can light it again. I’m just mentioning it. As a fact. About lamps."]],
+	5:[["vesper","She talked a great deal, your friend. I find I keep leaving gaps for her."],["nettle","Walk as if the ground is there. Usually it takes the hint."],["tock","I make it exactly thirteen o’clock! I have never been able to say that before!"],["bombazine","Left at the nothing! Straight on past the other nothing!"],["bombazine","I have been painted! I am a DIFFERENT SHAPE in green!"],["vesper","Somebody has been sick with worry in this margin. One can tell by the crossings out."],["nettle","The paper ones fight in pairs. So do we. Ours is better, it argues."],["tock","I have tidied one thing here. I put a chair next to another chair. They look happier."]],
+	6:[["nettle","Shoulders down. Chin up. You are going to be magnificent, and I shall say I was not watching."],["tock","The third gear from the top would like you to know it is rooting for you."],["bombazine","I am in the WALLS! Do not be alarmed! It is a very large letterbox!"],["vesper","The dark is quite well behaved this evening. I told it who you were."],["nettle","A metronome is only a coward with good timing. Break its nerve."],["tock","I met a clock in there who has never been late. We had nothing to say to each other."],["bombazine","I have posted myself to Friday! It cost ONE STAMP!"],["vesper","I looked in at Tuesday again. I have left the light on."]]}
 
 # Rotating small talk in the Waiting Room, by chapters finished.
 const CHAT = {
@@ -648,6 +728,13 @@ const CHEERS = ["Yes! Hit it again! It’s still a bit there!","I helped! With t
 const MEETINGS = {
 	"met11":"An umbrella! Nothing hurts them under there. Hit the one HOLDING it!",
 	"met12":"It’s spilling on PURPOSE! Don’t stand in the ink. Fire lights it. Under THEM, I mean!",
+	"met13":"It’s serving BREAKFAST at us! Three slices, then it has to reload. That’s when!",
+	"met14":"Mind the spout! Run round with it, or jump it. And pour some WATER on that!",
+	"met15":"It went under the FLOOR! Watch the pages! Dodge when it bulges, or thump the ground!",
+	"met16":"It’s breathing US in! Run the other way! It gets dizzy after. I would too.",
+	"met17":"Where did it go?! It has to light its candle to see you. Hit it THEN!",
+	"met18":"She’s made of paper! If she comes in two, keep out of the middle!",
+	"met19":"Jump on the TOCK! And everybody hurries when that thing’s ticking. Get it first!",
 	"met_late":"That one’s wearing a crown. They only give you that for staying late. It won’t flinch!"}
 const PARRIES = ["MANNERS!","Nettle would nod at that. Slightly.","You can just DO that?!"]
 
@@ -659,7 +746,7 @@ const TAUNTS = {
 	"Old Rush Hour":[["wick","It’s brought more traffic!"],["wick","It’s honking! That’s how you know it’s nearly done!"]],
 	"The Unfiled":[["nettle","It is getting cross. Good. Cross is slow."],["tock","It is mostly Februaries now! Aim for the Februaries!"]]}
 
-# Undelivered post, three for each hour.
+# Undelivered post: three for each hour, then one more each from its second act.
 const LETTERS = [
 	["To the moon","You left your light on again. We don’t mind. The cat likes it."],
 	["To whom it may concern","It has stopped concerning me, so I am passing it on. Good luck."],
@@ -681,7 +768,14 @@ const LETTERS = [
 	["To my shadow","You may have four o’clock. I was never using it. Come in when it is cold. N."],
 	["To Miss A.","I am sorry we did not come on Tuesday. We had it down as Wednesday. We felt dreadful. We did not know how to say so."],
 	["To the Evening","If you ever get a minute. M."],
-	["To whoever stopped the clock","Thank you. I didn’t say it at the time. There wasn’t any."]]
+	["To whoever stopped the clock","Thank you. I didn’t say it at the time. There wasn’t any."],
+	["To the cook","We weighed ourselves on your scales. The spark says she is a teaspoon. Thank you for the toast."],
+	["To the manager","I have worked here since noon and it is still noon. When is my break?"],
+	["To chapter ten","Sorry about chapter nine. It didn’t know you were coming."],
+	["To Mother","I am quite well and not at all lost. How is the house? Which one was it? B."],
+	["To a small star","I could not find you a box, so I have hung you by the window. E."],
+	["To the scissors","You said I could keep the last one. You said she looked like a friend. A."],
+	["To Tuesday","There is a nail for you. There has always been a nail for you. I could not take it out. A."]]
 
 const WARES = [
 	{"id":"edge","name":"Long Edge","cost":60,"note":"Every weapon reaches further."},

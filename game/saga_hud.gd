@@ -20,6 +20,20 @@ const TIPS = {
 	"mirror":["Strike a mirror, or press {F}, to turn it","Strike a mirror, or press Y, to turn it"],
 	"echo":"Strike a bell to begin, then repeat the song",
 	"trace":"Step on every tile once to light the path",
+	"pan":"The pan sinks under you and lifts the other. Don’t wait too long",
+	"belt":"The arrows show which way the belt runs",
+	"page":"Every jump turns the pages over. Hop on the spot to swap them",
+	"balloon":"Stand still on the deck and it takes you up",
+	"star":"Strike the star lamp, then cross before it goes out",
+	"hue":["Each floor holds only its own element. Press 1 to 4, even in the air","Each floor holds only its own element. RB and LB change it, even in the air"],
+	"reload":"Three slices, then it has to reload",
+	"putout":"Three hits of Water put a kettle out",
+	"worm":"A heavy blow shakes them out of the floor",
+	"cock":"Run from the pull, then hit it while it is dizzy",
+	"snuffer":"It lights its candle to strike. Hit it then",
+	"doll":"Cut one in two and both halves fight. Keep moving",
+	"tempo":"Jump the ring on every second beat",
+	"dry":"Fire, Water, Nature, Wind. Be quick",
 	"chord":"Mix elements on one foe for reactions",
 	"switch":"Watch the icon beside each foe for its weakness",
 	"weak":"Use the element shown under the name",
@@ -359,10 +373,10 @@ func corner(h):
 	shard(h,Vector2(49,88),8)
 	h.words(str(saga.wallet),Vector2(98,94),17,h.PAPER)
 	if saga.level>=0:
-		for i in 3:
+		for i in 4:
 			var p = Vector2(172+26*i,88)
 			h.band(p,24,18,h.NIGHT,2)
-			h.band(p,20,14,h.GOLD if (saga.letters>>(saga.level*3+i))&1 else Color("5c5b73"),1)
+			h.band(p,20,14,h.GOLD if (saga.letters>>saga.post(saga.level,i))&1 else Color("5c5b73"),1)
 	var goal = next_goal()
 	var task = goal.text if goal else ("Choose an hour" if saga.level<0 else "")
 	if saga.arena:
@@ -396,7 +410,7 @@ func note(h):
 	h.band(p,562,tall-16,Color("fff1d6",fade),4)
 	h.words(item[0],p+Vector2(0,-tall*.5+44),24,Color("8a3d36",fade),true,h.display)
 	for i in rows.size(): h.words(rows[i],p+Vector2(0,-tall*.5+78+i*27),20,Color("3b2545",fade))
-	h.words("Undelivered letter     %d / 21"%bits(saga.letters),p+Vector2(0,tall*.5-14),15,Color("a0705a",fade))
+	h.words("Undelivered letter     %d / 28"%bits(saga.letters),p+Vector2(0,tall*.5-14),15,Color("a0705a",fade))
 
 func buttons(h,items,centre,gap=58):
 	for j in items.size():
@@ -481,9 +495,9 @@ func tally(h):
 		var p = Vector2(640+(i-1)*150,236)
 		h.star(p,38,h.GOLD if medals[i] else Color("3c3f5c"))
 		h.words(names[i],p+Vector2(0,60),17,h.PEARL if medals[i] else h.DIM,true,null,0,140)
-	var found = bits((saga.letters>>(saga.level*3))&7)
+	var found = range(4).filter(func(i): return (saga.letters>>saga.post(saga.level,i))&1).size()
 	var par = saga.place().par
-	var rows = [["Seconds found",str(saga.earned)],["Letters",("%d / 3"%found)],["Falls","%d     3 or fewer for a star"%saga.level_falls],
+	var rows = [["Seconds found",str(saga.earned)],["Letters",("%d / 4"%found)],["Falls","%d     3 or fewer for a star"%saga.level_falls],
 		["Time","%d:%02d     under %d:%02d for a star"%[int(saga.level_time)/60,int(saga.level_time)%60,par/60,par%60]]]
 	for i in rows.size():
 		h.words(rows[i][0],Vector2(400,342+i*30),19,h.DIM,false)
@@ -502,7 +516,7 @@ func story(h):
 		buttons(h,game.menu_items(),Vector2(342,340))
 		return
 	h.words("Start over?" if erase else Text.TITLE,Vector2(342,262),44,h.PAPER,true,h.display,6,600)
-	h.words("This erases the story, its seconds and letters." if erase else "Empty page" if not saga.exists() else "%d of 7 hours lit     %d / 21 letters"%[saga.read("done",0),bits(saga.read("letters",0))],Vector2(342,304),20,h.PEARL,true,null,0,600)
+	h.words("This erases the story, its seconds and letters." if erase else "Empty page" if not saga.exists() else "%d of 7 hours lit     %d / 28 letters"%[saga.read("done",0),bits(saga.read("letters",0))],Vector2(342,304),20,h.PEARL,true,null,0,600)
 	if not erase: h.words("Your classic journey is kept separately.",Vector2(342,332),17,h.DIM)
 	buttons(h,game.menu_items(),Vector2(342,408))
 

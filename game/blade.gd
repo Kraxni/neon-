@@ -290,7 +290,7 @@ func dive():
 	var near = 3.3
 	for foe in game.battle.enemies:
 		var gap = Map.flat(foe.position-game.player.position).length()-foe.radius
-		if foe.hp>0 and gap<near:
+		if foe.hp>0 and gap<near and not foe.away():
 			near = gap
 			prey = foe
 
@@ -355,7 +355,7 @@ func target():
 	var pull = 3.0 if want.length()>.3 else .8
 	var way = want.normalized() if want.length()>.3 else game.spirit.facing
 	for foe in game.battle.enemies:
-		if foe.hp<=0: continue
+		if foe.hp<=0 or foe.away(): continue
 		var gap = Map.flat(foe.position-game.player.position)
 		var value = gap.length()-foe.radius-pull*gap.normalized().dot(way)
 		if value<score:
@@ -420,6 +420,9 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 		if not is_instance_valid(foe) or foe.hp<=0: continue
 		var gap = Map.flat(foe.position-center)
 		if gap.length()>reach+foe.radius: continue
+		if foe.away():
+			if kind in ["quake","heavy","heavy_side","plunge"]: foe.unearth()
+			else: continue
 		var bite = 1.45 if tool==1 and form()==1 and kind in ["cut","thrust"] and gap.length()>2.7+foe.radius else 1.0
 		if half<PI and gap.length()>foe.radius+.35 and absf(facing.signed_angle_to(gap.normalized(),Vector3.UP))>half: continue
 		if finisher:
@@ -467,7 +470,7 @@ func spring():
 	if h<.35: return false
 	var under = null
 	for foe in game.battle.enemies:
-		if foe.hp<=0 or Map.flat(foe.position-p).length()>foe.radius+1.05: continue
+		if foe.hp<=0 or foe.away() or Map.flat(foe.position-p).length()>foe.radius+1.05: continue
 		var top = (3.3 if foe.guardian else 1.5*foe.get("size") if foe.get("size") else 1.5)+foe.lift
 		if h<top+.45 and h>top-1.3: under = foe
 	if under==null:

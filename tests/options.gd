@@ -66,7 +66,15 @@ func spoken():
 			if table[id].has("text"): all.append(table[id].text)
 			for l in table[id].get("says",[]): all.append(l[2])
 	for id in load("res://game/ride.gd").STYLES: all.append(load("res://game/ride.gd").STYLES[id].text)
-	for id in ["mount","run","climb"]: all += load("res://game/saga_hud.gd").TIPS[id]
+	var tips = load("res://game/saga_hud.gd").TIPS
+	for id in tips: all += tips[id] if tips[id] is Array else [tips[id]]
+	all += Words.MEETINGS.values()+["Found you","Put out","In two"]
+	# Every objective, read straight out of the levels.
+	var aim = RegEx.create_from_string("w\\.goal\\([^\"]*\"[^\"]*\".*?,\"([^\"]+)\",\"[^\"]*\"\\)")
+	for file in ["saga_levels","saga_acts"]:
+		var found = aim.search_all(FileAccess.get_file_as_string("res://game/%s.gd"%file))
+		check(found.size()>=14,"%s names its objectives (%d)"%[file,found.size()])
+		all += found.map(func(m): return m.get_string(1))
 	return all.filter(func(s): return s.lstrip(".")!="").map(func(s): return s.replace("%d","7"))
 
 func languages():

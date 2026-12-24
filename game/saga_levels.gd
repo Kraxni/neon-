@@ -1,6 +1,6 @@
-extends RefCounted
-## The hours, laid out front to back. A cursor sits on the far edge of the last
-## platform; each helper leaves a stated gap, so a jump is always a number.
+extends "res://game/saga_acts.gd"
+## The hours, laid out front to back. The cursor and its helpers are in
+## saga_acts.gd, together with the second act of every hour.
 const LOOKS = {
 	-1:{"turf":"c98a72","trim":"6b3f5c","rock":"5a3d66","path":"e6bf92","stones":["8c5f78","a87684"],"leaf":["e38f6a","f2b46b"],"slab":"b97a63","weak":"9a7484","ghost":"a5d8e8","glow":"ffd27a","banner":"e86f6a","far":"clock"},
 	0:{"turf":"8fd0a4","trim":"d78f8b","rock":"8d6f9e","path":"f7dcc4","stones":["b68cae","d3a5b3"],"leaf":["7cc79a","f5a8b4","ffd0a6"],"slab":"f0c3a8","weak":"c99aa6","ghost":"bfe9f2","glow":"ffe0a0","banner":"ff9d8a","far":"kettle"},
@@ -10,107 +10,6 @@ const LOOKS = {
 	4:{"turf":"4a4a8c","trim":"b8874f","rock":"2a2456","path":"8d7cc4","stones":["443a78","5b4c94"],"leaf":["6f5fc0","a86fc0"],"slab":"5d4f9e","weak":"54497e","ghost":"a7a2ff","glow":"ffd98a","banner":"c86fd0","far":"star"},
 	5:{"turf":"9d92d0","trim":"5a59a0","rock":"a99dd0","path":"d2c4ea","stones":["8f84bc","b3a8d8"],"leaf":["fff4e2","e8b8d0"],"slab":"e6dcf2","weak":"d8d3cb","ghost":"cfe0ff","glow":"ffe9b8","banner":"e2566c","far":"crane"},
 	6:{"turf":"96608c","trim":"7a2f45","rock":"4a2440","path":"f0d9c2","stones":["7d3b52","9a5263"],"leaf":["d9808a","f0b48c"],"slab":"d8a48e","weak":"9d6f77","ghost":"ffd0c0","glow":"ffd27a","banner":"ff5c74","far":"clock"}}
-const Gaps = preload("res://game/gaps.gd")
-const Ride = preload("res://game/ride.gd")
-const Pursuit = preload("res://game/pursuit.gd")
-const Voyage = preload("res://game/voyage.gd")
-const Moments = preload("res://game/moments.gd")
-var w
-var x = 0.0
-var y = 0.0
-var z = 0.0
-
-func isle(gap,dy,r,dx=0.0):
-	x += dx
-	y += dy
-	var c = z-gap-r
-	z = c-r
-	w.island(x,y,c,r)
-	return Vector3(x,y,c)
-
-func step(gap,dy,width,depth,dx=0.0,opts={}):
-	x += dx
-	y += dy
-	var c = z-gap-depth*.5
-	z = c-depth*.5
-	w.slab(x,y,c,width,depth,opts)
-	return Vector3(x,y,c)
-
-func ring(gap,dy,r,id,waves,rank,opts={}):
-	y += dy
-	var c = z-gap-r
-	z = c-r
-	w.arena(id,x,y,c,r,waves,rank,opts)
-	return Vector3(x,y,c)
-
-func span(flag,length,width=3.2):
-	w.bridge(flag,x,y,z+.3,z-length-.3,width)
-	z -= length
-
-func side(builder):
-	# Optional ground: skipped by objectives and by the route test.
-	w.optional = true
-	builder.call()
-	w.optional = false
-
-# A crack in the hour: see gaps.gd.
-func gap(index,px,py,pz): Gaps.new().open(self,index,px,py,pz)
-
-# --- The big moments ------------------------------------------------------
-
-# Something to climb into at the edge, and a long way to the next island.
-func ride(id):
-	var m = Moments.RIDES[id]
-	var start = Vector3(x,y,z+1.1)
-	var points = [start]
-	var drop = m.drop
-	if m.style in ["dream","rewind"]:
-		# Out over the edge, straight down a well (or up it), and off at the end.
-		var way = -1 if drop>0 else 1
-		var tall = absf(drop)
-		points += [start+Vector3(0,1.4,-3.5),start+Vector3(0,.6*way+.8,-7.2),start+Vector3(0,5.5*way,-9.4)]
-		var n = ceili((tall-24)/12.0)
-		for i in n: points.append(start+Vector3(2.0*sin(i*.7),way*(14+(tall-28)*i/n),-10.0+1.5*sin(i*.9)))
-		points += [start+Vector3(0,way*(tall-9)+(0 if way<0 else 4),-10.6),start+Vector3(0,way*tall+(3.2 if way<0 else 4.6),-12.4),start+Vector3(0,way*tall+1.5,-15.4)]
-		z = start.z-13.2
-	else:
-		var far = (m.rows if m.has("rows") else Moments.chart(m).size())*m.get("beat",9.0)+48
-		var n = ceili(far/11.0)
-		for i in range(1,n):
-			var u = float(i)/n
-			var e = smoothstep(0,.12,u)*(1-smoothstep(.86,1,u))
-			points.append(start+Vector3(m.sway*sin(u*TAU*m.bends)*e,-drop*lerpf(u,smoothstep(0,1,u),.45)+(m.get("hump",1.6)*sin(u*TAU*m.bends*1.7+1)-(.6 if i==1 else 0.0))*e+.5*(1-u),-far*u))
-		points.append(start+Vector3(0,-drop+1.3,-far))
-		z = start.z-far+1.9
-	y -= drop
-	var one = Ride.new()
-	one.name_ = m.title
-	one.setup(w,m.style,id,points,Moments.chart(m),m)
-	w.goal(id,start.x,start.y+2.0,start.z,m.goal,m.hint)
-
-# Every step laid between chase() and close() belongs to what is coming.
-func chase(id):
-	var m = Moments.CHASES[id]
-	var one = Pursuit.new()
-	one.setup(w,m.kind,id,Vector3(x,y,z+1.4),m)
-	w.goal(id,x,y+1.6,z-3,m.goal,m.hint)
-	return one
-
-# A deck that leaves with the fight on it and stops at the next island.
-func ferry(id):
-	var m = Moments.DECKS[id]
-	var from = Vector3(x,y,z+1.6)
-	# Far enough off that nobody mistakes it for a jump.
-	var to = Vector3(x,y+m.rise,z-m.gap-5.4)
-	w.optional = true
-	var ring = w.arena(id,-170.0,y,to.z,m.radius,m.waves,m.rank,{"deck":m.deck})
-	w.optional = false
-	var one = Voyage.new()
-	one.setup(w,m.kind,id,ring,from,to,m.text)
-	w.route.append({"arena":ring})
-	w.goal(id,from.x,from.y+2.0,from.z,m.goal,m.hint)
-	return isle(m.gap,m.rise,5.4)
-
 func build(world,index):
 	w = world
 	w.look = LOOKS[index]
@@ -219,6 +118,7 @@ func morning():
 	side(func():
 		w.slab(c.x-11.6,c.y+.8,c.z,3,3)
 		w.letter(2,c.x-11.6,c.y+.8,c.z))
+	kitchen()
 	c = isle(1.4,.2,4.2)
 	w.lantern("early",c.x-2.0,c.y,c.z+1.2)
 	w.scene("say_late0",c.x,c.y,c.z,2.4)
@@ -311,6 +211,7 @@ func noon():
 	step(1.5,.4,3.2,3.2,0,{"travel":Vector3(3.2,0,0),"period":4.0})
 	step(1.6,.4,3.4,3.4)
 	w.jet(x,y,z+1.7,1.0,3.2,.6)
+	plant()
 	c = isle(1.4,.2,4.6)
 	w.lantern("key",c.x+2.2,c.y,c.z+1.0)
 	w.person("almanac",c.x+1.8,c.y,c.z-1.8,-.5,"tall2")
@@ -392,6 +293,7 @@ func afternoon():
 		w.letter(7,c.x-10.0,c.y+.8,c.z))
 	for i in 4: step(1.3,.2,2.9,2.9,[1.6,-1.4,1.6,-.8][i],{"beat":4.4,"phase":[0.0,.78,.56,.34][i]})
 	w.coins(0,y-.6,z+15,0,y,z+1,6,.5)
+	chapter()
 	c = isle(1.4,.2,5.0)
 	w.lantern("late",c.x+2.4,c.y,c.z+1.6)
 	side(func():
@@ -472,6 +374,7 @@ func storm():
 	c = ferry("deck3")
 	w.lantern("terminus",c.x-2.6,c.y,c.z-.6)
 	for i in 3: step([2.6,3.0,3.0][i],.5,2.8,2.8,[1.6,-2.6,1.0][i],{"crumble":true})
+	regatta()
 	c = ring(2.8,.4,10.5,"rushhour",[[[0,-5,3,2,3]]],3,{"intro":"boss4","boss":"Old Rush Hour"})
 	w.goal("rushhour",c.x,c.y+1,c.z,"Clear the jam","weak")
 	w.storm[1] = c.z+11.5
@@ -546,7 +449,9 @@ func thirteenth():
 	w.goal("signature",x,y+1.4,z-4.8,"Sign the page in one line","trace")
 	z -= 9.2
 	span("signature",3.6)
-	c = isle(0,0,4.6)
+	c = isle(0,0,4.0)
+	cupboard()
+	c = isle(1.5,.2,4.6)
 	w.lantern("fold",c.x-2.2,c.y,c.z+1.0)
 	w.scene("say_ride5",c.x,c.y,c.z-.8,2.2)
 	ride("ride5")
@@ -622,6 +527,7 @@ func tower():
 	ride("ride6")
 	c = isle(0,0,5.4)
 	w.lantern("ceiling",c.x+2.6,c.y,c.z+.8)
+	week()
 	for i in 3: step(1.6,.6,2.9,2.9,[1.8,-2.4,1.0][i],{"crumble":true})
 	c = isle(1.5,.4,5.0)
 	w.lantern("saturday",c.x+2.4,c.y,c.z+1.2)
@@ -676,7 +582,9 @@ func midnight():
 	w.goal("constellation",x,y+1.4,z-4.8,"Draw the constellation","trace")
 	z -= 9.2
 	span("constellation",3.6)
-	c = isle(0,0,4.4)
+	c = isle(0,0,4.0)
+	observatory()
+	c = isle(1.6,.3,4.4)
 	w.lantern("hands",c.x+2.2,c.y,c.z+1.2)
 	gap(4,c.x-2.5,c.y,c.z+.2)
 	w.scene("say_ride4",c.x,c.y,c.z-1.6,2.2)

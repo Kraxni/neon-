@@ -89,14 +89,23 @@ func spot(plat,seconds=0.0):
 func will_hold(plat):
 	if plat.crumble and plat.wear>0: return false
 	if plat.beat>0: return fposmod(w.clock/plat.beat+plat.phase,1.0)<.36
+	match plat.get("trick",""):
+		"page": return plat.face!=w.tricks.leaf%2
+		"star": return w.tricks.stars[plat.star].time>1.4
+		"hue": return true
 	return plat.on
 
 func fly(plat):
-	if g.chapter>=3: g.attune(3,false)
+	# Coloured paper: leave in the old coat, and change on the way over.
+	var from = s.stand.get("school",-1) if s.stand else -1
+	var into = plat.get("school",-1)
+	var coat = into if into>=0 else 3
+	if g.chapter>=3 and from<0: g.attune(coat,false)
 	# One committed leap. Wind adds its second jump near the apex.
-	var twice = g.chapter>=3
+	var twice = g.chapter>=3 and into in [-1,3]
 	signal_key(KEY_SPACE,true)
 	for i in 260:
+		if i==3 and from>=0: g.attune(coat,false)
 		toward(spot(plat,.05),.12)
 		if twice and i>8 and g.jump<.8 and not g.double_jump and not s.rooted:
 			if Map.flat(spot(plat)-g.player.position).length()>.35 or spot(plat).y>g.player.position.y+g.spirit.position.y: 
@@ -126,6 +135,15 @@ func approach(plat):
 	var hero = g.player.position
 	var gap = Map.flat(goal-hero)
 	var rise = goal.y-hero.y
+	var trick = plat.get("trick","")
+	if s.stand and s.stand.get("trick","")=="balloon" and s.stand.lift<1: return tick()
+	if trick=="star" and s.stand and s.stand.safe and w.tricks.stars[plat.star].time<w.tricks.stars[plat.star].limit-2.5:
+		return kindle(w.tricks.stars[plat.star])
+	if trick=="page" and plat.face==w.tricks.leaf%2 and s.stand and s.stand.get("trick","")!="page":
+		# The wrong side is up: hop where we are.
+		hold([])
+		if s.rooted: press(KEY_SPACE)
+		return tick(4)
 	if rise>climb:
 		var lift = helper_near(plat)
 		if lift==null: return tick()
@@ -162,6 +180,20 @@ func approach(plat):
 		if s.held<1.2: return tick()
 	if will_hold(plat) and gap.length()<reach: fly(plat)
 	else: tick()
+
+func kindle(item):
+	var from = w.nearest(s.stand,item.p,1.0)
+	for i in 200:
+		if Map.flat(item.p-g.player.position).length()<1.7: break
+		toward(item.p if Map.flat(item.p-from).length()<.4 else from,.1)
+		tick()
+	hold([])
+	stand_at(g.player.position,Map.flat(item.p-g.player.position).normalized())
+	press(KEY_H)
+	for i in 30:
+		if item.time>item.limit-.5: break
+		tick()
+	g.blade.reset()
 
 func next_plat():
 	var here = -1
@@ -262,6 +294,15 @@ func solve_slider(item):
 	for step in answer: swing_block(item,step[0],step[1])
 	check(s.has(item.id),"slider %s solved in %d strokes"%[item.id,answer.size()])
 
+# Round the pieces and out at the back, along the free edge of the deck.
+func skirt():
+	var deck = s.stand
+	var edge = deck.p+Vector3(-deck.size.x+.7,0,0)
+	stand_at(edge+Vector3(0,0,deck.size.y-.7),Vector3.FORWARD)
+	walk(edge-Vector3(0,0,deck.size.y-.25),.3)
+	walk(deck.p-Vector3(0,0,deck.size.y-.25),.3)
+	check(Map.flat(g.player.position-deck.p+Vector3(0,0,deck.size.y-.25)).length()<.6,"the way past the puzzle is free (%s on the deck at %s)"%[g.player.position-deck.p,deck.p-w.O])
+
 func swing_block(item,i,d):
 	var b = item.blocks[i]
 	var dir = Vector3(d.x,0,d.y)
@@ -319,6 +360,20 @@ func solve_trace(item):
 	if order==null: return
 	for i in order: walk(tiles[i].p,.45)
 	check(s.has(item.id),"trace %s completed on foot"%item.id)
+	# And off at the back, whichever tile was the last.
+	var back = tiles.map(func(t): return t.p.z).min()
+	var paths = [[order.back()]]
+	var seen = {order.back():true}
+	while not paths.is_empty():
+		var way = paths.pop_front()
+		var here = tiles[way.back()]
+		if here.p.z<back+.1 and absf(here.p.x-item.p.x)<1.5:
+			for i in way: walk(tiles[i].p,.45)
+			break
+		for i in tiles.size():
+			if seen.has(i) or tiles[i].p.distance_to(here.p)>2.4: continue
+			seen[i] = true
+			paths.append(way+[i])
 
 func weave(tiles,done):
 	if done.size()==tiles.size(): return done
@@ -512,8 +567,15 @@ func play_chapter(index):
 					walk(item.p+Vector3(0,0,1.5),.5)
 					check(s.checkpoint==item.id,"lantern %s lights"%item.id)
 				"crystal": light(item)
-				"slider": solve_slider(item)
-				"beam": solve_beam(item)
+				"star":
+					kindle(item)
+					check(item.lit,"star %s burns"%item.id)
+				"slider":
+					solve_slider(item)
+					skirt()
+				"beam":
+					solve_beam(item)
+					skirt()
 				"echo": solve_echo(item)
 				"trace": 
 					solve_trace(item)

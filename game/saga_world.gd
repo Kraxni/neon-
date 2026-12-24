@@ -3,6 +3,7 @@ extends Node3D
 ## same data drives rendering, footing, walls, carrying and the route tests.
 const Stages = preload("res://game/stages.gd")
 const Map = preload("res://game/chart.gd")
+const Tricks = preload("res://game/tricks.gd")
 const O = Vector3(420,0,0)
 const STEP = .38
 const CELL = 1.7
@@ -33,6 +34,8 @@ var crystals = []
 var runs = []
 var voyages = []
 var loose = null
+# Scales, belts, pages, balloons, starlight and colours: see tricks.gd.
+var tricks = Tricks.new()
 
 # --- Building -------------------------------------------------------------
 
@@ -40,6 +43,7 @@ func setup(controller):
 	saga = controller
 	game = saga.game
 	kit = game.kit
+	tricks.setup(self)
 	Map.arenas.clear()
 
 func rnd(lo,hi): return game.island.rnd(lo,hi)
@@ -81,6 +85,7 @@ func island(x,y,z,r,opts={}):
 
 func slab(x,y,z,w,d,opts={}):
 	var p = O+Vector3(x,y,z)
+	if opts.has("trick"): return tricks.lay(p,w,d,opts)
 	var plat = record(p,Vector2(w,d)*.5,"box",opts)
 	if loose:
 		plat.loose = true
@@ -376,7 +381,7 @@ func trail():
 	for r in route.duplicate():
 		if not r.has("plat"): continue
 		var plat = r.plat
-		if plat.shape=="disc" or plat.size.x>4 or plat.travel!=Vector3.ZERO or plat.orbit!=0: continue
+		if plat.shape=="disc" or plat.size.x>4 or plat.travel!=Vector3.ZERO or plat.orbit!=0 or plat.has("trick"): continue
 		if props.any(func(q): return q.kind=="coin" and q.p.distance_to(plat.p)<2.2 or q.kind=="trace" and q.tiles.any(func(t): return t.plat==plat)): continue
 		var p = plat.p-O
 		coins(p.x-.55,p.y,p.z,p.x+.55,p.y,p.z,2)
@@ -384,7 +389,7 @@ func trail():
 func seal():
 	trail()
 	movers = plats.filter(func(q): return q.node!=null)
-	crystals = props.filter(func(q): return q.kind=="crystal")
+	crystals = props.filter(func(q): return q.kind in ["crystal","star"])
 	for plat in plats.duplicate():
 		if plat.shape=="disc" and plat.size.x>=4.3 and not plat.get("deck",false): decorate(plat)
 	optional = true
@@ -685,6 +690,7 @@ func walls(q,feet):
 func tick(dt):
 	dt *= saga.flow()
 	clock += dt
+	tricks.tick(dt)
 	for plat in movers: move_plat(plat,dt)
 	for item in props:
 		if item.on: tick_prop(item,dt)
@@ -699,7 +705,7 @@ func tick(dt):
 func guide(shot,dt):
 	if is_instance_valid(shot.target): return
 	for item in crystals:
-		if item.lit or item.el!=shot.element: continue
+		if item.lit or item.get("el",shot.element)!=shot.element: continue
 		var gap = item.p-shot.node.position
 		if gap.length()<8 and Map.flat(gap).normalized().dot(Map.flat(shot.direction).normalized())>.72:
 			shot.direction = shot.direction.lerp(gap.normalized(),1-exp(-dt*16)).normalized()
@@ -707,6 +713,11 @@ func guide(shot,dt):
 
 func move_plat(plat,dt):
 	var before = plat.p
+	if plat.has("trick"):
+		if plat.trick=="pan": before = plat.node.position
+		tricks.move(plat,dt)
+		plat.shift = plat.p-before+plat.get("flow",Vector3.ZERO)*dt
+		return
 	if plat.get("ruin",0.0)>0:
 		# Taken by whatever is chasing. It comes back if the chase starts again.
 		plat.ruin += dt
@@ -857,6 +868,7 @@ func tick_prop(item,dt):
 				if item.time<=0:
 					item.lit = false
 					game.sound.cue_at("shift",item.p,.7,-8)
+		"star": tricks.burn(item,dt)
 		"slider":
 			for b in item.blocks:
 				if not b.has("goal"): continue
@@ -924,6 +936,11 @@ func struck(p,radius,el,dir,among=props):
 					game.sound.cue_at("timber",item.p,1.1,-2)
 					saga.pay(3,item.p)
 					saga.smashed(item.tag)
+					used = true
+			"star":
+				# Any blow will do, and another one tops it up.
+				if Map.flat(item.p-p).length()<radius+.6 and absf(item.p.y-p.y)<(1.1 if shot else 2.6):
+					if item.time<item.limit-.4: tricks.kindle(item)
 					used = true
 			"crystal":
 				if not item.lit and Map.flat(item.p-p).length()<radius+.6 and absf(item.p.y-p.y)<(1.1 if shot else 2.6):

@@ -89,6 +89,11 @@ var cue = {"state":"","gleamed":false,"dust":0.0}
 func is_husk():
 	return kind!=2 and kind!=3
 
+# Somewhere a plain blow cannot reach, and how a heavy one brings it back.
+func away(): return false
+
+func unearth(): pass
+
 func guarded():
 	return kind==SHELL and broken<=0 and stagger<=0 and stun<=0 and state in ["rest","tell","sleep"]
 

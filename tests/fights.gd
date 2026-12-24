@@ -75,10 +75,98 @@ func run():
 	acting()
 	champions()
 	direction()
+	residents()
 	print("%d fight checks, %d failed"%[checks,failed])
 	g.free()
 	DirAccess.remove_absolute(PATH)
 	quit(1 if failed else 0)
+
+# One idea each, and the trick that beats it.
+func residents():
+	for role in range(13,20):
+		ring()
+		var one = foe(role,0,-4)
+		one.timer = .1
+		var hurt = 0
+		var seen = {}
+		for i in 60*16:
+			g.health = 5
+			ticks(1)
+			seen[one.state] = true
+			if g.health<5: hurt += 1
+			g.invincible = 0 if hurt==0 else 9
+			if one.hp<=0: break
+		check(hurt>0,"%s can hurt somebody who stands still"%one.ROLES[role][0])
+		check(seen.has("tell") or seen.has("mound"),"%s warns first"%one.ROLES[role][0])
+		check(one.position.is_finite() and one.model!=null,"%s stays whole"%one.ROLES[role][0])
+	ring()
+	var toast = foe(13,0,-5)
+	toast.state = "reload"
+	toast.timer = 9
+	var hp = toast.hp
+	toast.take_hit(20,0,Vector3.FORWARD)
+	check(hp-toast.hp>=30,"a toaster is open while it reloads")
+	ring()
+	var pot = foe(14,0,-4)
+	for i in 3: pot.take_hit(4,1,Vector3.FORWARD)
+	check(pot.dazed>0 and pot.heat==0,"water puts the kettle out")
+	ring()
+	var worm = foe(15,0,-1.6)
+	worm.state = "under"
+	worm.timer = 2
+	hp = worm.hp
+	g.blade.contact(g.player.position,3,PI,20,false,"cut")
+	check(worm.hp==hp and g.blade.target()!=worm,"nobody cuts a worm through the floor")
+	g.blade.contact(g.player.position,3,PI,20,true,"quake")
+	check(worm.hp<hp and worm.dazed>0 and worm.sunk==0,"a blow to the ground shakes it out")
+	ring()
+	var bird = foe(16,0,-6)
+	bird.state = "inhale"
+	bird.timer = 1.5
+	var before = g.player.position
+	ticks(60)
+	check((g.player.position-before).dot(bird.position-before)>1.0,"the weathercock draws the hero in")
+	bird.timer = 0
+	bird.state = "gust"
+	ticks(30)
+	check(bird.state=="dizzy","and makes itself dizzy")
+	ring()
+	var dark = foe(17,0,-2)
+	dark.state = "dark"
+	dark.timer = 9
+	hp = dark.hp
+	dark.take_hit(20,0,Vector3.FORWARD)
+	check(dark.hp==hp,"nobody hits what is not there")
+	dark.show_tell(.7)
+	dark.take_hit(10,0,Vector3.FORWARD)
+	check(dark.dazed>0 and dark.hp<hp,"but it must light its candle to strike")
+	ring()
+	var paper = foe(18,0,-4)
+	var crowd = g.battle.enemies.size()
+	paper.take_hit(int(paper.maximum*.6),paper.affinity,Vector3.FORWARD)
+	check(g.battle.enemies.size()==crowd+1 and paper.half and g.battle.enemies.back().half,"a paper doll comes in two")
+	g.battle.enemies.back().take_hit(int(paper.maximum*.2),paper.affinity,Vector3.FORWARD)
+	check(g.battle.enemies.size()==crowd+1,"and only in two")
+	ring()
+	var clock = foe(19,0,-4)
+	var ally = foe(0,3,-6)
+	ally.timer = 10
+	ticks(60)
+	check(ally.timer<8.6,"everybody hurries beside a metronome")
+	clock.timer = 99
+	clock.chime()
+	g.health = 5
+	g.invincible = 0
+	g.spirit.position.y = 1.5
+	for i in 90:
+		g.spirit.position.y = 1.5
+		clock.spread(1/60.0)
+	check(g.health==5 and clock.hoops.is_empty(),"its ring passes under a jump")
+	clock.chime()
+	g.spirit.position.y = 0
+	for i in 90: clock.spread(1/60.0)
+	check(g.health==4,"and not under a pair of boots")
+	ring()
 
 func umbrella():
 	ring()

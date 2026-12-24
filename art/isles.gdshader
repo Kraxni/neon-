@@ -5,6 +5,7 @@ uniform vec4 dye : source_color = vec4(1.0);
 // 0 enamel, 1 light, 2 meadow, 3 moving leaves, 4 waterfall, 5 petal, 6 occluder
 uniform int finish = 0;
 global uniform float view_arm;
+global uniform vec4 story_haze : source_color;
 // Set on an enemy standing between the lens and the hero.
 instance uniform float veil = 0.0;
 varying vec3 world;
@@ -70,7 +71,7 @@ void fragment() {
 		float reflection = smoothstep(.45,.96,ripples)*.35;
 		float edge = abs(sin(world.x*8.2-world.z*2.1+TIME*1.3)+sin(world.z*5.+TIME*.78));
 		col = mix(col,vec3(.78,.98,1.),reflection+.18*(1.-smoothstep(0.,.08,edge)));
-		if (world.z > -13.) {
+		if (world.z > -13. && world.x < 300.) {
 			float x = world.x-5.8-.8*sin(world.z*.61)-.49*sin(world.z*.29);
 			float bank = abs(x)+.045*sin(5.*world.z+TIME*2.7);
 			float thread = abs(sin(x*8.+sin(world.z*1.3-TIME*.74)*.89 - sin(world.z*2.2-TIME*1.6)*.45));
@@ -91,6 +92,11 @@ void fragment() {
 	if (finish == 1 || finish == 5) glow = 1.0;
 	float fog = min(1.0, haze*.93 + smoothstep(4.0,22.0,-world.y)*0.9);
 	vec3 fog_color = mix(vec3(.38,.65,.84), vec3(.86,.84,.92),smoothstep(0.0,1.0,fog));
+	if (world.x > 300.) {
+		// The hours climb and sink a long way: only distance hides things there.
+		fog = min(1.0,haze*.8);
+		fog_color = story_haze.rgb;
+	}
 	vec3 ink = col*(1.0-fog);
 	float rim = pow(1.0-max(0.0,dot(NORMAL,VIEW)),3.0);
 	ALBEDO = ink*(1.0-glow);

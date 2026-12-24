@@ -28,6 +28,20 @@ func dress(world,index,data):
 		"unfiled": calendar(false)
 		"noon7": sun()
 		"almanac": calendar(true)
+		"toast0": gingham()
+		"brunch0": plate()
+		"boiler1": dials()
+		"shift1": hazard()
+		"margin2": writing()
+		"stacks2": spines()
+		"vane3": compass()
+		"gale3": pennants()
+		"dark4": candles()
+		"vigil4": orbits()
+		"paper5": dolls()
+		"fold5": creases()
+		"tempo6": pendulum()
+		"parade6": wheel()
 		_: if String(data.id).begins_with("gap"): crack()
 
 # --- Floor ----------------------------------------------------------------
@@ -220,3 +234,137 @@ func crack():
 		var t = (k-4)/4.5
 		tile(sin(k*2.1)*.7,t*r*.82,.55-.3*absf(t),1.5,"e9dcff",a*(1 if k%2 else -1))
 	crowd([["Decor0",1.6],["Decor1",1.7],["Decor2",1.7],["Decor3",1.6]],.9,5.38,2.2,.5)
+
+# --- The second acts ------------------------------------------------------
+
+func round_table(a,b,c_,d,from=.62): crowd([[a,2.1],[b,1.8],[c_,.9],[d,2.0],[d,2.0],[c_,.9],[b,1.8],[a,2.1]],from,TAU-from)
+
+func gingham():
+	# A tea towel, folded twice, with a scorch mark in the shape of toast.
+	for i in range(-9,10):
+		for s in [-1,1]:
+			tile(i*.82,s*r*.32,.76,.5,"e8745e" if i%2 else "ffd9c6")
+			tile(s*r*.32,i*.82,.5,.76,"e8745e" if i%2 else "ffd9c6")
+	band(1.5,8,1.2,["c98a4e","b9743c"])
+	round_table("Decor2","Decor1","Far1","Decor0")
+
+func plate():
+	# The good china.
+	band(r*.84,44,.5,["7fa8d8","fff3e2"])
+	band(r*.7,36,.3,["7fa8d8"])
+	for i in 10: polar(TAU*i/10,r*.52,.5,1.5,"7fa8d8" if i%2 else "ff9d8a")
+	band(r*.2,9,1.1,["ffd27a","ffc05a"])
+	round_table("Decor1","Decor2","Far0","Decor2")
+
+func dials():
+	# Three gauges, all of them in the red.
+	for k in 3:
+		var a = TAU*k/3+PI
+		var q = Vector2(sin(a),cos(a))*r*.45
+		for i in 12:
+			var t = TAU*i/12
+			tile(q.x+sin(t)*r*.25,q.y+cos(t)*r*.25,.75,.34,"e2553f" if i<4 else "f3dfb4",t)
+		for i in 3: tile(q.x+sin(.9)*(.3+i*.55),q.y+cos(.9)*(.3+i*.55),.24,.56,"7a3a2c",.9)
+	band(r*.87,52,.36,["e2a052","8a4a30"])
+	round_table("Decor3","Decor0","Far1","Decor1")
+	mill()
+
+func hazard():
+	for i in 40: polar(TAU*i/40,r*.84,.62,1.1,"ffcf6b" if i%2 else "5f4a4c")
+	for i in range(-5,6): tile(i*1.05,0,.98,1.5,"8a5a4a" if i%2 else "a8683e")
+	for i in range(-2,3): for s in [-1,1]: tile(i*2.0+.2*s,s*.24,.9,.2,"ffe08a",.72*s)
+	round_table("Decor1","Decor3","Far0","Decor3")
+	mill()
+
+func writing():
+	# Notes in the margin, in more than one hand.
+	for i in range(-6,7):
+		var wide = [5.2,3.4,4.6,2.6][posmod(i,4)]
+		tile(.8-(5.2-wide)*.5,i*1.0,wide,.2,"7f5aa0" if posmod(i,5) else "c86f5a")
+	for i in range(-7,8): tile(-r*.5,i*.95,.12,.93,"c86f5a")
+	for i in 7: tile(-r*.66,-2.6+i*.62,.5,.16,"7f5aa0",.3*sin(i*2.0))
+	round_table("Decor1","Decor0","Far2","Decor2")
+
+func spines():
+	# Shelved flat, by colour, by somebody very tired.
+	var tints = ["7f5aa0","c86f5a","b98b3e","8a4f6a","7d9a52","efd3b0"]
+	for j in range(-3,4):
+		for i in range(-9,10):
+			var tall = 1.7-.3*posmod(i*7+j*3,3)
+			tile(i*.86,j*2.15+(1.7-tall)*.5,.8,tall,tints[posmod(i*5+j*2,6)])
+	round_table("Decor2","Decor1","Far0","Decor3")
+
+func compass():
+	# Every direction is home for somebody.
+	for i in 8:
+		for k in 6: polar(TAU*i/8,r*(.16+.11*k*(1.0 if i%2==0 else .72)),lerpf(1.1,.16,k/5.0),r*.11*.95,("ffb347" if i%2==0 else "7f8fc0") if (k+i)%2 else "e8edf6")
+	band(r*.86,48,.34,["cfd8ea","46507e"])
+	round_table("Decor0","Decor2","Far1","Decor3")
+
+func pennants():
+	for i in 24:
+		var a = TAU*i/24
+		for k in 3: polar(a,r*.88-k*.42,.95-.32*k,.4,["ffb347","e86f6a","6fc3e8","cfd8ea"][i%4])
+	for i in range(-4,5): tile(i*.62,0,.58,.58,"e8edf6" if i%2 else "2f3558")
+	for i in range(-4,5): tile(i*.62,.62,.58,.58,"2f3558" if i%2 else "e8edf6")
+	round_table("Decor3","Decor1","Far2","Decor2")
+
+func candles():
+	# A ring of saucers, one for every light that ought to be here.
+	for i in 12:
+		var a = TAU*i/12
+		var q = Vector2(sin(a),cos(a))*r*.66
+		for k in 6: tile(q.x+sin(k*TAU/6)*.52,q.y+cos(k*TAU/6)*.52,.5,.3,"b8874f",k*TAU/6)
+		tile(q.x,q.y,.42,.42,"ffe9b0" if i%3 else "8f86e0")
+	band(r*.3,16,.4,["8f86e0","ffd98a"])
+	round_table("Decor0","Decor1","Far0","Decor2")
+
+func orbits():
+	for k in 4: band(r*(.24+.2*k),[14,28,42,56][k],.16,["a7a2ff"])
+	for k in 4:
+		var a = 1.1+k*1.9
+		for i in 6: tile(sin(a)*r*(.24+.2*k)+sin(i*TAU/6)*.4,cos(a)*r*(.24+.2*k)+cos(i*TAU/6)*.4,.5,.5,["ffd98a","ff9d8a","6fc3e8","c86fd0"][k],i*TAU/6)
+	band(.8,8,.8,["ffe9b0"])
+	round_table("Decor2","Decor0","Far1","Decor1")
+
+func dolls():
+	# A chain of them, all the way round, holding hands.
+	for i in 14:
+		var a = TAU*i/14
+		var tint = "e2566c" if i==5 else "8f84bc"
+		polar(a,r*.8,.5,.5,tint)
+		polar(a,r*.8-.62,.62,.7,tint)
+		polar(a,r*.8-1.2,1.0,.45,tint)
+		polar(a+PI/14,r*.8-.5,1.1,.16,tint)
+	for i in range(-3,4): tile(0,i*.8,.12,.5,"8fa6d8")
+	round_table("Decor1","Decor2","Far0","Decor0")
+
+func creases():
+	# Unfolded so many times it has forgotten what it was.
+	for i in 8: for k in range(1,9): polar(TAU*i/8,r*.1*k,.12,r*.085,"8f84bc")
+	for k in [.45,.8]:
+		for i in 8:
+			var a = TAU*(i+.5)/8
+			for q in range(-4,5): tile(sin(a)*r*k*.92+cos(a)*q*r*k*.085,cos(a)*r*k*.92-sin(a)*q*r*k*.085,r*k*.075,.12,"e2566c" if k<.5 else "8fa6d8",a)
+	round_table("Decor2","Decor0","Far1","Decor1")
+
+func pendulum():
+	# Where the weight has worn a groove, left and right, for years.
+	for i in range(-12,13):
+		var a = PI+i*.055
+		for k in 2: tile(sin(a)*r*1.1,cos(a)*r*1.1+r*.62-k*.62,.5,.56,"ffd27a" if (i+k)%2 else "c04a4e",a)
+	for i in range(-6,7): tile(i*.95,-r*.3,.12,.9 if i%3 else 1.7,"f0d9c2")
+	band(r*.87,48,.34,["c04a4e","f0d9c2"])
+	round_table("Decor0","Decor2","Far0","Decor3")
+
+func wheel():
+	# Seven slices of week. One was left white until now.
+	for i in 7:
+		var a = TAU*i/7
+		var tint = ["e8745e","fff3e2","ffcf6b","8fbf45","6fc3e8","8f86e0","c86fd0"][i]
+		for k in 5:
+			var d = r*(.2+.155*k)
+			var wide = TAU*d/7*.9
+			polar(a,d,wide,r*.145,tint)
+	band(r*.1,6,.8,["7a2f45"])
+	round_table("Decor3","Decor1","Far2","Decor2")

@@ -8,12 +8,13 @@ const World = preload("res://game/saga_world.gd")
 const Levels = preload("res://game/saga_levels.gd")
 const Keeper = preload("res://game/keeper.gd")
 const Foe = preload("res://game/foe.gd")
+const Resident = preload("res://game/resident.gd")
 const Fuse = preload("res://game/fuse.gd")
 const Guardian = preload("res://game/guardian.gd")
 const FUSEWICK = 6
 const HUB = -1
 const LAST = 6
-const LETTERS = 21
+const LETTERS = 28
 # Every hour's champion: stamina, one phrase of attacks per phase, and company
 # that arrives with the later phases as [x, z, kind, element].
 const BOSSES = {
@@ -38,6 +39,8 @@ var wick
 var done = 0
 var wallet = 0
 var letters = 0
+# A wind on the hero, for one tick at a time.
+var draught = Vector3.ZERO
 var falls = 0
 var owned = []
 # The rework each weapon wears, or -1.
@@ -399,6 +402,9 @@ func pay(amount,p):
 	game.sound.cue("seed",randf_range(1.35,1.55),-14)
 	game.battle.pulse(p,"8ef6ff",1.3)
 
+# The first three of an hour keep the numbers they have always had.
+func post(hour,i): return hour*3+i if i<3 else 21+hour
+
 func find_letter(index,p):
 	if not (letters>>index)&1: pay(10,p)
 	letters |= 1<<index
@@ -646,11 +652,11 @@ func enter_arena(a):
 	else: spawn_wave()
 
 func queue_wave():
-	var kinds = [7,0,1,FUSEWICK,4,9,12,5,11,8,10]
+	var kinds = [7,0,1,FUSEWICK,13,4,9,12,14,5,18,11,15,8,16,10,17,19]
 	var list = []
 	for i in mini(8,3+floori(wave*.6)):
 		var a = i*TAU/7+wave
-		list.append([5*sin(a),5*cos(a),kinds[(i*3+wave)%mini(11,2+floori(wave*.6))],(i+wave)%4])
+		list.append([5*sin(a),5*cos(a),kinds[(i*3+wave)%mini(18,2+floori(wave*.8))],(i+wave)%4])
 		if wave>=5 and i==0 and list[0][2]!=FUSEWICK: list[0].append("late")
 	return list
 
@@ -658,7 +664,7 @@ func queue_wave():
 func summon(e):
 	var role = e[2]
 	var bomb = role==FUSEWICK
-	var foe = Fuse.new() if bomb else (Foe.new() if Foe.ROLES.has(role) else Keeper.new())
+	var foe = Fuse.new() if bomb else (Resident.new() if role>=Foe.POPPER else Foe.new() if Foe.ROLES.has(role) else Keeper.new())
 	if e.size()>4:
 		if e[4] is String: foe.elite = true
 		else: foe.theme = e[4]
@@ -1176,6 +1182,7 @@ func tick_wick(dt):
 	wick.tick(dt)
 
 func tick(dt):
+	draught = Vector3.ZERO
 	level_time += dt
 	direction.lights(dt)
 	see_out(dt)

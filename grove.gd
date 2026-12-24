@@ -511,7 +511,9 @@ func try_jump():
 		saga.coyote = 1
 	if ready or ((element==3 or saga.owns("sky")) and not double_jump):
 		double_jump = not ready
-		if saga.active: saga.airborne()
+		if saga.active:
+			if ready: saga.world.tricks.turn()
+			saga.airborne()
 		jump_buffer = 0.0
 		jump = 4.9 if short_hop else 8.4
 		spirit.launch(double_jump)
@@ -585,7 +587,7 @@ func travel(dt):
 		var ramp = minf(dt,prior_speed.distance_to(desired)/rate)
 		speed = speed.move_toward(desired,rate*dt)
 		if speed.distance_to(desired)<.06: speed = desired
-		displacement = (prior_speed+speed)*(.5*ramp)+speed*(dt-ramp)+blade.glide()*dt
+		displacement = (prior_speed+speed)*(.5*ramp)+speed*(dt-ramp)+blade.glide()*dt+saga.draught*dt
 	var from = player.position
 	if saga.active: player.position = saga.move(displacement)
 	elif archive.inside: player.position = archive.resolve(player.position+displacement)
