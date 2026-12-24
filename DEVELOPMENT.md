@@ -146,6 +146,14 @@ Enemies between the lens and the spirit now thin out through the `veil` instance
 
 Story meshes keep painted sRGB with baked occlusion in vertex colour, one minus glow in alpha and a material number in UV.x. `art/clay.gdshader` reads all three.
 
+### Soft bodies
+
+Every figure of the story bends. `godot --headless --path . -s tools/flesh.gd` reads the sculpted GLBs and writes weighted copies of their meshes to `art/story/soft`; run it again after changing any figure. At run time `game/sinew.gd` hangs those meshes on a skeleton. The joint nodes that the poses write stay in charge: the bones follow them, add elbows (`fold`, `tuck`) and let capes, ears, ribbons and wings trail on springs. Things held in a hand hang from the `fore_l` and `fore_r` nodes.
+
+### Materials
+
+`python3 tools/surfaces.py art/surfaces.png` paints the relief of the eight materials: slope in red and green, tone in blue, polish in alpha. `art/relief.gdshaderinc` lays them on from three sides and is shared by the story shader and the hero's. A bending mesh keeps its resting shape in CUSTOM0, the hero in UV and UV2, so patterns stay put when a limb moves. The global `story_relief` is zero with Light quality.
+
 `tests/story.gd` plays all seven hours. Use `-- --hour=N` in parallel processes to finish in under a minute. Its fights use scripted damage, so it proves that the story can be finished, not that the fights are well balanced. Balance figures came from a separate bot that takes real damage. No person has yet played the whole mode.
 
 ### Text in two languages

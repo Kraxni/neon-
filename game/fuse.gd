@@ -10,6 +10,7 @@ var heading = Vector3.ZERO
 var flame
 var shell
 var soles = [null,null]
+var sinew = preload("res://game/sinew.gd").new()
 
 func build(world,index,type,element,p):
 	super.build(world,index,type,element,p)
@@ -21,12 +22,15 @@ func build(world,index,type,element,p):
 	body.add_child(shell)
 	shell.position = Vector3.DOWN*.8
 	shell.scale = Vector3.ONE*1.2
+	var joints = {}
 	for n in shell.find_children("*","Node3D",true,false):
+		joints[String(n.name)] = n
 		if n is MeshInstance3D: n.material_override = Cast.skin()
 		match String(n.name):
 			"flame": flame = n
 			"foot_l": soles[1] = n
 			"foot_r": soles[0] = n
+	sinew.wear("foe_fuse",joints)
 
 func guarded(): return false
 
@@ -75,6 +79,7 @@ func step(dt,others):
 	for i in 2:
 		if soles[i]: soles[i].rotation.x = .9*sin(elapsed*22+PI*i)
 	shell.rotation.x = 0.0
+	sinew.tick(dt)
 	if hp<=0: return
 	if flying>0:
 		flying -= dt

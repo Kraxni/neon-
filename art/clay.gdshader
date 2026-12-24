@@ -7,6 +7,9 @@ uniform bool scenery = false;
 // Figures with a painted texture instead of painted vertices.
 uniform bool textured = false;
 uniform sampler2D picture : filter_linear_mipmap_anisotropic, repeat_enable;
+// Relief for each material, painted by tools/surfaces.py: slope, tone, polish.
+#include "relief.gdshaderinc"
+uniform float depth = 1.0;
 uniform float swell = 0.0;
 uniform float key_gain = 1.0;
 instance uniform float veil = 0.0;
@@ -32,11 +35,20 @@ float noise(vec3 x) {
 }
 
 void vertex() {
-	local = VERTEX;
+	// A bending body keeps its pattern where the sculptor put it.
+	local = CUSTOM0.w>1.5 ? CUSTOM0.xyz : VERTEX;
+	// Scenery is stretched to size; its grain should not be.
+	if (scenery) local *= vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
 	kind = textured ? 0 : int(UV.x*8.0);
 	world = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	paint = COLOR;
 	if (kind==7 && swell>0.0) VERTEX += vec3(sin(TIME*1.5+world.z*.7+world.x*.3),0.0,cos(TIME*1.2+world.x*.6))*swell*max(0.0,VERTEX.y);
+	if (kind==7 && scenery && VERTEX.y>.02 && VERTEX.y<1.3) {
+		// Grass between the lens and the hero lies down instead of being cut.
+		vec3 foot = (VIEW_MATRIX*MODEL_MATRIX*vec4(VERTEX.x,0.0,VERTEX.z,1.0)).xyz;
+		float reach = max(-foot.z/max(.1,view_arm-.2),length(foot.xy+vec2(0.0,1.0))/2.2);
+		VERTEX.y *= mix(.06,1.0,smoothstep(.85,1.15,reach));
+	}
 	haze = smoothstep(26.0,150.0,distance(CAMERA_POSITION_WORLD,world));
 }
 
@@ -49,6 +61,7 @@ void fragment() {
 		if (max(dist/(view_arm-.42),length(VERTEX.xy+vec2(0.,1.))/1.73)<.97+grain*.03) discard;
 	}
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	vec3 plain = n;
 	// The occlusion is baked into sRGB paint, so a full decode would square it
 	// into black creases. Decode gently and keep a little body in dark dyes.
 	vec4 dye = textured ? vec4(texture(picture,UV).rgb,1.0) : paint;
@@ -58,16 +71,27 @@ void fragment() {
 	col *= 1.0+.75*(1.0-smoothstep(.04,.4,body));
 	col = (col*.93+vec3(.04,.035,.05))*wash.rgb;
 	float glow = 1.0-dye.a;
-	// Fine surface character, fading out with distance.
-	float near = 1.0-smoothstep(5.0,13.0,-VERTEX.z);
-	float fine = noise(local*(kind==2 ? 95.0 : (kind==6 ? 9.0 : 34.0)))-.5;
+	// Surface character, laid on from three sides and fading with distance.
+	float near = 1.0-smoothstep(scenery ? 14.0 : 9.0,scenery ? 30.0 : 20.0,-VERTEX.z);
+	near *= story_relief;
+	vec3 px = dFdx(local);
+	vec3 py = dFdy(local);
+	float polish = .4;
+	// Plain painted scenery is large and flat: thumb marks there read as dirt.
+	if (scenery && kind==0) near *= .35;
+	if (near>.01) {
+		// The true face, not its shading: rounded corners would smear the pattern.
+		vec3 way = normalize(cross(px,py)+vec3(1e-9));
+		vec4 made = relief(kind,way,TILES[kind]*(scenery ? .5 : 1.0),depth*near,local,px,py,dFdx(VERTEX),dFdy(VERTEX),n);
+		col *= 1.0+(made.b-.5)*(kind==7 ? 1.1 : (kind==6 ? .62 : (kind==3 ? .3 : 1.4)))*near*depth;
+		polish = mix(.4,made.a,near);
+	}
 	float broad = noise(local*4.5)-.5;
-	float amount = kind==2 ? .22 : (kind==6 ? .34 : (kind==5 ? .07 : (kind==4 || kind==1 ? .03 : .08)));
-	col *= 1.0+fine*amount*(kind==6 ? 1.0 : near)+broad*.13;
-	if (kind==2 && near>0.0 && !scenery) col *= 1.0+.09*near*sin(local.y*210.0)*sin((local.x+local.z)*210.0);
-	if (kind==7) col = col*1.32+vec3(.02,.03,.0);
+	col *= 1.0+broad*(kind==3 ? .05 : (kind==6 ? .08 : .13));
+	if (kind==7) col = col*1.22+vec3(.02,.03,.0);
 	vec3 up = (INV_VIEW_MATRIX*vec4(n,0.0)).xyz;
-	float facing = clamp(dot(n,VIEW),0.0,1.0);
+	// Outlines follow the shape, not the grain, or rough ground would sparkle.
+	float facing = clamp(dot(kind==1 ? n : plain,VIEW),0.0,1.0);
 	float rim = pow(1.0-facing,kind==2 ? 2.2 : 3.4);
 	vec3 sky = mix(story_ground.rgb,story_sky.rgb,smoothstep(-.75,.85,up.y));
 	vec3 extra = vec3(0.0);
@@ -93,6 +117,7 @@ void fragment() {
 	// A blow lights the outline and leaves the body solid.
 	EMISSION += flash*vec3(1.0,.60,.24)*(.16+1.5*pow(1.0-facing,1.3));
 	NORMAL = n;
+	ROUGHNESS = 1.0-polish;
 }
 
 void light() {
@@ -104,5 +129,5 @@ void light() {
 	DIFFUSE_LIGHT += (vec3(key)+bleed)*LIGHT_COLOR*.345*key_gain;
 	float spec = pow(max(0.0,dot(NORMAL,normalize(LIGHT+VIEW))),kind==1 ? 26.0 : (kind==4 ? 90.0 : 14.0));
 	float amount = kind==1 ? .3 : (kind==4 ? .5 : (kind==3 ? .07 : (kind==0 ? .045 : 0.0)));
-	SPECULAR_LIGHT += spec*amount*step(0.0,d)*ATTENUATION*LIGHT_COLOR*.32;
+	SPECULAR_LIGHT += spec*amount*(.35+1.6*(1.0-ROUGHNESS))*step(0.0,d)*ATTENUATION*LIGHT_COLOR*.32;
 }

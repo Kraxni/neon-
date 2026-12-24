@@ -176,6 +176,7 @@ func build(atelier):
 		mat.shader = FABRIC_SHADER
 		mat.set_shader_parameter("surface",SURFACES.get(label,0))
 		mat.set_shader_parameter("dye",Color(FABRIC[label]))
+		mat.set_shader_parameter("surfaces",preload("res://art/surfaces.png"))
 		materials[label] = mat
 		skin.set_surface_override_material(i,mat)
 	scarf_material = materials.BellScarf

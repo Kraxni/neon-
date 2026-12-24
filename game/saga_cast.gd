@@ -2,6 +2,7 @@ extends RefCounted
 ## The people of the missing Tuesday. Sculpted by tools/blender/cast.py: every
 ## face shares the same joints, so moods and speech work on all of them.
 const CLAY = preload("res://art/clay.gdshader")
+const SURFACES = preload("res://art/surfaces.png")
 const NAMES = {"wick":"Wick","bombazine":"Bombazine","nettle":"Dame Nettle","tock":"Tock","vesper":"The Evening","almanac":"Miss Almanac","morning":"The Morning","hero":"You","shadow":"A Shadow"}
 const TITLES = {"wick":"A very important spark","bombazine":"Explorer (not lost)","nettle":"Champion of Noon","tock":"Clock, mostly accurate","vesper":"Collector of the last light","almanac":"Keeper of the Calendar","morning":"Early, always","shadow":"Forty years late"}
 const TINT = {"wick":"ffcf5c","bombazine":"7fd4ff","nettle":"a8ed80","tock":"ffa766","vesper":"cf9dff","almanac":"ff7f94","morning":"ffd9a8","hero":"fff2cd","shadow":"b9a6ff"}
@@ -26,6 +27,7 @@ static func skin(scenery=false):
 		var mat = ShaderMaterial.new()
 		mat.shader = CLAY
 		mat.set_shader_parameter("scenery",scenery)
+		mat.set_shader_parameter("surfaces",SURFACES)
 		skins[scenery] = mat
 	return skins[scenery]
 
@@ -35,6 +37,7 @@ static func painted(texture):
 		var mat = ShaderMaterial.new()
 		mat.shader = CLAY
 		mat.set_shader_parameter("textured",true)
+		mat.set_shader_parameter("surfaces",SURFACES)
 		mat.set_shader_parameter("picture",texture)
 		skins[texture] = mat
 	return skins[texture]
@@ -62,6 +65,10 @@ class Figure extends Node3D:
 	var still = false
 	var glance = Vector3.ZERO
 	var rest = {}
+	var sinew = load("res://game/sinew.gd").new()
+
+	# Elbows for each gesture: bend, then how far the forearms turn inward.
+	const ELBOWS = {"point":[[.35,.0],[.05,0.0]],"shrug":[[1.15,-.25],[1.15,-.25]],"hips":[[.5,1.35],[.5,1.35]],"cheer":[[.35,.15],[.35,.15]],"clasp":[[.95,.35],[.95,.35]],"salute":[[.5,.9],[.95,.75]],"offer":[[.55,-.1],[.35,0.0]],"cut":[[.7,.2],[.5,.2]],"hide":[[1.15,.25],[1.15,.25]],"slump":[[.06,0.0],[.06,0.0]],"bow":[[.3,.2],[1.1,.4]]}
 
 	func wear(model):
 		add_child(model)
@@ -80,6 +87,7 @@ class Figure extends Node3D:
 			brows.append(joints["brow_"+side])
 			limbs.append(joints["arm_"+side])
 		say("rest")
+		sinew.wear("nettle" if who=="shadow" else who,joints)
 
 	func say(shape):
 		if mouths.is_empty(): return
@@ -165,6 +173,11 @@ class Figure extends Node3D:
 				joints.blade_a.rotation.x = -snip*.5
 				joints.blade_b.rotation.x = snip*.5
 				joints.ribbon.rotation.z = .12*sin(clock*1.7)
+		var bent = ELBOWS.get(pose)
+		for i in 2:
+			sinew.fold[i] = bent[i][0] if bent else .28+.5*speak*(.5+.5*sin(clock*(4.7+.6*i)+i*2))+.04*breath
+			sinew.tuck[i] = bent[i][1] if bent else .12
+		sinew.tick(dt)
 
 func make(who,parent):
 	var f = Figure.new()

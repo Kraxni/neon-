@@ -80,7 +80,13 @@ def isle(name,seed,arena=False,size=1.0):
                 rule=1 if abs((p.z*size*2.1)%1-.5)<.035 else 0
                 return mix(mix(L_['turf'],L_['turf2'],.12+.3*nz((p.x,0,p.z),3,seed)),'9db7e2',rule*.6)
             return mix('fffdf6',L_['rock2'],clamp(-p.y/D*.9+(.35 if (p.y*70/D)%1<.35 else 0)))
-    m.add('root',sk,paint,ao=.9,kind='paper' if h=='5' else 'stone')
+    o=m.add('root',sk,paint,ao=.9,kind='paper' if h=='5' else 'stone')
+    if h!='5':
+        # Rock below, turf wherever something could grow.
+        me=o.data; uv=me.uv_layers['UVMap'].data; turf=(KINDS.index('leaf')+.5)/8
+        for q in me.polygons:
+            if q.normal.z>.45 and q.center.z>-lip*1.6:
+                for k in q.loop_indices: uv[k].uv=(turf,.5)
     # Paving: fitted stones in rings, sunk into the turf.
     ps=[Sketch() for _ in range(3)]; rr=random.Random(seed); lim=.9 if arena else .47; w=.62/size; r0=.0; gap=.035/size; hh=.05/size
     ring=0

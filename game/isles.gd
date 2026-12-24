@@ -47,8 +47,8 @@ func build(atelier):
 	sun.rotation_degrees = Vector3(-46,-38,0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 42
-	sun.shadow_bias = 0.1
-	sun.shadow_normal_bias = 1.35
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 3.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	skylands()
 	for i in 5:
@@ -73,7 +73,13 @@ func grade(tone=null):
 	var on = tone!=null
 	env.adjustment_enabled = on
 	env.glow_enabled = on and not light_mode
+	# Things that touch darken each other: feet on turf, books on books.
+	env.ssao_enabled = on and not light_mode
 	if not on: return
+	env.ssao_radius = 1.1
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.4
+	env.ssao_light_affect = .45
 	env.adjustment_contrast = PRINTS[tone][0]
 	env.adjustment_saturation = PRINTS[tone][1]
 	env.adjustment_brightness = 1.0

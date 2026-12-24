@@ -7,7 +7,7 @@ enum {CAMERA,SPEED,EFFECTS,QUALITY,SOUND,MUSIC,NOISES,INVERT,IMPACT,MOUSE,LANGUA
 const SHEETS = [["Game",[LANGUAGE,LEVEL,CAMERA,MOUSE]],["Controls",[REBIND,SPEED,INVERT,RUMBLE]],["Picture",[QUALITY,SHADOWS,EDGES,FRAMES,VSYNC,SCREEN]],
 	["Sound",[SOUND,MUSIC,NOISES]],["Comfort",[TEXT,COLOURS,EFFECTS,IMPACT]]]
 const HINTS = ["Choose the height and distance behind the spirit.","Adjust camera speed for mouse and right stick.",
-	"Turn off camera shake and changes in field of view.","Light reduces shadows, particles and viewing distance.",
+	"Turn off camera shake and changes in field of view.","Light reduces shadows, surface detail, particles and viewing distance.",
 	"Mute the whole game without losing your mix.","Adjust the score, including its combat rhythm.",
 	"Adjust the world, menus, footsteps and attack cues.","Reverse vertical camera movement on mouse and stick.",
 	"Turn off the brief pause on strong hits and perfect dodges.","Free look: move the mouse to look, left click strikes, right click casts.",
@@ -82,7 +82,10 @@ func picture():
 	var low = game.low
 	game.island.sun.shadow_enabled = shadows and not low
 	game.island.light_mode = low
-	if game.island.environment.adjustment_enabled: game.island.environment.glow_enabled = not low
+	if game.island.environment.adjustment_enabled:
+		game.island.environment.glow_enabled = not low
+		game.island.environment.ssao_enabled = not low
+	RenderingServer.global_shader_parameter_set("story_relief",0.0 if low else 1.0)
 	game.get_viewport().msaa_3d = Viewport.MSAA_2X if edges and not low else Viewport.MSAA_DISABLED
 	game.camera.far = 58 if low else 99
 	Engine.max_fps = RATES[frames]

@@ -28,6 +28,7 @@ var gathered = 0.0
 var was_casting = false
 var act = preload("res://game/gravitas.gd").new()
 var leaving = -1.0
+var sinew = preload("res://game/sinew.gd").new()
 
 func setup(actor,title):
 	foe = actor
@@ -43,6 +44,7 @@ func setup(actor,title):
 		if n is MeshInstance3D:
 			n.material_override = Cast.skin()
 			skins.append(n)
+	sinew.wear("boss_"+who,joints)
 
 func jolt(dir,amount): rocked_speed += dir.rotated(Vector3.UP,-foe.rotation.y)*amount*6.5
 
@@ -96,7 +98,7 @@ func tick(dt,_gap=Vector3.ZERO):
 	ember = move_toward(ember,1.0+2.4*ready+.7*anger if not dizzy else .3,dt*12)
 	for skin in skins:
 		skin.set_instance_shader_parameter("flash",clampf(foe.flash/.14,0,1))
-		if skin.get_parent()==joints.get("head"): skin.set_instance_shader_parameter("ember",ember)
+		if skin==joints.get("head_mesh"): skin.set_instance_shader_parameter("ember",ember)
 	var nod = Vector3(.07*sin(clock*1.9)-.16*ready,.14*sin(clock*.9),.05*sin(clock*1.4))
 	if dizzy: nod = Vector3(.35,.3*sin(clock*5),.25*cos(clock*5))
 	if talking: nod.x += .1*sin(clock*13)
@@ -121,6 +123,9 @@ func tick(dt,_gap=Vector3.ZERO):
 		var fold = .62 if dizzy else 0.0
 		bend("wing"+k,Vector3(0,s*(.32*beat+.3*ready),s*(.13*beat+.3*ready-fold)),Vector3.ZERO,30)
 		bend("tip"+k,Vector3(0,s*(.36*sin(clock*(3.6 if not rush else 14.0)-.9)+.25*ready),s*(.1*beat-.2*ready-fold*.5)),Vector3.ZERO,30)
+		var i = 1 if s>0 else 0
+		sinew.fold[1-i] = .16+.75*smoothstep(.2,1.4,absf(turns["arm"+k].x))*(1-cast)+.25*absf(step)*pace
+	sinew.tick(dt)
 
 # Beaten: it winds down, forgets what it was holding, and lets every second go.
 func leave(dt):
@@ -140,9 +145,10 @@ func leave(dt):
 		bend("wing"+k,Vector3(0,0,-s*.8*fall))
 	bend("key",Vector3(0,0,turns.get("key",Vector3.ZERO).z-dt*14*(1-fall)),Vector3.ZERO,60)
 	bend("hand",Vector3(0,0,clock*16*(1-fall)),Vector3.ZERO,60)
+	sinew.tick(dt)
 	for skin in skins:
 		skin.set_instance_shader_parameter("flash",.7*gone)
-		if skin.get_parent()==joints.get("head"): skin.set_instance_shader_parameter("ember",1.0-.9*fall)
+		if skin==joints.get("head_mesh"): skin.set_instance_shader_parameter("ember",1.0-.9*fall)
 	var fx = game.flair
 	if randf()<dt*26:
 		var a = randf()*TAU

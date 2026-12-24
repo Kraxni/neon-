@@ -56,6 +56,7 @@ var furious = false
 var folded = 0.0
 var open = 1.0
 var roof
+var sinew = preload("res://game/sinew.gd").new()
 
 static var stock = {}
 
@@ -88,6 +89,7 @@ func build(world,index,type,element,p):
 	if role!=4:
 		for id in ["arm_l","arm_r"]:
 			if joints.has(id+"_mesh"): tips[id] = furthest(joints[id+"_mesh"].mesh)
+	sinew.wear("foe_"+card[0],joints)
 	if elite: crown_it()
 	if role==BROLLY: roof = kit.part(self,"thread",Vector3.UP*.1,Vector3(1,1,1)*SHELTER,"f2c53d",1)
 	arrive = .42
@@ -949,6 +951,10 @@ func animate(dt):
 		for i in 2:
 			feet[i] = Vector3(0,.7*sin(elapsed*13+i),0)
 			arms[i] = Vector3(0,.7*sin(elapsed*13+i+2),0)
+	# On its feet, a body leans from the hips and leaves its boots where they are.
+	var upright = not (tumble or dropping) and broken<=0 and role!=5
+	joints.body.rotation = Vector3(held.x,held.y,held.z)*(.6 if upright else 0.0)
+	if upright: pose -= joints.body.rotation
 	model.rotation = pose+over
 	model.position = Vector3(0,lift+hop+float_by+press.y,0)
 	if tumble or dropping: hinge = .7
@@ -999,11 +1005,14 @@ func animate(dt):
 			for id in tips:
 				if id=="arm_l" and role==KNIGHT: continue
 				if role in [BRUTE,0] and (id=="arm_l")!=(combo_left%2!=0): continue
-				var m = joints[id].global_transform
+				var m = joints.get(id.replace("arm","fore"),joints[id]).global_transform
 				game.flair.swipe(str(get_instance_id(),id),m*(tips[id]*.45),m*(tips[id]*1.12),"ff8a5c")
 		strode += pace*dt
 		if strode>.34 and lift<=0 and hop<=0 and role not in [5,NURSE]:
 			strode = 0.0
 			game.flair.puff(position-Vector3.BACK.rotated(Vector3.UP,rotation.y)*.3,1,.5,"f3e6da",.17*size)
+	for i in 2:
+		if role!=5: sinew.fold[1-i] = .2+.8*coil+.35*absf(stepping)*pace-(.15 if striking else 0.0)
+	sinew.tick(dt)
 	ringed.visible = lift<=0 and hop<=0 and hp>0
 	body.position.y = 1.0*size+lift+hop+float_by*.6

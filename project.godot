@@ -67,3 +67,7 @@ story_ground={
 "type": "color",
 "value": Color(0.5, 0.36, 0.42, 1)
 }
+story_relief={
+"type": "float",
+"value": 1.0
+}

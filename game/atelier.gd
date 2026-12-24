@@ -69,6 +69,7 @@ func material(tint, mode):
 		var clay = ShaderMaterial.new()
 		clay.shader = preload("res://art/clay.gdshader")
 		clay.set_shader_parameter("scenery",true)
+		clay.set_shader_parameter("surfaces",preload("res://art/surfaces.png"))
 		clay.set_shader_parameter("swell",.035)
 		materials[key] = clay
 	if not materials.has(key):

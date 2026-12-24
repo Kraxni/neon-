@@ -3,6 +3,8 @@ Only temporary objects created by this script are exported and removed.
 Lengths and named pivots match game/spirit.gd. Author in X right, Y up, Z front.
 """
 import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from math import sin, cos, pi, tau
 
 palette = {
@@ -12,6 +14,8 @@ palette = {
     'BellPlum': '603154', 'BellLining': '172b59'
 }
 verts, faces, colors, influences = [], [], [], []
+# Faces of thread, cord and rivets: fine enough already, so never rounded again.
+trim = set()
 bones = {}
 # The head is modelled at full size, then drawn in towards the collar.
 HEAD, NECK = .84, 1.0
@@ -38,6 +42,11 @@ def band(a,b,material,reverse=False):
         ids = (a[i],a[n],b[n],b[i])
         face(ids[::-1] if reverse else ids,material)
 
+def sewn(make):
+    def wrapped(*a,**k):
+        first=len(faces); make(*a,**k); trim.update(range(first,len(faces)))
+    return wrapped
+
 def loft(rows,weight,segments=24,phase=0):
     # y, half width, half depth, x and z offsets, upper band's material, optional hem amplitude
     prev = None
@@ -59,15 +68,18 @@ def loft(rows,weight,segments=24,phase=0):
         prev = loop
     face(prev[::-1],mat)
 
+@sewn
 def bead(at, size, mat, joint, segments=12):
     x,y,z = at
     rx,ry,rz = size
     rows = []
-    for j in range(9):
-        t = (j/8.0-.5)*3.04
+    steps = 5 if max(size)<.02 else 9
+    for j in range(steps):
+        t = (j/(steps-1.0)-.5)*3.04
         rows.append((y+ry*sin(t),rx*cos(t),rz*cos(t),x,z,mat))
     loft(rows,joint,segments)
 
+@sewn
 def jewel(x,y,z,w,h,mat,joint):
     ids = [v(q,joint) for q in [(x+w,y,z),(x,y+h,z),(x-w,y,z),(x,y-h,z)]]
     tip = v((x,y,z+(.036 if z>0 else -.036)),joint)
@@ -87,6 +99,26 @@ def hood():
         (.331,.389,.310,-.019,'BellMask'),(.395,.338,.258,-.019,'BellMask'),
         (.456,.232,.188,-.019,'BellMask'),(.484,.126,.092,-.019,'BellMask'),
         (.495,.025,.018,-.019,'BellMask')]
+    def shell(z,a,out=0):
+        # A point on the finished hood, for whatever is sewn onto it.
+        for p,q in zip(rings,rings[1:9]):
+            if p[0]<=z<=q[0]:
+                k=(z-p[0])/(q[0]-p[0]); rx,ry,dy=[p[n]+(q[n]-p[n])*k for n in (1,2,3)]
+                s=sin(a); return (rx*cos(a)*(1.0-.15*s-.05*s*s)*(1+out),1.2+dy+ry*(1+out)*(s*1.03+.03),z)
+    # Seams: a raised welt over the crown, thread either side, and two darts.
+    welt=[shell(-.40+.68*k/22,pi/2,.016) for k in range(23)]
+    rod(welt,.013,'BellIvory','Head')
+    for k in range(17):
+        z=-.385+.64*k/16
+        for lean in (-.075,.075): thread(shell(z-.012,pi/2+lean,.013),shell(z+.012,pi/2+lean,.013),'BellGold','Head')
+    for side in (-1,1):
+        for k in range(15):
+            z=-.30+.56*k/14; a=pi/2+side*(1.28+.16*sin(3*z))
+            thread(shell(z-.013,a,.013),shell(z+.013,a,.013),'BellGold','Head')
+    # Rivets round the brass rim of the mask.
+    for k in range(20):
+        a=tau*(k+.5)/20; s=sin(a)
+        bead((.424*cos(a)*(1.0-.15*s-.05*s*s),1.181+.347*(s*1.03+.03),.338),(.012,.012,.010),'BellGold','Head',8)
     prev = None
     for j,(z,rx,ry,dy,mat) in enumerate(rings):
         loop=[]
@@ -123,13 +155,34 @@ def hood():
     for j in range(3):
         bead((0,1.109-.052*j,-.49+.019*j),(.022,.022,.023),'BellGold','Head',8)
 
+@sewn
+def rod(path,radius,mat,joint,sides=8):
+    """A round cord through any path in space."""
+    pts=[Vector(p) for p in path]; old=None
+    for i,p in enumerate(pts):
+        way=(pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]).normalized()
+        u=way.cross(Vector((0,1,0)) if abs(way.y)<.9 else Vector((1,0,0))).normalized(); w=way.cross(u)
+        thin=radius*(.35 if i in (0,len(pts)-1) else 1.0)
+        ring=[v(tuple(p+u*cos(k*tau/sides)*thin+w*sin(k*tau/sides)*thin),joint) for k in range(sides)]
+        if old: band(old,ring,mat)
+        else: face(ring[::-1],mat)
+        old=ring
+    face(old,mat)
+
+def thread(a,b,mat,joint):
+    a,b=Vector(a),Vector(b); way=b-a
+    rod([a,a+way*.25,a+way*.75,b],.0058,mat,joint,4)
+
 def hem_weight(j,angle):
-    amount = (.93,.93,.92,.82,.47,.12,.0,.0,.0)[j]
+    return hem_share((.93,.93,.92,.82,.47,.12,.0,.0,.0)[j],angle)
+
+def hem_share(amount,angle):
     x,z = cos(angle),sin(angle)
     side = amount * x*x
     return {'Body':1-amount, 'HemRight' if x>0 else 'HemLeft':side,
             'HemFront' if z>0 else 'HemBack':amount-side}
 
+@sewn
 def piping(knots,radius,mat,joint):
     """Embroidery and raised wire on the coat and compass."""
     old=None
@@ -156,6 +209,18 @@ def dress():
           (.662,.31,.286,0,0,'BellCoat'),
           (.729,.344,.307,0,0,'BellCoat'),
           (.786,.295,.273,0,0,'BellCoat')], 'Hem',64)
+    # The hem is embroidered: a running stitch, and a small star on each fold.
+    def cloth(y,a,out=0):
+        k=(y-.262)/(.37-.262); mixed=lambda p,q:p+(q-p)*k
+        hem=mixed(.076,.042); f=1+hem*.42*cos(8*a)+out
+        return (mixed(.428,.377)*f*cos(a),y-hem*(.74*cos(8*a)-.55*sin(a)),mixed(-.05,-.03)+mixed(.398,.35)*f*sin(a))
+    for i in range(72):
+        a=tau*i/72
+        for y in (.272,.352): thread(cloth(y,a-.022,.012),cloth(y,a+.022,.012),'BellStitch' if y<.3 else 'BellGold',hem_share(.80 if y<.3 else .52,a))
+    for i in range(16):
+        a=tau*(i+.5)/16
+        for lean,rise in ((.05,0),(0,.026)):
+            thread(cloth(.312-rise,a-lean,.013),cloth(.312+rise,a+lean,.013),'BellGold',hem_share(.66,a))
     # Asymmetric rolled scarf collar
     prev=None
     for height,rx,rz,material in [(.713,.305,.3,'BellPlum'),(.735,.393,.373,'BellPlum'),
@@ -168,6 +233,11 @@ def dress():
             ring.append(v((rx*cos(a),height+.038*cos(a+.6)-.029*sin(2*a),rz*sin(a)),'Body'))
         if prev: band(prev,ring,material,True)
         prev=ring
+    # The scarf is knitted, so its folds are ribs.
+    for i in range(44):
+        a=tau*i/44
+        rib=[(rx*cos(a),h+.038*cos(a+.6)-.029*sin(2*a),rz*sin(a)) for h,rx,rz in ((.758,.428,.389),(.79,.446,.411),(.826,.455,.426),(.862,.443,.405))]
+        rod(rib,.0125,'BellScarf','Body',5)
     for side in [-1,1]:
         jewel(0,.60,side*.306,.112,.129,'BellGold','Body')
         jewel(0,.60,side*.344,.054,.063,'BellStitch','Body')
@@ -225,6 +295,16 @@ def limb(side,arm,leg):
     bead((side*.365,.38,.069),(.094,.11,.111),'BellBoot',hand)
     bead((side*.31,.407,.149),(.047,.064,.052),'BellBoot',hand)
     jewel(side*.36,.47,.163,.021,.032,'BellStitch',elbow)
+    # Fingers, a quilted shoulder and its brass edge.
+    for i in range(3):
+        bead((side*(.328+.037*i),.318+.006*abs(i-1),.112-.016*i),(.026,.052,.034),'BellBoot',hand,10)
+    loft([(.700,.139,.121,.318*side,.034,'BellGold'),(.712,.143,.126,.316*side,.034,'BellGold'),
+          (.722,.134,.118,.313*side,.033,'BellPlum'),(.752,.112,.099,.300*side,.03,'BellPlum'),
+          (.774,.066,.060,.284*side,.026,'BellPlum'),(.781,.018,.016,.274*side,.024,'BellPlum')],arm,20)
+    bead((side*.292,.783,.026),(.022,.016,.022),'BellGold',arm,10)
+    for i in range(14):
+        a=tau*i/14
+        thread((side*.355+.117*cos(a-.09),.533,.045+.119*sin(a-.09)),(side*.355+.117*cos(a+.09),.533,.045+.119*sin(a+.09)),'BellStitch',elbow)
     boot_weights = [boot]*4+[{boot:.82,shin:.18},{boot:.26,shin:.74},shin,shin,
                     {shin:.86,leg:.14},{shin:.28,leg:.72},leg,leg]
     loft([(.006,.093,.136,.155*side,.045,'BellLining'),
@@ -239,6 +319,14 @@ def limb(side,arm,leg):
           (.234,.098,.095,.155*side,0,'BellBoot'),
           (.297,.093,.095,.155*side,0,'BellBoot'),
           (.365,.086,.083,.155*side,0,'BellBoot')],boot_weights,20)
+    # A strap with its buckle, a brass toe and laces.
+    loft([(.244,.099,.097,.155*side,0,'BellShadow'),(.250,.106,.105,.155*side,0,'BellShadow'),
+          (.272,.105,.105,.155*side,0,'BellShadow'),(.278,.097,.096,.155*side,0,'BellShadow')],shin,20)
+    jewel(.155*side,.261,.106,.026,.026,'BellGold',shin)
+    bead((.155*side,.064,.186),(.078,.040,.048),'BellGold',boot,14)
+    for i in range(3):
+        y,z=.112+.018*i,.158-.026*i
+        thread((.155*side-.036,y+.004,z-.008),(.155*side+.036,y-.004,z+.002),'BellStitch',boot)
 
 def sash(side,key):
     names = ['Ribbon'+key+str(i) for i in range(7)]
@@ -321,9 +409,6 @@ def export_character(path):
             b.tail=xyz((p[0],p[1]+length,p[2]))
             if parent: b.parent=arm.edit_bones[parent]
         bpy.ops.object.mode_set(mode=obj)
-        mesh.from_pydata(verts,[],faces)
-        if mesh.validate(): raise RuntimeError('Invalid mesh data')
-        mesh.update()
         for label,hexcolor in palette.items():
             material=bpy.data.materials.new(label)
             created.append(material)
@@ -334,17 +419,54 @@ def export_character(path):
             shader.inputs['Roughness'].default_value=.68
             mesh.materials.append(material)
         labels=list(palette)
-        for poly,label in zip(mesh.polygons,colors):
-            poly.material_index=labels.index(label)
-            poly.use_smooth=len(poly.vertices)==4
-        groups={name:skin.vertex_groups.new(name=name) for name in bones}
-        items=bpy.types.VertexGroup.bl_rna.functions['add'].parameters['type'].enum_items
-        replace=next(i.identifier for i in items if i.identifier=='REPLACE')
-        for i,influence in enumerate(influences):
-            for name,w in influence.items():
-                if w>.00001: groups[name].add([i],w,replace)
+        def dress_up(thing,shape,wanted):
+            """One mesh out of the chosen faces, with its materials and weights."""
+            used=sorted({k for i in wanted for k in faces[i]}); place={k:n for n,k in enumerate(used)}
+            shape.from_pydata([verts[k] for k in used],[],[[place[k] for k in faces[i]] for i in wanted])
+            if shape.validate(): raise RuntimeError('Invalid mesh data')
+            shape.update()
+            for poly,i in zip(shape.polygons,wanted):
+                poly.material_index=labels.index(colors[i])
+                poly.use_smooth=len(poly.vertices)==4 or i not in trim
+            groups={name:thing.vertex_groups.new(name=name) for name in bones}
+            for k in used:
+                for name,w in influences[k].items():
+                    if w>.00001: groups[name].add([place[k]],w,'REPLACE')
         if len(bones)!=36 or any(abs(sum(i.values())-1)>.0001 for i in influences):
             raise ValueError('Unexpected joint count or unnormalised vertex weight')
+        extra=bpy.data.meshes.new('BellwakeTrim'); sewing=bpy.data.objects.new('SpiritTrim',extra)
+        context.scene.collection.objects.link(sewing)
+        for m in mesh.materials: extra.materials.append(m)
+        dress_up(skin,mesh,[i for i in range(len(faces)) if i not in trim])
+        dress_up(sewing,extra,sorted(trim))
+        # Round the body off once more; what is sewn on is fine as it is.
+        smooth=skin.modifiers.new(name='Rounded',type='SUBSURF')
+        smooth.levels=smooth.render_levels=1
+        for old in list(context.selected_objects): old.select_set(False)
+        skin.select_set(True); layer.objects.active=skin
+        bpy.ops.object.modifier_apply(modifier='Rounded')
+        # Thread and rivets cast no shade of their own.
+        mesh=skin.data
+        tree=BVHTree.FromPolygons([w.co.copy() for w in mesh.vertices],[tuple(q.vertices) for q in mesh.polygons])
+        sewing.select_set(True); bpy.ops.object.join(); bpy.data.meshes.remove(extra)
+        mesh=skin.data
+        # Where every point rests, and how sheltered it is, for the shader.
+        rays=[]
+        for k in range(40):
+            up=(k+.5)/40; turn=k*2.399963; flat=(1-up*up)**.5
+            rays.append(Vector((flat*cos(turn),flat*sin(turn),up)))
+        shelter=[]
+        for w in mesh.vertices:
+            n=w.normal; spin=n.to_track_quat('Z','Y'); at=w.co+n*.004; lost=0
+            for ray in rays:
+                hit=tree.ray_cast(at,spin@ray,.26)
+                if hit[0] is not None: lost+=(1-hit[3]/.26)*ray.z
+            shelter.append(max(0,1-1.9*lost/20))
+        rest=mesh.uv_layers.new(name='Rest').data; depth=mesh.uv_layers.new(name='Depth').data
+        for k,l in enumerate(mesh.loops):
+            c=mesh.vertices[l.vertex_index].co
+            rest[k].uv=(c.x,1-c.z); depth[k].uv=(-c.y,1-shelter[l.vertex_index])
+        rig.select_set(True); layer.objects.active=rig
         modkind = next(it.identifier for it in bpy.types.Modifier.bl_rna.properties['type'].enum_items if it.identifier=='ARMATURE')
         modifier=skin.modifiers.new(name='Spirit joints',type=modkind)
         modifier.object=rig
