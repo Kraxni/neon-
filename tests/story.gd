@@ -739,7 +739,10 @@ func run():
 	conclusions()
 	queue()
 	var seen = s.wallet
+	s.frame_fight(false)
+	g.camera.duel = 1.0
 	s.close()
+	check(g.camera.duel==0 and not g.camera.helpful,"the title gets its own camera back")
 	check(g.mode=="title" and not s.active and Map.arenas.is_empty(),"return to the title")
 	check(not g.exists,"the classic journey is untouched")
 	g.start(false)

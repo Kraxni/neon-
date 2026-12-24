@@ -235,6 +235,11 @@ func close():
 	if wick: wick.hide()
 	game.spirit.spark.show()
 	game.camera.obstacles = game.island.blocks
+	game.camera.helpful = false
+	game.camera.duel = 0.0
+	game.camera.company = Vector3.ZERO
+	game.camera.spread = 0.0
+	game.camera.closeness = 0.0
 	game.chapter = 0
 	game.stage = 0
 	game.quiet = false

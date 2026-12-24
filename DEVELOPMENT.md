@@ -129,7 +129,7 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/foe.gd`, `game/fuse.gd`, `game/champion.gd` | Story enemies, the Fusewick and the sculpted champions |
 | `game/stagecraft.gd` | What each champion's ring does: clock hands, book, traffic, crossed out days |
 | `game/story_sound.gd` | Score layers and spoken syllables, `audio/story` |
-| `tools/blender/` | `cast`, `foes`, `bosses`, `arms`, `lands`, `props` and `pages`, all built on `forge.py` (Blender 5.3 Python module) |
+| `tools/blender/` | `cast`, `husks`, `bosses`, `arms`, `lands`, `props` and `pages`, all built on `forge.py` (Blender 5.3 Python module) |
 
 A jump clears about 4.2 m and rises 1.5 m. The second Wind jump roughly doubles the rise. Story arenas register in `Map.arenas` from index `STORY_BASE`, so enemies, warnings and guardian patterns work there unchanged. Champion stamina and phrases are in `saga.BOSSES`.
 

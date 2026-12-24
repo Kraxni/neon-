@@ -139,6 +139,7 @@ func reset():
 	crisp = false
 	figure.weight = 0
 	swept_at = 0
+	arm()
 	show_blade()
 
 func show_blade():

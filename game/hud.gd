@@ -297,7 +297,7 @@ func wheel():
 			draw_arc(p,r+3,-PI*.5,TAU*(1-clampf(game.recovery/game.recovery_length,0,.9999))-PI*.5,64,PEARL,2.6,true)
 	words(Map.ELEMENTS[game.element],center+Vector2(0,53),18,PEARL,true,bold,5)
 	var use = "Use" if game.saga.active else "Chime"
-	words("X   Blade   /   RT   Cast   /   Y   "+use if game.pad else "Click   Cast   /   H   Blade   /   F   "+use,Vector2(37,686),17,PEARL,false,bold,5)
+	words("X   Blade   /   RT   Cast   /   Y   "+use if game.pad else ("Click   Strike   /   Right click   Cast   /   F   " if game.own_mouse() else "Click   Cast   /   H   Blade   /   F   ")+use,Vector2(37,686),17,PEARL,false,bold,5)
 	if game.saga.active: words("Menu   Pause" if game.pad else "Esc   Pause",Vector2(1200,686),17,PEARL,true,bold,5)
 	else: words("View   Map   /   Right   Mastery" if game.pad else "V   Map    /    P   Mastery    /    Esc   Pause",Vector2(1068,686),17,PEARL,true,bold,5)
 

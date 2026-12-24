@@ -35,6 +35,8 @@ var upward = 0.0
 # Written by saga.gd: how much of a fight this is, where the company stands
 # from the hero, and how wide it is spread.
 var duel = 0.0
+# Only the story asks for a camera that steers itself.
+var helpful = false
 var brawl = 0.0
 var company = Vector3.ZERO
 var crowd = Vector3.ZERO
@@ -154,7 +156,7 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		heading += near_turn
 		anticipation = target_gap.limit_length(5)*.18+velocity.limit_length(6)*.044
 	else: near_turn = 0.
-	if not tracking and not snap: attend(dt,velocity)
+	if helpful and not tracking and not snap: attend(dt,velocity)
 	lead = lead.lerp(anticipation,1-exp(-dt*5.8))
 	var stage = (crowd.limit_length(7)*.27+Vector3.FORWARD.rotated(Vector3.UP,yaw)*.95)*brawl
 	upward = lerpf(upward,gaze,1.0 if snap else 1-exp(-dt*3))

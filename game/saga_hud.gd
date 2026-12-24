@@ -323,7 +323,7 @@ func corner(h):
 	h.words(saga.place().name,Vector2(1070,51),20,h.GOLD,true,h.display)
 	h.words(task,Vector2(1070,77),17,h.PEARL)
 	if game.save_failed: h.words("Save unavailable",Vector2(1070,121),16,h.PAPER,true,h.bold,4)
-	elif game.last_save>0: h.words("Saved",Vector2(1070,121),16,h.PAPER,true,h.bold,4)
+	elif game.last_save>0: h.words("Saved",Vector2(1070,134),16,h.PAPER,true,h.bold,4)
 
 func bark(h):
 	var fade = minf(1,saga.bark_time*4)

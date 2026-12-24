@@ -656,6 +656,7 @@ func travel(dt):
 			battle.pulse(waterline,"b0ffff",1.45)
 			burst(waterline,"a9edf6",5,.93)
 		sound.step(underfoot(),false,speed.length())
+	camera.helpful = saga.active
 	camera.follow(dt,player.position,spirit.position.y,dash>0,saga.boss!=null if saga.active else stage==4 and not quiet,false,speed,gap)
 
 func title_camera():

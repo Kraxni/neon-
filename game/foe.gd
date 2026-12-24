@@ -55,7 +55,7 @@ func build(world,index,type,element,p):
 	role = type
 	var card = ROLES[role]
 	super.build(world,index,card[1],element,p)
-	maximum = roundi((card[2]+Map.rank(stage)*card[3])*(1.5 if role<INKLING or role>BRUTE else 1.25))
+	maximum = roundi((card[2]+Map.rank(stage)*card[3])*(1.85 if role<INKLING or role>BRUTE else 1.35))
 	hp = maximum
 	radius = card[4]
 	size = card[5]
@@ -820,8 +820,8 @@ func animate(dt):
 		joints.key.rotation = Vector3(0,wound,0)
 	if joints.has("sand"): joints.sand.scale = Vector3(1,.75+.25*absf(sin(elapsed*.8)),1)
 	if game.flair:
-		var face = FACES[role]
-		game.flair.watch(self,face[0]*size+hop+(.35 if role==5 else 0.0),face[1]*size,size)
+		var face = joints.head.to_global(Vector3(0,FACES[role][0],FACES[role][1])-rests.body-rests.head)-position
+		game.flair.watch(self,face.y,Vector2(face.x,face.z).length(),size)
 		if state=="charge" and hp>0:
 			for id in tips:
 				if id=="arm_l" and role==KNIGHT: continue
