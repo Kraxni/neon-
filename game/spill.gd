@@ -3,6 +3,7 @@ extends Node3D
 ## school does something else to it: Fire lights it under whoever is standing
 ## there, Water rinses it, Nature drinks it and flowers, Wind throws it.
 const Map = preload("res://game/chart.gd")
+const Warning = preload("res://game/warning.gd")
 const SIZE = 1.9
 const LIFE = 9.0
 const GRACE = .95
@@ -40,7 +41,9 @@ func sheet(size,at):
 # Thrown in an arc. A ring on the floor says where it is going.
 func lob(from,to,stage):
 	var ball = game.kit.part(self,"orb",from,Vector3(.5,.5,.5),"2438a8",.3)
-	var ring = game.kit.part(self,"line",to+Vector3.UP*.14,Vector3(SIZE,1,SIZE),"ff5a6a",1)
+	var ring = Warning.new()
+	add_child(ring)
+	ring.disc(stage,to,SIZE)
 	drops.append({"node":ball,"mark":ring,"from":from,"to":to,"age":0.0,"stage":stage})
 
 func pour(at,size=SIZE):
@@ -102,7 +105,7 @@ func tick(dt):
 		d.age += dt
 		var t = minf(1,d.age/FLIGHT)
 		d.node.position = d.from.lerp(d.to,t)+Vector3.UP*2.6*sin(PI*t)
-		d.mark.scale = Vector3(SIZE,1,SIZE)*(1.0+.25*(1-t))
+		d.mark.sweep(t)
 		if t<1: continue
 		pour(d.to)
 		game.test_hit(d.to,1.0,1.3)

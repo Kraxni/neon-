@@ -101,8 +101,8 @@ func step(dt,others):
 	if fuse>=0:
 		fuse -= dt
 		body.scale = Vector3.ONE*(1+.17*absf(sin(fuse*(26-12*fuse))))
-		tell.show()
-		tell.scale = Vector3.ONE*BLAST*(1.0-.25*maxf(0,fuse))
+		if not trace.visible or Map.flat(trace.start-position).length_squared()>.01: trace.disc(stage,position,BLAST)
+		trace.sweep(1-fuse/FUSE)
 		if fuse<=0: explode()
 		return
 	if gap.length()<1.9 and game.saga.turns.may(self):

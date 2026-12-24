@@ -15,6 +15,10 @@ func _init():
 	hide()
 
 func lane(index:int,reach:float,half_width:float,angles:Array,charge:bool):
+	if top_level:
+		top_level = false
+		transform = Transform3D()
+		reset_physics_interpolation()
 	var vertices = PackedVector3Array()
 	var uv = PackedVector2Array()
 	var ids = PackedInt32Array()
@@ -40,6 +44,38 @@ func lane(index:int,reach:float,half_width:float,angles:Array,charge:bool):
 					var a = row+j*(across+1)+k
 					var b = a-across-1
 					ids.append_array(PackedInt32Array([a-1,b-1,a,b-1,b,a]))
+	cover(vertices,uv,ids)
+	material_override.set_shader_parameter("form",1 if charge else 0)
+	material_override.set_shader_parameter("stretch",reach)
+
+# A round on the floor at a place of its own, wherever its caster goes next.
+func disc(index:int,at:Vector3,radius:float):
+	var vertices = PackedVector3Array()
+	var uv = PackedVector2Array()
+	var ids = PackedInt32Array()
+	top_level = true
+	global_transform = Transform3D(Basis(),Vector3(at.x,0,at.z))
+	reset_physics_interpolation()
+	start = at
+	goal = at
+	distance = radius
+	count = 1
+	for j in 7:
+		for k in 41:
+			var t = j/6.0
+			var p = Vector3.RIGHT.rotated(Vector3.UP,TAU*k/40)*t*radius
+			var ground = Map.flat(at)+p-Map.center(index)
+			p.y = .142+Map.relief(index,ground.x,ground.z)+Map.center(index).y
+			vertices.append(p)
+			uv.append(Vector2(.5,t))
+			if j>0 and k>0:
+				var a = j*41+k
+				var b = a-41
+				ids.append_array(PackedInt32Array([a-1,b-1,a,b-1,b,a]))
+	cover(vertices,uv,ids)
+	material_override.set_shader_parameter("form",2)
+
+func cover(vertices,uv,ids):
 	var arrays = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -48,7 +84,6 @@ func lane(index:int,reach:float,half_width:float,angles:Array,charge:bool):
 	var ribbon = ArrayMesh.new()
 	ribbon.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	mesh = ribbon
-	material_override.set_shader_parameter("lane",charge)
 	sweep(0.0)
 	show()
 

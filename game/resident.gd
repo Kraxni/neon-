@@ -5,6 +5,7 @@ extends "res://game/foe.gd"
 ## shakes out of the floor, a weathercock that makes itself dizzy, a snuffer
 ## that must light its candle to strike, a paper doll that comes in two, and a
 ## metronome everybody else keeps time to.
+const Warning = preload("res://game/warning.gd")
 const TOAST_SPAN = 1.3
 const JET = 6.4
 const SWEEP = 1.7
@@ -208,10 +209,9 @@ func bake(to):
 	n.global_position = from
 	n.scale = Vector3.ONE*1.25
 	n.reset_physics_interpolation()
-	var mark = kit.part(self,"line",Vector3.ZERO,Vector3(1.15,1,1.15),"ff5a6a",1)
-	mark.top_level = true
-	mark.global_position = to+Vector3.UP*.14
-	mark.reset_physics_interpolation()
+	var mark = Warning.new()
+	add_child(mark)
+	mark.disc(stage,to,1.1)
 	bakes.append({"node":n,"mark":mark,"from":from,"to":to,"age":0.0,"spin":randf_range(5,9)})
 
 func fly_toast(dt):
@@ -222,7 +222,7 @@ func fly_toast(dt):
 		var p = b.from.lerp(b.to+Vector3.UP*.2,t)+Vector3.UP*4.2*4*t*(1-t)
 		var turn_ = Basis.from_euler(Vector3(b.age*b.spin,b.age*2,0))
 		b.node.global_transform = Transform3D(turn_.scaled(Vector3.ONE*1.25),p-turn_*Vector3.UP*.4)
-		b.mark.scale = Vector3(1,1,1)*(1.75-.6*t)
+		b.mark.sweep(t)
 		if t<1: continue
 		game.flair.wave(b.to,"ffb36a",2.4,.3)
 		game.flair.puff(b.to,6,2.8,"d99a5a",.3)
@@ -244,6 +244,7 @@ func stoker(dt,distance,dir,others):
 				charge_dir = dir
 				if distance<2.3 and attack_index%2==0:
 					plan = "lid"
+					trace.disc(stage,position,2.9)
 					show_tell(.74,.7)
 				else:
 					plan = "jet"
@@ -252,7 +253,6 @@ func stoker(dt,distance,dir,others):
 		"tell":
 			face_to(charge_dir)
 			shrink_tell()
-			if trace.visible: trace.sweep(clampf(1-timer/windup,0,1))
 			if timer<=0:
 				tell.hide()
 				trace.hide()
@@ -308,6 +308,7 @@ func worm(dt,distance,dir,others):
 			trail(dt)
 			if (distance<.8 and timer<2.0) or timer<=0:
 				if timer>-5.0 and crowded(others): return
+				trace.disc(stage,position,1.45)
 				show_tell(.62,.8)
 				state = "mound"
 				aim_point = position
@@ -319,6 +320,7 @@ func worm(dt,distance,dir,others):
 			if timer<=0:
 				position = aim_point
 				tell.hide()
+				trace.hide()
 				sunk = 0
 				state = "leap"
 				timer = .5
@@ -368,7 +370,6 @@ func cock(dt,distance,dir,others):
 					show_tell(.74,1.4)
 		"tell":
 			shrink_tell()
-			if trace.visible: trace.sweep(clampf(1-timer/windup,0,1))
 			if timer<=0:
 				tell.hide()
 				trace.hide()
@@ -383,20 +384,21 @@ func cock(dt,distance,dir,others):
 				else:
 					state = "inhale"
 					timer = 1.5
+					trace.disc(stage,position,2.75)
 					game.sound.cue_at("wind",position,.8,-3)
 		"inhale":
 			whirl = move_toward(whirl,1.0,dt*1.6)
 			if distance<10:
-				var pull = 5.0*smoothstep(0,.35,1.5-timer)
+				var pull = 4.3*smoothstep(0,.35,1.5-timer)
 				game.saga.draught -= dir*pull*(0.0 if game.dash>0 or distance<.9 else 1.0)
 			var a = elapsed*9
 			for i in 2:
 				var r = 5.5*fposmod(timer*1.3+i*.5,1.0)+.8
 				game.flair.add(game.flair.CURL,position+Vector3(cos(a+PI*i)*r,.5+.2*i,sin(a+PI*i)*r),"dff6ff",.5,.26,Vector3(-sin(a+PI*i),.1,cos(a+PI*i))*5,1.3,1)
-			tell.show()
-			tell.scale = Vector3.ONE*2.9*(1+.05*sin(elapsed*30))
+			if Map.flat(trace.start-position).length_squared()>.04: trace.disc(stage,position,2.75)
+			trace.sweep(1-timer/1.5)
 			if timer<=0:
-				tell.hide()
+				trace.hide()
 				state = "gust"
 				timer = .3
 				game.flair.wave(position,"dff6ff",6.2,.36)
@@ -446,6 +448,7 @@ func snuffer(dt,distance,dir,others):
 			if int(elapsed*60)%16==0: game.flair.stain(position,"4a2a8a",.55,1.2)
 			if timer<=0 and (gap.length()<1.6 or timer<-1.0) and (timer<-6.0 or not crowded(others)):
 				charge_dir = dir
+				path(3.1,1.12,.7)
 				show_tell(.72,1.1)
 				game.flair.flash(position+Vector3.UP*1.4,"ffd98a",2.6,.5)
 				game.flair.add(game.flair.RING,position+Vector3.UP*1.4,"ffe6a8",.3,.4,Vector3.ZERO,5,0)
@@ -458,6 +461,7 @@ func snuffer(dt,distance,dir,others):
 			shrink_tell()
 			if timer<=0:
 				tell.hide()
+				trace.hide()
 				state = "charge"
 				timer = .24
 				game.sound.cue_at("dash",position,.8,-7)
@@ -486,12 +490,11 @@ func doll(dt,distance,dir,others):
 			face_to(dir)
 			if timer<=0 and distance<6.8 and not crowded(others):
 				charge_dir = dir
-				trace.lane(stage,6.4,.72,[0.0],true)
+				path(6.24,.88)
 				show_tell(.58,1.7)
 				if other and is_instance_valid(other) and other.state=="rest" and other.stun<=0 and other.dazed<=0: other.timer = minf(other.timer,.24)
 		"tell":
 			shrink_tell()
-			if trace.visible: trace.sweep(clampf(1-timer/windup,0,1))
 			if timer<=0:
 				tell.hide()
 				trace.hide()

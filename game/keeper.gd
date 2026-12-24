@@ -429,7 +429,7 @@ func step(dt,others):
 	if state=="tell":
 		# Reproject the warning if Wind displaced its caster during the tell.
 		if trace.visible and Map.flat(trace.start-position).length_squared()>.04:
-			trace.lane(stage,trace.distance,radius+.46 if attack==0 else .143,[0.0] if attack==0 else aim_angles,attack==0)
+			trace.lane(stage,trace.distance,girth() if attack==0 else .143,[0.0] if attack==0 else aim_angles,attack==0)
 		var progress = clampf(1-timer/windup,0,1)
 		if trace.visible: trace.sweep(progress)
 		tell.rotation.y = progress*PI
@@ -443,8 +443,8 @@ func step(dt,others):
 		push(charge_dir*minf(dt,maxf(0,timer+dt))*velocity)
 		if story and not guardian:
 			# A beetle is low enough to jump over.
-			if game.test_low(.80,position,radius+.30,INF,0.0,self): timer = 0
-		elif game.test_hit(position,radius+(.36 if story else .46),INF,0.0,self):
+			if game.test_low(.80,position,girth(),INF,0.0,self): timer = 0
+		elif game.test_hit(position,girth(),INF,0.0,self):
 			timer = 0
 		if timer<=0:
 			state = "rest"
@@ -497,6 +497,9 @@ func step(dt,others):
 				return
 		prepare(dir,distance)
 
+# How far either side of itself a charge connects. The mark uses the same number.
+func girth(): return radius+(.46 if not game.saga.active else (.36 if guardian else .30))
+
 # Story creatures replace everything below the shared reactions.
 func think(dt,distance,dir,_others): return guardian!=null and guardian.conduct(dt,distance,dir)
 
@@ -525,7 +528,7 @@ func prepare(dir,distance):
 	if attack==0:
 		attack_length = 8.4 if kind==2 else (6.2 if kind==SHELL else 5.5)
 		if guardian and guardian.scored: attack_length = CHARGE
-		trace.lane(stage,attack_length,radius+.46,[0.0],true)
+		trace.lane(stage,attack_length+(girth() if game.saga.active else 0.0),girth(),[0.0],true)
 	elif guardian and attack==guardian.FAN:
 		aim_angles = [-.56,-.28,0.0,.28,.56]
 		trace.lane(stage,11,.141,aim_angles,false)
@@ -540,7 +543,8 @@ func prepare(dir,distance):
 	timer = next_windup()*game.options.terms().tell
 	windup = timer
 	attack_index += 1
-	tell.show()
+	# The floor mark is the whole truth in the story; no second ring beside it.
+	tell.visible = not game.saga.active or not trace.visible
 	tell.scale = Vector3.ONE*(1+radius*.82)
 	if is_husk(): game.sound.cue_at("tell",position,[1.0,1.16,1,1,.76,1.3][kind],-8)
 	if guardian: game.sound.cue_at("warn",position,.85+phase*.08,-9)

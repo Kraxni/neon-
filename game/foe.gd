@@ -219,13 +219,18 @@ func strike():
 	super.strike()
 	if state=="rest": timer *= .72
 
+const PUNCH = 2.6
 func show_tell(seconds,sound=1.0):
 	state = "tell"
 	timer = seconds*game.options.terms().tell*(.78 if furious else (.9 if elite else 1.0))
 	windup = timer
-	tell.show()
+	tell.visible = not trace.visible
 	tell.scale = Vector3.ONE*(1+radius*.82)
 	game.sound.cue_at("tell",position,sound,-7)
+
+# The path a body is about to take, from where it stands to the last place it
+# can still touch anybody. Turns with its owner until the owner commits.
+func path(travel,half,lead=0.0): trace.lane(stage,travel+lead+half,half,[0.0],true)
 
 # Two hearts: anything with a crown on, and everything the big one does.
 func heavy_blow():
@@ -281,6 +286,8 @@ func blot(dt,distance,dir,others):
 					plan = "bite"
 					combo_left = 2
 					charge_dir = dir
+					face_to(dir)
+					path(1.8,.88,.45)
 					show_tell(.46,1.25)
 				else:
 					plan = "pounce"
@@ -291,6 +298,7 @@ func blot(dt,distance,dir,others):
 			shrink_tell()
 			if timer<=0:
 				tell.hide()
+				trace.hide()
 				if plan=="bite":
 					state = "charge"
 					timer = .17
@@ -299,6 +307,7 @@ func blot(dt,distance,dir,others):
 					timer = .50
 					aim_point = Map.on_land(stage,game.player.position+game.speed.limit_length(6)*.22)
 					leap = Map.flat(aim_point-position).limit_length(6.4)/.5
+					trace.disc(stage,Map.on_land(stage,position+leap*.5),1.25)
 					game.sound.cue_at("jump",position,.9,-12)
 		"charge":
 			push(charge_dir*dt*(10.5 if distance>1.25 else 2.0))
@@ -307,6 +316,8 @@ func blot(dt,distance,dir,others):
 				combo_left -= 1
 				if combo_left>0 and distance<3.6:
 					charge_dir = dir
+					face_to(dir)
+					path(1.8,.88,.45)
 					show_tell(.30,1.45)
 				else:
 					state = "rest"
@@ -315,7 +326,9 @@ func blot(dt,distance,dir,others):
 		"leap":
 			push(leap*dt)
 			hop = 1.75*sin(PI*clampf(timer/.5,0,1))
+			trace.sweep(1-timer/.5)
 			if timer<=0:
+				trace.hide()
 				hop = 0
 				state = "rest"
 				timer = 1.35
@@ -349,10 +362,10 @@ func crane(dt,distance,dir,others):
 						show_tell(.72,1.45)
 					else:
 						plan = "dive"
+						path(clampf(distance+.5,2.0,8.0),.82)
 						show_tell(.74,1.15)
 		"tell":
 			shrink_tell()
-			if trace.visible: trace.sweep(clampf(1-timer/windup,0,1))
 			if plan=="dive":
 				hop = move_toward(hop,1.15,dt*2.8)
 				if timer>.2:
@@ -364,8 +377,8 @@ func crane(dt,distance,dir,others):
 				if plan=="dive":
 					state = "swoop"
 					timer = .34
-					leap = Map.flat(game.player.position-position)
-					leap = leap.normalized()*clampf(leap.length()+.5,2.0,8.0)/.34
+					# Down the marked path, not after whoever has just left it.
+					leap = charge_dir*(trace.distance-.82)/.34
 					game.sound.cue_at("dash",position,1.35,-9)
 				else:
 					release = .29
@@ -420,6 +433,10 @@ func bonk():
 
 func shrink_tell():
 	var progress = clampf(1-timer/windup,0,1)
+	if trace.visible:
+		# Shoved while it gathers: the round goes with it.
+		if trace.top_level and Map.flat(trace.start-position).length_squared()>.04: trace.disc(stage,position,trace.distance)
+		trace.sweep(progress)
 	tell.rotation.y = progress*PI
 	tell.scale = Vector3.ONE*(1+radius*.82)*(1-.48*progress)
 
@@ -438,11 +455,13 @@ func inkling(dt,distance,dir,others):
 				else:
 					charge_dir = dir
 					strafe *= -1
+					path(3.1,.72)
 					show_tell(.42,1.9)
 		"tell":
 			shrink_tell()
 			if timer<=0:
 				tell.hide()
+				trace.hide()
 				state = "leap"
 				timer = .36
 				game.sound.cue_at("jump",position,1.6,-14)
@@ -466,14 +485,13 @@ func brute(dt,distance,dir,others):
 					plan = "punch"
 					combo_left = 2
 					charge_dir = dir
-					trace.lane(stage,4.2,1.15,[0.0],true)
+					path(PUNCH,1.35,1.1)
 					show_tell(.62,.62)
 				elif distance<10:
 					plan = "stamp"
 					show_tell(.55,.5)
 		"tell":
 			shrink_tell()
-			if trace.visible: trace.sweep(clampf(1-timer/windup,0,1))
 			if timer<=0:
 				tell.hide()
 				trace.hide()
@@ -486,9 +504,10 @@ func brute(dt,distance,dir,others):
 					timer = .82
 					aim_point = Map.on_land(stage,game.player.position+game.speed.limit_length(5)*.35)
 					leap = Map.flat(aim_point-position)/.82
+					trace.disc(stage,aim_point,2.7)
 					game.sound.cue_at("wind",position,.6,-6)
 		"charge":
-			push(charge_dir*dt*17/.18*.32)
+			push(charge_dir*dt*PUNCH/.24)
 			swing = maxf(0,swing-dt)
 			game.test_hit(position+charge_dir*1.1,1.35,2.0,0.0,self)
 			if timer<=0:
@@ -496,7 +515,7 @@ func brute(dt,distance,dir,others):
 				if combo_left>0:
 					charge_dir = dir
 					face_to(dir)
-					trace.lane(stage,4.2,1.15,[0.0],true)
+					path(PUNCH,1.35,1.1)
 					show_tell(.38,.7)
 				else:
 					state = "rest"
@@ -504,8 +523,9 @@ func brute(dt,distance,dir,others):
 		"leap":
 			position = Map.on_land(stage,position+leap*dt)
 			hop = 4.2*sin(PI*clampf(timer/.82,0,1))
-			if timer>.05: game.battle.mote(aim_point+Vector3.UP*.15+Vector3.RIGHT.rotated(Vector3.UP,timer*40)*2.5,"ff5a6a",Vector3.UP*.4,.13,.2)
+			trace.sweep(1-timer/.82)
 			if timer<=0:
+				trace.hide()
 				hop = 0
 				state = "rest"
 				timer = 1.7
@@ -535,11 +555,10 @@ func knight(dt,distance,dir,others):
 				else:
 					combo_left = 3
 					charge_dir = dir
-					trace.lane(stage,4.6,.9,[0.0],true)
+					path(3.2,1.08,.7)
 					show_tell(.52,1.15)
 		"tell":
 			shrink_tell()
-			if trace.visible: trace.sweep(clampf(1-timer/windup,0,1))
 			if timer<=0:
 				tell.hide()
 				trace.hide()
@@ -556,7 +575,7 @@ func knight(dt,distance,dir,others):
 				if combo_left>0:
 					charge_dir = dir
 					face_to(dir)
-					trace.lane(stage,3.8,.9,[0.0],true)
+					path(3.2,1.08,.7)
 					show_tell(.30,1.3)
 				else:
 					state = "rest"
@@ -584,7 +603,6 @@ func nurse(dt,distance,dir,others):
 			show_tell(.8,1.4)
 	elif state=="tell":
 		shrink_tell()
-		if trace.visible: trace.sweep(clampf(1-timer/windup,0,1))
 		if plan=="mend":
 			for other in others:
 				if other==self or other.hp<=0 or other.hp>=other.maximum: continue
@@ -625,11 +643,10 @@ func brolly(dt,distance,dir,others):
 			apart(others,dt)
 			if timer<=0 and distance<(3.6 if ward else 5.4) and not crowded(others):
 				charge_dir = dir
-				trace.lane(stage,4.4,1.0,[0.0],true)
+				path(3.95,1.08,.7)
 				show_tell(.66,1.05)
 		"tell":
 			shrink_tell()
-			if trace.visible: trace.sweep(clampf(1-timer/windup,0,1))
 			if timer<=0:
 				tell.hide()
 				trace.hide()
