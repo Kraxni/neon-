@@ -51,11 +51,12 @@ jobs:
           unzip -qj templates.tpz 'templates/linux_release.x86_64' 'templates/windows_release_x86_64*' 'templates/version.txt' -d "$to" && rm templates.tpz
       - name: Build
         run: |
-          mkdir -p build/linux build/windows
+          mkdir -p build/linux build/windows && touch build/.gdignore
           timeout 600 godot --headless --import --path .
           godot --headless --path . --export-release "Linux" build/linux/Elementa.x86_64
           godot --headless --path . --export-release "Windows Desktop" build/windows/Elementa.exe
-          test -s build/linux/Elementa.pck && test -s build/windows/Elementa.pck && test -s build/windows/Elementa.exe
+          for os in linux windows; do godot --headless --path . --script res://tools/notices.gd -- "res://build/$os/NOTICES.txt"; done
+          test -s build/linux/NOTICES.txt && test -s build/linux/Elementa.pck && test -s build/windows/Elementa.pck && test -s build/windows/Elementa.exe
       - name: Start the Linux build once
         run: timeout 120 build/linux/Elementa.x86_64 --headless --quit-after 120
       - uses: actions/upload-artifact@v4

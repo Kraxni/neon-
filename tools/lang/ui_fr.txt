@@ -890,3 +890,4 @@ Waiting to be given back => À rendre à quelqu’un
 Given back => Rendu
 Something is still lost in here => Quelque chose est encore perdu ici
 Something glints at the far end => Quelque chose brille tout au bout
+Somebody here is missing something => Quelqu’un ici a perdu quelque chose

@@ -16,14 +16,17 @@ The hours of the stolen day have become places. There are seven of them, from Si
 
 - **Company.** Wick keeps a list of every time you nearly die. Bombazine is an explorer who is certainly not lost. Dame Nettle is a tortoise and the best duelist at noon. Tock is a very accurate clock, twice a day. The Evening collects the last light. Miss Almanac would like a word about the paperwork.
 - **Four weapons.** Strike with left click, H or pad X, and cast with right click or J. Each element has its own weapon, earned hour by hour: the Bellblade for Fire, the spear High Tide for Water, the hammer The Long Nap for Nature and the paired Second Hands for Wind. Changing element changes weapon, even in the middle of a combo. Hold the strike or press G for the weapon's art. **Settings → Story mouse** brings back the classic buttons.
-- **Fighting well.** Dash and strike to thrust, strike in the air to plunge and bounce back up off whatever you hit, and strike just as a blow lands to parry. A lost heart is only borrowed at first: land five blows in time and it comes back. Launch, juggle and finish dazed enemies. Varied hits raise your rank from On Time to Timeless.
+- **Fighting well.** Dash and strike to thrust, strike in the air to plunge and bounce back up off whatever you hit, and strike just as a blow lands to parry. A lost heart is only borrowed at first: land five blows in time and it comes back, though in a champion’s ring each one costs more than the last. Launch, juggle and finish dazed enemies. Varied hits raise your rank from On Time to Timeless.
 - **The held minute.** Late in the story, V holds the whole world still for a moment while you keep moving.
 - **Champions.** Every hour ends in a fight that changes as it goes on. The Overwinder sends clock hands round the ring, the Hushkeeper shuts the floor like a book, Old Rush Hour brings the traffic and the Unfiled crosses out the days you stand on.
 - **Climbing.** Story ground has real edges. Expect crumbling steps, moving and blinking platforms, steam pistons, mushrooms, updrafts and a pneumatic post tube. A fall costs one heart, never the last one.
+- **Between the minutes.** Every hour has a crack of light in it. Step through for a hidden course, and something that somebody lost. Give it back in the Waiting Room and they will show you a trick worth having.
 - **Puzzles.** Slide blocks, aim mirrors, sing lullabies back to sleeping bells and cross tile fields without stepping on a tile twice. The bell beside a block puzzle resets it.
-- **The Waiting Room.** Spend loose seconds at Tock’s counter on seven upgrades, reread the day, or try the Endless Queue. Every hour hides three undelivered letters and awards three stars. The best ending needs sixty seconds saved from friends and letters.
+- **The Waiting Room.** Spend loose seconds at Tock’s counter on seven upgrades, have a weapon reworked in one of two ways, reread the day, or try the Endless Queue. Every hour hides three undelivered letters and awards three stars. The best ending needs sixty seconds saved from friends and letters.
 
 ![The Unfiled, in the hour that does not exist](docs/story_unfiled.jpg)
+
+The whole game is in English and French. **Settings** also has three difficulties, larger text, colour-blind markers, gamepad vibration, frame limits and a page where every key can be changed.
 
 The story has its own save, next to the classic journey in the same file. Lanterns are checkpoints, and leaving in the middle of an hour keeps your place.
 
@@ -141,10 +144,14 @@ godot --headless --script tests/combat.gd
 godot --headless --script tests/run.gd
 godot --headless --script tests/journey.gd
 godot --headless --script tests/story.gd
+godot --headless --script tests/fights.gd
+godot --headless --script tests/options.gd
 godot --windowed --resolution 1280x720 --script tests/showcase.gd
 ```
 
-The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. The story suite plays The Missing Tuesday from the title menu to its epilogue with real key events, solves each puzzle and checks falls, defeat, the shop and saves. Add `-- --hour=3` to play a single hour, numbered from 0. All four use isolated save files.
+The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. The story suite plays The Missing Tuesday from the title menu to its epilogue with real key events, solves each puzzle and checks falls, defeat, the shop and saves. Add `-- --hour=3` to play a single hour, numbered from 0. It also walks every hidden course. The fights suite covers the husks, weapon reworks, champion gestures and the staging of conversations. The options suite covers settings, keys, difficulty and both languages. All of them use isolated save files.
+
+Every push runs these suites on GitHub and then builds the game for Windows and Linux. Open the latest run under **Actions → Game** and take `Elementa-Windows` from its artifacts. Extract everything and open `Elementa.exe`.
 
 Press **F3** in game to cycle the performance overlay: off, frame rate, then detailed CPU and GPU timings. It comes from the bundled [Debug Menu](addons/debug_menu/LICENSE.md) addon 1.2.0, with one local change marked `ELEMENTA` in `debug_menu.gd`. Keep that change when updating the addon.
 
@@ -159,7 +166,7 @@ For other exports, install the matching **4.8 stable export templates**. Create 
 
 ## Credits
 
-The rigged spirit and elemental ornaments are original Blender meshes. The [36-joint spirit](docs/porcelain.png) is generated by `tools/spirit_rig.py`. `game/spirit.gd` poses the arms, face and mantle, while `game/footwork.gd` solves knee and ankle bends. The scenery and husks use original Blender meshes generated by `tools/isle_meshes.py`, `tools/west_meshes.py`, `tools/crossings.py`, `tools/tidevault.py` and `tools/husk_meshes.py`. Their animation and effects use GDScript and shaders. The base effects can be regenerated with `tools/score.py` using NumPy, SciPy and FFmpeg. The new regional arrangements, combat percussion, outdoor ambience, footfalls and combat sounds are original compositions rendered by `godot --headless --script tools/score_layers.gd`. Reimport the project after rendering. The story score, the title theme, the journey’s two themes and the character voices are original compositions rendered by `tools/story_score.py`, which also needs FluidSynth and the MuseScore General sound font (by S. Christian Collins and contributors, MIT licence). Playing the game needs none of these audio tools.
+The rigged spirit and elemental ornaments are original Blender meshes. The [36-joint spirit](docs/porcelain.png) is generated by `tools/spirit_rig.py`. `game/spirit.gd` poses the arms, face and mantle, while `game/footwork.gd` solves knee and ankle bends. The scenery and husks use original Blender meshes generated by `tools/isle_meshes.py`, `tools/west_meshes.py`, `tools/crossings.py`, `tools/tidevault.py` and `tools/husk_meshes.py`. Their animation and effects use GDScript and shaders. The base effects can be regenerated with `tools/score.py` using NumPy, SciPy and FFmpeg. The new regional arrangements, combat percussion, outdoor ambience, footfalls and combat sounds are original compositions rendered by `godot --headless --script tools/score_layers.gd`. The noises of the story’s fights come from `tools/blows.py`, which needs only NumPy. Reimport the project after rendering. The story score, the title theme, the journey’s two themes and the character voices are original compositions rendered by `tools/story_score.py`, which also needs FluidSynth and the MuseScore General sound font (by S. Christian Collins and contributors, MIT licence). Playing the game needs none of these audio tools.
 
 The cast, champions, weapons, islands, props and picture pages of The Missing Tuesday are sculpted by the Blender scripts in `tools/blender/`. The enemies are one family, the emptied hours: cracked clock faces worn over ink, built joint by joint in `tools/blender/husks.py` and animated on springs in `game/foe.gd`.
 

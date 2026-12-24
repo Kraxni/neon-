@@ -274,11 +274,14 @@ func flair(h):
 func next_goal():
 	if saga.between():
 		for item in saga.world.props:
-			if item.kind=="keep" and item.on: return {"flag":"","p":item.p+Vector3.UP*2,"text":"Something glints at the far end","hint":""}
+			if item.kind=="keep" and item.on: return {"flag":"","p":item.p+Vector3.UP*3.4,"text":"Something glints at the far end","hint":""}
 		for item in saga.world.props:
 			if item.kind=="gap" and item.way=="out": return {"flag":"","p":item.p+Vector3.UP*2,"text":"Step back into the hour","hint":""}
 	for g in saga.world.goals:
 		if not saga.has(g.flag): return g
+	if saga.level==saga.HUB:
+		for item in saga.world.props:
+			if item.kind=="person" and saga.owed_to(item.who)>=0: return {"flag":"","p":item.p+Vector3.UP*2.4,"text":"Somebody here is missing something","hint":""}
 	return null
 
 func marker(h):

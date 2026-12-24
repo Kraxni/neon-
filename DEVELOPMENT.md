@@ -122,6 +122,11 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/saga_world.gd` | One chapter's platforms, props and puzzles |
 | `game/saga_levels.gd` | The layouts, front to back, as gaps and rises |
 | `game/saga_script.gd` | Every spoken line, letters and the shop |
+| `game/gaps.gd` | The hidden course in each hour and the lost things |
+| `game/stages.gd` | The floor pattern and the crowd round each arena |
+| `game/direction.gd` | Shots, light and gestures during conversations |
+| `game/gravitas.gd` | Wind-up, blow and recovery for each champion attack |
+| `game/options.gd`, `game/tongue.gd` | Settings, difficulty terms and languages |
 | `game/saga_cast.gd`, `game/saga_hud.gd` | Character models, portraits and story pages |
 | `game/blade.gd`, `game/brawl.gd` | The four weapons, their arts, launches, dazes, finishers and rank |
 | `game/figure.gd` | The hero’s fighting poses, blended over the 36-joint rig |
@@ -142,6 +147,14 @@ Enemies between the lens and the spirit now thin out through the `veil` instance
 Story meshes keep painted sRGB with baked occlusion in vertex colour, one minus glow in alpha and a material number in UV.x. `art/clay.gdshader` reads all three.
 
 `tests/story.gd` plays all seven hours. Use `-- --hour=N` in parallel processes to finish in under a minute. Its fights use scripted damage, so it proves that the story can be finished, not that the fights are well balanced. Balance figures came from a separate bot that takes real damage. No person has yet played the whole mode.
+
+### Text in two languages
+
+Text in the code is English. `tools/lang/story_fr.txt` and `tools/lang/ui_fr.txt` hold one `English => French` pair per line, and `python3 tools/lang/build.py` turns them into `game/tongue_fr.gd`. New text needs a pair in one of them.
+
+### Difficulty
+
+`TERMS` in `game/options.gd` bends every fight at once. A bot that strikes slowly and dodges three blows in ten hardly ever dropped below three hearts, because winning hearts back always cost five blows. The cost now rises within a verse. That bot stays comfortable for three champions and nearly dies one to three times against each of the later four, while one that strikes quickly and dodges six in ten is never below two hearts. A person still has to confirm all of this.
 
 ## The Drowned Archive
 

@@ -48,7 +48,7 @@ func open(levels,index,px,py,pz):
 	c = l.isle(1.4,.2,4.8)
 	w.optional = true
 	keep(index,w.O+c+Vector3(0,0,-1.0))
-	crack("out",w.O+c+Vector3(0,0,-3.2),outside+Vector3(0,0,1.6),index)
+	crack("out",w.O+c+Vector3(2.7,0,-1.9),outside+Vector3(0,0,1.6),index)
 	w.secret = w.route
 	w.route = main
 	w.optional = optional
@@ -70,6 +70,7 @@ func keep(index,p):
 	w.put("Stand",p,Vector3(1.35,1.0,1.35))
 	if w.saga.kept(index): return
 	var node = w.kit.node(w,p+Vector3.UP*1.7)
+	node.scale = Vector3.ONE*1.7
 	model(w.kit,node,index)
 	w.game.effects.halo(node,Vector3.ZERO,3.4,"ffd98a")
 	w.prop("keep",p,{"node":node,"index":index})
