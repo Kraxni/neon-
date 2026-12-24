@@ -519,6 +519,7 @@ func pair():
 	var duo = saga.duo
 	saga.enter(3)
 	saga.end_scene()
+	game.fading = 0
 	game.mode = "invite"
 	await capture("two_invite")
 	game.mode = "play"

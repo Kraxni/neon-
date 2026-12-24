@@ -201,6 +201,9 @@ func menu():
 		words(context,Vector2(x,235),21,PEARL,true,bold,5)
 	var choices = game.menu_items()
 	var pitch = 50 if title or choices.size()>6 else 58
+	if choices.size()>7:
+		pitch = 48
+		y = 290
 	for j in choices.size():
 		var p = Vector2(x,y+j*pitch)
 		var bright = game.slot==j
