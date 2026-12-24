@@ -25,6 +25,9 @@ const TIPS = {
 	"weak":"Use the element shown under the name",
 	"draft":"Jump into the rising air. Wind jumps twice",
 	"tube":["Press {F} at the tube","Press Y at the tube"],
+	"mount":["Press {F} when you are ready","Press Y when you are ready"],
+	"run":["Something is awake. Keep running, and {K} runs faster","Something is awake. Keep running, and LT runs faster"],
+	"climb":["Climb. {K} runs faster","Climb. LT runs faster"],
 	"timed":"Wind, then Fire, then Water. Be quick",
 	"hold":["Press {V} to hold the minute. Everything stops but you","Press Back to hold the minute. Everything stops but you"]}
 var saga
@@ -179,7 +182,38 @@ func illustrate(h):
 	var size = Vector2(1280,720)*zoom
 	h.draw_texture_rect(plate,Rect2((Vector2(1280,654)-size)*.5+Vector2(9*sin(t*1.7),6*cos(t)),size),false)
 
+# While something else is doing the walking: how far, how many, which keys.
+func rush(h):
+	var r = saga.flight.rush if saga.flight else saga.pursuit
+	corner(h)
+	if saga.bark_time>0: bark(h)
+	if game.message_time>0: h.toast()
+	var riding = r.get("on")==true
+	var part = clampf(r.s/r.length,0,1) if riding else clampf((r.along(game.player.position)-r.from)/(r.to-r.from),0,1)
+	var a = Vector2(440,676)
+	var b = Vector2(840,676)
+	h.line(a,b,h.NIGHT,12)
+	h.line(a,a.lerp(b,part),h.GOLD,6)
+	h.diamond(b,11,h.NIGHT)
+	h.diamond(b,8,h.PEARL)
+	if not riding:
+		# The other mark on the line is the reason for running.
+		var behind = clampf((r.front-r.from)/(r.to-r.from),0,1)
+		h.line(a,a.lerp(b,behind),Color("ff5a4a"),6)
+		h.circle(a.lerp(b,behind),10,h.NIGHT)
+		h.circle(a.lerp(b,behind),7+1.2*sin(game.elapsed*12),Color("ff5a4a"))
+	h.diamond(a.lerp(b,part),13,h.NIGHT)
+	h.diamond(a.lerp(b,part),9,h.PAPER)
+	if riding:
+		if r.combo>1: h.words("%d in a row"%r.combo,Vector2(640,646),20,h.GOLD,true,h.display,6)
+		if r.age<7.0:
+			var tip = h.say(r.style.keys[int(game.pad)])
+			var fade = minf(1,(7.0-r.age)*2)
+			h.band(Vector2(640,606),h.measure(tip,19)+70,42,Color(h.GLASS,.92*fade))
+			h.words(tip,Vector2(640,613),19,Color(h.PEARL,fade))
+
 func play(h):
+	if saga.rushing(): return rush(h)
 	h.combat()
 	marker(h)
 	corner(h)
@@ -205,6 +239,8 @@ func outcome(h):
 	var p = Vector2(640,178-14*(1-fade))
 	var parts = ["%d:%02d"%[int(r.time)/60,int(r.time)%60]]
 	if r.rank>0: parts.append(game.battle.brawl.RANKS[r.rank])
+	if r.has("got"): parts = ["%d of %d"%[r.got,r.total]]
+	elif r.time==0: parts = []
 	if r.clean: parts.append("Untouched")
 	if r.prize>0: parts.append("+%d seconds"%r.prize)
 	var text = "       ".join(parts)

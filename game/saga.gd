@@ -83,6 +83,11 @@ var over_ground = true
 var safe_plat = null
 var safe_point = Vector3.ZERO
 var flight = null
+# The chase that is on, and the direction the keys mean while the lens is
+# turned sideways for it. The old meaning returns once they are let go.
+var pursuit = null
+var latched = null
+var unlatch = false
 
 # Scenes
 var lines = []
@@ -212,6 +217,7 @@ func enter(index,resume=false):
 		level_time = read("time",0.0)
 		level_falls = read("slips",0)
 	neutral()
+	dismount()
 	if world: world.free()
 	world = World.new()
 	add_child(world)
@@ -259,6 +265,7 @@ func close():
 	active = false
 	Map.arenas.clear()
 	game.battle.clear()
+	dismount()
 	if world: world.free()
 	world = null
 	arena = null
@@ -303,7 +310,7 @@ func respawn():
 	spills.clear()
 	arena = null
 	boss = null
-	flight = null
+	dismount()
 	lines = []
 	picture = ""
 	held = 0
@@ -329,6 +336,22 @@ func respawn():
 	if wick:
 		wick.position = wick_goal()
 		wick.reset_physics_interpolation()
+
+# Drop any ride or chase without finishing it.
+func dismount():
+	if flight and flight.has("rush"): flight.rush.leave()
+	if pursuit: pursuit.leave()
+	if world:
+		for v in world.voyages: v.leave()
+	flight = null
+	pursuit = null
+	latched = null
+	unlatch = false
+	game.player.basis = Basis.IDENTITY
+
+func bearing(): return latched if latched!=null else game.camera.yaw
+
+func rushing(): return pursuit!=null or flight!=null and flight.has("rush")
 
 func place_hero(p):
 	game.reset_hero(p)
@@ -1085,6 +1108,7 @@ func fall(dt):
 	if feet<safe_point.y-FALL_DEPTH: slip()
 
 func slip():
+	if pursuit and pursuit.state=="run": return pursuit.slipped()
 	falls += 1
 	level_falls += 1
 	if game.health>1 and not (thanked(2) and level_falls==1): game.health -= 1
@@ -1110,6 +1134,9 @@ func launch(from,to):
 # Posted through the pneumatic tube. Returns true while in transit.
 func ride(dt):
 	if flight==null: return false
+	if flight.has("rush"):
+		flight.rush.tick(dt)
+		return true
 	flight.age += dt
 	var u = minf(1,flight.age/flight.time)
 	var p = flight.from.lerp(flight.to,u)+Vector3.UP*4*u*(1-u)*(3.5+.13*flight.from.distance_to(flight.to))
@@ -1143,7 +1170,7 @@ func wick_goal():
 
 func tick_wick(dt):
 	if wick==null: return
-	wick.position = wick.position.lerp(wick_goal(),1-exp(-dt*6.5))
+	wick.position = wick.position.lerp(wick_goal(),1-exp(-dt*(16.0 if rushing() else 6.5)))
 	var look = Map.flat(game.player.position-wick.position).normalized()*.55+Map.flat(game.camera.global_basis.z) if game.mode=="talk" else game.spirit.facing
 	if look.length()>.1: wick.rotation.y = lerp_angle(wick.rotation.y,atan2(look.x,look.z),1-exp(-dt*7))
 	wick.tick(dt)
@@ -1175,7 +1202,13 @@ func tick(dt):
 			bark(talk[banter][0],talk[banter][1],5.2)
 			banter += 1
 	if is_instance_valid(boss) and boss.has_meta("figure"): act_boss(dt)
+	if unlatch and game.move_input().is_zero_approx():
+		latched = null
+		unlatch = false
+	for v in world.voyages: v.tick(dt)
 	if flight: return
+	for r in world.runs: r.tick(dt)
+	if flight or game.mode!="play": return
 	if arena:
 		if wave_delay>0:
 			wave_delay -= dt
@@ -1284,6 +1317,7 @@ func use(item):
 			if level==HUB: chat(item)
 			elif item.scene!="": play(item.scene)
 		"gap": step_between(item)
+		"mount": item.ride.board()
 		"tube":
 			game.player.position = item.p
 			launch(item.p,item.to)

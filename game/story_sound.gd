@@ -37,7 +37,7 @@ func wanted(game):
 	if titled(game): return {"tune":["title",1.0],"fight":["",0.0],"solo":["",0.0]}
 	if not saga.active: return {"tune":["",0.0],"fight":["",0.0],"solo":["",0.0]}
 	var hour = HOURS[saga.level]
-	var fighting = not game.battle.enemies.is_empty() and game.mode!="talk"
+	var fighting = (not game.battle.enemies.is_empty() or saga.rushing()) and game.mode!="talk"
 	var solo = ""
 	if game.mode=="talk" and saga.mood_music=="sad": solo = "sad"
 	elif fighting and is_instance_valid(saga.boss) and saga.boss.hp>0: solo = "almanac" if saga.arena and saga.arena.boss=="Miss Almanac" else "champion"

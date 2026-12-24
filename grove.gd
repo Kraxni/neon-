@@ -496,7 +496,7 @@ func move_input():
 	var z = int(Keys.down(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Keys.down(KEY_W) or Input.is_key_pressed(KEY_UP))
 	var stick = Vector2(Input.get_joy_axis(PAD,JOY_AXIS_LEFT_X),Input.get_joy_axis(PAD,JOY_AXIS_LEFT_Y))
 	stick = stick.normalized()*clampf((stick.length()-.18)/.82,0,1)
-	return Vector3(x+stick.x,0,z+stick.y).limit_length(1).rotated(Vector3.UP,camera.yaw)
+	return Vector3(x+stick.x,0,z+stick.y).limit_length(1).rotated(Vector3.UP,saga.bearing() if saga.active else camera.yaw)
 
 func leap():
 	jump_buffer = .145
@@ -965,6 +965,9 @@ func _unhandled_input(e):
 		battle.cancel_charge()
 		mode="pause"
 		slot=0
+		return
+	if saga.flight and saga.flight.has("rush") and (act==KEY_SPACE or button==JOY_BUTTON_A):
+		if saga.flight.rush.has_method("hop"): saga.flight.rush.hop()
 		return
 	if hollow.riding!=0 or saga.flight: return
 	if saga.active and map_key:

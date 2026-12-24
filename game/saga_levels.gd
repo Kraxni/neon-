@@ -11,6 +11,10 @@ const LOOKS = {
 	5:{"turf":"9d92d0","trim":"5a59a0","rock":"a99dd0","path":"d2c4ea","stones":["8f84bc","b3a8d8"],"leaf":["fff4e2","e8b8d0"],"slab":"e6dcf2","weak":"d8d3cb","ghost":"cfe0ff","glow":"ffe9b8","banner":"e2566c","far":"crane"},
 	6:{"turf":"96608c","trim":"7a2f45","rock":"4a2440","path":"f0d9c2","stones":["7d3b52","9a5263"],"leaf":["d9808a","f0b48c"],"slab":"d8a48e","weak":"9d6f77","ghost":"ffd0c0","glow":"ffd27a","banner":"ff5c74","far":"clock"}}
 const Gaps = preload("res://game/gaps.gd")
+const Ride = preload("res://game/ride.gd")
+const Pursuit = preload("res://game/pursuit.gd")
+const Voyage = preload("res://game/voyage.gd")
+const Moments = preload("res://game/moments.gd")
 var w
 var x = 0.0
 var y = 0.0
@@ -52,12 +56,68 @@ func side(builder):
 # A crack in the hour: see gaps.gd.
 func gap(index,px,py,pz): Gaps.new().open(self,index,px,py,pz)
 
+# --- The big moments ------------------------------------------------------
+
+# Something to climb into at the edge, and a long way to the next island.
+func ride(id):
+	var m = Moments.RIDES[id]
+	var start = Vector3(x,y,z+1.1)
+	var points = [start]
+	var drop = m.drop
+	if m.style in ["dream","rewind"]:
+		# Out over the edge, straight down a well (or up it), and off at the end.
+		var way = -1 if drop>0 else 1
+		var tall = absf(drop)
+		points += [start+Vector3(0,1.4,-3.5),start+Vector3(0,.6*way+.8,-7.2),start+Vector3(0,5.5*way,-9.4)]
+		var n = ceili((tall-24)/12.0)
+		for i in n: points.append(start+Vector3(2.0*sin(i*.7),way*(14+(tall-28)*i/n),-10.0+1.5*sin(i*.9)))
+		points += [start+Vector3(0,way*(tall-9)+(0 if way<0 else 4),-10.6),start+Vector3(0,way*tall+(3.2 if way<0 else 4.6),-12.4),start+Vector3(0,way*tall+1.5,-15.4)]
+		z = start.z-13.2
+	else:
+		var far = (m.rows if m.has("rows") else Moments.chart(m).size())*m.get("beat",9.0)+48
+		var n = ceili(far/11.0)
+		for i in range(1,n):
+			var u = float(i)/n
+			var e = smoothstep(0,.12,u)*(1-smoothstep(.86,1,u))
+			points.append(start+Vector3(m.sway*sin(u*TAU*m.bends)*e,-drop*lerpf(u,smoothstep(0,1,u),.45)+(m.get("hump",1.6)*sin(u*TAU*m.bends*1.7+1)-(.6 if i==1 else 0.0))*e+.5*(1-u),-far*u))
+		points.append(start+Vector3(0,-drop+1.3,-far))
+		z = start.z-far+1.9
+	y -= drop
+	var one = Ride.new()
+	one.name_ = m.title
+	one.setup(w,m.style,id,points,Moments.chart(m),m)
+	w.goal(id,start.x,start.y+2.0,start.z,m.goal,m.hint)
+
+# Every step laid between chase() and close() belongs to what is coming.
+func chase(id):
+	var m = Moments.CHASES[id]
+	var one = Pursuit.new()
+	one.setup(w,m.kind,id,Vector3(x,y,z+1.4),m)
+	w.goal(id,x,y+1.6,z-3,m.goal,m.hint)
+	return one
+
+# A deck that leaves with the fight on it and stops at the next island.
+func ferry(id):
+	var m = Moments.DECKS[id]
+	var from = Vector3(x,y,z+1.6)
+	# Far enough off that nobody mistakes it for a jump.
+	var to = Vector3(x,y+m.rise,z-m.gap-5.4)
+	w.optional = true
+	var ring = w.arena(id,-170.0,y,to.z,m.radius,m.waves,m.rank,{"deck":m.deck})
+	w.optional = false
+	var one = Voyage.new()
+	one.setup(w,m.kind,id,ring,from,to,m.text)
+	w.route.append({"arena":ring})
+	w.goal(id,from.x,from.y+2.0,from.z,m.goal,m.hint)
+	return isle(m.gap,m.rise,5.4)
+
 func build(world,index):
 	w = world
 	w.look = LOOKS[index]
 	w.land = "Land"+("Hub" if index<0 else str(index))
 	w.kit.learn("res://art/story/land_%s.glb"%("hub" if index<0 else str(index)),w.land)
 	w.kit.learn("res://art/story/props.glb","Prop")
+	if index>=0: w.kit.learn("res://art/story/rides.glb","Ride")
 	match index:
 		-1: hub()
 		0: morning()
@@ -142,6 +202,10 @@ func morning():
 		w.slab(c.x+7.6,c.y+2.9,c.z,3,3)
 		w.letter(1,c.x+7.6,c.y+2.9,c.z)
 		w.coins(c.x+6.8,c.y+2.9,c.z-1,c.x+8.4,c.y+2.9,c.z-1,3))
+	w.scene("say_ride0",c.x,c.y,c.z-1.2,2.4,"bounce")
+	ride("ride0")
+	c = isle(0,0,5.4)
+	w.lantern("saucer",c.x-2.8,c.y,c.z+.6)
 	step(1.8,0,3.4,3.4,0,{"travel":Vector3(2.6,0,0),"period":5.0})
 	step(1.8,.3,3.4,3.4,0,{"travel":Vector3(-2.6,0,0),"period":5.0,"phase":.25})
 	w.coins(-1.5,y,z+1.7,1.5,y,z+1.7,3)
@@ -155,7 +219,16 @@ func morning():
 	side(func():
 		w.slab(c.x-11.6,c.y+.8,c.z,3,3)
 		w.letter(2,c.x-11.6,c.y+.8,c.z))
-	c = isle(1.4,.2,4.4)
+	c = isle(1.4,.2,4.2)
+	w.lantern("early",c.x-2.0,c.y,c.z+1.2)
+	w.scene("say_late0",c.x,c.y,c.z,2.4)
+	var run = chase("late0")
+	for q in [[1.4,.2,0],[1.7,.3,.5],[1.8,.3,-.6],[2.2,.0,.3],[1.8,.5,.4],[2.4,-.2,-.6]]: step(q[0],q[1],3.4,4.4,q[2])
+	w.coins(x,y,z+2,x,y,z+.6,2)
+	step(2.0,.5,5.0,5.0,0,{"post":true})
+	for q in [[1.8,.4,.5],[2.4,.4,-.5],[2.0,-.3,.6],[2.5,.3,-.6],[1.8,.5,.3],[2.4,.2,-.3],[2.2,.4,0]]: step(q[0],q[1],3.2,4.0,q[2])
+	run.close()
+	c = isle(1.8,.3,4.4)
 	w.lantern("glove",c.x+2.2,c.y,c.z+1.0)
 	gap(0,c.x-2.5,c.y,c.z-.4)
 	c = ring(1.3,.2,9.4,"duel1",[[[0,-4,3,2,1]]],0,{"intro":"duel1","boss":"Dame Nettle","actor":"nettle","outro":"duel1b"})
@@ -194,6 +267,18 @@ func noon():
 	span("coolant",4.4)
 	c = ring(0,0,8.6,"bombs2",[[[-3,-4,6,0],[3,-4,6,0],[0,-5,0,0],[0,-2,7,0]],[[0,-5,8,0],[-4,-3,6,0],[4,-3,6,0]],[[0,-6,12,1],[-3,-3,0,0],[3,-3,7,0]],[[-3,-4,9,0],[3,-4,0,0],[0,-6,1,0],[0,-3,6,0]],[[0,-5,9,0],[-4,-4,4,0],[-4,1,7,0],[4,1,7,0],[4,-4,7,0]]],1,{"intro":"bombs2"})
 	w.goal("bombs2",c.x,c.y+1,c.z,"Clear the Fusewicks","swat")
+	c = isle(1.4,.2,4.2)
+	w.lantern("stamp",c.x-2.0,c.y,c.z+1.2)
+	w.scene("say_hammer1",c.x,c.y,c.z,2.4)
+	var run = chase("hammer1")
+	var beats = [-1,-1,.0,-1,.45,-1,.1,-1,-1,.3,.75,-1,.15,-1,.6,-1]
+	for i in beats.size():
+		var opts = {"post":true} if i==8 else {}
+		if beats[i]>=0: opts.stamp = beats[i]
+		step([1.3,1.6,1.8][i%3],[.2,.3,-.1,.3][i%4],3.6 if i!=8 else 5.0,3.8,[.4,-.5,.3,-.2][i%4],opts)
+	run.close()
+	c = isle(1.6,.3,5.0)
+	w.lantern("noonpress",c.x+2.4,c.y,c.z+1.2)
 	step(1.6,.3,3.2,3.2,0,{"travel":Vector3(3.0,0,0),"period":4.6})
 	step(1.7,.5,3.2,3.2,0,{"travel":Vector3(0,1.1,0),"period":4.2})
 	w.coins(0,y-.5,z+5,0,y+.8,z+1.5,4)
@@ -215,6 +300,12 @@ func noon():
 		w.slab(c.x-14.4,c.y+1.2,c.z,3,3)
 		w.letter(4,c.x-14.4,c.y+1.2,c.z))
 	span("mirrors2",4.0)
+	c = isle(0,0,5.0)
+	w.lantern("cart",c.x-2.4,c.y,c.z+1.2)
+	w.scene("say_ride1",c.x,c.y,c.z-.6,2.6)
+	ride("ride1")
+	c = isle(0,0,5.4)
+	w.lantern("spring",c.x+2.6,c.y,c.z+.6)
 	step(.4,.3,3.4,3.4)
 	w.jet(x,y,z+1.7,1.0,3.2,.2)
 	step(1.5,.4,3.2,3.2,0,{"travel":Vector3(3.2,0,0),"period":4.0})
@@ -259,7 +350,16 @@ func afternoon():
 	span("lullaby",4.4)
 	c = ring(0,0,8.6,"sleepers",[[[-3,-4,1,3],[3,-4,1,3],[0,-5,4,3],[0,-2,7,3]],[[0,-5,11,0],[-3,-3,0,3],[3,-3,0,3]],[[0,-6,10,3],[-3,-3,0,3],[3,-3,9,3]],[[-4,-2,5,3],[4,-2,5,3],[0,-4,6,3],[-3,1,7,3],[3,1,7,3]],[[0,-6,10,3],[-3,-4,9,3,"late"],[4,-4,4,3],[0,-2,7,3]]],2)
 	w.goal("sleepers",c.x,c.y+1,c.z,"Wake the reading room","chord")
-	step(1.6,.3,3.0,3.0,1.2)
+	c = isle(1.4,.2,4.2)
+	w.lantern("overdue",c.x-2.0,c.y,c.z+1.2)
+	w.scene("say_topple2",c.x,c.y,c.z,2.4)
+	var run = chase("topple2")
+	for q in [[1.4,.2,0],[1.6,.3,.4],[2.0,.3,-.5],[2.2,.2,.4],[1.8,-.2,.4],[2.4,.4,-.7]]: step(q[0],q[1],3.4,4.2,q[2])
+	step(1.8,.4,5.0,5.0,.2,{"post":true})
+	for q in [[2.2,.3,.4],[2.5,.0,-.5],[1.8,.6,.3],[2.4,.3,.3],[2.2,-.3,-.5],[2.6,.3,.3],[1.8,.4,-.2],[2.4,.3,0]]: step(q[0],q[1],3.2,3.9,q[2])
+	run.close()
+	c = isle(1.6,.3,4.6)
+	w.lantern("returns",c.x+2.2,c.y,c.z+1.2)
 	c = step(1.6,.3,12,13)
 	w.scene("library3",c.x,c.y,c.z+3.6,4)
 	w.lectern(c.x+3.6,c.y,c.z+3.2)
@@ -274,6 +374,10 @@ func afternoon():
 	w.goal("dream",x,y+1.4,z-4.8,"Cross every tile exactly once","trace")
 	z -= 9.2
 	span("dream",3.6)
+	c = isle(0,0,5.0)
+	w.lantern("nine",c.x+2.4,c.y,c.z+1.4)
+	w.scene("say_ride2",c.x,c.y,c.z-.4,2.6)
+	ride("ride2")
 	c = isle(0,0,5.0)
 	w.lantern("page",c.x-2.4,c.y,c.z+1.6)
 	gap(2,c.x+2.9,c.y,c.z+.4)
@@ -335,6 +439,10 @@ func storm():
 	w.lantern("post",c.x-2.8,c.y,c.z+1.2)
 	w.person("bombazine",c.x+2.4,c.y,c.z-1.6,-.4,"bomb4")
 	w.scene("bomb4",c.x,c.y,c.z,3.0)
+	w.scene("say_ride3",c.x,c.y,c.z-2.4,2.2,"seen:bomb4")
+	ride("ride3")
+	c = isle(0,0,5.4)
+	w.lantern("brolly",c.x+2.6,c.y,c.z+.8)
 	step(3.6,.8,3.0,3.0,2.0)
 	step(3.8,1.4,3.0,3.0,-4.0)
 	step(3.8,1.0,3.0,3.0,2.0)
@@ -360,6 +468,9 @@ func storm():
 	w.updraft(x,y-1.0,z-2.6,1.9,8.0,"mirrors4")
 	c = isle(5.0,5.6,5.0)
 	w.lantern("eye",c.x+2.4,c.y,c.z+1.4)
+	w.scene("say_deck3",c.x,c.y,c.z+.4,2.8)
+	c = ferry("deck3")
+	w.lantern("terminus",c.x-2.6,c.y,c.z-.6)
 	for i in 3: step([2.6,3.0,3.0][i],.5,2.8,2.8,[1.6,-2.6,1.0][i],{"crumble":true})
 	c = ring(2.8,.4,10.5,"rushhour",[[[0,-5,3,2,3]]],3,{"intro":"boss4","boss":"Old Rush Hour"})
 	w.goal("rushhour",c.x,c.y+1,c.z,"Clear the jam","weak")
@@ -389,6 +500,16 @@ func thirteenth():
 	w.scene("nettle6",c.x,c.y,c.z+2.0,3.4)
 	c = ring(1.4,.2,9.6,"shadow6",[[[-3,-3,7,1],[3,-3,7,3],[0,-5,9,2],[-4,0,5,0],[4,0,5,2]],[[0,-6,8,3],[-4,-3,12,1],[4,-3,1,0],[0,-5,11,2]],[[-4,-4,9,0,"late"],[4,-4,9,1],[0,-6,10,3],[-3,1,7,2],[3,1,7,2]]],3,{"intro":"shadow6"})
 	w.goal("shadow6",c.x,c.y+1,c.z,"Put them down gently","switch")
+	c = isle(1.4,.2,4.4)
+	w.lantern("smudge",c.x-2.2,c.y,c.z+1.2)
+	w.scene("say_rub5",c.x,c.y,c.z,2.4)
+	var run = chase("rub5")
+	for i in 7: step([1.4,1.8,2.1][i%3],.2,3.4,4.0,[1.6,-2.2,1.4,-1.0][i%4])
+	step(1.6,.3,5.0,4.8,0,{"post":true})
+	for i in 8: step([1.8,2.2,2.4][i%3],.2,3.2,3.8,[-1.8,2.4,-2.0,1.6][i%4])
+	run.close()
+	c = isle(1.6,.2,4.6)
+	w.lantern("indelible",c.x+2.2,c.y,c.z+1.0)
 	for i in 3: step(1.5,.45,2.9,2.9,[-1.8,2.2,-1.6][i],{"drawn":true,"crumble":i==1})
 	c = isle(1.5,.3,7.0)
 	w.lantern("resting",c.x-4.0,c.y,c.z+2.6)
@@ -427,6 +548,10 @@ func thirteenth():
 	span("signature",3.6)
 	c = isle(0,0,4.6)
 	w.lantern("fold",c.x-2.2,c.y,c.z+1.0)
+	w.scene("say_ride5",c.x,c.y,c.z-.8,2.2)
+	ride("ride5")
+	c = isle(0,0,5.0)
+	w.lantern("fullstop",c.x+2.4,c.y,c.z+.8)
 	for i in 4: step(1.5,.35,2.9,2.9,[1.6,-2.0,2.0,-1.2][i],{"drawn":true,"travel":Vector3([0,1.4,0,-1.4][i],0,0),"period":3.8})
 	w.coins(0,y-1,z+15,0,y,z+1,6,.5)
 	c = ring(1.6,.3,11.0,"unfiled",[[[0,-6,3,3,1]]],3,{"intro":"boss6","boss":"The Unfiled"})
@@ -457,6 +582,10 @@ func tower():
 		w.updraft(c.x-4.0,c.y-1,c.z,1.6,7.0)
 		w.slab(c.x-8.6,c.y+4.2,c.z,3,3)
 		w.letter(18,c.x-8.6,c.y+4.2,c.z))
+	w.lantern("rope",c.x-2.6,c.y,c.z+1.6)
+	w.scene("say_lift6",c.x,c.y,c.z-2.2,1.9,"seen:gate7")
+	c = ferry("lift6")
+	w.lantern("landing",c.x-2.6,c.y,c.z-.6)
 	for i in 4: step([1.6,2.4,2.4,2.4][i],.7,2.9,2.9,[-1.4,2.4,-2.4,1.4][i],{"beat":4.4,"phase":[0.0,.78,.56,.34][i]})
 	w.coins(0,y-2,z+15,0,y,z+1,6,.6)
 	c = isle(2.2,.5,6.2)
@@ -489,6 +618,10 @@ func tower():
 		w.slab(c.x-9.0,c.y+.9,c.z,2.8,2.8,{"crumble":true})
 		w.slab(c.x-13.2,c.y+1.8,c.z,3,3)
 		w.letter(20,c.x-13.2,c.y+1.8,c.z))
+	w.scene("say_ride6",c.x,c.y,c.z-2.0,2.2,"seen:post7")
+	ride("ride6")
+	c = isle(0,0,5.4)
+	w.lantern("ceiling",c.x+2.6,c.y,c.z+.8)
 	for i in 3: step(1.6,.6,2.9,2.9,[1.8,-2.4,1.0][i],{"crumble":true})
 	c = isle(1.5,.4,5.0)
 	w.lantern("saturday",c.x+2.4,c.y,c.z+1.2)
@@ -511,6 +644,16 @@ func midnight():
 		w.letter(12,c.x-9.6,c.y+1.4,c.z))
 	c = ring(1.6,.3,9.0,"shadows",[[[-4,-3,0,0],[4,-3,9,1],[0,-5,5,2],[0,-2,6,3]],[[-4,-4,8,0],[4,-4,12,1],[0,-6,11,3],[0,-2,7,2]],[[-5,-2,5,3],[5,-2,5,2],[-3,-5,9,1],[3,-5,9,0],[0,-3,6,0]],[[-4,-3,0,1,"late"],[4,-3,8,2],[0,-6,10,3],[0,-1,7,0],[-2,-1,7,3],[2,-1,7,2]]],3)
 	w.goal("shadows",c.x,c.y+1,c.z,"Clear the shadows","chord")
+	c = isle(1.4,.2,4.4)
+	w.lantern("switch",c.x-2.2,c.y,c.z+1.2)
+	w.scene("say_night4",c.x,c.y,c.z,2.4)
+	var run = chase("night4")
+	for i in 9: step([1.0,1.4,1.2][i%3],1.05,3.4,3.4,[1.3,-1.6,1.8,-1.4][i%4],{"crumble":true} if i in [5,7] else {})
+	step(1.2,.9,4.8,4.4,0,{"post":true})
+	for i in 10: step([1.2,1.6,1.3][i%3],1.1,3.2,3.2,[-1.5,1.8,-1.8,1.4][i%4],{"crumble":true} if i in [3,6,8] else {})
+	run.close()
+	c = isle(1.4,.8,4.6)
+	w.lantern("candle",c.x+2.2,c.y,c.z+1.0)
 	c = step(1.6,.4,15,14)
 	w.lantern("vault",c.x+6.2,c.y,c.z+4.6)
 	w.person("nettle",c.x-6.0,c.y,c.z+4.8,.8,"mid5")
@@ -536,6 +679,10 @@ func midnight():
 	c = isle(0,0,4.4)
 	w.lantern("hands",c.x+2.2,c.y,c.z+1.2)
 	gap(4,c.x-2.5,c.y,c.z+.2)
+	w.scene("say_ride4",c.x,c.y,c.z-1.6,2.2)
+	ride("ride4")
+	c = isle(0,0,5.0)
+	w.lantern("banister",c.x+2.4,c.y,c.z+.8)
 	w.orbiter(c.x,c.y+.4,z-6.4,3.2,3.4,5.6,0.0)
 	w.orbiter(c.x,c.y+.4,z-6.4,3.2,3.4,5.6,.5)
 	z -= 12.4

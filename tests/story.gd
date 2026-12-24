@@ -407,6 +407,72 @@ func between(index):
 	stand_at(w.spawn,Vector3.FORWARD)
 	tick(10)
 
+# The big moments go through the same keys, with the lens left to itself.
+var pilot = null
+func drive(steer):
+	if pilot==null:
+		pilot = load("res://tests/pilot.gd").new()
+		pilot.g = g
+		pilot.s = s
+	pilot.call(steer)
+	g._physics_process(1/60.0)
+	while g.mode=="talk": press(KEY_ENTER)
+	g.health = maxi(g.health,3)
+
+func ridden(ride):
+	check(s.flight!=null and ride.on,"%s sets off"%ride.id)
+	check(ride.toll<50,"%s can be ridden without a scratch"%ride.id)
+	# Going back to a lantern halfway leaves nothing behind.
+	for i in 60: drive("steer")
+	s.respawn()
+	check(s.flight==null and not ride.on and g.player.basis.is_equal_approx(Basis.IDENTITY) and g.camera.heading==0,"%s lets go when you return to a lantern"%ride.id)
+	pilot.hold([])
+	s.place_hero(ride.item.p)
+	ride.board()
+	# Losing it costs a heart and a bend, never the ride.
+	for i in 90: drive("steer")
+	var hearts = 5
+	g.health = hearts
+	var hits = ride.hits
+	ride.tumble()
+	check(g.health==hearts-1 and ride.on and s.flight!=null and ride.s==ride.post,"%s picks you up again"%ride.id)
+	for i in 4800:
+		if not ride.on: break
+		drive("steer")
+	pilot.hold([])
+	check(s.has(ride.id) and s.flight==null,"%s arrives"%ride.id)
+	check(ride.hits-hits<=6,"%s is fair (%d knocks)"%[ride.id,ride.hits-hits])
+	check(g.player.basis.is_equal_approx(Basis.IDENTITY),"%s sets you down upright"%ride.id)
+	for i in 120:
+		if s.grounded(): break
+		tick()
+	check(s.stand!=null and s.stand.shape=="disc","%s ends on an island"%ride.id)
+	tick(20)
+
+func pursued(chase):
+	for i in 200:
+		if chase.state=="run": break
+		drive("flee")
+	check(chase.state=="run" and s.pursuit==chase,"%s wakes up"%chase.id)
+	g.health = 5
+	pilot.hold([])
+	# Standing still gets you caught, and everything that fell comes back.
+	for i in 1500:
+		if chase.tries>0: break
+		g._physics_process(1/60.0)
+	check(chase.tries==1 and g.health==4,"%s catches whoever stands still"%chase.id)
+	check(chase.plats.all(func(p): return p.on and p.ruin==0),"%s puts its floor back"%chase.id)
+	var falls = s.level_falls
+	for i in 4800:
+		if chase.state=="over": break
+		drive("flee")
+	pilot.hold([])
+	check(s.has(chase.id) and s.pursuit==null and s.flight==null,"%s can be outrun"%chase.id)
+	check(chase.tries<=3,"%s is fair (%d tries)"%[chase.id,chase.tries])
+	s.level_falls = falls
+	tick(30)
+	check(s.latched==null,"%s gives the keys back"%chase.id)
+
 func play_chapter(index):
 	w = s.world
 	check(s.level==index and g.mode in ["play","talk"],"hour %d begins"%index)
@@ -417,12 +483,31 @@ func play_chapter(index):
 		if r.has("plat"):
 			if r.plat.orbit!=0: continue
 			if is_tile(r.plat): continue
+			if r.plat.has("loose"):
+				var run_ = w.runs.filter(func(q): return r.plat in q.plats)[0]
+				if s.has(run_.id): continue
+				if not reach_plat(r.plat,Text.CHAPTERS[index].name): return
+				pursued(run_)
+				continue
 			if trace_log: print("  to ",r.plat.p-w.O," slips ",s.level_falls)
 			if not reach_plat(r.plat,Text.CHAPTERS[index].name): return
-		elif r.has("arena"): fight(r.arena)
+		elif r.has("arena"):
+			fight(r.arena)
+			for v in w.voyages:
+				if v.arena!=r.arena: continue
+				for i in 200:
+					if s.has(v.id+"_ashore"): break
+					tick()
+				check(s.has(v.id+"_ashore") and s.stand!=null and not s.stand.get("deck",false),"%s puts you down on solid ground"%v.id)
 		else:
 			var item = r.prop
 			match item.kind:
+				"mount":
+					walk(item.p+Vector3(0,0,.4),.4)
+					press(KEY_F)
+					tick(2)
+					if item.ride.has_method("steer"): ridden(item.ride)
+					else: check(s.stand!=null and s.stand.get("deck",false),"%s takes the hero aboard"%item.id)
 				"lantern":
 					walk(item.p+Vector3(0,0,1.5),.5)
 					check(s.checkpoint==item.id,"lantern %s lights"%item.id)

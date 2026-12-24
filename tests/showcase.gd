@@ -482,6 +482,37 @@ func enemies():
 		game.camera.reset_physics_interpolation()
 		await capture("enemy%d"%kind,false)
 
+# One picture from each of the fourteen big moments, a few seconds in.
+func moments():
+	var saga = game.saga
+	var pilot = load("res://tests/pilot.gd").new()
+	pilot.g = game
+	pilot.s = saga
+	saga.done = 6
+	for hour in 7:
+		saga.enter(hour)
+		for k in saga.Script_.SCENES: saga.flags["seen:"+k] = true
+		saga.end_scene()
+		for thing in saga.world.runs+saga.world.props.filter(func(q): return q.kind=="mount"):
+			var chase = not thing is Dictionary
+			var id = thing.id
+			saga.place_hero(thing.plats[0].p if chase else thing.p)
+			if not chase: thing.ride.board()
+			for i in 330:
+				pilot.call("flee" if chase else "steer")
+				game._physics_process(1/60.0)
+				if game.mode=="talk": saga.end_scene()
+				game.health = maxi(game.health,3)
+			if not chase and thing.ride.has_method("steer") and not thing.ride.on or chase and saga.pursuit!=thing:
+				printerr("The moment ",id," is not under way")
+				failures += 1
+			# Let the drawn positions catch up with the played ones.
+			for i in 2: await physics_frame
+			await capture("moment_"+id)
+			pilot.hold([])
+			saga.respawn()
+			tick(3)
+
 # The story brings its own score. Every hour must be audible and never clip.
 func story_sound_check(monitor):
 	game.saga.begin(false)
@@ -602,6 +633,7 @@ func sound_check():
 		failures += 1
 	game.sound.effects_level = 4
 	await story_sound_check(monitor)
+	await moments()
 	for speaker in game.sound.get_children()+game.sound.story.get_children():
 		if "bus" in speaker: speaker.bus = "Master"
 	AudioServer.remove_bus(bus)

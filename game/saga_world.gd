@@ -28,6 +28,11 @@ var route = []
 # Filled by seal(): the few records that need work every tick or every bolt.
 var movers = []
 var crystals = []
+# The big moments: chases, and decks that travel. While `loose` is set, every
+# slab laid down belongs to that chase and may fall away.
+var runs = []
+var voyages = []
+var loose = null
 
 # --- Building -------------------------------------------------------------
 
@@ -77,7 +82,10 @@ func island(x,y,z,r,opts={}):
 func slab(x,y,z,w,d,opts={}):
 	var p = O+Vector3(x,y,z)
 	var plat = record(p,Vector2(w,d)*.5,"box",opts)
-	var dynamic = plat.travel!=Vector3.ZERO or plat.orbit!=0 or plat.crumble or plat.beat>0 or plat.need!="" or plat.get("drawn",false)
+	if loose:
+		plat.loose = true
+		loose.plats.append(plat)
+	var dynamic = loose!=null or plat.travel!=Vector3.ZERO or plat.orbit!=0 or plat.crumble or plat.beat>0 or plat.need!="" or plat.get("drawn",false)
 	plat.safe = not dynamic
 	var paint = func():
 		var c = Vector3.ZERO if dynamic else p
@@ -163,9 +171,12 @@ func weapon(el,x,y,z):
 	goal("arm%d"%el,x,y+2,z,"Take the "+["sword","spear","hammer","two blades"][el],"weapon")
 
 func arena(id,x,y,z,r,waves,rank,opts={}):
-	island(x,y,z,r,{"ring":true})
 	var p = O+Vector3(x,y,z)
-	for j in 10:
+	if opts.has("deck"):
+		record(p,Vector2(r,r),"disc",{"solid":true,"thick":5.0,"deck":true})
+		kit.add(opts.deck,p,Vector3.ONE*(r+.5),"ffffff",40)
+	else: island(x,y,z,r,{"ring":true})
+	for j in (0 if opts.has("deck") else 10):
 		var d = Vector3.RIGHT.rotated(Vector3.UP,j*TAU/10)
 		if absf(d.x)<.4: continue
 		var turned = -j*TAU/10-PI/2
@@ -375,7 +386,7 @@ func seal():
 	movers = plats.filter(func(q): return q.node!=null)
 	crystals = props.filter(func(q): return q.kind=="crystal")
 	for plat in plats.duplicate():
-		if plat.shape=="disc" and plat.size.x>=4.3: decorate(plat)
+		if plat.shape=="disc" and plat.size.x>=4.3 and not plat.get("deck",false): decorate(plat)
 	optional = true
 	for a in arenas:
 		if not a.endless: Stages.new().dress(self,saga.level,a)
@@ -424,7 +435,7 @@ func scenery():
 	var low = 0.0
 	var levels = []
 	for plat in plats:
-		if plat.p.x-O.x>45: continue
+		if absf(plat.p.x-O.x)>45: continue
 		low = minf(low,plat.p.z-O.z)
 		if plat.shape=="disc": levels.append(plat)
 	for i in int(-low/7.5)+6:
@@ -696,6 +707,15 @@ func guide(shot,dt):
 
 func move_plat(plat,dt):
 	var before = plat.p
+	if plat.get("ruin",0.0)>0:
+		# Taken by whatever is chasing. It comes back if the chase starts again.
+		plat.ruin += dt
+		plat.on = false
+		plat.shift = Vector3.ZERO
+		plat.node.position = plat.p-Vector3.UP*7*plat.ruin*plat.ruin
+		plat.node.rotation = Vector3(.7,.2,.9*(1 if int(plat.p.z)%2 else -1))*plat.ruin
+		plat.node.visible = plat.ruin<1.8
+		return
 	if plat.need!="":
 		var ready = saga.has(plat.need)
 		plat.rise = move_toward(plat.rise,1.0 if ready else 0.0,dt*1.5)
@@ -957,7 +977,7 @@ func tick_storm(dt):
 	var hero = game.player.position
 	storm_time -= dt
 	if hero.x-O.x>45: return
-	if storm_time<=0 and hero.z-O.z<storm[0] and hero.z-O.z>storm[1] and saga.stand:
+	if storm_time<=0 and hero.z-O.z<storm[0] and hero.z-O.z>storm[1] and saga.stand and not saga.stand.get("deck",false) and not saga.rushing():
 		storm_time = storm[2]
 		var p = hero+Map.flat(game.speed)*.55
 		var ring = kit.part(self,"line",p+Vector3.UP*.16,Vector3.ONE*3,"fff27a",1)
@@ -997,6 +1017,7 @@ func usable():
 			"person":
 				text = "Talk to "+saga.cast.NAMES[item.who] if item.scene!="" or saga.level==saga.HUB else ""
 				if saga.owed_to(item.who)>=0: text = "Give something back"
+			"mount": text = item.text
 			"tube": text = "Post yourself" if item.need=="" or saga.has(item.need) else ""
 			"slider":
 				p = item.reset

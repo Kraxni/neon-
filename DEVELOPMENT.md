@@ -123,6 +123,10 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/saga_levels.gd` | The layouts, front to back, as gaps and rises |
 | `game/saga_script.gd` | Every spoken line, letters and the shop |
 | `game/gaps.gd` | The hidden course in each hour and the lost things |
+| `game/moments.gd` | The charts, words and numbers of the fourteen big moments |
+| `game/ride.gd` | Slides, rails and falls along a curve |
+| `game/pursuit.gd` | Chases, with a front that eats the platforms behind you |
+| `game/voyage.gd` | Fights on a deck that travels |
 | `game/stages.gd` | The floor pattern and the crowd round each arena |
 | `game/direction.gd` | Shots, light and gestures during conversations |
 | `game/gravitas.gd` | Wind-up, blow and recovery for each champion attack |
@@ -149,6 +153,12 @@ Story meshes keep painted sRGB with baked occlusion in vertex colour, one minus 
 ### Soft bodies
 
 Every figure of the story bends. `godot --headless --path . -s tools/flesh.gd` reads the sculpted GLBs and writes weighted copies of their meshes to `art/story/soft`; run it again after changing any figure. At run time `game/sinew.gd` hangs those meshes on a skeleton. The joint nodes that the poses write stay in charge: the bones follow them, add elbows (`fold`, `tuck`) and let capes, ears, ribbons and wings trail on springs. Things held in a hand hang from the `fore_l` and `fore_r` nodes.
+
+### Big moments
+
+A ride is a curve and a chart with one word per beat. `#` is an obstacle, `_` a low bar, `x` a hole, `>` a push, `~` something that moves; a whole row of `-` is a bar across, `=` a gap and `^` a ramp. `ride.gd` finds the cheapest way through and lays the seconds along it. If `toll` is 50 or more, the chart cannot be ridden clean and `tests/story.gd` fails. Chases are written in `saga_levels.gd` as ordinary steps between `chase(id)` and `close()`. `tests/pilot.gd` drives all of them with real keys.
+
+The models come from `tools/blender/rides.py`.
 
 ### Materials
 

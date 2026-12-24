@@ -12,6 +12,8 @@ The first entry on the title screen is a full story of its own. Yesterday was Mo
 
 The hours of the stolen day have become places. There are seven of them, from Six in the Morning to The Last Minute, and one that should not exist. What you say to people along the way is remembered, and Tuesday can end in three ways.
 
+![Outrunning the alarm clock](docs/story_chase.jpg)
+
 ![The Waiting Room, with a door for every hour](docs/story_hub.jpg)
 
 - **Company.** Wick keeps a list of every time you nearly die. Bombazine is an explorer who is certainly not lost. Dame Nettle is a tortoise and the best duelist at noon. Tock is a very accurate clock, twice a day. The Evening collects the last light. Miss Almanac would like a word about the paperwork.
@@ -20,6 +22,7 @@ The hours of the stolen day have become places. There are seven of them, from Si
 - **The held minute.** Late in the story, V holds the whole world still for a moment while you keep moving.
 - **Champions.** Every hour ends in a fight that changes as it goes on. The Overwinder sends clock hands round the ring, the Hushkeeper shuts the floor like a book, Old Rush Hour brings the traffic and the Unfiled crosses out the days you stand on.
 - **Climbing.** Story ground has real edges. Expect crumbling steps, moving and blinking platforms, steam pistons, mushrooms, updrafts and a pneumatic post tube. A fall costs one heart, never the last one.
+- **Two big moments an hour.** Slide down spilt milk in a saucer, outrun an alarm clock the size of a house, fall into a book, glide through a storm on somebody’s umbrella, ride one long pencil line and fall upwards through the clockwork. On two moving decks the scenery hits back, and it hits the enemies as well. Lose your way and you start again at the last bend, never with fewer than one heart.
 - **Between the minutes.** Every hour has a crack of light in it. Step through for a hidden course, and something that somebody lost. Give it back in the Waiting Room and they will show you a trick worth having.
 - **Puzzles.** Slide blocks, aim mirrors, sing lullabies back to sleeping bells and cross tile fields without stepping on a tile twice. The bell beside a block puzzle resets it.
 - **The Waiting Room.** Spend loose seconds at Tock’s counter on seven upgrades, have a weapon reworked in one of two ways, reread the day, or try the Endless Queue. Every hour hides three undelivered letters and awards three stars. The best ending needs sixty seconds saved from friends and letters.

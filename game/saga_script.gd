@@ -11,13 +11,13 @@ extends RefCounted
 ## a clock to save a friend and paid with the memory of having done so.
 const TITLE = "The Missing Tuesday"
 const CHAPTERS = [
-	{"name":"Six in the Morning","sub":"The hour that still has sleep in its eyes","par":420,"power":0},
-	{"name":"Noon, More or Less","sub":"Where every shadow is standing on itself","par":540,"power":1},
-	{"name":"Half Past Three","sub":"The hour nobody has ever stayed awake for","par":540,"power":2},
-	{"name":"The Five O’Clock Storm","sub":"Everything is trying to get home at once","par":540,"power":3},
-	{"name":"One Minute to Midnight","sub":"The day is nearly over. It has been for weeks.","par":720,"power":3},
-	{"name":"Thirteen O’Clock","sub":"Where they put the things that do not fit","par":600,"power":3},
-	{"name":"The Last Minute","sub":"There is one left. It is yours.","par":780,"power":3}]
+	{"name":"Six in the Morning","sub":"The hour that still has sleep in its eyes","par":520,"power":0},
+	{"name":"Noon, More or Less","sub":"Where every shadow is standing on itself","par":650,"power":1},
+	{"name":"Half Past Three","sub":"The hour nobody has ever stayed awake for","par":650,"power":2},
+	{"name":"The Five O’Clock Storm","sub":"Everything is trying to get home at once","par":690,"power":3},
+	{"name":"One Minute to Midnight","sub":"The day is nearly over. It has been for weeks.","par":840,"power":3},
+	{"name":"Thirteen O’Clock","sub":"Where they put the things that do not fit","par":710,"power":3},
+	{"name":"The Last Minute","sub":"There is one left. It is yours.","par":930,"power":3}]
 
 # Who may be holding ten seconds for you by the end, and what earned them.
 const KEEPERS = {
@@ -28,6 +28,62 @@ const KEEPERS = {
 	"self":["You","who would not sign for it"]}
 
 const SCENES = {
+"say_ride0":[
+	["wick","That teapot’s been pouring milk since breakfast started. Nobody’s told it breakfast is over."],
+	["wick","There’s a saucer. I’m not saying get IN the saucer.","sly"],
+	["wick","I’m saying there IS a saucer.","happy"]],
+"say_late0":[
+	["wick","Why is that clock looking at us?","scared"],
+	["wick","It’s set for six. It’s BEEN six for weeks. It’s been ringing on the inside this whole time."],
+	["wick","I think it wants to wake somebody up. PERSONALLY.","shock"]],
+"say_hammer1":[
+	["tock","Ah. That is the Noon Press. It stamps every noon flat, so that they stack.","sad"],
+	["wick","And how do you turn it off?"],
+	["tock","There was a lever."],
+	["tock","It has been stamped.","sad"]],
+"say_ride1":[
+	["tock","My delivery cart! One turn of the key and it goes all day. I never quite worked out the stopping.","proud"],
+	["wick","Then how did you get OUT of it?","shock"],
+	["tock","Strictly speaking, I have not. I am simply between trips."]],
+"say_topple2":[
+	["wick","Don’t touch ANY of the shelves. They look like they’re thinking about it.","scared"],
+	["hero","( Nobody has touched anything. )"],
+	["wick","...I touched one.","sad"]],
+"say_ride2":[
+	["wick","That’s a very deep book. You can see all the way down to the end.","shock"],
+	["hero","( The page is warm. It smells of last summer. )","soft"],
+	["wick","Somebody fell asleep reading it. Now everything in it is falling asleep DOWNWARDS."]],
+"say_ride3":[
+	["bombazine","BEHOLD! The explorer’s parachute!","proud"],
+	["wick","That’s somebody’s umbrella."],
+	["bombazine","It is a parachute with a HANDLE, madam. One holds on, and one is explored.","happy"]],
+"say_deck3":[
+	["wick","It’s a roundabout. That GOES somewhere. That’s not how they work!","shock"],
+	["wick","The sign says STANDING ROOM ONLY. And under that it says MIND THE LOW BRIDGES."],
+	["wick","I’m not standing. I’m hovering. I’ll be FINE. You mind them.","sly"]],
+"say_night4":[
+	["wick","Is it me, or is the bottom of the stairs not there any more?","scared"],
+	["wick","It’s only the dark. It comes up when nobody’s looking."],
+	["wick","So nobody LOOK. No. Wait. EVERYBODY look. No. RUN.","shock"]],
+"say_ride4":[
+	["wick","I know this banister. I came down it very fast. I think somebody was carrying me."],
+	["hero","( You remember the wind on your face. You remember that one of you was laughing. )","soft"],
+	["wick","Shall we do it again? On purpose this time?","happy"]],
+"say_rub5":[
+	["vesper","That is the Correction. It removes whatever was written down by accident."],
+	["vesper","Do not reason with it. It has never lost an argument. It simply has nobody left who disagrees.","sad"],
+	["vesper","We should be elsewhere. Quickly, please."]],
+"say_ride5":[
+	["vesper","There is no road from here. But there is a pencil."],
+	["hero","( It has been chewed. You know those teeth. They are yours. )","shock"],
+	["vesper","Then it is your line. Draw it, and do not stop to look.","soft"]],
+"say_lift6":[
+	["nettle","The lift is original. So is the rope.","proud"],
+	["nettle","Do not stand under anything. I say that as a general rule, and also about this lift."]],
+"say_ride6":[
+	["bombazine","The clockwork has gone into REVERSE! Everything that ever fell is falling UP!","shock"],
+	["bombazine","So have I! Twice! I recommend it! Hold on to your hat!","happy"],
+	["hero","( You do not have a hat. )"]],
 "prologue":[
 	["wick","Hello! Don’t scream. I screamed already, on behalf of both of us.","happy","","shot:close"],
 	["wick","Quick question. What day was yesterday?"],

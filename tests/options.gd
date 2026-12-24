@@ -58,6 +58,15 @@ func spoken():
 	for c in Words.CHAPTERS: all += [c.name,c.sub]
 	for w in Words.WARES: all += [w.name,w.note]
 	all += Words.FALLS+Words.QUIET_FALLS+Words.CHEERS+Words.PARRIES+Cast.TITLES.values()
+	var Moments = load("res://game/moments.gd")
+	all += Moments.TRACK+Moments.RAILS+Moments.AIR+["Run!","Low bridge!","7 of 9","7 in a row"]
+	for table in [Moments.RIDES,Moments.CHASES,Moments.DECKS]:
+		for id in table:
+			all += [table[id].title,table[id].goal]
+			if table[id].has("text"): all.append(table[id].text)
+			for l in table[id].get("says",[]): all.append(l[2])
+	for id in load("res://game/ride.gd").STYLES: all.append(load("res://game/ride.gd").STYLES[id].text)
+	for id in ["mount","run","climb"]: all += load("res://game/saga_hud.gd").TIPS[id]
 	return all.filter(func(s): return s.lstrip(".")!="").map(func(s): return s.replace("%d","7"))
 
 func languages():
