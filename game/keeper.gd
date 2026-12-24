@@ -345,7 +345,7 @@ func animate(dt):
 			shutters[i].rotation.y = side*(1.22-.97*guard_blend)
 	halo.rotation.z += dt
 	halo.scale = Vector3.ONE*(1.79+flash*3.1)
-	pulse.visible = flash==0
+	pulse.visible = flash==0 and not has_meta("figure")
 	if guardian: guardian.pose(dt)
 
 func step(dt,others):

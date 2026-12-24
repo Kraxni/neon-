@@ -8,6 +8,8 @@ var pose = ""
 var talking = 0
 var who = ""
 var foe
+var game
+var colour = 0
 var body
 var size = 1.0
 var clock = 0.0
@@ -20,12 +22,17 @@ var speeds = {}
 var ember = 1.0
 var skins = []
 var rocked = Vector3.ZERO
+var posture = Vector3.ZERO
 var rocked_speed = Vector3.ZERO
 var gathered = 0.0
 var was_casting = false
+var act = preload("res://game/gravitas.gd").new()
+var leaving = -1.0
 
 func setup(actor,title):
 	foe = actor
+	game = actor.game
+	colour = actor.affinity
 	who = LOOKS[title][0]
 	size = LOOKS[title][1]
 	body = load("res://art/story/boss_%s.glb"%who).instantiate()
@@ -56,6 +63,8 @@ func bend(id,rot,shift=Vector3.ZERO,soft=11.0):
 
 func tick(dt,_gap=Vector3.ZERO):
 	clock += dt
+	act.tick(foe,dt)
+	var own = act.weight
 	var at = foe.position
 	if previous==null: previous = at
 	var pace = clampf(Vector2(at.x-previous.x,at.z-previous.z).length()/maxf(.001,dt*3),0,1)
@@ -72,14 +81,17 @@ func tick(dt,_gap=Vector3.ZERO):
 	if dizzy: hover = 0
 	var squash = .09*ready-.08*float(rush)-.12*cast+.016*sin(clock*2.4)
 	if foe.flash>0: squash += .07*sin(foe.flash/.14*PI)
+	squash = lerpf(squash,act.squash,own)
 	body.scale = body.scale.lerp(Vector3(1+squash,1-squash,1+squash)*size,.4)
-	body.position.y = hover+.07*absf(step)*pace
+	body.position = Vector3(0,hover+.07*absf(step)*pace,0)+act.shift*own
 	var lean = Vector3(-.2*ready+.34*float(rush)+.22*cast+(.3 if dizzy else 0.0),0,.035*sin(clock*1.6)+(.15*sin(clock*4) if dizzy else 0.0)+(.09*sin(clock*34) if hurt else 0.0))
 	rocked_speed += (-rocked*150.0-rocked_speed*11.0)*minf(dt,.03)
 	rocked = (rocked+rocked_speed*minf(dt,.03)).limit_length(.32)
 	var brink = smoothstep(.72,1.0,1-foe.timer/maxf(.01,foe.windup)) if foe.state=="tell" else 0.0
 	lean += Vector3(-.1*brink,0,.03*brink*sin(clock*64))
-	body.rotation = body.rotation.lerp(lean,.2)+Vector3(rocked.z,0,-rocked.x)*.55
+	lean = lean.lerp(act.lean,own)
+	posture = Vector3(lerpf(posture.x,lean.x,.3),lean.y if own>.99 and act.last==act.WHEEL and act.after>0 else lerp_angle(posture.y,lean.y,.3),lerpf(posture.z,lean.z,.3))
+	body.rotation = posture+Vector3(rocked.z,0,-rocked.x)*.55
 	show_strain(dt,ready,cast)
 	ember = move_toward(ember,1.0+2.4*ready+.7*anger if not dizzy else .3,dt*12)
 	for skin in skins:
@@ -103,11 +115,46 @@ func tick(dt,_gap=Vector3.ZERO):
 		elif cast>0: arm = Vector3(-.35,0,-s*.25)
 		elif rush: arm = Vector3(-1.5,0,s*.3) if who!="rushhour" else Vector3(.7,0,s*.9)
 		elif pose=="cheer" or pose=="point": arm = Vector3(-1.9,0,s*.35)
-		bend("arm"+k,arm,Vector3.ZERO,24.0 if cast>0 or rush else 11.0)
+		arm = arm.lerp(act.arms[(s+1)/2],own)
+		bend("arm"+k,arm,Vector3.ZERO,26.0 if own>.3 else 11.0)
 		var beat = sin(clock*(3.6 if not rush else 14.0))
 		var fold = .62 if dizzy else 0.0
 		bend("wing"+k,Vector3(0,s*(.32*beat+.3*ready),s*(.13*beat+.3*ready-fold)),Vector3.ZERO,30)
 		bend("tip"+k,Vector3(0,s*(.36*sin(clock*(3.6 if not rush else 14.0)-.9)+.25*ready),s*(.1*beat-.2*ready-fold*.5)),Vector3.ZERO,30)
+
+# Beaten: it winds down, forgets what it was holding, and lets every second go.
+func leave(dt):
+	leaving += dt
+	clock += dt
+	var t = leaving/1.7
+	var fall = smoothstep(.12,.55,t)
+	body.rotation = Vector3(.55*fall+.05*sin(clock*31)*(1-fall),sin(clock*6)*.35*(1-fall),.14*sin(clock*22)*(1-t))
+	var gone = smoothstep(.72,1.0,t)
+	var puff = .16*sin(PI*clampf((t-.55)/.2,0,1))
+	body.scale = Vector3(1+puff+.1*fall,1-.22*fall+puff,1+puff+.1*fall)*size*maxf(.001,1-gone)
+	bend("head",Vector3(.5*fall,.4*sin(clock*7)*(1-fall),.25*sin(clock*5)))
+	bend("jaw",Vector3.ZERO,Vector3(0,-.12,0))
+	for k in ["_l","_r"]:
+		var s = 1 if k=="_l" else -1
+		bend("arm"+k,Vector3(-1.6*(1-fall)+.3*fall,0,s*(1.1*(1-fall)+.15)))
+		bend("wing"+k,Vector3(0,0,-s*.8*fall))
+	bend("key",Vector3(0,0,turns.get("key",Vector3.ZERO).z-dt*14*(1-fall)),Vector3.ZERO,60)
+	bend("hand",Vector3(0,0,clock*16*(1-fall)),Vector3.ZERO,60)
+	for skin in skins:
+		skin.set_instance_shader_parameter("flash",.7*gone)
+		if skin.get_parent()==joints.get("head"): skin.set_instance_shader_parameter("ember",1.0-.9*fall)
+	var fx = game.flair
+	if randf()<dt*26:
+		var a = randf()*TAU
+		fx.add(fx.BEAD,global_position+Vector3(cos(a)*.9,randf_range(.4,2.4),sin(a)*.9),"9fe8ff",.17,.9,Vector3(cos(a)*1.4,2.6,sin(a)*1.4),.4,1,-1)
+	if leaving>=1.7:
+		fx.quake(global_position,colour,1.2)
+		fx.puff(global_position,14,5.0,"f4e6da",.7)
+		fx.flash(global_position+Vector3.UP,Color("fff0c8"),3.4,.35)
+		game.sound.cue_at("bloom",global_position,.8,-6)
+		queue_free()
+		return false
+	return true
 
 # Strength gathers at the chest, leaves with the blow, and boils off a
 # champion who has lost patience.

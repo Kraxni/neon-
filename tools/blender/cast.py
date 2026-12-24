@@ -27,6 +27,26 @@ def lanterns(m,head,p,w,h,glow_,lean=.12):
         c=Vector((p[0]*s,p[1],p[2])); m.pivot(n,head,m.pivots[head][1]+c); c=m.pivots[n][1]; m.kind='gloss'; r=(0,.3*s,lean*s)
         m.add(n,Sketch().ball(c,(2*w,2*h,.7*w),r,30),'120a20',ao=.2)
         m.add(n,Sketch().ball(c+Vector((.004*s,-h*.16,w*.22)),(2*w*.52,2*h*.56,w*.34),r),lambda q,n_,c=c: mix(glow_,'ffffff',max(0,min(1,(c.y-q.y)/h*1.1+.1))),ao=0,glow=.95)
+        m.add(n,Sketch().ball(c+Vector((-w*.26,h*.42,w*.40)),(w*.52,h*.36,w*.16),r,14).ball(c+Vector((w*.30,-h*.42,w*.42)),(w*.24,h*.16,w*.12),r,10),'ffffff',ao=0,glow=1)
+
+def lids(m,head,p,w,h,color,lash=INK,lean=.0,low=.0):
+    # A heavy upper lid with its lashes: most of an expression lives here.
+    m.kind='skin'
+    for s,n in ((-1,'eye_l'),(1,'eye_r')):
+        c=m.pivots[n][1]
+        def arc(k,z): return [(c.x+w*1.12*k*(2*t-1),c.y+h*(.62-low)+h*.46*sin(pi*t)+lean*h*(2*t-1)*s,c.z+z-.35*w*abs(2*t-1)**2,0) for t in [i/12 for i in range(13)]]
+        m.add(n,Sketch().tube([(x,y,z,w*.30*(.35+.65*sin(pi*i/12))) for i,(x,y,z,_) in enumerate(arc(1,w*.16))],10),color,ao=.2)
+        m.add(n,Sketch().tube([(x,y-h*.13,z,w*.12*(.25+1.0*(i/12 if s>0 else 1-i/12))) for i,(x,y,z,_) in enumerate(arc(1.08,w*.42))],8),lash,ao=0)
+
+def nose(sk,h,y,size,length,droop=0,z=.26):
+    # Bridge, tip and two wings, fused into the face.
+    sk.limb([(0,h.y+y+size*1.7,z-.01,size*.34),(0,h.y+y+size*.6,z+length*.55,size*.42),(0,h.y+y-droop,z+length,size*.55)],12)
+    for s in(-1,1): sk.ball((size*.42*s,h.y+y-droop*.4-size*.12,z+length*.5),(size*.62,size*.55,size*.7))
+    return sk
+
+def ears(sk,h,x,y,size):
+    for s in(-1,1): sk.ball((x*s,h.y+y,-.0),(size*.45,size*1.15,size*.8),(0,.35*s,.18*s))
+    return sk
 
 def brow(m,head,p,w,h,color,arch=.12,depth=.06,fat=1):
     m.kind='cloth'
@@ -319,11 +339,18 @@ def vesper():
         for k in range(2): sk.bm.faces.new((a[k],b_[k],b_[k+1],a[k+1]))
     m.add('body',sk,lambda p,n_:mix('4a2d7a','ff9a6b',max(0,min(1,(p.y-1.95)*2.4))),shade='cloth')
     face=lambda p,n:mix(mix('a99cc8','f6f0fb',max(0,min(1,(p.y-1.86)/.5+.25*n.z))),'ffb9a0',max(0,min(.5,(abs(p.x)-.13)*3))*max(0,min(1,(2.3-p.y)*4)))
-    s=Sketch().ball(h+Vector((0,.07,0)),(.58,.62,.54)).ball(h+Vector((0,-.14,.06)),(.42,.46,.4)).limb([(0,h.y-.26,.12,.11),(0,h.y-.4,.17,.05)]).limb([(0,1.86,0,.1),(0,2.06,0,.1)])
+    s=Sketch().ball(h+Vector((0,.07,0)),(.58,.62,.54)).ball(h+Vector((0,-.14,.06)),(.42,.46,.4)).ball(h+Vector((.15,-.07,.17)),(.2,.16,.16)).ball(h+Vector((-.15,-.07,.17)),(.2,.16,.16)).limb([(0,h.y-.26,.12,.12),(0,h.y-.35,.15,.075)]).limb([(0,1.86,0,.1),(0,2.06,0,.1)])
+    nose(s,h,-.055,.085,.115,.03)
     m.add('head',s,face,fuse=.017,smooth=9,tris=3800,kind='skin',ao=.45)
     hair=lambda p,n:mix('1f1644','5b3f96',max(0,n.y)*.8)
     for sg in(-1,1):
-        for k in range(4): m.add('head',Sketch().tube([(.24*sg,h.y+.2-.03*k,.12-.09*k,.09),(.33*sg,h.y+.02-.05*k,.08-.09*k,.085),(.35*sg,h.y-.2-.06*k,.04-.08*k,.055),(.42*sg,h.y-.36-.05*k,.06-.08*k,.008)],10),hair,ao=.7)
+        # Long waves that turn up at the tips, each lock its own shade.
+        for k in range(6):
+            pts=[]
+            for q_ in range(13):
+                t_=q_/12; wv=sin(t_*pi*2.1+k*.55)*.045*t_
+                pts.append(((.25+.10*sin(pi*min(1,t_*1.2))+.10*t_*t_+.012*k)*sg+wv*sg,h.y+.24-.02*k-(.66+.05*(k%3))*t_+.10*max(0,t_-.8)*5*(k%2),.15-.085*k+.05*sin(t_*3+k),(.062-.004*k)*(1-t_**3)**.7+.006))
+            m.add('head',Sketch().tube(pts,10),(lambda k:lambda p,n:mix(mix('1f1644','35246e',k%3/2),mix('6b4db0','a07ad0',k%2),max(0,n.y)*.7+max(0,min(.5,(2.05-p.y)*.9))))(k),ao=.6)
         # A moustache that droops in proportion to the evening.
         m.add('head',Sketch().tube([(.012*sg+sg*.33*t,h.y-.125-.02*sin(pi*t)-.17*t*t+.10*t**6,.325-.13*t*t,.026*(1-t)**.6+.003) for t in[i/9 for i in range(10)]],10),hair,ao=.3)
     # Hat brim like a horizon; the first star of night pinned to the band.
@@ -334,8 +361,9 @@ def vesper():
     q=H+Vector((.17,.16,.29)); star=[((.15 if i%2==0 else .055)*sin(tau*i/10),(.15 if i%2==0 else .055)*cos(tau*i/10)) for i in range(10)]
     m.add('head',Sketch().plate(star,.05,q,(0,.45,.2)),'fff6cc',glow=1,ao=0,bevel=.01)
     lanterns(m,'head',(.125,.045,.235),.058,.105,'b48cff',-.16)
-    brow(m,'head',(.135,.19,.27),.15,.016,'2c1f57',arch=.1)
-    mouths(m,'head',(0,-.225,.315),.17,lip='5b2f63')
+    lids(m,'head',(.125,.045,.235),.058,.105,'d9c8e6',lean=-.18,low=.12)
+    brow(m,'head',(.135,.215,.265),.15,.022,'2c1f57',arch=.1)
+    mouths(m,'head',(0,-.235,.32),.16,lip='5b2f63')
     grow(m,1.32); m.bake(reach=.45,skip=MOUTHS); m.join(MOUTHS); return m
 
 def grow(m,k):
@@ -399,7 +427,8 @@ def almanac():
         q=a+turn((.9,0,d))@Vector((.09*s_,-.2,0)); m.add(n,Sketch().torus(q,.085,.026,(.9+pi/2,0,d)),'e24a63')
     m.add('arm_r',Sketch().ball(a,.06),'ffc85e')
     face=lambda p,n:mix(mix('d8c8de','fff6f8',max(0,min(1,(p.y-1.95)/.45))),'ff9fa8',max(0,min(.7,(abs(p.x)-.13)*4.2))*max(0,min(1,(2.24-p.y)*7))*max(0,n.z))
-    s=Sketch().ball(h+Vector((0,.05,0)),(.54,.6,.52)).ball(h+Vector((0,-.16,.05)),(.36,.4,.38)).limb([(0,h.y-.27,.12,.085),(0,h.y-.38,.16,.03)]).limb([(0,1.86,0,.07),(0,2.08,0,.075)])
+    s=Sketch().ball(h+Vector((0,.05,0)),(.54,.6,.52)).ball(h+Vector((0,-.15,.05)),(.38,.36,.38)).ball(h+Vector((.15,-.05,.17)),(.17,.12,.13)).ball(h+Vector((-.15,-.05,.17)),(.17,.12,.13)).ball(h+Vector((0,-.285,.13)),(.17,.12,.14)).limb([(0,1.86,0,.07),(0,2.08,0,.075)])
+    nose(s,h,-.06,.06,.15,-.015,.235)
     m.add('head',s,face,fuse=.016,smooth=7,tris=3800,kind='skin',ao=.45)
     # Hair: a bun of stacked pages with a ribbon bookmark and a quill through it.
     hair=lambda p,n:mix('4a1730','a83652',max(0,n.y)*.9)
@@ -419,8 +448,7 @@ def almanac():
     for sg in(-1,1): m.add('head',Sketch().torus(h+Vector((.125*sg,-.02,.315)),.1,.012,(pi/2,.1*sg,0)),'ffc85e',ao=0)
     m.add('head',Sketch().tube([(-.03,h.y-.01,.34,.01),(.03,h.y-.01,.34,.01)],6),'ffc85e',ao=0)
     lanterns(m,'head',(.125,.02,.225),.056,.09,'ff5a72',.2)
-    for sg,n in((-1,'eye_l'),(1,'eye_r')):
-        q=m.pivots[n][1]; m.add(n,Sketch().tube([(q.x-sg*.05,q.y+.075,q.z+.03,.006),(q.x+sg*.02,q.y+.1,q.z+.03,.013),(q.x+sg*.1,q.y+.125,q.z-.01,.002)],6),INK,ao=0)
+    lids(m,'head',(.125,.02,.225),.056,.09,'e9b7c9',lean=.34,low=.02)
     brow(m,'head',(.13,.175,.29),.17,.014,'7a2340',arch=.28)
     mouths(m,'head',(0,-.2,.285),.15,lip='c2304c',inside='5b1830',teeth=True)
     grow(m,1.32); m.bake(reach=.4,skip=MOUTHS); m.join(MOUTHS); return m
@@ -442,7 +470,8 @@ def morning():
         for k in range(5): sk.tube([(.1*sg+.09*k*sg*.3,1.8,-.16,.05),(.2*sg+.1*k*sg,1.3,-.34-.03*k,.07),(.24*sg+.15*k*sg,.7,-.42,.06),(.3*sg+.17*k*sg,.35,-.5,.01)],6)
         pn='cape_'+n[-1]; m.pivot(pn,'body',(.12*sg,1.8,-.16)); m.add(pn,sk,lambda p,n_:mix('ffb0a0','fff0c8',max(0,min(1,p.y/1.6))),glow=.35,ao=.4)
     skin=lambda p,n:mix(mix('a8603f','f2bd92',max(0,min(1,(p.y-1.95)/.5))),'ff8f7a',max(0,min(.6,(abs(p.x)-.13)*3.5))*max(0,min(1,(2.26-p.y)*6)))
-    s=Sketch().ball(h+Vector((0,.05,0)),(.58,.6,.56)).ball(h+Vector((0,-.16,.03)),(.42,.4,.40)).ball(h+Vector((0,-.31,.06)),(.18,.14,.2)).limb([(0,1.84,0,.08),(0,2.06,0,.085)])
+    s=Sketch().ball(h+Vector((0,.05,0)),(.58,.6,.56)).ball(h+Vector((0,-.16,.03)),(.42,.4,.40)).ball(h+Vector((0,-.31,.06)),(.18,.14,.2)).ball(h+Vector((.15,-.08,.15)),(.19,.15,.15)).ball(h+Vector((-.15,-.08,.15)),(.19,.15,.15)).limb([(0,1.84,0,.08),(0,2.06,0,.085)])
+    nose(s,h,-.07,.075,.07,-.02,.255)
     m.add('head',s,skin,fuse=.017,smooth=7,tris=3600,kind='skin',ao=.45)
     hair=lambda p,n:mix('ff9a5a','ffe9a8',max(0,min(1,(p.y-1.9)*1.1+.25*n.y)))
     s=Sketch().ball(h+Vector((0,.14,-.08)),(.68,.62,.62)); random.seed(3)
@@ -457,6 +486,7 @@ def morning():
         a=lerp(0,tau,k/17); M=turn(r); q=H+M@Vector((.88*cos(a),.01,.88*sin(a))); q2=H+M@Vector(((1.02+.1*(k%2))*cos(a),.01,(1.02+.1*(k%2))*sin(a))); ry.tube([(*q,.035),(*q2,.004)],6)
     m.add('head',ry,'fff0a8',glow=1,ao=0)
     lanterns(m,'head',(.13,.02,.232),.06,.1,'8fe6ff',.05)
+    lids(m,'head',(.13,.02,.232),.06,.1,'f0a87c',lash='6b2f2a',lean=.1,low=-.06)
     brow(m,'head',(.14,.175,.285),.17,.018,'c96a3c',arch=.2)
     mouths(m,'head',(0,-.2,.262),.19,lip='a8423f')
     grow(m,1.32); m.bake(reach=.45,skip=MOUTHS); m.join(MOUTHS); return m

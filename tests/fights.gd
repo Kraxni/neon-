@@ -73,6 +73,8 @@ func run():
 	bench()
 	mercy()
 	acting()
+	champions()
+	direction()
 	print("%d fight checks, %d failed"%[checks,failed])
 	g.free()
 	DirAccess.remove_absolute(PATH)
@@ -302,3 +304,68 @@ func acting():
 			g.blade.stance = Arsenal.MOVES[tool][i][6]
 			check(g.blade.figure.KEYS.has(g.blade.posture()),"stroke %d of %s has a pose"%[i+1,Arsenal.NAMES[tool]])
 	g.blade.reset()
+
+# Every great one can make every move without leaving its own feet behind.
+func champions():
+	ring()
+	var act = load("res://game/gravitas.gd").new()
+	var titles = ["The Overwinder","The Hushkeeper","Old Rush Hour","The Unfiled","The Evening","Miss Almanac"]
+	for title in titles:
+		ring()
+		g.saga.wave = 0
+		var f = g.saga.summon([0,-5,3,2,1])
+		g.saga.boss = f
+		g.saga.cast.dress(f,title)
+		var figure = f.get_meta("figure")
+		var worst = 0.0
+		var moved = 0.0
+		for attack in 10:
+			for frame in 60:
+				f.state = "tell" if frame<30 else "rest"
+				f.attack = attack
+				f.windup = .5
+				f.timer = .5-frame/60.0
+				if frame==30: f.release = .29
+				f.release = maxf(0,f.release-1/60.0)
+				if figure.has_method("leave"): figure.tick(1/60.0)
+				else: g.saga.act_boss(1/60.0)
+				var o = figure.body.position
+				worst = maxf(worst,Vector2(o.x,o.z).length())
+				moved = maxf(moved,o.y)
+				if not figure.body.transform.is_finite(): worst = 99
+		check(worst<1.2 and moved>1.0,"%s moves, and stays put (%.2f, %.2f)"%[title,worst,moved])
+		if figure.has_method("leave"):
+			f.hp = 0
+			g.saga.on_kill(f)
+			check(g.saga.farewells.size()==1,"%s takes its leave"%title)
+			for i in 120: g.saga.see_out(1/60.0)
+			check(g.saga.farewells.is_empty(),"%s is gone"%title)
+	g.saga.boss = null
+
+# Every line of every scene gets a shot that is somewhere sensible.
+func direction():
+	ring()
+	var words = load("res://game/saga_script.gd")
+	var shots = {}
+	var bad = 0
+	for id in ["prologue","nettle1","tock_tease","duel1b","end1"]:
+		g.saga.play(id)
+		var guard = 0
+		while g.mode=="talk" and guard<60:
+			guard += 1
+			for i in 12: g._physics_process(1/60.0)
+			shots[g.saga.direction.shot] = true
+			var cam = g.camera.global_transform
+			if not cam.is_finite() or cam.origin.distance_to(g.player.position)>22: bad += 1
+			if g.saga.asking(): g.saga.choose(0)
+			else:
+				g.saga.shown = 9999
+				g.saga.advance()
+	check(bad==0,"the camera never loses the room")
+	check(shots.size()>=5,"scenes are cut from different shots")
+	for i in 200: g.saga.direction.lights(1/60.0)
+	check(is_equal_approx(g.saga.direction.lamp,1),"the lights come back up")
+	for id in words.SCENES:
+		for item in words.SCENES[id]:
+			if item is Array and item.size()>4:
+				for cue in item[4].split(";"): check(cue.split(":")[0] in ["picture","shot","sad","shake","tear","back","dim","dusk","lit"],"%s: known cue %s"%[id,cue])

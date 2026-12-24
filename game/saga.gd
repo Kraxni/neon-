@@ -61,9 +61,13 @@ var wave_delay = 0.0
 var boss = null
 var boss_phase = 0
 var ring_trick = null
+var direction = preload("res://game/direction.gd").new()
 var spills = preload("res://game/spill.gd").new()
 # Times the hero has gone down in each ring. Friends notice.
 var stumbles = {}
+var farewells = []
+var gravity_of = preload("res://game/gravitas.gd").new()
+var base_glow = 1.0
 var last_letter = -1
 var letter_time = 0.0
 
@@ -109,6 +113,7 @@ func setup(world_game):
 	cast.kit = kit
 	cast.game = game
 	page.setup(self)
+	direction.setup(self)
 	game.add_child(spills)
 	spills.setup(game)
 	volume = clampi(game.config.get_value("prefs","story_book",0),0,2)
@@ -262,6 +267,7 @@ func close():
 	game.camera.company = Vector3.ZERO
 	game.camera.spread = 0.0
 	game.camera.closeness = 0.0
+	game.camera.bow = 0.0
 	game.chapter = 0
 	game.stage = 0
 	game.quiet = false
@@ -433,6 +439,7 @@ func arena_index():
 	return Map.STORY_BASE+maxi(0,world.arenas.find(arena)) if active else game.chapter
 
 # Tell the lens who is in the fight. Close foes weigh most; stragglers barely count.
+const TALL = {"The Evening":4.6,"Miss Almanac":5.0,"Dame Nettle":2.6,"The Overwinder":3.3,"The Hushkeeper":3.6,"Old Rush Hour":3.4,"The Unfiled":3.7}
 func frame_fight(facing_one):
 	var cam = game.camera
 	var sum = Vector3.ZERO
@@ -450,7 +457,14 @@ func frame_fight(facing_one):
 	cam.duel = 1.0 if weight>0 else 0.0
 	cam.company = sum/weight if weight>0 else Vector3.ZERO
 	cam.spread = clampf(wide-2.5,0,5)*(.55 if facing_one else 1.0)
-	cam.closeness = .9 if facing_one else 0.0
+	cam.closeness = (.9 if facing_one else 0.0)*(1-cam.bow)
+	var need = 0.0
+	if facing_one:
+		var top = boss.position+Vector3.UP*TALL.get(boss.guardian.name_tag if boss.guardian else "",3.2)
+		if not cam.is_position_behind(top): need = clampf((168-cam.unproject_position(top).y*720.0/maxf(1,get_viewport().get_visible_rect().size.y))/70.0,-1,1)
+		else: need = -1.0
+	else: need = -1.0
+	cam.bow = clampf(cam.bow+need*game.get_physics_process_delta_time()*1.5,0,1)
 
 # --- Borrowed time --------------------------------------------------------
 # A lost heart hangs in the air for a moment. Land enough blows and it comes back.
@@ -514,6 +528,12 @@ func on_kill(foe):
 	pay(30 if foe.guardian else 2+game.battle.brawl.rank()+(10 if foe.get("elite") else 0),foe.position+Vector3.UP)
 	if foe.guardian:
 		for other in game.battle.enemies: other.hp = 0
+		var figure = foe.get_meta("figure") if foe.has_meta("figure") else null
+		if figure and figure.has_method("leave"):
+			figure.leaving = 0.0
+			figure.reparent(self)
+			foe.remove_meta("figure")
+			farewells.append(figure)
 	if randf()<.16: bark("wick",Script_.CHEERS.pick_random())
 
 # Twice beaten in the same ring, the third try starts a little kinder. Never on Fierce.
@@ -693,6 +713,7 @@ func speak(list,then=Callable()):
 	game.blade.reset()
 	game.speed = Vector3.ZERO
 	game.mode = "talk"
+	direction.begin()
 	begin_line()
 
 func asking(): return game.mode=="talk" and line<lines.size() and lines[line] is Dictionary
@@ -709,15 +730,19 @@ func begin_line():
 	shown = 0
 	if asking():
 		game.slot = 0
+		direction.frame(lines[line],"hero")
 		game.sound.cue("chime",1.5,-19)
 		return
 	var item = lines[line]
+	if item.size()>4:
+		for cue in item[4].split(";"): stage_cue(cue)
+	direction.frame(item,item[0])
 	if item[0]=="wick" and wick and not wick.visible and level==HUB: wick.show()
 	var f = figure(item[0])
 	if f==null and item[0]!="hero" and item[0]!="wick":
 		# Whoever speaks should be in the room.
 		var hero = game.player.position
-		var spot = hero+Map.flat(game.spirit.facing).normalized().rotated(Vector3.UP,.5)*2.6
+		var spot = direction.mark(hero,Map.flat(game.spirit.facing).normalized())
 		var plat = world.footing(spot,hero.y+.3)
 		if plat==null and stand: spot = world.nearest(stand,spot,.9)
 		spot.y = hero.y
@@ -727,19 +752,24 @@ func begin_line():
 	if f:
 		f.talking = minf(3.4,item[1].length()*.028)
 		f.mood = item[2] if item.size()>2 else ""
-		f.pose = item[3] if item.size()>3 else ""
+		f.pose = direction.hands(item)
 	page.portrait(item[0])
 	if page.faces.has(item[0]):
 		page.faces[item[0]].mood = item[2] if item.size()>2 else ""
-	if item.size()>4: stage_cue(item[4])
 
 # Things that happen while somebody is speaking.
 func stage_cue(cue):
 	if cue.begins_with("picture:"):
 		picture = cue.trim_prefix("picture:")
 		return
+	if cue.begins_with("shot:"):
+		direction.cue(cue.trim_prefix("shot:"))
+		return
 	match cue:
 		"sad": mood_music = "sad"
+		"dim": direction.wanted = .38
+		"dusk": direction.wanted = .68
+		"lit": direction.wanted = 1.0
 		"shake":
 			game.camera.shake = .2
 			game.sound.cue("plate",.5,-4)
@@ -837,7 +867,9 @@ func skip_scene():
 	if asking(): return
 	for i in range(line+1,lines.size()):
 		for q in [lines[i]]:
-			if q is Array and q.size()>4 and q[4] in ["tear","back"]: stage_cue(q[4])
+			if q is Array and q.size()>4:
+				for cue in q[4].split(";"):
+					if cue in ["tear","back"]: stage_cue(cue)
 		if lines[i] is Dictionary:
 			line = i
 			picture = ""
@@ -847,6 +879,7 @@ func skip_scene():
 
 func end_scene():
 	lines = []
+	direction.finish()
 	picture = ""
 	mood_music = ""
 	for item in world.props:
@@ -893,6 +926,7 @@ func figure(who):
 	return null
 
 func talk_tick(dt):
+	see_out(dt)
 	var text = words()
 	var who = "hero" if asking() else lines[line][0]
 	var was = int(shown)
@@ -911,21 +945,8 @@ func talk_tick(dt):
 	game.spirit.animate(dt,Vector3.ZERO,0,0)
 	game.battle.animate(dt)
 	if is_instance_valid(boss): boss.animate(dt)
-	# A calm two-shot with the speaker and the hero in frame.
-	var cam = game.camera
-	var subject = f.global_position if f else hero+game.spirit.facing*2
-	var axis = Map.flat(subject-hero).limit_length(9)
-	if f==wick or axis.length()<.6: axis = game.spirit.facing*1.4
-	var centre = hero+axis*.55+Vector3.UP*1.25
-	var side = axis.normalized().cross(Vector3.UP)
-	# Strong feelings pull the camera in. Every third line changes sides a little.
-	var close = 1.0
-	if not asking() and lines[line].size()>2 and lines[line][2] in ["sad","shock","soft"]: close = .76
-	var goal = centre+(side*(3.1+axis.length()*.55)-axis.normalized()*(2.0+axis.length()*.2)*(1.0 if line%3 else .55)+Vector3.UP*1.35)*close
-	var k = 1-exp(-dt*4.2)
-	cam.position = cam.position.lerp(goal,k)
-	var look = cam.global_transform.looking_at(centre-Vector3.UP*.55,Vector3.UP).basis
-	cam.quaternion = cam.quaternion.slerp(look.get_rotation_quaternion(),k)
+	direction.tick(dt,f,who)
+	direction.lights(dt)
 
 # --- Moving ---------------------------------------------------------------
 
@@ -1064,6 +1085,8 @@ func tick_wick(dt):
 
 func tick(dt):
 	level_time += dt
+	direction.lights(dt)
+	see_out(dt)
 	var facing_one = is_instance_valid(boss) and boss.hp>0
 	game.camera.gaze = 1.05*smoothstep(1.5,7.0,Map.flat(boss.position-game.player.position).length()) if facing_one else 0.0
 	frame_fight(facing_one)
@@ -1121,6 +1144,10 @@ func hold_minute():
 	game.camera.shake = maxf(game.camera.shake,.06)
 	for i in 3: game.battle.pulse(game.player.position+Vector3.UP*(.2+.5*i),"fff2c0",16.0-3*i)
 
+func see_out(dt):
+	for i in range(farewells.size()-1,-1,-1):
+		if not is_instance_valid(farewells[i]) or not farewells[i].leave(dt): farewells.remove_at(i)
+
 # A champion with a face acts out what it is about to do.
 func act_boss(dt):
 	var f = boss.get_meta("figure")
@@ -1128,6 +1155,18 @@ func act_boss(dt):
 	f.pose = "slump" if boss.dazed>0 else ("cheer" if boss.state=="tell" else ("point" if boss.release>0 or boss.state=="charge" else ""))
 	f.talking = 0
 	f.tick(dt*2.0)
+	if not "reach" in f: return
+	var act = gravity_of
+	act.tick(boss,dt)
+	f.body.position = Vector3(0,f.body.position.y,0)+act.shift*act.weight
+	if act.weight<=0:
+		f.body.rotation.y = 0
+		return
+	f.body.rotation = f.body.rotation.lerp(act.lean,act.weight)
+	f.body.scale *= Vector3(1+act.squash*act.weight,1-act.squash*act.weight,1+act.squash*act.weight)
+	for i in 2:
+		f.reach[i] = f.reach[i].lerp(act.arms[i],1-exp(-dt*20)*1.0)
+		f.limbs[i].rotation = f.limbs[i].rotation.lerp(f.reach[i],act.weight)
 
 # Scissors: a dotted line right across the ring, then the snip.
 func cut(at,angle,delay):
@@ -1252,6 +1291,12 @@ const AMBIENT = {-1:"ffe0c9",0:"ffd9e2",1:"dcecf4",2:"d9dfe8",3:"b9c4ea",4:"b2a2
 # Colour, strength, height and turn of the light, cloud cover, size of the disc.
 const LAMPS = {-1:["ffd9a0",1.05,-38,-32,.55,.09],0:["ffe2b8",1.08,-34,-34,.62,.10],1:["fff0d0",1.12,-62,-20,.40,.075],2:["ffe0b4",1.08,-30,-42,.50,.12],3:["b9c8ff",.80,-48,-30,.92,.05],4:["cfc4ff",1.06,-44,-36,.38,.085],5:["ffedda",.70,-52,-24,.66,.07],6:["ffcdb4",1.06,-26,-38,.74,.13]}
 
+# Bring the hour's own lamp down for a quiet moment, and back up again.
+func house_lights(k):
+	var tone = 5 if level==4 and has("torn") else level
+	game.island.sun.light_energy = LAMPS[tone][1]*k
+	game.island.environment.ambient_light_energy = base_glow*lerpf(.45,1.0,k)
+
 func paint_sky(fx):
 	if fx.last_band==100+level: return
 	fx.last_band = 100+level
@@ -1264,7 +1309,8 @@ func paint_sky(fx):
 	var lamp = LAMPS[tone]
 	var sun = game.island.sun
 	sun.light_color = Color(lamp[0])
-	sun.light_energy = lamp[1]
+	base_glow = game.island.environment.ambient_light_energy
+	sun.light_energy = lamp[1]*direction.lamp
 	sun.rotation_degrees = Vector3(lamp[2],lamp[3],0)
 	for pair in [["story",1.0],["cover",lamp[4]],["lamp",Color(lamp[0])],["lamp_dir",Vector3(.30,.15,-1)],["lamp_size",lamp[5]],["night",{4:1.0,3:.25,6:.3}.get(tone,0.0)]]: fx.palette.set_shader_parameter(pair[0],pair[1])
 	game.island.grade(tone)

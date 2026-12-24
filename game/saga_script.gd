@@ -29,10 +29,10 @@ const KEEPERS = {
 
 const SCENES = {
 "prologue":[
-	["wick","Hello! Don’t scream. I screamed already, on behalf of both of us.","happy"],
+	["wick","Hello! Don’t scream. I screamed already, on behalf of both of us.","happy","","shot:close"],
 	["wick","Quick question. What day was yesterday?"],
-	["hero","( Monday. )"],
-	["wick","And what day is today?"],
+	["hero","( Monday. )","","","shot:hero"],
+	["wick","And what day is today?","","","shot:over"],
 	["hero","( Wednesday. )"],
 	["wick","SEE? You’re the first one who’s stopped to think about it! Everybody else just had two breakfasts and carried on!","shock"],
 	["wick","Somebody has stolen TUESDAY. The whole thing. With the lunches still in it.","angry","","picture:week"],
@@ -41,8 +41,8 @@ const SCENES = {
 	{"ask":"The spark is shaking quite a lot.","options":[
 		["Are you all right?","",[["wick","Nobody’s asked me that. In my whole life. Which is one day long, but still.","soft"]]],
 		["Which way in?","",[["wick","Straight to business! Good! If we stop I’ll start thinking about it!","scared"]]]]},
-	["wick","If we climb back in, we can walk through it hour by hour and find whoever took it."],
-	["wick","I should mention I keep a list of every time we nearly die. It is currently at zero. I believe in us.","happy"]],
+	["wick","If we climb back in, we can walk through it hour by hour and find whoever took it.","","","shot:sky"],
+	["wick","I should mention I keep a list of every time we nearly die. It is currently at zero. I believe in us.","happy","","shot:close"]],
 "arrive1":[
 	["wick","Six in the morning! Smell that? That’s dew. And toast, from very far away.","happy"],
 	["wick","Hours are PLACES in here. You can walk about in them. You’re not supposed to, there’s usually a rope."],
@@ -263,12 +263,12 @@ const SCENES = {
 	["wick","Nettle! You came!","happy"],
 	["nettle","I was asleep nearby. Go on up. I will hold the stairs. They look at me strangely.","proud"]],
 "boss5":[
-	["vesper","You have come a long way to tell me that it is late.","soft"],
-	["vesper","Each day I come in, and the sky is still warm where she was standing. That is all I have ever had of her. Warm sky, and Tuesdays.","sad"],
-	["vesper","I will not turn the page on a letter that has not come."],
+	["vesper","You have come a long way to tell me that it is late.","soft","","shot:wide;dusk"],
+	["vesper","Each day I come in, and the sky is still warm where she was standing. That is all I have ever had of her. Warm sky, and Tuesdays.","sad","","shot:close"],
+	["vesper","I will not turn the page on a letter that has not come.","","","shot:low"],
 	["wick","If you never let the day end, there’s never another morning! You’re the one keeping her out!","angry"],
-	["vesper","...That is not logic. That is only true.","shock"],
-	["vesper","En garde.","angry"]],
+	["vesper","...That is not logic. That is only true.","shock","","shot:close;dim"],
+	["vesper","En garde.","angry","","shot:low;lit"]],
 "phase5":[
 	["vesper","I remember every sunset I ever made. Allow me to show you some.","proud"]],
 "rescue5":[
@@ -277,29 +277,29 @@ const SCENES = {
 	["bombazine","I got lost FOUR times on the way here! I asked for DIRECTIONS! It was the bravest thing I have ever done!","happy"],
 	["bombazine","I cannot give it to him while he is swirling about like that. Hold him still, there’s a good hero!"]],
 "ending":[
-	["bombazine","Sir. One letter. Three weeks late. It is entirely my fault and I am not an explorer.","sad"],
-	["vesper","...It is her handwriting. The ink still has sunlight in it.","shock"],
+	["bombazine","Sir. One letter. Three weeks late. It is entirely my fault and I am not an explorer.","sad","","shot:wide;dusk"],
+	["vesper","...It is her handwriting. The ink still has sunlight in it.","shock","","shot:close"],
 	{"ask":"His hands are shaking too much to open it.","options":[
 		["Turn round. It’s his letter.","vesper",[["hero","( You look at the stars for a while. There are more of them than there need to be. )","soft"],["vesper","...Thank you. I shall tell you one line. She left the light on.","soft"]]],
 		["Ask him to read it out.","",[["vesper","“Dear Evening. Every day I leave the sky warm for you, in case your hands are cold.”","soft"],["vesper","“You asked if we might ever meet. I think we do, you know. Twice a day. We just call it something else.”","sad"]]]]},
-	["vesper","She asks about tomorrow. And I have been sitting on it.","sad"],
+	["vesper","She asks about tomorrow. And I have been sitting on it.","sad","","shot:close;lit"],
 	["wick","So give it back! Open the jar!","happy"],
 	["vesper","I have not been keeping the day in, little minute. I have been keeping it TOGETHER. It was broken when I found it.","sad"],
-	["vesper","Three weeks ago somebody climbed the great clock at one minute to midnight, and tore the long hand out of its face."],
+	["vesper","Three weeks ago somebody climbed the great clock at one minute to midnight, and tore the long hand out of its face.","","","shot:low;dusk"],
 	["wick","WHO?","shock"],
-	["vesper","I should think it is on their back.","soft"],
+	["vesper","I should think it is on their back.","soft","","shot:over;dim"],
 	["hero","( The Bellblade is warm. It has always been warm. It is exactly the length of a minute. )","shock","","picture:clock"],
-	["hero","( You were very high up. Somebody small was saying “please”. You said, “All right.” )","sad"],
+	["hero","( You were very high up. Somebody small was saying “please”. You said, “All right.” )","sad","","shot:hero"],
 	["wick","It was you.","shock","","picture:"],
-	["wick","You’re who helped me. You stopped the whole day. For ME.","sad"],
+	["wick","You’re who helped me. You stopped the whole day. For ME.","sad","","shot:close"],
 	["vesper","A thing like that has a price. It took the memory of having done it. I thought it kinder not to say.","soft"],
-	["almanac","And I thought it kinder to wait until somebody said it out loud.","happy","point"],
-	["almanac","A confession! In front of witnesses! With the damaged item present, and every hour lit and numbered. You HAVE been thorough.","happy"],
+	["almanac","And I thought it kinder to wait until somebody said it out loud.","happy","point","shot:wide;lit"],
+	["almanac","A confession! In front of witnesses! With the damaged item present, and every hour lit and numbered. You HAVE been thorough.","happy","","shot:low"],
 	{"if":"signed","say":[["almanac","You did sign for it, dear. I have the form here. Everything has been done properly.","soft"]]},
-	["almanac","One day, faulty. Returned to the proper authority. Do stand clear of the perforations.","proud","cut"],
-	["wick","No. No no no, I’m still IN it, I’m the last minute, I’m still","scared","","shake"],
-	["hero","( It makes a very small sound. Like a page. )","shock","","tear"],
-	["hero","( There is no list. There is nobody shouting. It is extremely quiet. )","sad"]],
+	["almanac","One day, faulty. Returned to the proper authority. Do stand clear of the perforations.","proud","cut","shot:low"],
+	["wick","No. No no no, I’m still IN it, I’m the last minute, I’m still","scared","","shake;shot:close"],
+	["hero","( It makes a very small sound. Like a page. )","shock","","tear;shot:hero;dim"],
+	["hero","( There is no list. There is nobody shouting. It is extremely quiet. )","sad","","shot:alone"]],
 
 "hub5":[
 	["vesper","Do come in. Mind the floor, some of it has been filed.","soft"],
@@ -389,12 +389,12 @@ const SCENES = {
 	["bombazine","And I found this under the blotter. She has kept it for years.","soft"],
 	["hero","( A child’s calendar, drawn in crayon. Every square is coloured in but one. “Tues. Nobody came.” )","sad"]],
 "boss7":[
-	["almanac","There. The last one in, and the door shut behind you. That is how it ought to be done.","happy"],
+	["almanac","There. The last one in, and the door shut behind you. That is how it ought to be done.","happy","","shot:wide"],
 	["hero","( You put the crayon calendar on the desk between you. )","soft"],
-	["almanac","...That is not yours.","shock"],
-	["almanac","It was my birthday. It was a Tuesday. I had written everybody’s names on little cards.","sad"],
-	["almanac","I sat very straight until it got dark. And I thought: well. If there HAD been no Tuesday, nobody would have forgotten.","soft"],
-	["almanac","So you see, it is not personal.","angry","cut"]],
+	["almanac","...That is not yours.","shock","","shot:close"],
+	["almanac","It was my birthday. It was a Tuesday. I had written everybody’s names on little cards.","sad","","shot:close;dusk"],
+	["almanac","I sat very straight until it got dark. And I thought: well. If there HAD been no Tuesday, nobody would have forgotten.","soft","","shot:high;dim"],
+	["almanac","So you see, it is not personal.","angry","cut","shot:low;lit"]],
 "phase7a":[
 	["almanac","Do hold still! You are making it UNTIDY!","angry"]],
 "phase7b":[
@@ -402,17 +402,17 @@ const SCENES = {
 	["hero","( ! )","shock"],
 	["almanac","That minute has been CANCELLED.","angry"]],
 "fall7":[
-	["almanac","But then there will only be... bits. All over the floor. Who is going to put it back in order?","sad"],
+	["almanac","But then there will only be... bits. All over the floor. Who is going to put it back in order?","sad","","shot:high;dusk"],
 	{"ask":"She has cut herself on the edge of a page. She does not seem to have noticed.","options":[
 		["Whose names were on the cards?","mercy",[["almanac","...I could tell you all of them.","shock"],["almanac","Nobody has ever asked me that. I had an entire column for it.","sad"]]],
 		["It was always personal.","",[["almanac","Yes.","sad"],["almanac","I did check, you know. I checked every year.","sad"]]]]},
-	["wick","You came. You came and got me. You don’t even LIKE paperwork.","happy"],
-	["wick","So. Um. I can see the big clock from here. It’s still got a hole in it.","soft"],
+	["wick","You came. You came and got me. You don’t even LIKE paperwork.","happy","","shot:close;lit"],
+	["wick","So. Um. I can see the big clock from here. It’s still got a hole in it.","soft","","shot:sky;dusk"],
 	["wick","It’s all right. I had a think, in the bin. It’s good for that. I’m not scared of being finished any more. I was only scared of nobody noticing.","soft"]],
 "count7":[
-	["tock","If I may! I have been counting too. A minute is only sixty seconds. It does not say anywhere WHOSE.","happy"],
+	["tock","If I may! I have been counting too. A minute is only sixty seconds. It does not say anywhere WHOSE.","happy","","shot:wide;lit"],
 	["wick","What does that mean?"],
-	["tock","It means that if enough people had been keeping a few by, for somebody...","soft"]],
+	["tock","It means that if enough people had been keeping a few by, for somebody...","soft","","shot:close"]],
 "final7":[
 	{"ask":"The great clock is waiting. The Bellblade is very warm.","options":[
 		["Put the hand back. Let Tuesday end.","end:back",[]],
@@ -426,16 +426,16 @@ const SCENES = {
 	["hero","( It fits. Of course it fits. )","soft","","picture:back"],
 	["wick","Don’t look like that. I did the counting. Every time we nearly died, we didn’t. That’s a very good list.","happy"],
 	["wick","And I worked something out. I’m not the last minute there is. I’m the last minute of TUESDAY."],
-	["wick","They have those every week.","soft"],
-	["wick","Fifty-seven. Fifty-eight. Oh, it’s not dark at all. It’s just... quiet. Fifty-nine...","soft"]],
+	["wick","They have those every week.","soft","","dusk"],
+	["wick","Fifty-seven. Fifty-eight. Oh, it’s not dark at all. It’s just... quiet. Fifty-nine...","soft","","dim"]],
 "endkeep":[
 	["wick","Wait. You’re not going to? Really? We just... keep it?","shock"],
 	["hero","( You are holding it very tightly. )","sad","","picture:keep"],
 	["wick","All right! Tuesday! Again! We could have breakfast! Then we could have it AGAIN!","happy"],
-	["vesper","I know that face. I wore it for three weeks.","sad"],
+	["vesper","I know that face. I wore it for three weeks.","sad","","picture:;shot:close;dusk"],
 	["vesper","I will not stop you. I have not the right. But she will be standing in the warm sky, wondering where I am.","sad"],
 	["wick","...Oh.","sad"],
-	["wick","We can go back up whenever you want, you know. The clock’s not going anywhere. That’s sort of the problem with it.","soft"]],
+	["wick","We can go back up whenever you want, you know. The clock’s not going anywhere. That’s sort of the problem with it.","soft","","shot:alone"]],
 "endgold":[
 	{"if":"nettle","say":[["nettle","Ten. From the good chair. I was only going to spend them asleep.","proud"]]},
 	{"if":"tock","say":[["tock","Ten! Saved in a jar. A small one. I asked it what it was for.","happy"]]},
@@ -444,11 +444,11 @@ const SCENES = {
 	{"if":"self","say":[["hero","( Ten of your own. The ones you had just after you said “All right.” You remember them now. You would do it again. )","happy"]]},
 	["hero","( And out of the envelopes, two at a time, everything that people had meant to say and not got round to. {letters} seconds. )","soft"],
 	["hero","( {total}. )","shock"],
-	["wick","That’s sixty. That’s SIXTY. That’s not eleven fifty-nine, that’s a whole new one, that’s never BEEN before...","shock"],
-	["wick","What do I do with it?","scared"],
+	["wick","That’s sixty. That’s SIXTY. That’s not eleven fifty-nine, that’s a whole new one, that’s never BEEN before...","shock","","shot:close"],
+	["wick","What do I do with it?","scared","","shot:high"],
 	["nettle","Whatever you like. That is generally the idea.","soft"],
 	["hero","( The hand goes home. Tuesday ends, the way a good day does, all at once and with everybody still talking. )","soft","","picture:gold"],
-	["hero","( And one minute later, there is still somebody on your shoulder. )","happy"]],
+	["hero","( And one minute later, there is still somebody on your shoulder. )","happy","","picture:;shot:hero;lit"]],
 
 "epilogue_back":[
 	["nettle","Wednesday. Hm. Overrated.","proud"],
