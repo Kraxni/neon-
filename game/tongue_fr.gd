@@ -1877,6 +1877,5 @@ const LINES = {
 	"Stand on a clean square":"Mets-toi sur une case claire",
 	"Beat its company first":"Bats d’abord ses alliés",
 	"Out of breath. Hit it now!":"À bout de souffle. Frappe !",
-	"Now!":"Maintenant !",
 	"Not yet":"Pas encore",
 	"Out of breath":"Essoufflé",}

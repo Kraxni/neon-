@@ -559,6 +559,7 @@ func toast():
 	if game.saga.active and is_instance_valid(game.saga.boss) and game.mode=="play":
 		x = 48+w*.5
 		lift = 389 if game.saga.bark_time<=0 else 319
+		if game.saga.scored(): lift -= 44
 	band(Vector2(x,579-lift),w,36,GLASS,16)
 	words(game.message,Vector2(x,586-lift),19,PAPER)
 

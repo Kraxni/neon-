@@ -155,7 +155,6 @@ func tire():
 	foe.tell.hide()
 	foe.trace.hide()
 	var top = foe.position+Vector3.UP*2.2
-	game.battle.numbers.append({"pos":top+Vector3.UP*1.4,"text":"Now!","life":1.2,"strong":true})
 	game.sound.cue_at("answer",foe.position,.74,-5)
 	game.flair.add(game.flair.RING,top,"8ef6ff",.7,.5,Vector3.ZERO,5.0,0)
 	game.flair.puff(foe.position,12,3.6,"f2e6da",.7)

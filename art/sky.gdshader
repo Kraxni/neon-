@@ -23,13 +23,14 @@ float noise(vec2 p){
 }
 // Round heads packed side by side, the way a cauliflower grows.
 float puffs(vec2 p) {
-	vec2 i = floor(p), f = fract(p); float best = 0.0;
+	// Heads melt into one another; a hard maximum would draw scales.
+	vec2 i = floor(p), f = fract(p); float all = 0.0;
 	for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
 		vec2 c = vec2(float(x),float(y)); float h = hash(i+c);
 		vec2 q = c+vec2(h,fract(h*17.3))-f;
-		best = max(best,1.0-dot(q,q)*(1.05+.7*fract(h*5.1)));
+		all += exp(6.0*max(-.6,1.0-dot(q,q)*(1.15+1.1*fract(h*5.1))));
 	}
-	return max(best,0.0);
+	return clamp(log(all)/6.0,0.0,1.15);
 }
 // Big soft heads first, small ones only along the rim, and nothing smaller.
 float heap(vec2 p) {
@@ -67,8 +68,6 @@ vec3 weather(vec3 d) {
 		float lit = smoothstep(-.10,.13,n-heap(uv+to_sun*.6));
 		vec3 cloud = mix(shade,light,smoothstep(0.0,1.0,lit*.75+.35*smoothstep(.0,.22,n-edge+.24)));
 		cloud += lamp*pow(near,8.0)*.30;
-		// A bright seam where the edge is thin.
-		cloud = mix(cloud,light,(1.0-smoothstep(.0,.06,n-edge+.23))*.7);
 		col = mix(col,cloud,body*smoothstep(.015,.16,y)*(1.0-smoothstep(.55,1.0,y)*.6)*.94);
 	} else {
 		// A slow sea of them, two layers deep, melting into the haze far away.

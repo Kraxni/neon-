@@ -35,7 +35,7 @@ func piece(parent,name,p,size,rot=Vector3.ZERO):
 func busy(): return not hands.is_empty() or acts.any(func(a): return not a.get("spent",false))
 
 func perform(what):
-	if not told:
+	if not told and not game.saga.scored():
 		told = true
 		game.shout(HINTS[what],2.6)
 	match what:

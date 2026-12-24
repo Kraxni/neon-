@@ -653,6 +653,10 @@ func settle_up(part):
 
 # Hearts from clever tricks. In a ring they come now and then, not all the time.
 var tonic_rest = 0.0
+# Is the champion in the ring playing from a score everybody can read?
+func scored():
+	return is_instance_valid(boss) and boss.guardian!=null and boss.guardian.scored
+
 func tonic():
 	if active and arena:
 		if tonic_rest>0 or game.health>=game.max_hearts(): return false
