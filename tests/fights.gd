@@ -247,11 +247,16 @@ func crown():
 	var late = foe(9,3,-3,true)
 	check(late.elite and late.hp>plain.hp*1.7,"a crowned foe has the stamina for it")
 	late.state = "tell"
-	late.interrupt()
-	check(late.state=="tell","it does not flinch at one blow")
-	late.interrupt()
-	late.interrupt()
+	late.interrupt(true)
+	check(late.state=="tell","it does not flinch at one answer")
+	late.interrupt(true)
+	late.interrupt(true)
 	check(late.state!="tell","the third one tells")
+	plain.state = "tell"
+	plain.interrupt()
+	check(plain.state=="tell","a sword does not stop a blow that is on its way")
+	plain.interrupt(true)
+	check(plain.state=="rest","a parry does")
 	late.take_hit(int(late.maximum*.6),late.affinity,Vector3.ZERO)
 	check(late.furious,"half way down it starts to hurry")
 	var purse = g.saga.wallet
