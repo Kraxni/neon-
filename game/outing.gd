@@ -400,6 +400,7 @@ func show():
 	fresh = wardrobe(saga).filter(func(i): return not i in had)
 	game.battle.clear()
 	saga.bark_time = 0
+	game.sound.speech.hush()
 	game.mode = "result"
 	game.slot = 0
 	saga.save()

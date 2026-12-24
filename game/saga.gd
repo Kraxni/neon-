@@ -112,6 +112,8 @@ var after = Callable()
 var bark_text = ""
 var bark_who = "wick"
 var bark_time = 0.0
+# Letters a second.
+var reveal = 48.0
 var bark_rest = 0.0
 var cutting = Callable()
 var picture = ""
@@ -221,6 +223,7 @@ func neutral():
 
 func enter(index,resume=false):
 	bark_time = 0
+	game.sound.speech.hush()
 	picture = ""
 	mood_music = ""
 	held = 0
@@ -304,6 +307,7 @@ func close():
 	boss = null
 	flight = null
 	bark_time = 0
+	game.sound.speech.hush()
 	if wick: wick.hide()
 	game.spirit.spark.show()
 	game.camera.obstacles = game.island.blocks
@@ -859,19 +863,30 @@ func asking(): return game.mode=="talk" and line<lines.size() and lines[line] is
 func options():
 	return lines[line].options.filter(func(q): return q[1]!="end:gold" or not has("tried"))
 
-func words():
+func words(): return filled(Tongue.of(plain_text()))
+
+func plain(): return filled(plain_text())
+
+func plain_text():
 	var item = lines[line]
-	var text = Tongue.of(item.ask if item is Dictionary else item[1])
+	return item.ask if item is Dictionary else item[1]
+
+func filled(text):
 	return text.replace("{total}",str(minute())).replace("{letters}",str(2*page.bits(letters))) if "{" in text else text
 
 func begin_line():
 	shown = 0
+	reveal = 48.0
 	if asking():
+		game.sound.speech.hush()
 		game.slot = 0
 		direction.frame(lines[line],"hero")
 		game.sound.cue("chime",1.5,-19)
 		return
 	var item = lines[line]
+	var said = game.sound.speech.say(item[0],plain())
+	# The words keep just ahead of the voice, so that no joke is read early.
+	if said>0: reveal = clampf(words().length()/(said*.72),17.0,48.0)
 	if item.size()>4:
 		for cue in item[4].split(";"): stage_cue(cue)
 	direction.frame(item,item[0])
@@ -888,7 +903,7 @@ func begin_line():
 		world.props.back().passing = true
 		f = figure(item[0])
 	if f:
-		f.talking = minf(3.4,item[1].length()*.028)
+		f.talking = said if said>0 else minf(3.4,item[1].length()*.028)
 		f.mood = item[2] if item.size()>2 else ""
 		f.pose = direction.hands(item)
 	page.portrait(item[0])
@@ -1017,6 +1032,7 @@ func skip_scene():
 
 func end_scene():
 	lines = []
+	game.sound.speech.hush()
 	direction.finish()
 	picture = ""
 	mood_music = ""
@@ -1039,14 +1055,18 @@ func end_scene():
 
 func bark(who,text,duration=4.2):
 	if bark_rest>0 or not active or game.mode!="play": return
+	# A cheer never talks over somebody who is explaining something.
+	if bark_time>0 and (text in Script_.CHEERS or text in Script_.PARRIES): return
 	if who=="wick" and not wick_here(): return
 	bark_who = who
 	bark_text = Tongue.of(text)
-	bark_time = duration
+	var said = game.sound.speech.say(who,text,1.0)
+	bark_time = maxf(duration,said+.6) if said>0 else duration
 	bark_rest = 2.0
 	page.portrait(who)
 	var f = figure(who)
-	if f: f.talking = 1.8
+	if f: f.talking = maxf(1.8,said)
+	if said>0: return
 	for i in 2: get_tree().create_timer(.12*i).timeout.connect(func(): game.sound.story.say(who,-13+game.sound.gain_db(game.sound.effects_level)))
 
 func figure(who):
@@ -1071,8 +1091,8 @@ func talk_tick(dt):
 	var who = "hero" if asking() else lines[line][0]
 	var was = int(shown)
 	notice_time = maxf(0,notice_time-dt)
-	shown = minf(text.length(),shown+dt*48)
-	if int(shown)/3!=was/3 and shown<text.length() and text[int(shown)]!=" ":
+	shown = minf(text.length(),shown+dt*reveal)
+	if not game.sound.speech.speaking() and int(shown)/3!=was/3 and shown<text.length() and text[int(shown)]!=" ":
 		game.sound.story.say(who,-15+game.sound.gain_db(game.sound.effects_level))
 	world.tick(dt)
 	tick_wick(dt)
@@ -1252,7 +1272,7 @@ func tick(dt):
 	tick_wick(dt)
 	tick_cuts(dt*flow())
 	spills.tick(dt*flow())
-	if banter_wait>0 and arena==null:
+	if banter_wait>0 and arena==null and bark_time<=0:
 		banter_wait -= dt
 		var talk = Script_.BANTER.get(level,[])
 		if banter_wait<=0 and banter<talk.size():

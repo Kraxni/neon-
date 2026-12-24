@@ -680,6 +680,7 @@ const LINES = {
 	"You said I could keep the last one. You said she looked like a friend. A.":"Vous aviez dit que je pourrais garder la dernière. Vous aviez dit qu’elle ressemblait à une amie. A.",
 	"To Tuesday":"À mardi",
 	"There is a nail for you. There has always been a nail for you. I could not take it out. A.":"Il y a un clou pour toi. Il y a toujours eu un clou pour toi. Je n’ai pas pu l’enlever. A.",
+	"You are a few seconds short. I counted twice, and got two answers.":"Il vous manque quelques secondes. J’ai compté deux fois, et obtenu deux réponses.",
 	"That teapot is an ISLAND. Somebody’s having a very big breakfast.":"Cette théière est une ÎLE. Quelqu’un prend un très gros petit-déjeuner.",
 	"Don’t look down. I looked down. It’s just more six o’clock.":"Ne regarde pas en bas. J’ai regardé. C’est encore six heures, en plus grand.",
 	"Do you hum? You’re humming. I know that one. How do I know that one?":"Tu fredonnes ? Tu fredonnes. Je la connais, celle-là. Comment ça se fait que je la connais ?",
@@ -1861,4 +1862,6 @@ const LINES = {
 	"Left stick: nova!":"Stick gauche : nova !",
 	"That one is for player one":"Ça, c’est pour le joueur 1",
 	"THERE you are! Everybody, this is Dally. Dally was invited to yesterday.":"TE voilà ! Tout le monde, voici Dally. Dally était invité à hier.",
-	"Element":"Élément",}
+	"Element":"Élément",
+	"Voices":"Voix",
+	"How loudly people talk. At nought they mumble, and you read.":"Le volume des voix. À zéro, les personnages marmonnent et tu lis.",}

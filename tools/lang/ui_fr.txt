@@ -1187,3 +1187,5 @@ Left stick: nova! => Stick gauche : nova !
 That one is for player one => Ça, c’est pour le joueur 1
 THERE you are! Everybody, this is Dally. Dally was invited to yesterday. => TE voilà ! Tout le monde, voici Dally. Dally était invité à hier.
 Element => Élément
+Voices => Voix
+How loudly people talk. At nought they mumble, and you read. => Le volume des voix. À zéro, les personnages marmonnent et tu lis.

@@ -596,8 +596,8 @@ func settings():
 		if label.size()<2:
 			for k in 3: diamond(p+Vector2(196+k*20,0),4,NIGHT if bright else accent)
 			continue
-		if id in [o.MUSIC,o.NOISES]:
-			var level = game.sound.music_level if id==o.MUSIC else game.sound.effects_level
+		if id in o.MIXES:
+			var level = o.volume(id)
 			for k in 4:
 				var q = p+Vector2(30+k*25,0)
 				band(q,24,9,(NIGHT if bright else accent) if k<level else Color("5c5b7388"),4)

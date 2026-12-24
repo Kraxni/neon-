@@ -1028,6 +1028,8 @@ func conclusions():
 	want = {}
 
 func finish():
+	# Past thirty falls Wick is allowed to mumble the figure.
+	check(g.sound.speech.unread.keys().filter(func(q): return not RegEx.create_from_string("\\d").search(q)).is_empty(),"somebody has no voice for: "+str(g.sound.speech.unread.keys()))
 	print("%d checks, %d failed"%[checks,failed])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	quit(int(failed>0))

@@ -1012,9 +1012,9 @@ func _unhandled_input(e):
 				slot = index
 				var id = options.rows()[index]
 				if id==options.REBIND: return activate(choices[index])
-				if id in [options.MUSIC,options.NOISES] and e.position.x>=652 and e.position.x<=762:
+				if id in options.MIXES and e.position.x>=652 and e.position.x<=762:
 					var volume = clampi(roundi((e.position.x-656)/25.0),0,4)
-					change_setting(id,volume-(sound.music_level if id==options.MUSIC else sound.effects_level))
+					change_setting(id,volume-options.volume(id))
 				else: change_setting(id,-1 if e.position.x>732 and e.position.x<856 else 1)
 				sound.cue("shift",1.11,-16)
 			elif index>=0 and index<choices.size(): activate(choices[index])

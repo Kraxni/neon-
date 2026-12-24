@@ -679,3 +679,4 @@ To the scissors => Aux ciseaux
 You said I could keep the last one. You said she looked like a friend. A. => Vous aviez dit que je pourrais garder la dernière. Vous aviez dit qu’elle ressemblait à une amie. A.
 To Tuesday => À mardi
 There is a nail for you. There has always been a nail for you. I could not take it out. A. => Il y a un clou pour toi. Il y a toujours eu un clou pour toi. Je n’ai pas pu l’enlever. A.
+You are a few seconds short. I counted twice, and got two answers. => Il vous manque quelques secondes. J’ai compté deux fois, et obtenu deux réponses.

@@ -191,6 +191,20 @@ Dally comes from the same script as the first hero: `tools/spirit_rig.py` with `
 
 `tests/duo.gd` checks joining, leaving, helping up, falling and shared blows. `tests/story.gd -- --hour=N --two` plays an hour again with the second hero present.
 
+### Voices
+
+`game/speech.gd` says every line that has a recording. `audio/voices` holds one bank for each language and person: a table of contents, then the takes in Ogg Vorbis. A line is found by the MD5 of `who|English words`, so changing a line in English or French means recording it again, and `tests/voices.gd` names the ones that are out of date. Lines without a take fall back to the six syllables of `story_sound.gd`.
+
+```
+godot --headless --path . -s tools/voices/lines.gd -- lines.json
+MODELS=<folder> python3 tools/voices/perform.py act lines.json takes/
+python3 tools/voices/perform.py pack lines.json takes/
+```
+
+`act` skips lines that already have a take. It performs each line with the pace, pitch and liveliness of its mood, has Whisper write down what it hears, and tries again up to three times when that differs from the script. For an actor, save the recordings as `takes/<language>_<key>.wav`, with the keys from `lines.json`, and run `pack` alone. The table of contents also carries an outline of the mouth, one shape for every twentieth of a second.
+
+The hero only thinks, in brackets, and is never read aloud. Prices are left out of what the shop says.
+
 ### Text in two languages
 
 Text in the code is English. `tools/lang/story_fr.txt` and `tools/lang/ui_fr.txt` hold one `English => French` pair per line, and `python3 tools/lang/build.py` turns them into `game/tongue_fr.gd`. New text needs a pair in one of them.

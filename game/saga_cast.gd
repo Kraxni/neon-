@@ -3,6 +3,9 @@ extends RefCounted
 ## face shares the same joints, so moods and speech work on all of them.
 const CLAY = preload("res://art/clay.gdshader")
 const SURFACES = preload("res://art/surfaces.png")
+const Speech = preload("res://game/speech.gd")
+# How far the jaw drops for each shape of the mouth.
+const WIDE = {"rest":0.0,"grin":.35,"round":.65,"open":1.0}
 const NAMES = {"wick":"Wick","bombazine":"Bombazine","nettle":"Dame Nettle","tock":"Tock","vesper":"The Evening","almanac":"Miss Almanac","morning":"The Morning","hero":"You","shadow":"A Shadow"}
 const TITLES = {"wick":"A very important spark","bombazine":"Explorer (not lost)","nettle":"Champion of Noon","tock":"Clock, mostly accurate","vesper":"Collector of the last light","almanac":"Keeper of the Calendar","morning":"Early, always","shadow":"Forty years late"}
 const TINT = {"wick":"ffcf5c","bombazine":"7fd4ff","nettle":"a8ed80","tock":"ffa766","vesper":"cf9dff","almanac":"ff7f94","morning":"ffd9a8","hero":"fff2cd","shadow":"b9a6ff"}
@@ -54,6 +57,7 @@ class Figure extends Node3D:
 	var meshes = []
 	var clock = 0.0
 	var talking = 0.0
+	var jaw = 0.0
 	var bounce = .035
 	var turn = true
 	var mood = ""
@@ -123,7 +127,10 @@ class Figure extends Node3D:
 		if still: return
 		clock += dt
 		talking = maxf(0,talking-dt)
+		var lips = Speech.lips(who)
+		if lips!="": talking = maxf(talking,.3)
 		var speak = minf(1,talking*4)
+		jaw = lerpf(jaw,WIDE.get(lips,absf(sin(clock*13))*speak),1-exp(-dt*26))
 		var m = load("res://game/saga_cast.gd").MOODS.get(mood,[0.0,0.0,1.0,"rest",0.0,0.0])
 		felt = felt.lerp(Vector4(m[0],m[1],m[2],m[4]),1-exp(-dt*9))
 		tilt = lerpf(tilt,m[5],1-exp(-dt*7))
@@ -148,7 +155,8 @@ class Figure extends Node3D:
 			brows[i].position.y = rest[String(brows[i].name)].y+felt.y+.012*speak*sin(clock*4.4)-.02*blink
 			reach[i] = reach[i].lerp(gesture(speak)[i],1-exp(-dt*8))
 			limbs[i].rotation = reach[i]+Vector3(.03*breath,0,s*.022*breath)
-		if speak>.1 and talking>.12:
+		if lips!="": say(m[3] if lips=="rest" else lips)
+		elif speak>.1 and talking>.12:
 			var beat = int(clock*10.5)
 			say(["open","round","rest","open","grin","round","open","rest"][(beat*5+who.length()+beat/3)%8])
 		else: say(m[3])
@@ -162,7 +170,7 @@ class Figure extends Node3D:
 				joints.key.rotation.z = clock*(4.5 if mood in ["shock","scared"] else 1.4)
 				joints.hand_m.rotation.z = -clock*.5
 				joints.hand_h.rotation.z = -clock*.5/12
-				joints.jaw.rotation.x = .38*speak*absf(sin(clock*13))
+				joints.jaw.rotation.x = .38*jaw
 			"vesper","morning":
 				for i in 2:
 					var cape = joints["cape_"+["l","r"][i]]
