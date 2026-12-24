@@ -620,7 +620,7 @@ func benchmark():
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for scenario in range(5):
 		game.low = scenario==2
-		game.video()
+		game.options.picture()
 		region(0 if scenario==0 else 3,false)
 		if scenario==3:
 			game.battle.clear()
