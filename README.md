@@ -6,7 +6,9 @@ A small spirit follows a lost sky ray through five floating islands. Wake the be
 
 ## The Missing Tuesday
 
-The first entry on the title screen is a full story of its own. Yesterday was Monday and today is Wednesday. There is a day missing, and only a small spark called Wick seems to mind. Hour by hour the two of you climb back into it, to find out who took it, and why your hands know the way.
+The game opens on a full story of its own. Yesterday was Monday and today is Wednesday. There is a day missing, and only a small spark called Wick seems to mind. A week with a hole in it does not hold: people lose the ends of their sentences first, then each other, and by Sunday night there will be nobody left to notice. Hour by hour you climb back into the day, to find out who took it, and why your hands know the way.
+
+![The front page, which changes with the story](docs/story_title.jpg)
 
 ![Some of the people you meet](docs/story_cast.jpg)
 
@@ -19,6 +21,7 @@ The hours of the lost day have become places. There are seven of them, from Six 
 ![The Waiting Room, with a door for every hour](docs/story_hub.jpg)
 
 - **Company.** Wick keeps a list of every time you nearly die. Bombazine is an explorer who is certainly not lost. Dame Nettle is a tortoise and the best duelist at noon. Tock is a very accurate clock, twice a day. The Evening collects the last light. Miss Almanac would like a word about the paperwork.
+- **Ring for a friend.** Good fighting warms a small bell: blows, parries, last-moment dodges, foes sent home. When it is warm, press Z or D-pad left and somebody steps out of a door in the middle of the fight. Dame Nettle takes two blows for you and answers for them. Tock holds the minute back by the sleeve. Bombazine goes straight through everybody, twice, and leaves you a parcel. The Evening puts the light out, and nobody can find you. Miss Almanac cuts out whatever they were about to do. Choose who comes from the pause menu.
 - **Four weapons.** Strike with left click, H or pad X, and cast with right click or J. Each element has its own weapon, earned hour by hour: the Bellblade for Fire, the spear High Tide for Water, the hammer The Long Nap for Nature and the paired Second Hands for Wind. Changing element changes weapon, even in the middle of a combo. Hold the strike or press G for the weapon's art. **Settings → Story mouse** brings back the classic buttons.
 - **Fighting well.** Dash and strike to thrust, strike in the air to plunge and bounce back up off whatever you hit, and strike just as a blow lands to parry. Launch, juggle and finish dazed enemies. Varied hits raise your rank from On Time to Timeless.
 - **One at a time.** Enemies take turns. Only one of them attacks at any moment, and it always shows where it will land first. In return a mistake costs you: a heavy blow takes two hearts, and hearts come back only when you earn them.
@@ -38,6 +41,8 @@ The hours of the lost day have become places. There are seven of them, from Six 
 - **The Small Hours.** Restore three hours and a new card appears on the board: twelve short rounds in one night. Lost hearts stay lost. After each round you keep one of three favours, so no two nights go the same way.
 - **The album.** Everybody you have met and everything you have fought, on a turntable, with what it does and what beats it. Encores and mastered enemies are marked there.
 - **Take a picture.** Pause → Take a picture stops the world and hands you the camera. There are poses, borders and six kinds of paper. Pictures are saved in your Pictures folder.
+
+![Bombazine, with a special delivery](docs/story_bell.jpg)
 
 ![The notice board](docs/story_board.jpg)
 
@@ -82,9 +87,9 @@ To run from source in the Godot editor, follow these steps.
 
 1. Open the folder containing `project.godot` and this README.
 2. Open **Godot 4.8 Standard**. In Project Manager, open Elementa from that folder or choose **Import** and select its `project.godot`.
-3. Let the import finish, then press **F5** and choose **Begin journey**. No plugins, API keys or paid assets are needed.
+3. Let the import finish, then press **F5** and choose **New story**. No plugins, API keys or paid assets are needed. The older game is kept under **Bonus: the first journey**.
 
-Hold the left mouse button to cast at nearby husks. Approach the lantern marked with a flame, then press **F**. Light both lanterns and clear the husks to open the first bridge. Crossing to the Copper Baths unlocks Water.
+In the first journey, hold the left mouse button to cast at nearby husks. Approach the lantern marked with a flame, then press **F**. Light both lanterns and clear the husks to open the first bridge. Crossing to the Copper Baths unlocks Water.
 
 ## Controls
 
@@ -105,6 +110,7 @@ Hold the left mouse button to cast at nearby husks. Approach the lantern marked 
 | Weapon art | Hold the strike button, or G |
 | Rotate or tilt camera | In the story, just move the mouse. Elsewhere, drag with the right mouse button, or turn with Q/E (A/E on AZERTY) |
 | Zoom or reset the camera | Wheel or C |
+| Ring for a friend (story) | Z / D-pad left |
 | Map and fast travel (classic) / hold the minute (story) | V / pad Back |
 | Elemental mastery and dye | P or D-pad right |
 | Pause and settings | Esc |
@@ -174,6 +180,8 @@ godot --headless --script tests/fights.gd
 godot --headless --script tests/tricks.gd
 godot --headless --script tests/outings.gd
 godot --headless --script tests/duo.gd
+godot --headless --script tests/tale.gd
+godot --headless --script tests/company.gd
 godot --headless --script tests/options.gd
 godot --windowed --resolution 1280x720 --script tests/showcase.gd
 ```

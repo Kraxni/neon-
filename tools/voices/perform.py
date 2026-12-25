@@ -82,17 +82,41 @@ def band(x,lo,hi): return sosfilt(butter(2,[lo,hi],'band',fs=SR,output='sos'),x)
 def room(x,seconds,wet,seed=3):
     n=int(seconds*SR); x=np.asarray(x,'float64'); r=np.random.default_rng(seed).normal(0,1,n)*np.exp(-np.arange(n)/n*6.5); r=band(r,250,4200); r/=np.sqrt((r**2).sum())
     y=np.concatenate([x,np.zeros(n)]); z=fftconvolve(x,r); y[:len(z)]+=wet*z; return y
-def breathe(x):
-    # The reader hurries from one sentence into the next. A joke needs the gap.
-    h=SR//100; e=np.sqrt((x[:len(x)//h*h].reshape(-1,h)**2).mean(1)); quiet=e<.04*np.percentile(e,95); out=[]; at=i=0
+def breathe(x,more=0):
+    # The reader hurries from one sentence into the next. A joke needs the gap,
+    # and the last gap needs a little more.
+    spots=[]; h=SR//100; e=np.sqrt((x[:len(x)//h*h].reshape(-1,h)**2).mean(1)); quiet=e<.04*np.percentile(e,95); out=[]; at=i=0
     while i<len(quiet):
         j=i
         while j<len(quiet) and quiet[j]: j+=1
-        if j-i>=14 and i>0 and j<len(quiet): mid=(i+j)//2*h; out+=[x[at:mid],np.zeros(int(min(.32,(j-i)/100*.55)*SR),x.dtype)]; at=mid
+        if j-i>=14 and i>0 and j<len(quiet): mid=(i+j)//2*h; out+=[x[at:mid],np.zeros(int(min(.32,(j-i)/100*.55)*SR),x.dtype)]; at=mid; spots.append(len(out)-1)
         i=max(j,i+1)
+    if spots and more: out[spots[-1]]=np.zeros(len(out[spots[-1]])+int(more*SR),x.dtype)
     return np.concatenate(out+[x[at:]])
+# Seconds of nothing after each kind of ending, and a little more before the last word.
+GAP={'.':.26,'!':.20,'?':.36,'…':.52}
+def phrases(text,least):
+    # Each sentence is thought of separately, but the reader mumbles when he is
+    # given only a word or two: short ones are read together with a neighbour.
+    out=[]
+    for q in re.split(r'(?<=[.!?…])\s+',text.strip()):
+        if out and (len(out[-1].split())<least or len(q.split())<least): out[-1]+=' '+q
+        else: out.append(q)
+    return out
+def deliver(k,text,lang,manner,pace,accent,least=6):
+    # Reads a line a thought at a time, and leaves the joke room to land.
+    parts=phrases(text,least); out=[]
+    for i,q in enumerate(parts):
+        end=i==len(parts)-1; loud=sum(c.isupper() for c in q)>.6*max(1,sum(c.isalpha() for c in q)) and len(q)>3
+        x,_=k.create(spoken(q,lang),voice=manner,speed=pace*(.96 if loud or i and end else 1),lang=accent,trim=False)
+        on=np.flatnonzero(np.abs(x)>.012*np.abs(x).max()); x=x[max(0,on[0]-SR//18):on[-1]+SR//14].copy(); n=min(len(x)//2,SR//80)
+        x[:n]*=np.linspace(0,1,n,dtype=x.dtype); x[-n:]*=np.linspace(1,0,n,dtype=x.dtype)
+        out.append(breathe(x,.14 if end and len(re.findall(r'[.!?…]\s',q)) else 0)*(1.3 if loud else 1))
+        if not end:
+            last='…' if q.rstrip('”"’» )').endswith(('…','...')) else q.rstrip('”"’» )')[-1:]
+            out.append(np.zeros(int((GAP.get(last,.26)+.12*(i==len(parts)-2))/pace*SR),x.dtype))
+    return np.concatenate(out)
 def shape(x,who,mood):
-    x=breathe(x)
     import parselmouth
     from parselmouth.praat import call
     _,size,hz,move,_=CAST[who]; _,p,lively,db=MOOD[mood]
@@ -124,13 +148,14 @@ def shape(x,who,mood):
     w=y[:len(y)//480*480].reshape(-1,480); e=np.sqrt((w**2).mean(1)); e=e[e>.15*e.max()]
     y=y/np.sqrt((e**2).mean())*10**((-19+db)/20)
     return .97*np.tanh(y/.97*1.0) # rounds off the few peaks above the ceiling
-TAKES=((1,0),(.92,0),(.95,.2),(.86,.3))
+# slower, more of the French mouth, and the fewest words read on their own
+TAKES=((1,0,6),(.97,0,99),(.92,.15,4),(.86,.3,99))
 def perform(k,hear,row,lang,takes=TAKES):
-    who,text=row['who'],spoken(row[lang],lang); name,_,_,_,pace=CAST[who]; best=None
+    who,text=row['who'],row[lang]; name,_,_,_,pace=CAST[who]; best=None
     tune,mouth=LENT.get(who,(.5,.3))
-    for take,(bend,more) in enumerate(takes):
-        x,_=k.create(text,voice=style(k,name,lang,min(1,tune+more),min(1,mouth+more)),speed=pace*(.94 if lang=='fr' else 1)*MOOD[row['mood']][0]*bend,lang='fr-fr' if lang=='fr' else ('en-gb' if name[0]=='b' else 'en-us'),trim=False)
-        y=shape(x,who,row['mood']); heard=hear(y,lang); bad=misheard(text,heard,lang)
+    for take,(bend,more,least) in enumerate(takes):
+        x=deliver(k,text,lang,style(k,name,lang,min(1,tune+more),min(1,mouth+more)),pace*(.94 if lang=='fr' else 1)*MOOD[row['mood']][0]*bend,'fr-fr' if lang=='fr' else ('en-gb' if name[0]=='b' else 'en-us'),least)
+        y=shape(x,who,row['mood']); heard=hear(y,lang); bad=misheard(spoken(text,lang),heard,lang)
         if best is None or bad<best[1]: best=(y,bad,heard,take)
         if bad<.12: break
     return best
@@ -142,7 +167,7 @@ def again(lines,out,part,only):
             was=json.load(open(f"{out}/{l}_{r['key']}.txt"))
             if was[1]>.12 or was[3]!=r[l]: poor.append((r,l,was[1] if was[3]==r[l] else 9))
     for row,lang,was in poor[i::n]:
-        y,bad,heard,take=perform(k,hear,row,lang,[(b,m) for m in(0,.15,.3) for b in(.97,.88,.8)]); print(row['who'],lang,was,'->',round(bad,2),'|',row[lang],'|',heard,flush=True)
+        y,bad,heard,take=perform(k,hear,row,lang,[(b,m,n) for m,n in((0,99),(.15,5),(.3,99)) for b in(.97,.88,.8)]); print(row['who'],lang,was,'->',round(bad,2),'|',row[lang],'|',heard,flush=True)
         if bad<was: save(out,row,lang,y,bad,heard,take)
 def save(out,row,lang,y,bad,heard,take):
     path=f"{out}/{lang}_{row['key']}"; sf.write(path+'.wav',y,SR,subtype='PCM_16')

@@ -51,6 +51,7 @@ var legs = 0
 var flank = 1.0
 var beat = 0.0
 var hidden = null
+var faint = 0.0
 var waiting = []
 var said = {}
 var dusked = false
@@ -132,6 +133,7 @@ func come(name,last=false):
 	node.rotation.y = atan2(aim.x,aim.z)
 	node.pose = "still"
 	node.reset_physics_interpolation()
+	faint = 0.0
 	hidden = saga.figure(who)
 	if hidden==node or not is_instance_valid(hidden): hidden = null
 	if hidden: hidden.hide()
@@ -263,8 +265,9 @@ func tick(dt):
 		return
 	if not is_instance_valid(node) or saga.arena==null and part!="leave":
 		# The last foe went down while somebody was still busy.
-		if is_instance_valid(node): away()
-		else: return dismiss()
+		if not is_instance_valid(node): return dismiss()
+		if here("bombazine"): deliver() # a parcel is a parcel
+		else: away()
 	since += dt
 	age += dt
 	match part:
@@ -291,6 +294,17 @@ func tick(dt):
 	if is_instance_valid(node):
 		if aim.length()>.1: node.rotation.y = lerp_angle(node.rotation.y,atan2(aim.x,aim.z),1-exp(-dt*16))
 		node.tick(dt)
+		thin(dt)
+
+# Anybody who does end up between you and the lens can be seen through.
+func thin(dt):
+	var gap = Map.flat(node.position-game.player.position)
+	var want = .88 if gap.dot(lens())>.1 and absf(gap.dot(across()))<1.9 and gap.length()<7 else 0.0
+	if faint==want: return
+	faint = move_toward(faint,want,dt*5)
+	for root in [node,door]:
+		if is_instance_valid(root):
+			for part_ in root.find_children("*","GeometryInstance3D",true,false): part_.set_instance_shader_parameter("veil",faint)
 
 func walk(to,speed,dt):
 	var gap = Map.flat(floored(to)-node.position)
@@ -423,12 +437,17 @@ func bombazine(dt):
 	if legs>=2:
 		aim = Map.flat(game.player.position-node.position).normalized()
 		node.pose = "offer"
-		if walk(game.player.position-aim*1.5,9,dt)<.6 or since>2.6: deliver()
+		if walk(beside(1.7,.7),9,dt)<.6 or since>2.6: deliver()
 		return
 	if goal==Vector3.ZERO or beat==0:
 		beat = 1.0
 		aim = Map.flat((mark().position if mark() else game.player.position+aim)-node.position).normalized()
 		goal = floored(node.position+aim*(13.0 if legs==0 else 11.0))
+		# He is a large gentleman. He runs behind you, not between you and the lens.
+		var near_side = Map.flat(goal-game.player.position).dot(lens())+1.2
+		if near_side>0:
+			goal = floored(goal-lens()*near_side)
+			aim = Map.flat(goal-node.position).normalized()
 	node.pose = "cheer"
 	var left = walk(goal,19,dt)
 	game.flair.puff(node.position,1,1.8)
@@ -447,6 +466,8 @@ func bombazine(dt):
 	legs += 1
 	beat = 0
 	touched = {}
+	# He hands it over from whichever side he has ended up on.
+	flank = 1.0 if Map.flat(node.position-game.player.position).dot(across())>=0 else -1.0
 	if legs==1: talk(1)
 
 func deliver():
@@ -552,7 +573,8 @@ func greet():
 	var fresh = ORDER.filter(func(q): return knows(q) and not "bell:"+q in saga.bonds)
 	if fresh.is_empty(): return
 	for q in fresh: saga.bonds.append("bell:"+q)
-	if chosen=="": chosen = fresh[0]
+	# Whoever is new comes first. The pause menu brings an old favourite back.
+	chosen = fresh.back()
 	charge = maxf(charge,.6)
 	if game.mode=="play": game.shout(saga.cast.NAMES[fresh.back()]+" will come when you ring",4.4)
 	saga.save()

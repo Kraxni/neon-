@@ -137,7 +137,10 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/pursuit.gd` | Chases, with a front that eats the platforms behind you |
 | `game/voyage.gd` | Fights on a deck that travels |
 | `game/stages.gd` | The floor pattern and the crowd round each arena |
-| `game/direction.gd` | Shots, light and gestures during conversations |
+| `game/direction.gd` | Shots and light during conversations |
+| `game/blocking.gd` | Where everybody stands, turns and looks during a scene, what they hold, and how those who listen react |
+| `game/company.gd` | The bell: who walks beside the hero and what each of them does in a fight |
+| `game/foyer.gd` | The front page: the Waiting Room as the open story left it |
 | `game/gravitas.gd` | Wind-up, blow and recovery for each champion attack |
 | `game/options.gd`, `game/tongue.gd` | Settings, difficulty terms and languages |
 | `game/saga_cast.gd`, `game/saga_hud.gd` | Character models, portraits and story pages |
@@ -173,6 +176,29 @@ Wagers, trials, encores and the Small Hours are all an `Outing`: a card of terms
 ### What nobody says
 
 The head of `game/saga_script.gd` holds what really happened on Tuesday. The scenes only ever show traces of it: ink on the fingers, a page cut out with a ruler, a hand that starts to wave. When you write a line, keep three rules. A clue is never explained in the scene that shows it. Nobody makes a speech about time. Capitals belong to Bombazine and to real shouting, not to Wick’s ordinary talk. `Script_.KEEPERS` still counts ten seconds for each person, but the scenes name what each of them kept, never the number.
+
+### Writing a scene
+
+A line is `[who, words, mood, pose, cue]`; the last three may be left out. A question is `{"ask": words, "options": [[label, tag, reply lines]]}`, and `{"if": tag, "say": lines}` or `{"unless": …}` plays only for those who chose it. Cues are joined with `;`:
+
+| Cue | Does |
+| --- | --- |
+| `shot:name`, `on:who` | Frames the line, or looks at somebody other than the speaker |
+| `go:who:where`, `face:who:whom` | Moves a figure to a mark, or turns it |
+| `pose:who:pose`, `react:who:mood[:pose]` | A gesture or a face for somebody who is not talking |
+| `hold:who:thing`, `pass:who` | Puts a prop in a hand, or hands it over |
+| `picture:name`, `dusk`, `dim`, `lit`, `shake`, `tear`, `back`, `snip`, `asleep`, `awake` | A drawn page, the light, the room and Wick |
+| `1.2~cue` | Any of these, that many seconds into the line |
+
+`tests/tale.gd` plays every scene once for every combination of earlier choices, in both languages, and checks that each tag a scene asks about can really have been earned. `tests/fights.gd` rejects a cue it does not know.
+
+### The bell
+
+`company.gd` knows the hour after which each friend will come (`SINCE`), what fills the bell and how long they stay. A visit is a few named steps, from `arrive` to the door closing behind them. Nobody takes a turn from the foes for it: `turns.gd` only asks whether the light is out. In the last fight they come unasked, one for each verse (`LAST_CALL`). `tests/company.gd` checks each friend in a real ring. Their badges come from `godot -s tools/faces.gd`, which photographs the models into `art/story/friends.webp`; run it again after changing a figure.
+
+### The front page
+
+`foyer.gd` builds the Waiting Room from the save that is open and puts a camera in front of three chairs. Who sits there, which doors stand open and whether the day has its name back all follow from `done` and `endings`. It is taken down before either game starts. The pages it stands behind are in `PAGES`.
 
 ### Smooth shapes
 
@@ -224,7 +250,7 @@ MODELS=<folder> python3 tools/voices/perform.py act lines.json takes/
 python3 tools/voices/perform.py pack lines.json takes/
 ```
 
-`act` skips lines that already have a take. It performs each line with the pace, pitch and liveliness of its mood, has Whisper write down what it hears, and tries again up to three times when that differs from the script. For an actor, save the recordings as `takes/<language>_<key>.wav`, with the keys from `lines.json`, and run `pack` alone. The table of contents also carries an outline of the mouth, one shape for every twentieth of a second.
+`act` skips lines that already have a take. It reads a line one sentence at a time and sets the pauses itself, with a longer one before the last sentence, because that is where the joke usually is. It performs each line with the pace, pitch and liveliness of its mood, has Whisper write down what it hears, and tries again up to three times when that differs from the script. For an actor, save the recordings as `takes/<language>_<key>.wav`, with the keys from `lines.json`, and run `pack` alone. The table of contents also carries an outline of the mouth, one shape for every twentieth of a second.
 
 The hero only thinks, in brackets, and is never read aloud. Prices are left out of what the shop says.
 
