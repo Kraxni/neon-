@@ -323,8 +323,7 @@ func close():
 	game.camera.duel = 0.0
 	game.camera.company = Vector3.ZERO
 	game.camera.spread = 0.0
-	game.camera.closeness = 0.0
-	game.camera.bow = 0.0
+	game.camera.tall = 0.0
 	game.chapter = 0
 	game.stage = 0
 	game.quiet = false
@@ -576,7 +575,7 @@ func arena_index():
 	return Map.STORY_BASE+maxi(0,world.arenas.find(arena)) if active else game.chapter
 
 # Tell the lens who is in the fight. Close foes weigh most; stragglers barely count.
-const TALL = {"The Evening":4.6,"Miss Almanac":5.0,"Dame Nettle":2.6,"The Overwinder":3.3,"The Hushkeeper":3.6,"Old Rush Hour":3.4,"The Unfiled":3.7}
+const TALL = {"The Evening":4.6,"Miss Almanac":5.0,"Dame Nettle":2.9,"The Overwinder":3.8,"The Hushkeeper":4.3,"Old Rush Hour":3.7,"The Unfiled":4.7}
 func frame_fight(facing_one):
 	var cam = game.camera
 	var sum = Vector3.ZERO
@@ -594,14 +593,8 @@ func frame_fight(facing_one):
 	cam.duel = 1.0 if weight>0 else 0.0
 	cam.company = sum/weight if weight>0 else Vector3.ZERO
 	cam.spread = clampf(wide-2.5,0,5)*(.55 if facing_one else 1.0)
-	cam.closeness = (.9 if facing_one else 0.0)*(1-cam.bow)
-	var need = 0.0
-	if facing_one:
-		var top = boss.position+Vector3.UP*TALL.get(boss.guardian.name_tag if boss.guardian else "",3.2)
-		if not cam.is_position_behind(top): need = clampf((168-cam.unproject_position(top).y*720.0/maxf(1,get_viewport().get_visible_rect().size.y))/70.0,-1,1)
-		else: need = -1.0
-	else: need = -1.0
-	cam.bow = clampf(cam.bow+need*game.get_physics_process_delta_time()*1.5,0,1)
+	cam.tall = TALL.get(boss.guardian.name_tag if boss.guardian else "",3.2) if facing_one else 0.0
+	if facing_one: cam.rival = Map.flat(boss.position-game.player.position)
 
 # --- Borrowed time --------------------------------------------------------
 # A lost heart hangs in the air for a moment. Land enough blows and it comes back.
@@ -1356,7 +1349,6 @@ func tick(dt):
 	direction.lights(dt)
 	see_out(dt)
 	var facing_one = is_instance_valid(boss) and boss.hp>0
-	game.camera.gaze = 1.05*smoothstep(1.5,7.0,Map.flat(boss.position-game.player.position).length()) if facing_one else 0.0
 	frame_fight(facing_one)
 	tick_owed(dt)
 	bark_time = maxf(0,bark_time-dt)
@@ -1431,10 +1423,15 @@ func act_boss(dt):
 	var spent = boss.guardian.open_now()
 	var idle = boss.guardian.watching
 	f.mood = "sad" if boss.dazed>0 or spent else ("proud" if idle else ("shock" if boss.stagger>0 or boss.stun>0 else ("angry" if boss.state!="sleep" else "proud")))
+	if "stoop" in f: f.stoop = .34
 	f.pose = "slump" if boss.dazed>0 or spent else ("cheer" if boss.state=="tell" else ("point" if boss.release>0 or boss.state=="charge" else ""))
 	f.talking = 0
 	f.tick(dt*2.0)
 	if not "reach" in f: return
+	# The ones with a face of their own gleam before a blow like anybody else.
+	var brink = smoothstep(.72,1.0,1-boss.timer/maxf(.01,boss.windup)) if boss.state=="tell" else 0.0
+	f.shine(maxf(clampf(boss.flash/.14,0,1),.26*brink*(.75+.25*sin(f.clock*17))))
+	game.flair.watch(boss,2.05*f.scale.y,.7,2.0)
 	var act = gravity_of
 	act.tick(boss,dt)
 	f.body.position = Vector3(0,f.body.position.y,0)+act.shift*act.weight

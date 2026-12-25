@@ -3,6 +3,9 @@ extends Camera3D
 ## company fits, and sets the hero low so whatever is in front stays in view.
 const DEFAULT_PITCH = 0.265
 const DEFAULT_RANGE = 7.45
+# Angles from the middle of the picture to where a fight has to fit.
+const FEET = .30
+const HEAD = .235
 var lead = Vector3.ZERO
 var focus = Vector3.ZERO
 var yaw = 0.0
@@ -15,8 +18,13 @@ var boom = DEFAULT_RANGE
 var distance = DEFAULT_RANGE
 var shake = 0.0
 var fov_boost = 0.0
-# How far the view has bowed to fit a tall opponent under the interface.
-var bow = 0.0
+# A champion in the ring: how tall it stands, where it is from the hero, and
+# how much of the framing is worked out from the two of them.
+var tall = 0.0
+var rival = Vector3.ZERO
+var standing = 0.0
+var there = Vector3.ZERO
+var stature = 3.2
 # Extra room so that two players fit.
 var wide = 0.0
 var framing = 0.0
@@ -30,12 +38,6 @@ var kick = Vector3.ZERO
 var kick_speed = Vector3.ZERO
 var squeeze = 0.0
 var preset = 0
-# How far the story wants to stand back: closer than the journey, and closer
-# still when blades are out.
-var closeness = 0.0
-# A champion stands taller than the hero, so the story looks up at one.
-var gaze = 0.0
-var upward = 0.0
 # Written by saga.gd: how much of a fight this is, where the company stands
 # from the hero, and how wide it is spread.
 var duel = 0.0
@@ -163,9 +165,27 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 	if helpful and not tracking and not snap: attend(dt,velocity)
 	lead = lead.lerp(anticipation,1-exp(-dt*5.8))
 	var stage = (crowd.limit_length(7)*.27+Vector3.FORWARD.rotated(Vector3.UP,yaw)*.95)*brawl
-	upward = lerpf(upward,gaze+.7*bow,1.0 if snap else 1-exp(-dt*3))
 	var close = 1.0-smoothstep(3.85,6.15,distance)
-	var center = ground+lead+stage+Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder+Vector3.UP*(1.74-.43*close+air*(.31+.25*close)+upward-.55*brawl)
+	var center = ground+lead+stage+Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder+Vector3.UP*(1.74-.43*close+air*(.31+.25*close)-.55*brawl)
+	var tip = orbit+(.107 if boss else .045*framing)+.15*brawl+.017*wide
+	var arm = reach+(1.8 if boss else framing*.94)+(.55+.42*room)*brawl+wide
+	standing = lerpf(standing,1.0 if tall>0 else 0.0,1.0 if snap else 1-exp(-dt*3.2))
+	if tall>0:
+		there = there.lerp(rival,1.0 if snap else 1-exp(-dt*4.5))
+		stature = lerpf(stature,tall,settle)
+	if standing>.002:
+		# Feet of the one above the lower panels, head of the other below the
+		# upper ones, whatever the distance between them.
+		var out = Vector3.FORWARD.rotated(Vector3.UP,yaw)
+		var side = Vector3.RIGHT.rotated(Vector3.UP,yaw)
+		var lean = orbit+.115+.017*wide
+		var low = tan(minf(1.35,lean+FEET))
+		var high = tan(lean-HEAD)
+		var back = clampf((stature+clampf(there.dot(out),0,15)*high)/(low-high),4.9,12.5)*maxf(1,reach/DEFAULT_RANGE)
+		var aside = side*((lead+stage).dot(side)+shoulder)
+		center = center.lerp(ground+aside+Vector3.UP*(back*(low-tan(lean))+air*.31),standing)
+		tip = lerpf(tip,lean,standing)
+		arm = lerpf(arm,back/cos(lean)+wide,standing)
 	var vertical = lerpf(focus.y,center.y,1.0 if snap else 1-exp(-dt*7))
 	focus = focus.lerp(center,spring)
 	focus.y = vertical
@@ -180,9 +200,9 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		var offset = (error+c*dt)*decay-error
 		angular_velocity = clampf((angular_velocity-response*c*dt)*decay,-6.2,6.2)
 		yaw += clampf(offset,-6.2*dt,6.2*dt)
-	pitch = lerpf(pitch,orbit+(.107-.09*minf(1,gaze) if boss else .045*framing)+.15*brawl-.21*bow+.017*wide,spring)
+	pitch = lerpf(pitch,tip,spring)
 	rotation = Vector3(-pitch,yaw,0) # Camera local +Z points toward the boom end.
-	boom = lerpf(boom,reach-closeness+(1.8 if boss else framing*.94)+(.55+.42*room)*brawl+1.3*bow+wide,1.0 if snap else 1-exp(-dt*3.2) if closeness>0 else spring)
+	boom = lerpf(boom,arm,1.0 if snap else 1-exp(-dt*3.2) if tall>0 else spring)
 	var safe = safe_range(focus,basis.z,boom)
 	if snap:
 		distance = safe

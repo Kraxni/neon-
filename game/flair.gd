@@ -3,8 +3,9 @@ extends Node3D
 ## afterimages, the cut of the blade and the last bow of a beaten foe.
 ## One mesh and one draw call carries all of the small things.
 const Map = preload("res://game/chart.gd")
-enum {PUFF,GLOW,STAR,RING,FLAME,BEAD,LEAF,CURL,CLOCK,INK,SPARK=10,LINE,WAVE=20,CRACK,STAIN,VINE}
+enum {PUFF,GLOW,STAR,RING,FLAME,BEAD,LEAF,CURL,CLOCK,INK,SPARK=10,LINE,CUT,BURST,DIZZY,WAVE=20,CRACK,STAIN,VINE,DIAL}
 const ROOM = 360
+const REACH = 6000.0
 const HOT = ["ff7a2e","35c4f0","86d83a","b99bff"]
 const PALE = ["ffd35a","c9f6ff","eaffa0","f3ecff"]
 const DEEP = ["d8391f","1478c8","2f9a4a","7a54d6"]
@@ -27,6 +28,7 @@ var power = 0.0
 var hush = 0.0
 var clock = 0.0
 var last_ring = 0.0
+var hand = 1.0
 
 func setup(world):
 	game = world
@@ -43,7 +45,8 @@ func setup(world):
 	bits.multimesh = m
 	add_child(bits)
 	dress(bits,"res://art/flair.gdshader")
-	bits.custom_aabb = AABB(Vector3(-900,-200,-900),Vector3(1800,400,1800))
+	# One mesh serves every hour, and the furthest rings are over a kilometre out.
+	bits.custom_aabb = AABB(Vector3.ONE*-REACH,Vector3.ONE*REACH*2)
 	cut = MeshInstance3D.new()
 	cut.mesh = cut_mesh
 	cut.extra_cull_margin = 6
@@ -153,6 +156,14 @@ func school(p,el,dir,scale=1.0):
 func hit(p,el,dir,heavy=false,crisp=false):
 	var s = 1.55 if heavy else 1.0
 	add(STAR,p,"fffdf0",.46*s,.10 if not heavy else .15,Vector3.ZERO,1.35,0)
+	# The sliver shows which way the blow went, one after another in a cross.
+	hand = -hand
+	var across = dir.cross(Vector3.UP).normalized() if Map.flat(dir).length()>.05 else Vector3.RIGHT
+	slit(p,across*hand+Vector3.UP*randf_range(.35,.75),HOT[el],1.75 if heavy else 1.15)
+	if heavy:
+		slit(p,across*-hand+Vector3.UP*.5,PALE[el],1.9)
+		add(BURST,p,HOT[el],1.05,.20,Vector3.ZERO,1.5,0)
+	elif crisp: add(BURST,p,Map.GOLD,.62,.16,Vector3.ZERO,1.45,0)
 	if (heavy or crisp) and clock-last_ring>.05:
 		last_ring = clock
 		add(RING,p,PALE[el],.35*s,.26,Vector3.ZERO,3.6,0)
@@ -161,6 +172,23 @@ func hit(p,el,dir,heavy=false,crisp=false):
 	school(p,el,dir,1.7 if heavy else .8)
 	flash(p+Vector3.UP*.7,HOT[el],1.3 if heavy else .7)
 	if heavy: puff(p-Vector3.UP*.7,2,2.2,"fff2e2",.34)
+
+func slit(p,way,tint,size=1.2,life=.15): add(CUT,p,tint,size*.42,life,way.normalized()*1.4,1.15,1.0,0,2.6)
+
+# Somebody steps out of an hour that is already over.
+func entrance(p,tint,size=1.0):
+	add(DIAL,p+Vector3.UP*.06,tint,1.45*size,.8,Vector3.ZERO,1.12,0)
+	add(GLOW,p+Vector3.UP*.8*size,tint,1.5*size,.34,Vector3.ZERO,.6,0)
+	for i in 9:
+		var a = TAU*i/9+randf()*.4
+		var out = Vector3(cos(a),0,sin(a))*randf_range(.35,1.05)*size
+		add(LINE,p+out,"fff3dc" if i%2 else tint,.045*size,randf_range(.26,.46),Vector3.UP*randf_range(3.5,7.0),.5,1.2,0,8)
+
+# Round and round the head of a champion that has run out of breath.
+func dizzy(p,wide,size=.17):
+	for k in 5:
+		var a = clock*3.4+k*TAU/5
+		add(DIZZY,p+Vector3(cos(a)*wide,.16*sin(a*2.0),sin(a)*wide),"ffd23e" if k%2 else "fff0a0",size*(1.0+.18*sin(clock*9.0+k)),.03,Vector3.ZERO,1.0,0)
 
 # A blow into the ground.
 func quake(p,el,size=1.0):
@@ -262,6 +290,7 @@ func watch(foe,height,eye,reach=1.0):
 			var out = Vector3(cos(a),randf_range(-.4,.8),sin(a))*1.5*reach
 			add(LINE,at+Vector3.UP*height*.75+out,THREAT if randf()<.6 else "ffd28a",.03*reach,.2,-out*4.6,.4,0,0,7)
 	elif state!="tell": cue.gleamed = false
+	if (state=="winded" or foe.dazed>0) and foe.hp>0 and foe.lift<=0: dizzy(at+Vector3.UP*(height*(.88 if foe.guardian else 1.0)+(.3 if foe.guardian else .72)*reach)+front*(.7 if foe.guardian else 0.0),(.62 if foe.guardian else .5)*reach,.30 if foe.guardian else .19)
 	if state!=cue.state:
 		if state in ["charge","swoop","leap"]:
 			puff(at,5,2.2*reach,"f6e6d6",.34*reach)
@@ -340,9 +369,10 @@ func tick(dt):
 		var basis_ = Basis.IDENTITY.scaled(Vector3.ONE*size)
 		var angle = s[9]+s[13]*s[5]*(1.0 if s[0] in [LEAF,CURL] else 0.0)
 		if s[0]==PUFF: angle = 0.0
-		if s[0]==FLAME or s[0]==CLOCK or s[0]==STAR: angle = s[13]*.12
+		if s[0]==DIZZY: angle = .35*sin(clock*5.0+s[1].x)
+		if s[0] in [FLAME,CLOCK,STAR,BURST]: angle = s[13]*.12
 		if s[0]>=WAVE: basis_ = Basis(Vector3(cos(s[9]),0,sin(s[9])),Vector3(-sin(s[9]),0,cos(s[9])),Vector3.UP).scaled_local(Vector3(size,size,1))
-		elif s[0]>=SPARK:
+		elif s[0] in [SPARK,LINE,CUT]:
 			var v = s[2]
 			var long = size*s[12]
 			var up = v.normalized() if v.length()>.05 else Vector3.UP

@@ -396,6 +396,8 @@ func parry(source):
 	var p = game.player.position+Vector3.UP+game.spirit.facing*.6
 	guard = .26
 	game.flair.add(game.flair.STAR,p,"fff3c0",1.25,.24,Vector3.ZERO,1.3,0)
+	game.flair.add(game.flair.BURST,p,"ffd35a",1.5,.24,Vector3.ZERO,1.45,0)
+	game.flair.add(game.flair.DIAL,game.player.position+Vector3.UP*.08,Map.GOLD,2.1,.5,Vector3.ZERO,1.2,0)
 	game.flair.add(game.flair.RING,p,Map.GOLD,.5,.34,Vector3.ZERO,4.2,0)
 	game.flair.sparks(p,game.spirit.facing,18,"ffe08a",12,1.1)
 	game.flair.flash(p,Map.GOLD,4,.2)

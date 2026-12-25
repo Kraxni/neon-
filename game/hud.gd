@@ -421,23 +421,31 @@ func combat():
 			var actor = enemy.guardian
 			var fade = 1.0-smoothstep(1.08,1.7,actor.intro)
 			var width = 458+36.0*sin(PI*fade)
-			band(Vector2(640,60),width+3,95,Color("a47646"),28)
-			band(Vector2(640,60),width,92,GLASS,28)
-			words(actor.name_tag,Vector2(640,46),22,PAPER,true,display)
-			emblem(Vector2(514,89),12,enemy.weak,weak)
-			words("Use "+Map.ELEMENTS[enemy.weak],Vector2(532,94),16,weak,false)
+			if game.saga.active:
+				# Slim, so that it never stands in front of whoever it belongs to.
+				band(Vector2(640,42),width+3,65,Color("a47646"),22)
+				band(Vector2(640,42),width,62,GLASS,22)
+				words(actor.name_tag,Vector2(640,38),20,PAPER,true,display)
+				emblem(Vector2(442,32),11,enemy.weak,weak)
+				words("Use "+Map.ELEMENTS[enemy.weak],Vector2(458,37),14,weak,false)
+			else:
+				band(Vector2(640,60),width+3,95,Color("a47646"),28)
+				band(Vector2(640,60),width,92,GLASS,28)
+				words(actor.name_tag,Vector2(640,46),22,PAPER,true,display)
+				emblem(Vector2(514,89),12,enemy.weak,weak)
+				words("Use "+Map.ELEMENTS[enemy.weak],Vector2(532,94),16,weak,false)
 			for beat in actor.phase_count:
-				var q = Vector2(708+beat*23,88)
+				var q = Vector2(842-(actor.phase_count-1-beat)*21,32) if game.saga.active else Vector2(708+beat*23,88)
 				diamond(q,8,Color("56607f") if beat!=enemy.phase else GOLD)
 				diamond(q,5,GOLD if beat<=enemy.phase else NIGHT)
 			var hint = ""
 			if actor.opening>0: hint = "Guard broken"
 			elif actor.show_call>0: hint = actor.caption
 			elif actor.shift>0 and enemy.kind==2: hint = "Jump the pulse"
-			var low = 128
+			var low = 92 if game.saga.active else 128
 			if actor.scored:
-				Sheet.paint(self,enemy,136)
-				low = 184
+				Sheet.paint(self,enemy,99)
+				low = 143
 				if actor.watching: hint = "Beat its company first"
 				elif actor.open_now(): hint = "Out of breath. Hit it now!"
 			if hint!="":
@@ -447,7 +455,7 @@ func combat():
 			var danger = enemy.state in ["tell","charge"]
 			if enemy==game.battle.aim or danger: mark(p,enemy.weak,danger)
 			continue
-		var xy = Vector2(640,61) if is_boss else game.camera.unproject_position(p)
+		var xy = Vector2(640,55 if game.saga.active else 61) if is_boss else game.camera.unproject_position(p)
 		var length = 334 if is_boss else 65
 		var a = xy-Vector2(length*.5,0)
 		draw_rect(Rect2(a-Vector2(3,6),Vector2(length+6,12)),NIGHT)
@@ -509,7 +517,7 @@ func combat():
 		if game.camera.is_position_behind(number.pos): continue
 		var spot = game.camera.unproject_position(number.pos)
 		# A tall champion must not print its bruises over its own name.
-		if game.saga.boss and spot.x>400 and spot.x<880: spot.y = maxf(spot.y,232)
+		if game.saga.boss and spot.x>400 and spot.x<880: spot.y = maxf(spot.y,190)
 		words(number.text,spot,26 if number.strong else 21,GOLD if number.strong else PEARL,true,bold,5)
 
 func _draw():

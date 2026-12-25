@@ -471,12 +471,15 @@ func advance(dt,s):
 				strike(foe,s)
 				if s.left<=0: break
 
+# Half of the band a shot sweeps, the same that warning.gd paints for it.
+const WIDE = preload("res://game/warning.gd").THREAD
 func meets(s,prior):
 	var n = s.node
 	var hero = game.player.position+Vector3.UP*(.86+game.spirit.position.y)
 	var old_hero = game.dodge_origin+Vector3.UP*(.86+game.dodge_air)
-	var touching = crosses(prior,n.position,hero,.61,.86)
-	return (touching and arts.block()) or game.test_zone(touching,game.perfect_window>0 and crosses(prior,n.position,old_hero,.61,.86),s.owner)
+	var wide = WIDE if game.saga.active else .61
+	var touching = crosses(prior,n.position,hero,wide,.86)
+	return (touching and arts.block()) or game.test_zone(touching,game.perfect_window>0 and crosses(prior,n.position,old_hero,wide,.86),s.owner)
 
 static func crosses(from,to,center,radius,height):
 	# Intersect the swept vertical interval and the horizontal footprint.

@@ -97,20 +97,20 @@ func turner(p,piece,size,rate,tilt=Vector3.ZERO,axis=Vector3.UP):
 
 func breakfast():
 	# A tablecloth, freshly ironed, and the breakfast things all round it.
-	grid(1.15,func(i,j): return "ff9d8a" if (i+j)%2==0 else "fff3e2")
+	grid(1.15,func(i,j): return "a9dccb" if (i+j)%2==0 else "fff3e2")
 	crowd([["Decor1",2.3],["Far1",1.1],["Decor0",1.5],["Far0",1.25],["Far0",1.05],["Decor2",2.4],["Far1",.95],["Decor1",2.0]])
 
 func ramparts():
 	# Slices of toast shoulder to shoulder.
 	band(r*.78,34,.8,["f2c48d","d99a5e"])
-	band(r*.3,12,1.1,["ffd9a0","e8745e"])
+	band(r*.3,12,1.1,["ffd9a0","8fcfb4"])
 	for i in 4: polar(TAU*i/4+PI/4,r*.54,.9,2.6,"ffe9c0")
 	crowd([["Far2",.95],["Decor2",2.2],["Far2",1.05],["Decor2",2.4],["Far2",1.1],["Far2",1.0],["Decor2",2.2],["Far2",.95]],.7,5.58,2.6,.3)
 
 func piste():
 	# A fencing strip with its line marks. The eggs have come to see.
 	for i in range(-7,8): tile(0,i*1.12,3.4,1.04,"f6ead8" if i%2 else "efd9c6")
-	for i in [-6,-3,3,6]: tile(0,i*1.12+.02,3.6,.2,"e8606c")
+	for i in [-6,-3,3,6]: tile(0,i*1.12+.02,3.6,.2,"5fa8b8")
 	for s in [-1,1]:
 		for i in range(-6,7): tile(s*2.0,i*1.12,.3,1.0,"e0a94e")
 	crowd([["Far1",.75],["Far1",.62],["Far1",.85],["Decor0",1.4],["Far1",.9],["Far1",.9],["Decor0",1.4],["Far1",.85],["Far1",.62],["Far1",.75]],.6,5.68,2.0,.2)
@@ -120,7 +120,7 @@ func piste():
 func cog():
 	band(r*.8,16,1.3,["c9713c","e2a052"])
 	band(r*.58,28,.7,["f3dfb4"])
-	band(r*.28,10,1.0,["e2553f","ffcf6b"])
+	band(r*.28,10,1.0,["3f9aa8","ffcf6b"])
 	crowd([["Decor1",2.4],["Decor0",1.7],["Far0",.75],["Decor3",2.4],["Decor3",2.2],["Far0",.8],["Decor0",1.7],["Decor1",2.3]])
 	mill()
 
@@ -133,16 +133,16 @@ func dial():
 	# He fights on his own face.
 	band(r*.86,60,.42,["fff0c8","e2a052","e2a052","e2a052","e2a052"])
 	for i in 12: polar(TAU*i/12,r*.7,.75 if i%3==0 else .42,1.9 if i%3==0 else 1.1,"8a4a30" if i%3==0 else "b9743c")
-	band(r*.2,10,.8,["ffcf6b","e2553f"])
-	for i in 4: polar(2.2,r*.24+i*1.0,.5,.95,"7a3a2c")
-	for i in 3: polar(5.6,r*.24+i*1.0,.72,.95,"7a3a2c")
+	band(r*.2,10,.8,["ffcf6b","3f9aa8"])
+	for i in 4: polar(2.2,r*.24+i*1.0,.5,.95,"3b4a7c")
+	for i in 3: polar(5.6,r*.24+i*1.0,.72,.95,"3b4a7c")
 	crowd([["Decor3",2.6],["Far1",.9],["Decor1",2.6],["Far1",1.0],["Far1",1.0],["Decor1",2.6],["Far1",.9],["Decor3",2.6]])
 	mill()
 
 # --- Half past three ------------------------------------------------------
 
 func rug():
-	for k in 4: band(r*(.24+.19*k),[10,20,28,38][k],1.05,[["7f5aa0","c86f5a"],["efd3b0","b98b3e"],["8a4f6a","7f5aa0"],["efd3b0","8a4f3a"]][k])
+	for k in 4: band(r*(.24+.19*k),[10,20,28,38][k],1.05,[["7f5aa0","4f9a94"],["efd3b0","b98b3e"],["8a4f6a","7f5aa0"],["efd3b0","8a4f3a"]][k])
 	crowd([["Decor2",1.8],["Far1",.85],["Decor1",1.8],["Far2",.8],["Far2",.8],["Decor1",1.8],["Far1",.9],["Decor3",2.0]])
 
 func theatre():
@@ -215,7 +215,7 @@ func calendar(found):
 			if i in [-3,3]: tint = "f2b8a8" if hour==6 else "b9b0dc"
 			if not found and (i*5+j*3)%7==2: continue
 			tile(i*cell,j*cell+.35,cell*.93,cell*.93,tint)
-	for i in range(-2,3): tile(i*cell,-2.95*cell+.35,cell*.93,cell*.7,"b0304e" if hour==6 else "5a59a0")
+	for i in range(-2,3): tile(i*cell,-2.95*cell+.35,cell*.93,cell*.7,"7a4a94" if hour==6 else "5a59a0")
 	# Her crayon went over this one twice. Squared, so nobody takes it for a warning.
 	if found:
 		high += .03
@@ -227,7 +227,7 @@ func calendar(found):
 # --- The last minute ------------------------------------------------------
 
 func sun():
-	star(16,Color("ffd27a"),Color("c04a4e"))
+	star(16,Color("ffd27a"),Color("7a5aa8"))
 
 func crack():
 	# Between the minutes: a floor that never quite joined up.
@@ -245,8 +245,8 @@ func gingham():
 	# A tea towel, folded twice, with a scorch mark in the shape of toast.
 	for i in range(-9,10):
 		for s in [-1,1]:
-			tile(i*.82,s*r*.32,.76,.5,"e8745e" if i%2 else "ffd9c6")
-			tile(s*r*.32,i*.82,.5,.76,"e8745e" if i%2 else "ffd9c6")
+			tile(i*.82,s*r*.32,.76,.5,"8fc7dc" if i%2 else "fff0e2")
+			tile(s*r*.32,i*.82,.5,.76,"8fc7dc" if i%2 else "fff0e2")
 	band(1.5,8,1.2,["c98a4e","b9743c"])
 	round_table("Decor2","Decor1","Far1","Decor0")
 
@@ -254,19 +254,19 @@ func plate():
 	# The good china.
 	band(r*.84,44,.5,["7fa8d8","fff3e2"])
 	band(r*.7,36,.3,["7fa8d8"])
-	for i in 10: polar(TAU*i/10,r*.52,.5,1.5,"7fa8d8" if i%2 else "ff9d8a")
+	for i in 10: polar(TAU*i/10,r*.52,.5,1.5,"7fa8d8" if i%2 else "a9dccb")
 	band(r*.2,9,1.1,["ffd27a","ffc05a"])
 	round_table("Decor1","Decor2","Far0","Decor2")
 
 func dials():
-	# Three gauges, all of them in the red.
+	# Three gauges, all of them well past what it says on the plate.
 	for k in 3:
 		var a = TAU*k/3+PI
 		var q = Vector2(sin(a),cos(a))*r*.45
 		for i in 12:
 			var t = TAU*i/12
-			tile(q.x+sin(t)*r*.25,q.y+cos(t)*r*.25,.75,.34,"e2553f" if i<4 else "f3dfb4",t)
-		for i in 3: tile(q.x+sin(.9)*(.3+i*.55),q.y+cos(.9)*(.3+i*.55),.24,.56,"7a3a2c",.9)
+			tile(q.x+sin(t)*r*.25,q.y+cos(t)*r*.25,.75,.34,"4f93a0" if i<4 else "f3dfb4",t)
+		for i in 3: tile(q.x+sin(.9)*(.3+i*.55),q.y+cos(.9)*(.3+i*.55),.24,.56,"3b4a7c",.9)
 	band(r*.87,52,.36,["e2a052","8a4a30"])
 	round_table("Decor3","Decor0","Far1","Decor1")
 	mill()
@@ -289,7 +289,7 @@ func writing():
 
 func spines():
 	# Shelved flat, by colour, by somebody very tired.
-	var tints = ["7f5aa0","c86f5a","b98b3e","8a4f6a","7d9a52","efd3b0"]
+	var tints = ["7f5aa0","4f9a94","b98b3e","6a5a9a","7d9a52","efd3b0"]
 	for j in range(-3,4):
 		for i in range(-9,10):
 			var tall = 1.7-.3*posmod(i*7+j*3,3)

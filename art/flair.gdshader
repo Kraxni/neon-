@@ -23,7 +23,7 @@ void vertex() {
 	if (kind<20) {
 		vec3 look = normalize(CAMERA_POSITION_WORLD-at);
 		vec3 up; vec3 side;
-		if (kind>=10) {
+		if (kind>=10 && kind<13) {
 			// Drawn out along the way they fly.
 			up = MODEL_MATRIX[1].xyz;
 			side = normalize(cross(up,look)+vec3(1e-5))*length(MODEL_MATRIX[0].xyz);
@@ -32,7 +32,7 @@ void vertex() {
 			vec3 r = normalize(cross(vec3(0,1,0),look)); vec3 u = cross(look,r);
 			side = (r*cos(a)+u*sin(a))*size; up = (u*cos(a)-r*sin(a))*size;
 		}
-		vec3 world = at+side*VERTEX.x+up*VERTEX.y+look*(kind==2 ? .35 : .05);
+		vec3 world = at+side*VERTEX.x+up*VERTEX.y+look*(kind==2 || kind==12 ? .35 : (kind==13 || kind==14 ? .28 : .05));
 		VERTEX = (inverse(MODEL_MATRIX)*vec4(world,1.0)).xyz;
 	}
 }
@@ -122,6 +122,44 @@ void fragment() {
 	} else if (kind==11) {
 		// Speed line.
 		alpha = smoothstep(1.0,.2,abs(p.x))*sin(3.1416*UV.y)*out_*.8;
+	} else if (kind==12) {
+		// The cut itself: a sliver of light that opens and is gone.
+		float open_ = smoothstep(0.0,.22,age);
+		float along = p.y/max(.05,open_);
+		float w = .30*pow(max(0.0,1.0-along*along),1.4)*(1.0-smoothstep(.25,1.0,age)*.92);
+		float bow = p.x-.16*along*along*(seed>.5 ? 1.0 : -1.0)+.08;
+		alpha = smoothstep(w,w*.45,abs(bow))*step(abs(along),1.0);
+		col = mix(tint.rgb,vec3(1.0,.995,.96),smoothstep(w*.62,w*.22,abs(bow)));
+	} else if (kind==13) {
+		// A hard flat burst, hollow a moment later. It reads at any distance.
+		float k = 9.0+floor(seed*3.99);
+		float turn = (a+seed*6.0)/6.2832*k;
+		float spike = 1.0-abs(fract(turn)-.5)*2.0;
+		float tall = .55+.45*hash(vec2(mod(floor(turn),k),seed*9.0));
+		float edge = .40+.56*tall*spike*spike;
+		float hole = 1.08*smoothstep(.12,1.0,age);
+		float gap_ = edge*hole+.04*spike;
+		alpha = smoothstep(edge,edge-.045,r)*(age<.10 ? 1.0 : smoothstep(gap_-.05,gap_,r));
+		col = mix(vec3(1.0,.99,.93),tint.rgb,smoothstep(edge*.50,edge*.86,r)*smoothstep(0.0,.22,age+.08));
+	} else if (kind==14) {
+		// The five-pointed kind, for whoever is seeing them.
+		float t = mod(a+3.1416*.5,1.25664)-.62832;
+		float star = r*cos(t)+r*abs(sin(t))*1.7-.80;
+		alpha = smoothstep(.05,0.0,star);
+		col = mix(vec3(1.0,.98,.82),tint.rgb,smoothstep(-.62,-.10,star));
+		col *= mix(1.0,.5,smoothstep(-.17,-.09,star));
+	} else if (kind==24) {
+		// A clock face let into the floor, wound to a time that has gone.
+		float open_ = smoothstep(0.0,.22,age);
+		float R = r/max(.05,open_);
+		float rim = smoothstep(.045,.015,abs(R-.92))+smoothstep(.02,.006,abs(R-.78))*.7;
+		float ticks = smoothstep(.10,.05,abs(fract(a/6.2832*12.0+.5)-.5)*R*.52)*step(.60,R)*step(R,.74);
+		float spin = age*7.0*(seed>.5 ? 1.0 : -1.0)+seed*6.0;
+		vec2 q = vec2(cos(spin)*p.x-sin(spin)*p.y,sin(spin)*p.x+cos(spin)*p.y)/max(.05,open_);
+		vec2 s = vec2(cos(spin*.2)*p.x-sin(spin*.2)*p.y,sin(spin*.2)*p.x+cos(spin*.2)*p.y)/max(.05,open_);
+		float hand = max(step(abs(q.x),.022)*step(0.0,q.y)*step(q.y,.62),step(abs(s.x),.036)*step(0.0,s.y)*step(s.y,.42));
+		alpha = clamp(rim+ticks+hand,0.0,1.0)*smoothstep(1.0,.62,age)*.95+.20*step(R,.92)*smoothstep(1.0,.3,age);
+		col = mix(tint.rgb,vec3(1.0,.98,.9),clamp(hand+ticks,0.0,1.0)*.6);
 	} else if (kind==20) {
 		// Shockwave along the floor, torn at the back.
 		float w = mix(.24,.022,age);

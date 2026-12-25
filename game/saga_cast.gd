@@ -56,6 +56,12 @@ class Figure extends Node3D:
 	var mouths = {}
 	var meshes = []
 	var clock = 0.0
+	# Knocked about by a blow, on a spring, and lit by one.
+	var rocked = Vector3.ZERO
+	var rocked_speed = Vector3.ZERO
+	var lit = 0.0
+	var posture = 0.0
+	var stoop = .09
 	var talking = 0.0
 	var jaw = 0.0
 	var bounce = .035
@@ -103,6 +109,14 @@ class Figure extends Node3D:
 			n.set_instance_shader_parameter("wash",wash)
 			n.set_instance_shader_parameter("flash",flash)
 
+	func shine(v):
+		if v==lit: return
+		lit = v
+		for n in meshes: n.set_instance_shader_parameter("flash",v)
+
+	func jolt(dir,amount):
+		rocked_speed += dir.rotated(Vector3.UP,-get_parent().rotation.y)*amount*4.6
+
 	func feel(name):
 		mood = name
 
@@ -139,7 +153,11 @@ class Figure extends Node3D:
 		body.position.y = bounce*(1+breath)*.5+.03*speak*absf(sin(clock*7.5))+.14*hop
 		body.scale = Vector3(1-.007*breath,1+.011*breath,1-.007*breath)
 		body.rotation.z = .018*sin(clock*1.3)
-		body.rotation.x = lerpf(body.rotation.x,.42 if pose=="bow" else (.09 if pose=="slump" else 0.0),1-exp(-dt*6))
+		posture = lerpf(posture,.42 if pose=="bow" else (stoop if pose=="slump" else 0.0),1-exp(-dt*6))
+		rocked_speed += (-rocked*150.0-rocked_speed*11.0)*minf(dt,.03)
+		rocked = (rocked+rocked_speed*minf(dt,.03)).limit_length(.32)
+		body.rotation.x = posture+rocked.z*.55
+		body.rotation.z -= rocked.x*.55
 		var nod = speak*(.05*sin(clock*6.1)+.035*sin(clock*9.7))
 		head.rotation.x = felt.w+nod-.02*breath
 		head.rotation.z = tilt+.03*sin(clock*1.1)+speak*.045*sin(clock*4.3)

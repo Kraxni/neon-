@@ -427,6 +427,11 @@ func champions():
 				moved = maxf(moved,o.y)
 				if not figure.body.transform.is_finite(): worst = 99
 		check(worst<1.2 and moved>1.0,"%s moves, and stays put (%.2f, %.2f)"%[title,worst,moved])
+		if not figure.has_method("leave"):
+			f.state = "rest"
+			f.flash = .16
+			g.saga.act_boss(1/60.0)
+			check(figure.lit>.2,"%s lights up when struck"%title)
 		if figure.has_method("leave"):
 			f.hp = 0
 			g.saga.on_kill(f)

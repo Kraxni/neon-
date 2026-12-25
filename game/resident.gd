@@ -9,6 +9,7 @@ const Warning = preload("res://game/warning.gd")
 const TOAST_SPAN = 1.3
 const JET = 6.4
 const SWEEP = 1.7
+const ARC = .75
 const HUM = 9.0
 static var bread
 var bakes = []
@@ -135,7 +136,7 @@ func step(dt,others):
 	if role==METRONOME and hp>0 and dazed<=0 and lift<=0 and stagger<=0: conduct(dt,others)
 
 # Loose feet, and a different sort of trouble for each.
-func think(dt,distance,dir,others):
+func decide(dt,distance,dir,others):
 	if state=="sleep":
 		state = "rest"
 		timer = .5+fmod(elapsed,.8)
@@ -248,15 +249,16 @@ func stoker(dt,distance,dir,others):
 					show_tell(.74,.7)
 				else:
 					plan = "jet"
-					trace.lane(stage,JET,.42,[-.75*strafe,0.0,.75*strafe],true)
+					var way = atan2(charge_dir.x,charge_dir.z)
+					trace.fan(stage,position,JET+.2,way-(ARC+.16)*strafe,way+(ARC+.16)*strafe)
 					show_tell(.86,1.7)
 		"tell":
 			face_to(charge_dir)
 			shrink_tell()
 			if timer<=0:
 				tell.hide()
-				trace.hide()
 				if plan=="lid":
+					trace.hide()
 					state = "rest"
 					timer = 1.6
 					release = .29
@@ -271,15 +273,19 @@ func stoker(dt,distance,dir,others):
 					game.sound.cue_at("wind",position,1.7,-5)
 		"blow":
 			var t = 1-clampf(timer/SWEEP,0,1)
-			var way = charge_dir.rotated(Vector3.UP,lerpf(-.75,.75,smoothstep(0,1,t))*strafe)
+			var way = charge_dir.rotated(Vector3.UP,lerpf(-ARC,ARC,smoothstep(0,1,t))*strafe)
 			face_to(way)
 			steam = minf(1,steam+dt*5)
+			trace.shift(stage,position)
+			trace.sweep(1)
+			trace.spend(maxf(0,smoothstep(0,1,t)-.08))
 			var reach = JET*steam
 			for i in 2:
 				var far = randf()*reach
 				game.flair.add(game.flair.PUFF,position+way*(.9+far*.2)+Vector3.UP*1.1*size,"f4f8ff" if i==0 else "ffd9b0",.3+.16*far/JET,.34,way*(9+4*randf()),2.2,1.2)
 			game.saga.duo.all(scald.bind(way,reach))
 			if timer<=0 and state=="blow":
+				trace.hide()
 				state = "stuck"
 				timer = 1.3
 				strafe *= -1
@@ -395,7 +401,7 @@ func cock(dt,distance,dir,others):
 			for i in 2:
 				var r = 5.5*fposmod(timer*1.3+i*.5,1.0)+.8
 				game.flair.add(game.flair.CURL,position+Vector3(cos(a+PI*i)*r,.5+.2*i,sin(a+PI*i)*r),"dff6ff",.5,.26,Vector3(-sin(a+PI*i),.1,cos(a+PI*i))*5,1.3,1)
-			if Map.flat(trace.start-position).length_squared()>.04: trace.disc(stage,position,2.75)
+			trace.shift(stage,position)
 			trace.sweep(1-timer/1.5)
 			if timer<=0:
 				trace.hide()

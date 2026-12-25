@@ -40,6 +40,7 @@ var aim_point = Vector3.ZERO
 var plan = ""
 var combo_left = 0
 var swing = 0.0
+var walking = false
 var ringed
 var mend = 2.6
 var clang = 0.0
@@ -108,6 +109,7 @@ func build(world,index,type,element,p):
 		game.flair.stain(position,INKS.get(role,"3b2a9c"),1.1*size,.9)
 		game.flair.add(game.flair.RING,position+Vector3.UP*.7*size,"fff3dc",.3*size,.34,Vector3.ZERO,4.2,0)
 		game.flair.puff(position,6,2.4,"efe3f2",.38*size)
+		if game.saga.active: game.flair.entrance(position,Map.COLORS[element],size)
 
 # The point of an arm that a swing is drawn from: a fist, a pin, a pen.
 func furthest(mesh):
@@ -175,7 +177,9 @@ func swat(dir):
 		block_feedback = .5
 	return true
 
-func push(v): super.push(v*(.18 if heavyweight() else (1.35 if role==INKLING else 1.0)))
+# Shoved by somebody else: the big one hardly notices, the small one flies.
+# Its own steps go exactly as far as its marks say they will.
+func push(v): super.push(v if walking else v*(.18 if heavyweight() else (1.35 if role==INKLING else 1.0)))
 
 func interrupt(answered=false):
 	if heavyweight(): return
@@ -220,6 +224,7 @@ func strike():
 	if state=="rest": timer *= .72
 
 const PUNCH = 2.6
+const HOP = 3.7
 func show_tell(seconds,sound=1.0):
 	state = "tell"
 	timer = seconds*game.options.terms().tell*(.78 if furious else (.9 if elite else 1.0))
@@ -253,6 +258,12 @@ func apart(others,dt):
 		if gap.length()<radius+other.radius+.3: push(gap.normalized()*dt*3.0)
 
 func think(dt,distance,dir,others):
+	walking = true
+	var busy = decide(dt,distance,dir,others)
+	walking = false
+	return busy
+
+func decide(dt,distance,dir,others):
 	match role:
 		1: return skip_back(distance,dir)
 		4: return bonk()
@@ -435,7 +446,7 @@ func shrink_tell():
 	var progress = clampf(1-timer/windup,0,1)
 	if trace.visible:
 		# Shoved while it gathers: the round goes with it.
-		if trace.top_level and Map.flat(trace.start-position).length_squared()>.04: trace.disc(stage,position,trace.distance)
+		if trace.top_level: trace.shift(stage,position)
 		trace.sweep(progress)
 	tell.rotation.y = progress*PI
 	tell.scale = Vector3.ONE*(1+radius*.82)*(1-.48*progress)
@@ -447,15 +458,15 @@ func inkling(dt,distance,dir,others):
 		"rest":
 			face_to(dir)
 			var side = dir.cross(Vector3.UP)*strafe
-			if distance>3.1: push((dir+side*.45).normalized()*dt*4.9)
-			else: push((side-dir*.25)*dt*3.4)
+			if distance>3.1: push((dir+side*.45).normalized()*dt*6.4)
+			else: push((side-dir*.25)*dt*4.4)
 			apart(others,dt)
 			if timer<=0 and distance<4.2:
 				if crowded(others): timer = .22
 				else:
 					charge_dir = dir
 					strafe *= -1
-					path(3.1,.72)
+					path(HOP,.72)
 					show_tell(.42,1.9)
 		"tell":
 			shrink_tell()
@@ -466,7 +477,7 @@ func inkling(dt,distance,dir,others):
 				timer = .36
 				game.sound.cue_at("jump",position,1.6,-14)
 		"leap":
-			push(charge_dir*dt*8.6)
+			push(charge_dir*dt*HOP/.36)
 			hop = 1.0*sin(PI*clampf(timer/.36,0,1))
 			if game.test_low(.60,position,.72,1.5,0.0,self): timer = 0
 			if timer<=0:
@@ -1008,8 +1019,10 @@ func animate(dt):
 	if hinge>0:
 		var middle = Vector3.UP*hinge*size
 		model.position += middle-Basis.from_euler(model.rotation)*middle
+	# A blow that nothing but an answer can stop lights its owner up.
+	var glare = .34*smoothstep(.45,1.0,coil)*(.75+.25*sin(elapsed*34)) if telling and game.saga.active else 0.0
 	for id in joints:
-		if joints[id] is MeshInstance3D: joints[id].set_instance_shader_parameter("flash",clampf(flash/.14,0,1))
+		if joints[id] is MeshInstance3D: joints[id].set_instance_shader_parameter("flash",maxf(clampf(flash/.14,0,1),glare))
 	# Whatever light is left in them gathers behind the eyes before a blow.
 	ember = move_toward(ember,1.0+2.6*coil if telling else (.35 if stars else 1.0),dt*14)
 	for id in ["head_mesh","body_mesh"]:

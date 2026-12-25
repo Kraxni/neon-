@@ -98,7 +98,7 @@ func tick(dt,_gap=Vector3.ZERO):
 	show_strain(dt,ready,cast)
 	ember = move_toward(ember,1.0+2.4*ready+.7*anger if not dizzy and not spent else .3,dt*12)
 	for skin in skins:
-		skin.set_instance_shader_parameter("flash",clampf(foe.flash/.14,0,1))
+		skin.set_instance_shader_parameter("flash",maxf(clampf(foe.flash/.14,0,1),.26*brink*(.75+.25*sin(clock*34))))
 		if skin==joints.get("head_mesh"): skin.set_instance_shader_parameter("ember",ember)
 	var nod = Vector3(.07*sin(clock*1.9)-.16*ready,.14*sin(clock*.9),.05*sin(clock*1.4))
 	if spent: nod = Vector3(.42+.10*sin(clock*5.4),.12*sin(clock*1.7),0)
