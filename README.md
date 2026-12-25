@@ -190,7 +190,7 @@ The combat suite checks version 0.2 mechanics and legacy profile loading. The ma
 
 To play or to share the game, take the [Windows or the Mac file from the Releases page](https://github.com/Kraxni/neon-/releases/latest). It needs no account and says how to start.
 
-Every push runs these suites on GitHub, builds the game for Windows, Mac and Linux, and opens it once on each. Those builds wait under **Actions → Game**. Pushing a tag such as `v0.4` also puts them on the Releases page.
+Every push runs these suites on GitHub, builds the game for Windows, Mac and Linux, and opens it once on each. Those builds wait under **Actions → Game**. Publishing a release on GitHub puts them on its page.
 
 Press **F3** in game to cycle the performance overlay: off, frame rate, then detailed CPU and GPU timings. It comes from the bundled [Debug Menu](addons/debug_menu/LICENSE.md) addon 1.2.0, with one local change marked `ELEMENTA` in `debug_menu.gd`. Keep that change when updating the addon.
 

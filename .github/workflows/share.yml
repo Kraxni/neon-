@@ -1,0 +1,28 @@
+name: Share
+# When somebody publishes a release, fetch the builds that the Game workflow made
+# and tested for that very commit, and put them on the release for anybody to take.
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  share:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Find the tested builds
+        run: |
+          run=$(gh run list --workflow game.yml --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          [ -n "$run" ] || { echo "::error::No finished Game run for $GITHUB_SHA. Wait for it, then run this again."; exit 1; }
+          gh run download "$run" --name Elementa-Windows --dir out/Elementa
+          gh run download "$run" --name Elementa-Mac --dir out
+      - name: Put them on the release
+        run: |
+          (cd out && zip -qr Elementa-Windows.zip Elementa && unzip -l Elementa-Windows.zip && unzip -l Elementa-Mac.zip)
+          gh release upload "$TAG" out/Elementa-Windows.zip out/Elementa-Mac.zip --clobber

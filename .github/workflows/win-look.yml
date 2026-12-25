@@ -1,0 +1,36 @@
+name: Windows look
+on:
+  push:
+    branches: [claude/youthful-babbage-xgwro2]
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          R=https://github.com/godotengine/godot/releases/download/4.8-stable
+          curl -fsSL --retry 4 -o g.zip $R/Godot_v4.8-stable_linux.x86_64.zip && unzip -q g.zip -d /tmp && rm g.zip
+          curl -fsSL --retry 4 -o t.tpz $R/Godot_v4.8-stable_export_templates.tpz
+          to="$HOME/.local/share/godot/export_templates/4.8.stable"; mkdir -p "$to" build/mac; touch build/.gdignore
+          unzip -qj t.tpz 'templates/windows_release_x86_64*' templates/version.txt -d "$to" && rm t.tpz
+          G=/tmp/Godot_v4.8-stable_linux.x86_64
+          $G --headless --import --path . > /dev/null 2>&1
+          $G --headless --path . --export-release "Windows Desktop" build/mac/Elementa.exe 2>&1 | tail -3
+      - uses: actions/upload-artifact@v4
+        with: { name: Win-try, path: build/mac, if-no-files-found: error, retention-days: 1 }
+  look:
+    needs: pack
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: Win-try, path: Elementa }
+      - run: |
+          pip install -q pillow; cd Elementa; ls -la; mkdir ../look
+          timeout 400 ./Elementa.exe --write-movie ../look/a.png --fixed-fps 30 --quit-after 75 > ../look/log.txt 2>&1; echo "exit $?"
+          cd ../look; grep -vE "^[[:space:]]*$" log.txt | head -40; ls | tail -3
+          python -c "import glob,base64,io;from PIL import Image;f=sorted(glob.glob('a*.png'))[-1];b=io.BytesIO();Image.open(f).convert('RGB').resize((720,405)).save(b,'JPEG');print('JPGBEGIN');s=base64.b64encode(b.getvalue()).decode();print('\\n'.join(s[i:i+100] for i in range(0,len(s),100)));print('JPGEND')"
