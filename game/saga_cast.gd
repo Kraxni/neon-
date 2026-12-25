@@ -9,7 +9,7 @@ const WIDE = {"rest":0.0,"grin":.35,"round":.65,"open":1.0}
 const NAMES = {"wick":"Wick","bombazine":"Bombazine","nettle":"Dame Nettle","tock":"Tock","vesper":"The Evening","almanac":"Miss Almanac","morning":"The Morning","hero":"You","shadow":"A Shadow"}
 const TITLES = {"wick":"A very important spark","bombazine":"Explorer (not lost)","nettle":"Champion of Noon","tock":"Clock, mostly accurate","vesper":"Collector of the last light","almanac":"Keeper of the Calendar","morning":"Early, always","shadow":"Forty years late"}
 const TINT = {"wick":"ffcf5c","bombazine":"7fd4ff","nettle":"a8ed80","tock":"ffa766","vesper":"cf9dff","almanac":"ff7f94","morning":"ffd9a8","hero":"fff2cd","shadow":"b9a6ff"}
-const VOICE = {"wick":2.1,"bombazine":.62,"nettle":.86,"tock":1.55,"vesper":.74,"almanac":1.32,"morning":1.18,"hero":1.2,"shadow":.7}
+const VOICE = {"wick":1.4,"bombazine":.62,"nettle":.86,"tock":1.55,"vesper":.74,"almanac":1.32,"morning":1.18,"hero":1.2,"shadow":.7}
 # brow angle, brow lift, eye opening, resting mouth, head pitch, head tilt
 const MOODS = {
 	"":[0.0,0.0,1.0,"rest",0.0,0.0],
