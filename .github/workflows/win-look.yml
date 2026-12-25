@@ -33,7 +33,5 @@ jobs:
           set +e; mkdir look
           powershell -c "Get-CimInstance Win32_VideoController | Format-List Name,DriverVersion; (Get-CimInstance Win32_OperatingSystem).Caption"
           try() { n=$1; shift; timeout 150 ./Elementa/Elementa.exe --verbose "$@" > look/$n.txt 2>&1; echo "=== $n exit $?"; grep -aiE "opengl|angle|d3d|error|crash|warn|adapter|rendering|driver|backtrace|^\[" look/$n.txt | grep -avE "Loading resource" | head -25; echo "--- last"; tail -n 4 look/$n.txt | cut -c1-200; }
-          for k in 1 2 3 4 5 6 7 8 9 10; do t=$(date +%s); timeout 100 ./Elementa/Elementa.exe --quit-after 200 > look/p$k.txt 2>&1; echo "start $k: exit $? in $(( $(date +%s)-t )) s"; done
-          cd Elementa; for k in 1 2 3; do timeout 100 ./Elementa.exe --write-movie ../look/r.png --fixed-fps 30 --quit-after 40 > ../look/r$k.txt 2>&1; echo "short path $k: exit $?"; done; tail -n 12 ../look/r1.txt; cd ..
-          for k in 1 2 3; do timeout 100 ./Elementa/Elementa.exe --write-movie "$(cygpath -w "$PWD/look/f$k.png")" --fixed-fps 30 --quit-after 40 > look/q$k.txt 2>&1; echo "full path $k: exit $?"; done
-          ls look | grep -c png
+          cd Elementa; for k in 1 2 3; do timeout 60 ./Elementa.exe --resolution 320x180 --write-movie ../look/r.png --fixed-fps 30 --quit-after 12 > ../look/r$k.txt 2>&1; echo "short path $k: exit $?"; done; grep -v "^\s*$" ../look/r1.txt | tail -n 14; cd ..
+          for k in 1 2 3; do timeout 60 ./Elementa/Elementa.exe --resolution 320x180 --write-movie "$(cygpath -w "$PWD/look/f$k.png")" --fixed-fps 30 --quit-after 12 > look/q$k.txt 2>&1; echo "full path $k: exit $?"; done
