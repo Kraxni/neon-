@@ -1,6 +1,6 @@
 name: Game
 # Every push plays the whole game from end to end without a screen, then builds
-# it for Windows and Linux. The builds are on the run's page, under Artifacts.
+# it for Windows, Mac and Linux. The builds are on the run's page, under Artifacts.
 on:
   push:
   workflow_dispatch:
@@ -50,7 +50,7 @@ jobs:
           unzip -q godot.zip && sudo mv Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot && rm godot.zip
           curl -fsSL --retry 4 -o templates.tpz "$RELEASE/Godot_v4.8-stable_export_templates.tpz"
           to="$HOME/.local/share/godot/export_templates/4.8.stable"; mkdir -p "$to"
-          unzip -qj templates.tpz 'templates/linux_release.x86_64' 'templates/windows_release_x86_64*' 'templates/version.txt' -d "$to" && rm templates.tpz
+          unzip -qj templates.tpz 'templates/linux_release.x86_64' 'templates/windows_release_x86_64*' 'templates/macos.zip' 'templates/version.txt' -d "$to" && rm templates.tpz
       - name: Build
         run: |
           mkdir -p build/linux build/windows && touch build/.gdignore
@@ -59,9 +59,41 @@ jobs:
           godot --headless --path . --export-release "Windows Desktop" build/windows/Elementa.exe
           for os in linux windows; do godot --headless --path . --script res://tools/notices.gd -- "res://build/$os/NOTICES.txt"; done
           test -s build/linux/NOTICES.txt && test -s build/linux/Elementa.pck && test -s build/windows/Elementa.pck && test -s build/windows/Elementa.exe
+      - name: Build for Mac
+        # Macs with Apple's own chips want their textures packed another way. Only
+        # this copy of the project is told so: the setting would be of no use in it.
+        run: |
+          mkdir -p build/mac
+          sed -i 's|^renderer/rendering_method=.*|&\ntextures/vram_compression/import_etc2_astc=true|' project.godot
+          grep -q import_etc2_astc=true project.godot
+          timeout 600 godot --headless --import --path .
+          godot --headless --path . --export-release "macOS" build/mac/Elementa-Mac.zip
+          test -s build/mac/Elementa-Mac.zip && cp build/linux/NOTICES.txt build/mac/
       - name: Start the Linux build once
         run: timeout 120 build/linux/Elementa.x86_64 --headless --quit-after 120
       - uses: actions/upload-artifact@v4
         with: { name: Elementa-Windows, path: build/windows, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         with: { name: Elementa-Linux, path: build/linux, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: Elementa-Mac, path: build/mac, if-no-files-found: error }
+  mac:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: Elementa-Mac }
+      - name: Open it on a Mac
+        run: |
+          ditto -x -k Elementa-Mac.zip . && file Elementa.app/Contents/MacOS/Elementa
+          codesign --verify --deep --strict --verbose=2 Elementa.app
+          Elementa.app/Contents/MacOS/Elementa --headless --quit-after 120
+      - name: Look at the title
+        run: |
+          mkdir look
+          Elementa.app/Contents/MacOS/Elementa --write-movie "$PWD/look/a.png" --fixed-fps 30 --quit-after 60 > look/log.txt 2>&1 || echo "exit $?"
+          grep -vE "^\s*$" look/log.txt | head -40; ls look | tail -3
+          find look -name '*.png' ! -name '*59.png' -delete; rm -f look/*.wav
+      - uses: actions/upload-artifact@v4
+        with: { name: Mac-look, path: look }
