@@ -1,6 +1,7 @@
 name: Game
 # Every push plays the whole game from end to end without a screen, then builds
 # it for Windows, Mac and Linux. The builds are on the run's page, under Artifacts.
+# Pushing a tag such as v0.4 also puts them on the Releases page, for anybody.
 on:
   push:
   workflow_dispatch:
@@ -68,7 +69,7 @@ jobs:
           grep -q import_etc2_astc=true project.godot
           timeout 600 godot --headless --import --path .
           godot --headless --path . --export-release "macOS" build/mac/Elementa-Mac.zip
-          test -s build/mac/Elementa-Mac.zip && cp build/linux/NOTICES.txt build/mac/
+          test -s build/mac/Elementa-Mac.zip && zip -qj build/mac/Elementa-Mac.zip build/linux/NOTICES.txt
       - name: Start the Linux build once
         run: timeout 120 build/linux/Elementa.x86_64 --headless --quit-after 120
       - uses: actions/upload-artifact@v4
@@ -89,3 +90,31 @@ jobs:
           ditto -x -k Elementa-Mac.zip . && file Elementa.app/Contents/MacOS/Elementa
           codesign --verify --deep --strict --verbose=2 Elementa.app
           Elementa.app/Contents/MacOS/Elementa --headless --quit-after 120
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: Elementa-Windows }
+      - name: Open it on Windows
+        shell: bash
+        run: ls -la && timeout 120 ./Elementa.exe --headless --quit-after 120
+  share:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Elementa-Windows, path: out/Elementa }
+      - uses: actions/download-artifact@v4
+        with: { name: Elementa-Mac, path: out }
+      - name: Put it on the Releases page
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          (cd out && zip -qr Elementa-Windows.zip Elementa && unzip -l Elementa-Windows.zip && unzip -l Elementa-Mac.zip)
+          gh release create "$GITHUB_REF_NAME" out/Elementa-Windows.zip out/Elementa-Mac.zip --verify-tag --title "Elementa: The Missing Tuesday" --notes-file docs/release.md

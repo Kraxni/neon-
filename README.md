@@ -188,7 +188,9 @@ godot --windowed --resolution 1280x720 --script tests/showcase.gd
 
 The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. The story suite plays The Missing Tuesday from the title menu to its epilogue with real key events, solves each puzzle and checks falls, defeat, the shop and saves. Add `-- --hour=3` to play a single hour, numbered from 0. It also walks every hidden course and every side path, and picks up all twenty-eight letters. The tricks suite checks the rules of the six special floors and what each hour must contain. The fights suite covers the husks, weapon reworks, champion gestures and the staging of conversations. The options suite covers settings, keys, difficulty and both languages. All of them use isolated save files.
 
-Every push runs these suites on GitHub and then builds the game for Windows, Mac and Linux. Open the latest run under **Actions → Game** and take `Elementa-Windows` from its artifacts. Extract everything and open `Elementa.exe`.
+To play or to share the game, take the [Windows or the Mac file from the Releases page](https://github.com/Kraxni/neon-/releases/latest). It needs no account and says how to start.
+
+Every push runs these suites on GitHub, builds the game for Windows, Mac and Linux, and opens it once on each. Those builds wait under **Actions → Game**. Pushing a tag such as `v0.4` also puts them on the Releases page.
 
 Press **F3** in game to cycle the performance overlay: off, frame rate, then detailed CPU and GPU timings. It comes from the bundled [Debug Menu](addons/debug_menu/LICENSE.md) addon 1.2.0, with one local change marked `ELEMENTA` in `debug_menu.gd`. Keep that change when updating the addon.
 
