@@ -41,12 +41,13 @@ FRENCH='ff_siwis'
 LENT={'wick':(.7,.7),'tock':(.7,.5)}
 
 # --- Words -----------------------------------------------------------------
-SAID={'fr':[(r'\bWick\b','Ouique'),(r'\bTock\b','Toque'),(r'\bDally\b','Dalli'),(r'\bMlle\b','Mademoiselle'),(r'\bAlmanach\b','Almana'),(r'\bN° ?','numéro '),(r'\bHm+\b','Hum')],'en':[]}
+SAID={'fr':[(r'\bWick\b','Ouique'),(r'\bTock\b','Toque'),(r'\bDally\b','Dalli'),(r'\bMlle\b','Mademoiselle'),(r'\bAlmanach\b','Almana'),(r'\bN° ?','numéro '),(r'\bHm+\b','Hum')],'en':[(r'\bEn garde\b','On guard')]}
 def spoken(text,lang):
     t=text.replace('’',"'").replace('\u00a0',' ').replace('\u202f',' ')
     t=re.sub(r'[“”«»()]','',t).replace('…','...')
     # Capitals are for the eye. Read aloud they would be spelt out.
     t=re.sub(r"[^\W\d_]{2,}(?:'[^\W\d_]+)?",lambda m:m[0].lower() if m[0].split("'")[0].isupper() else m[0],t)
+    t=re.sub(r"\b([^\W\d_])'([A-Z])\b",lambda m:m[1]+"'"+m[2].lower(),t) # I'M
     for a,b in SAID[lang]: t=re.sub(a,b,t)
     t=re.sub(r'\s+',' ',t).strip(' .') + ('.' if t.rstrip()[-1:]=='.' else '')
     return t[:1].upper()+t[1:]
@@ -105,6 +106,10 @@ def phrases(text,least):
     return out
 def deliver(k,text,lang,manner,pace,accent,least=6):
     # Reads a line a thought at a time, and leaves the joke room to land.
+    if least==0:
+        # One word on its own comes out as a grunt. Said twice, the second is clear.
+        said=spoken(text,lang); x,_=k.create(said+' '+said,voice=manner,speed=pace,lang=accent,trim=False); on=np.flatnonzero(np.abs(x)>.012*np.abs(x).max()); x=x[on[0]:on[-1]+SR//14]
+        h=SR//50; e=np.sqrt((x[:len(x)//h*h].reshape(-1,h)**2).mean(1)); e=np.convolve(e,np.ones(5)/5,'same'); a,b=len(e)*3//10,len(e)*7//10; return x[(a+int(e[a:b].argmin()))*h:].copy()
     parts=phrases(text,least); out=[]
     for i,q in enumerate(parts):
         end=i==len(parts)-1; loud=sum(c.isupper() for c in q)>.6*max(1,sum(c.isalpha() for c in q)) and len(q)>3
@@ -167,7 +172,8 @@ def again(lines,out,part,only):
             was=json.load(open(f"{out}/{l}_{r['key']}.txt"))
             if was[1]>.12 or was[3]!=r[l]: poor.append((r,l,was[1] if was[3]==r[l] else 9))
     for row,lang,was in poor[i::n]:
-        y,bad,heard,take=perform(k,hear,row,lang,[(b,m,n) for m,n in((0,99),(.15,5),(.3,99)) for b in(.97,.88,.8)]); print(row['who'],lang,was,'->',round(bad,2),'|',row[lang],'|',heard,flush=True)
+        twice=[(b,m,0) for m in(0,.3) for b in(.95,.82)] if len(row[lang].split())<4 else []
+        y,bad,heard,take=perform(k,hear,row,lang,twice+[(b,m,n) for m,n in((0,99),(.15,5),(.3,99)) for b in(.97,.88,.8)]); print(row['who'],lang,was,'->',round(bad,2),'|',row[lang],'|',heard,flush=True)
         if bad<was: save(out,row,lang,y,bad,heard,take)
 def save(out,row,lang,y,bad,heard,take):
     path=f"{out}/{lang}_{row['key']}"; sf.write(path+'.wav',y,SR,subtype='PCM_16')
