@@ -33,12 +33,7 @@ jobs:
           set +e; mkdir look
           powershell -c "Get-CimInstance Win32_VideoController | Format-List Name,DriverVersion; (Get-CimInstance Win32_OperatingSystem).Caption"
           try() { n=$1; shift; timeout 150 ./Elementa/Elementa.exe --verbose "$@" > look/$n.txt 2>&1; echo "=== $n exit $?"; grep -aiE "opengl|angle|d3d|error|crash|warn|adapter|rendering|driver|backtrace|^\[" look/$n.txt | grep -avE "Loading resource" | head -25; echo "--- last"; tail -n 4 look/$n.txt | cut -c1-200; }
-          try headless --headless --quit-after 120
-          try plain --quit-after 60
-          try angle --rendering-driver opengl3_angle --quit-after 60
-          try native --rendering-driver opengl3 --quit-after 60
-          try movie --rendering-driver opengl3_angle --write-movie "$(cygpath -w "$PWD/look/a.png")" --fixed-fps 30 --quit-after 75
-          try movieplain --write-movie "$(cygpath -w "$PWD/look/b.png")" --fixed-fps 30 --quit-after 75
-          try silent --audio-driver Dummy --quit-after 60
-          ls look | tail -5; f=$(ls look/[ab]*.png | tail -1); [ -n "$f" ] || exit 0
-          python -m pip install -q pillow; python -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((720,405)).save('s.jpg')" "$f"; echo JPGBEGIN; base64 -w 100 s.jpg; echo JPGEND
+          for k in 1 2 3 4 5 6 7 8 9 10; do t=$(date +%s); timeout 100 ./Elementa/Elementa.exe --quit-after 200 > look/p$k.txt 2>&1; echo "start $k: exit $? in $(( $(date +%s)-t )) s"; done
+          cd Elementa; for k in 1 2 3; do timeout 100 ./Elementa.exe --write-movie ../look/r.png --fixed-fps 30 --quit-after 40 > ../look/r$k.txt 2>&1; echo "short path $k: exit $?"; done; tail -n 12 ../look/r1.txt; cd ..
+          for k in 1 2 3; do timeout 100 ./Elementa/Elementa.exe --write-movie "$(cygpath -w "$PWD/look/f$k.png")" --fixed-fps 30 --quit-after 40 > look/q$k.txt 2>&1; echo "full path $k: exit $?"; done
+          ls look | grep -c png
