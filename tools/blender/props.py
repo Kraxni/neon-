@@ -3,6 +3,7 @@ A piece whose name ends in Dye is painted nearly white and tinted in the game.""
 import os, sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from forge import *
+from math import atan
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../art/story')
 INKY='241a3e'; WOOD=lambda p,n: mix('6a3a34','b0704a',max(0,min(1,.45+.4*n.y+.12*sin(p.y*31+p.x*9))))
 DARK=lambda p,n: mix('3c2340','74455c',.5+.5*n.y)
@@ -238,6 +239,72 @@ def Board(m):
         s=S(); [s.box((x-.02*k,y+.08-.09*k,z+.016),(w*(.66-.12*k),.026,.008),(-.04,0,t)) for k in range(3)]; m.add('root',s,'7d6a88',kind='paper')
         s=S(); s.ball((x,y+h*.42,z+.035),.075,seg=10); m.add('root',s,['e2566c','55b0bf','f0b048','8a6fd0'][i%4],kind='gloss')
     s=S(); s.lathe([(0,.0),(.09,0),(.13,.05),(.12,.2),(.05,.32),(0,.33)],(1.95,1.5,.12),seg=16); m.add('root',s,'ffcf66',glow=.8,kind='gloss'); s=S(); s.tube([(1.62,2.1,.02,.03),(1.8,2.16,.06,.028),(1.95,2.05,.12,.025),(1.95,1.84,.12,.022)],8); m.add('root',s,gilt())
+
+# Small things that people hand to each other. Centred on the grip, about as big as a hand.
+def sheet(m,w,h,c,bend=.10,kind='paper',glow=.12):
+    n=12; s=S()
+    for i in range(n): y=-h/2+h*(i+.5)/n; s.box((0,y,bend*(y/h*2)**2),(w,h/n*1.10,.022),(atan(8*bend*y/h/h),0,0))
+    m.add('root',s,c,kind=kind,glow=glow)
+def lines(m,rows,c='6a5a86',z=.022,thick=.022,bend=.10,h=.8):
+    s=S(); [s.box((x,y,z+bend*(y/h*2)**2),(w,thick,.012),(atan(8*bend*y/h/h),0,0)) for x,y,w in rows]; m.add('root',s,c,kind='paper')
+@piece
+def Form(m):
+    # Sixty seconds, payable to the Calendar. Sign here.
+    sheet(m,.62,.84,'fff6e2'); lines(m,[(-.04,.30,.36)],'c33a55',thick=.05); lines(m,[(-.02+.03*(i%2),.19-.075*i,.44-.06*(i%2)) for i in range(5)]); lines(m,[(-.08,-.30,.34)],'2a2344',thick=.014)
+    s=S(); s.lathe([(0,0),(.075,0),(.082,.016),(.06,.03),(0,.024)],(.2,-.28,.045),(pi/2,0,0),20,wave=lambda a,y:1+.09*sin(a*5)); m.add('root',s,'d92f49',kind='gloss',glow=.2)
+@piece
+def Cloth(m):
+    # A clean strip of linen, folded over once.
+    for i,(x,t) in enumerate(((-.05,.12),(.06,-.10))):
+        s=S(); s.box((x,.10-.20*i,.03*i),(.16,.62-.12*i,.035),(.12-.24*i,0,t)); m.add('root',s,['fffdf6','f1e8f4'][i],bevel=.014,kind='cloth',glow=.15)
+    s=S(); s.torus((0,.36,.01),.10,.035,(0,0,0)); m.add('root',s,'fffaf0',kind='cloth')
+@piece
+def Crayon(m):
+    # Thirty years old, drawn with the tongue out. One square is still white.
+    random.seed(3); sheet(m,.86,.74,'fff3d2',.05); C=['ff8a9a','8fd0ff','ffd36a','a8e08a','d3a8ff','ffb27a']
+    for r in range(4):
+        for c in range(6):
+            s=S(); s.box((-.33+.132*c,.12-.135*r,.024+.05*((.12-.135*r)/.37)**2),(.112,.112,.014),(0,0,random.uniform(-.06,.06))); m.add('root',s,'fffdf8' if (r,c)==(2,2) else C[(r*5+c*2)%6],kind='paper',glow=.1)
+    s=S(); s.torus((-.066,-.15,.045),.088,.014,(pi/2,0,0),26,8); m.add('root',s,'e02f45',glow=.3)
+    lines(m,[(-.05,.27,.5)],'e02f45',thick=.06,bend=.05,h=.74)
+@piece
+def Page(m):
+    # Cut out along the dotted line, very neatly.
+    sheet(m,.60,.82,'fff7e4',.14); lines(m,[(-.10,.29,.26)],'c98a2a',thick=.05,bend=.14); lines(m,[(-.17,.14-.16*i,.07) for i in range(3)],'c98a2a',thick=.06,bend=.14); lines(m,[(.05,.14-.16*i,.28-.05*i) for i in range(3)],bend=.14)
+    s=S(); [s.box((.29,-.36+.09*i,.02),(.012,.05,.02)) for i in range(9)]; m.add('root',s,'8a7a9c',kind='paper')
+@piece
+def Glove(m):
+    s=S(); s.lathe([(0,-.30),(.13,-.30),(.15,-.27),(.12,-.12),(.13,-.02),(0,.0)],seg=22); s.ball((0,.05,0),(.30,.32,.17))
+    for i,(x,h,t) in enumerate(((-.11,.20,.22),(-.035,.26,.06),(.045,.25,-.08),(.115,.19,-.24))): s.tube([(x,.12,0,.05),(x*1.25,.12+h*.6,0,.048),(x*1.4,.12+h,0,.034)],10)
+    s.tube([(.12,-.02,0,.05),(.21,.07,.03,.046),(.24,.16,.05,.034)],10); m.add('root',s,'c9854a',kind='cloth')
+    s=S(); s.torus((0,-.29,0),.145,.028); m.add('root',s,'8a4f2c',kind='cloth'); s=S(); s.box((0,.05,.09),(.022,.20,.012)); s.box((0,.0,.09),(.10,.022,.014)); m.add('root',s,'fff0b8',glow=.4)
+@piece
+def Cog(m):
+    s=S(); s.lathe([(.07,-.05),(.24,-.05),(.25,0),(.24,.05),(.07,.05),(.06,0),(.07,-.05)],(0,0,0),(pi/2,0,0),40); [s.box((.28*sin(tau*i/10),.28*cos(tau*i/10),0),(.085,.10,.09),(0,0,-tau*i/10)) for i in range(10)]; m.add('root',s,gilt(),kind='metal')
+    s=S(); s.ball((-.075,.125,.052),.03); s.ball((.075,.125,.052),.03); [s.ball((.15*sin(a),-.0-.15*cos(a),.052),.022) for a in[-.9+.2*i for i in range(10)]]; m.add('root',s,'6a3a1c',kind='gloss')
+@piece
+def Marker(m):
+    # A bookmark, by somebody who stopped at page nine.
+    s=S(); s.box((0,.04,0),(.17,.62,.022)); m.add('root',s,'b83a5c',bevel=.008,kind='cloth'); s=S(); s.torus((0,.0,.016),.055,.014,(pi/2,0,0),20,8); s.box((0,.20,.014),(.10,.02,.012)); s.box((0,-.16,.014),(.10,.02,.012)); m.add('root',s,gilt())
+    s=S(); [s.tube([(0,.35,0,.012),(-.03+.02*i,.44,.01*i,.012),(-.06+.04*i,.52,0,.008)],6) for i in range(4)]; m.add('root',s,'ffd98a',kind='cloth')
+@piece
+def Chart(m):
+    # One road, one house.
+    sheet(m,.80,.60,'f3dfb0',.06); s=S(); [s.ball((-.28+.075*i,-.14+.05*i+.05*sin(i*1.4),.035),.026) for i in range(7)]; m.add('root',s,'c4553a',kind='paper'); s=S(); s.box((.26,.13,.04),(.10,.08,.02)); m.add('root',s,'5b88c4',kind='paper'); s=S(); s.box((.26,.19,.04),(.075,.075,.02),(0,0,pi/4)); m.add('root',s,'d9503f',kind='paper')
+    for y in(-.31,.31): s=S(); s.lathe([(0,-.45),(.03,-.45),(.034,0),(.03,.45),(0,.45)],(0,y,.06),(0,0,pi/2),12); m.add('root',s,'dcb877',kind='paper')
+@piece
+def Button(m):
+    s=S(); s.lathe([(0,-.03),(.20,-.03),(.235,.0),(.225,.045),(.18,.03),(0,.02)],(0,0,0),(pi/2,0,0),40); m.add('root',s,lambda p,n: mix('4a2a8c','ff9a5a',.5+p.y*2.2),kind='gloss',glow=.25); s=S(); [s.ball((x,y,.024),.034) for x in(-.05,.05) for y in(-.05,.05)]; m.add('root',s,'2a1748')
+@piece
+def Stub(m):
+    # A red crayon, worn right down and bitten.
+    s=S(); s.lathe([(0,-.20),(.075,-.20),(.08,-.17),(.08,.10),(.055,.13),(.03,.22),(0,.235)],seg=20); m.add('root',s,'e5394c',kind='gloss'); s=S(); s.lathe([(.082,-.12),(.084,-.12),(.084,.05),(.082,.05)],seg=20); m.add('root',s,'fff0d0',kind='paper'); s=S(); s.torus((0,-.08,0),.082,.009); s.torus((0,.02,0),.082,.009); m.add('root',s,'2d2247')
+@piece
+def Candle(m):
+    s=S(); s.lathe([(0,-.28),(.05,-.28),(.05,.20),(.035,.225),(0,.22)],seg=18); m.add('root',s,'fff6ec',kind='gloss'); s=S(); [s.torus((0,-.22+.095*i,0),.050,.017,(.35,0,0),20,8) for i in range(5)]; m.add('root',s,'ff7fa0',kind='gloss'); s=S(); s.tube([(0,.21,0,.009),(.005,.25,0,.009),(.015,.29,0,.007)],6); m.add('root',s,'4a3040')
+@piece
+def Cup(m):
+    s=S(); s.lathe([(0,-.10),(.09,-.10),(.10,-.07),(.17,.0),(.20,.12),(.185,.12),(.155,.01),(0,-.05)],seg=30); s.torus((.21,.03,0),.065,.02,(pi/2,0,0),18,8); m.add('root',s,'fff5ea',kind='gloss'); s=S(); s.lathe([(0,.06),(.174,.06),(.174,.075),(0,.078)],seg=24); m.add('root',s,'a8602f',kind='gloss'); s=S(); s.torus((0,.12,0),.193,.011); m.add('root',s,gilt())
 
 if __name__=='__main__':
     reset(); objs=[]

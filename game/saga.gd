@@ -93,6 +93,7 @@ const Wagers = preload("res://game/wagers.gd")
 # A run, a wager or the champions' round, while one is on.
 var outing = null
 var direction = preload("res://game/direction.gd").new()
+var blocking = preload("res://game/blocking.gd").new()
 var spills = preload("res://game/spill.gd").new()
 # Times the hero has gone down in each ring. Friends notice.
 var stumbles = {}
@@ -119,6 +120,7 @@ var unlatch = false
 # Scenes
 var lines = []
 var line = 0
+var playing = ""
 var shown = 0.0
 var after = Callable()
 var bark_text = ""
@@ -139,6 +141,7 @@ var chills = 0
 # Things said over the shoulder, waiting for their turn.
 var asides = []
 var asleep = false
+var mid_line = false
 var banter_wait = 0.0
 var mood_music = ""
 
@@ -161,6 +164,7 @@ func setup(world_game):
 	add_child(darkroom)
 	darkroom.setup(self)
 	direction.setup(self)
+	blocking.setup(self)
 	game.add_child(spills)
 	spills.setup(game)
 	turns.setup(self)
@@ -256,6 +260,7 @@ func enter(index,resume=false):
 	chills = 0
 	asleep = false
 	drop_cuts()
+	blocking.clear()
 	level = index
 	if index==LAST and not "hold" in bonds: bonds.append("hold")
 	flags = {}
@@ -314,6 +319,10 @@ func wick_here():
 # as your hands. Told, she takes a day to come round; found out, a little less.
 func apart():
 	if outing or done!=4 or not level in [HUB,4]: return 0
+	# The row itself: she is still beside you until she says that she is not.
+	if game.mode=="talk" and playing=="mid5":
+		if "told" in bonds: return 2 if line<3 else 0
+		return 0 if line<lines.size()-2 else 2
 	if "told" in bonds: return 0 if has("seen:mid5") else 2
 	if level==HUB or not has("seen:mid5") or has("seen:ending"): return 0
 	return 1 if has("seen:say_dark4") else 2
@@ -933,6 +942,7 @@ func play(id,then=Callable()):
 		if then.is_valid(): then.call()
 		return
 	flags["seen:"+id] = true
+	playing = id
 	if id=="fall7": then = func(): play("count7",func(): play("final7",decide))
 	if id=="hold6": then = learn_hold
 	speak(recall(Script_.SCENES[id]),then)
@@ -960,6 +970,7 @@ func speak(list,then=Callable()):
 	game.mode = "talk"
 	duo.due = true
 	direction.begin()
+	blocking.open(list)
 	begin_line()
 
 func asking(): return game.mode=="talk" and line<lines.size() and lines[line] is Dictionary
@@ -981,9 +992,12 @@ func filled(text):
 func begin_line():
 	shown = 0
 	reveal = 48.0
+	direction.subject = ""
+	blocking.pending.clear()
 	if asking():
 		game.sound.speech.hush()
 		game.slot = 0
+		hero_acts("")
 		direction.frame(lines[line],"hero")
 		game.sound.cue("chime",1.5,-19)
 		return
@@ -991,6 +1005,8 @@ func begin_line():
 	var said = game.sound.speech.say(item[0],plain())
 	# The words keep just ahead of the voice, so that no joke is read early.
 	if said>0: reveal = clampf(words().length()/(said*.72),17.0,48.0)
+	blocking.hear(item[0],item[2] if item.size()>2 else "")
+	hero_acts(item[3] if item[0]=="hero" and item.size()>3 else "",item[2] if item[0]=="hero" and item.size()>2 else "")
 	if item.size()>4:
 		for cue in item[4].split(";"): stage_cue(cue)
 	direction.frame(item,item[0])
@@ -998,14 +1014,7 @@ func begin_line():
 	var f = figure(item[0])
 	if f==null and item[0]!="hero" and item[0]!="wick":
 		# Whoever speaks should be in the room.
-		var hero = game.player.position
-		var spot = direction.mark(hero,Map.flat(game.spirit.facing).normalized())
-		var plat = world.footing(spot,hero.y+.3)
-		if plat==null and stand: spot = world.nearest(stand,spot,.9)
-		spot.y = hero.y
-		world.guest(item[0],spot,atan2(hero.x-spot.x,hero.z-spot.z))
-		world.props.back().passing = true
-		f = figure(item[0])
+		f = blocking.enter(item[0])
 	if f:
 		f.talking = said if said>0 else minf(3.4,item[1].length()*.028)
 		f.mood = item[2] if item.size()>2 else ""
@@ -1015,12 +1024,33 @@ func begin_line():
 		page.faces[item[0]].mood = item[2] if item.size()>2 else ""
 
 # Things that happen while somebody is speaking.
+# The hero only draws the blade in a scene to hold it up.
+func hero_acts(part,mood=""):
+	game.spirit.acting.play(part,mood)
+	game.blade.drawn = 1.0 if part=="raise" else 0.0
+	game.blade.hand.rotation.x = 2.95 if part=="raise" else 1.75
+	game.blade.show_blade()
+
 func stage_cue(cue):
 	if cue.begins_with("picture:"):
 		picture = cue.trim_prefix("picture:")
 		return
 	if cue.begins_with("shot:"):
 		direction.cue(cue.trim_prefix("shot:"))
+		if mid_line: direction.recut()
+		return
+	if cue.begins_with("on:"):
+		direction.look_at(cue.trim_prefix("on:"))
+		if mid_line: direction.recut()
+		return
+	if cue.begins_with("pose:"):
+		hero_acts(cue.trim_prefix("pose:"))
+		return
+	if "~" in cue:
+		blocking.later(cue)
+		return
+	if ":" in cue:
+		blocking.cue(cue)
 		return
 	match cue:
 		"sad": mood_music = "sad"
@@ -1070,6 +1100,7 @@ func advance():
 	if shown<words().length():
 		shown = words().length()
 		return
+	blocking.flush()
 	line += 1
 	if line>=lines.size(): end_scene()
 	else:
@@ -1149,6 +1180,8 @@ func skip_scene():
 
 func end_scene():
 	lines = []
+	blocking.close()
+	hero_acts("")
 	game.sound.speech.hush()
 	direction.finish()
 	picture = ""
@@ -1157,7 +1190,7 @@ func end_scene():
 		if item.kind=="person" and is_instance_valid(item.node):
 			item.node.mood = ""
 			item.node.pose = ""
-	world.see_off()
+			item.node.heading = Vector3.ZERO
 	asleep = false
 	if wick:
 		wick.mood = ""
@@ -1213,6 +1246,9 @@ func talk_tick(dt):
 	if not game.sound.speech.speaking() and int(shown)/3!=was/3 and shown<text.length() and text[int(shown)]!=" ":
 		game.sound.story.say(who,-15+game.sound.gain_db(game.sound.effects_level))
 	world.tick(dt)
+	mid_line = true
+	blocking.tick(dt)
+	mid_line = false
 	tick_wick(dt)
 	page.tick(dt)
 	var hero = game.player.position
@@ -1382,7 +1418,21 @@ func wick_goal():
 	if game.mode=="talk":
 		var view = game.camera.global_basis
 		var side = Map.flat(view.x).normalized()
-		var alone = line<lines.size() and lines[line] is Array and lines[line][0]=="wick"
+		var alone = line<lines.size() and lines[line] is Array and lines[line][0]=="wick" and direction.subject==""
+		var f = figure(direction.last) if not alone and direction.last!="wick" else null
+		if f and direction.shot in ["close","low","eyes","both","over","two","wide"]:
+			# Out of the light: behind you, on the side the lens is not.
+			var way = Map.flat(f.global_position-game.player.position).normalized()
+			var off = way.cross(Vector3.UP)
+			if off.dot(Map.flat(game.camera.global_position-game.player.position))>0: off = -off
+			return game.player.position+Vector3.UP*(s.position.y+.95)+off*1.25-way*.15
+		if alone and direction.shot in ["two","over","wide"]:
+			# In the gap between you and whoever is in front of you.
+			var out = Map.flat(view.x).normalized()
+			for q in direction.people():
+				var gap = Map.flat(q.global_position-game.player.position)
+				if gap.length()<4.2 and gap.dot(out)>0 and gap.normalized().dot(out)>.35: out = -out
+			return game.player.position+Vector3.UP*(s.position.y+1.0)+out*1.35-Map.flat(view.z).normalized()*.35
 		return game.player.position+Vector3.UP*(s.position.y+(1.0 if alone else .95))+side*(1.45 if alone else -1.25)-Map.flat(view.z).normalized()*(.1 if alone else .5)
 	var right = Map.flat(s.facing).cross(Vector3.UP).normalized()
 	match apart():
@@ -1416,6 +1466,7 @@ func tick(dt):
 	if outing and outing.tick(dt): return
 	direction.lights(dt)
 	see_out(dt)
+	blocking.tick(dt)
 	var facing_one = is_instance_valid(boss) and boss.hp>0
 	frame_fight(facing_one)
 	tick_owed(dt)

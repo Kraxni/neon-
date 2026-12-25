@@ -36,6 +36,8 @@ const FLARE = {
 const NIGHTLIGHT = [.34,.55,.12,2.2,Color(.74,.62,.74,.7)]
 # A flame a long way from the hand that lit it burns blue.
 const COLD = [.58,.40,.18,6.0,Color(.40,.72,1.55,.12)]
+# How each of them walks: steps a second, bounce, sway and lean.
+const GAIT = {"nettle":[9.5,.055,.085,.05],"bombazine":[7.4,.075,.13,.02],"tock":[12.0,.10,.12,.04],"vesper":[2.6,.03,.025,.12],"almanac":[15.0,.018,.018,.05],"morning":[6.0,.07,.04,.09]}
 var kit
 var game
 static var skins = {}
@@ -93,6 +95,16 @@ class Figure extends Node3D:
 	var still = false
 	var asleep = false
 	var glance = Vector3.ZERO
+	# Walking, and which way to face when it is not the hero.
+	var stride = 0.0
+	var paces = 0.0
+	var going = 0.0
+	var heading = Vector3.ZERO
+	var nodding = 0.0
+	var blade = 0.0
+	static var SHEATHED = Quaternion(Vector3(.46,.62,.60).normalized(),Vector3(.34,-.40,-.85).normalized())
+	# How far the hat stands above the eyes.
+	var crown = .5
 	# Wick only: 0 at your shoulder, 1 when he would rather be elsewhere.
 	var cold = 0.0
 	var fire = []
@@ -124,6 +136,10 @@ class Figure extends Node3D:
 			brows.append(joints["brow_"+side])
 			limbs.append(joints["arm_"+side])
 		if who=="wick": fire = meshes.filter(func(n): return ["head_","flame","wing","arm_"].any(func(q): return String(n.name).begins_with(q)))
+		for n in head.find_children("*","MeshInstance3D",true,false):
+			var box = global_transform.affine_inverse()*n.global_transform*n.get_aabb() if is_inside_tree() else n.get_aabb()
+			if String(n.name).begins_with("ribbon"): continue
+			crown = maxf(crown,box.end.y-(global_transform.affine_inverse()*head.global_position).y)
 		say("rest")
 		sinew.wear("nettle" if who=="shadow" else who,joints)
 
@@ -213,26 +229,44 @@ class Figure extends Node3D:
 		body.position.y = bounce*(1+breath)*.5+.03*speak*absf(sin(clock*7.5))+.14*hop
 		body.scale = Vector3(1-.007*breath,1+.011*breath,1-.007*breath)
 		body.rotation.z = .018*sin(clock*1.3)
+		going = lerpf(going,stride,1-exp(-dt*10))
+		var gait = load("res://game/saga_cast.gd").GAIT.get(who,[7.0,.05,.06,.05])
+		paces += dt*gait[0]*maxf(going,.2)
+		body.position.y += gait[1]*going*absf(sin(paces))
+		body.rotation.z += gait[2]*going*sin(paces)
 		posture = lerpf(posture,{"bow":.42,"slump":stoop,"hold":.08,"away":.10,"reach":.12,"crossed":-.05}.get(pose,0.0),1-exp(-dt*6))
 		rocked_speed += (-rocked*150.0-rocked_speed*11.0)*minf(dt,.03)
 		rocked = (rocked+rocked_speed*minf(dt,.03)).limit_length(.32)
-		body.rotation.x = posture+rocked.z*.55
+		body.rotation.x = posture+rocked.z*.55+gait[3]*going
 		body.rotation.z -= rocked.x*.55
 		var nod = speak*(.05*sin(clock*6.1)+.035*sin(clock*9.7))
+		nodding = maxf(0,nodding-dt)
+		if nodding>0: nod += .15*sin((.9-nodding)*TAU/.9)*float(nodding<.9)
 		head.rotation.x = felt.w+nod-.02*breath
 		head.rotation.z = tilt+.03*sin(clock*1.1)+speak*.045*sin(clock*4.3)
 		var flat = Vector3(gap.x,0,gap.z)
-		if turn and flat.length()>.4 and flat.length()<8: rotation.y = lerp_angle(rotation.y,atan2(flat.x,flat.z),1-exp(-dt*5))
+		if turn and heading.length()>.1: rotation.y = lerp_angle(rotation.y,atan2(heading.x,heading.z),1-exp(-dt*(8.0 if stride>0 else 4.0)))
+		elif turn and flat.length()>.4 and flat.length()<8: rotation.y = lerp_angle(rotation.y,atan2(flat.x,flat.z),1-exp(-dt*5))
 		head.rotation.y = lerpf(head.rotation.y,clampf(glance.y,-.7,.7)+.09*sin(clock*.61+who.length()),1-exp(-dt*5))
 		var wave = fposmod(clock*.27+who.length()*.13,1.0)
 		var blink = 1.0-smoothstep(0,.018,absf(wave-.5)) if mood!="shock" else 0.0
+		var moves = gesture(speak)
+		var bent = ELBOWS.get(pose)
+		# Nettle keeps her sword hand for the sword, and does the rest with the other.
+		var armed = who in ["nettle","shadow"]
+		if armed and pose in ["heart","think"]:
+			moves = [moves[1]*Vector3(1,-1,-1),moves[0]*Vector3(1,-1,-1)]
+			bent = [bent[1],bent[0]]
+		if armed and pose in ["heart","think","hold"]:
+			moves[1] = Vector3(.03,0,.06)
+			bent = [bent[0],[.16,0.0]]
 		for i in 2:
 			var s = i*2-1
 			eyes[i].scale.y = maxf(.07,felt.z*(1-.94*blink))
 			brows[i].rotation.z = s*felt.x+.05*speak*sin(clock*3.7+i*.4)
 			brows[i].position.y = rest[String(brows[i].name)].y+felt.y+.012*speak*sin(clock*4.4)-.02*blink
-			reach[i] = reach[i].lerp(gesture(speak)[i],1-exp(-dt*8))
-			limbs[i].rotation = reach[i]+Vector3(.03*breath,0,s*.022*breath)
+			reach[i] = reach[i].lerp(moves[i],1-exp(-dt*8))
+			limbs[i].rotation = reach[i]+Vector3(.03*breath+s*.42*going*sin(paces),0,s*.022*breath)
 		if lips!="": say(m[3] if lips=="rest" else lips)
 		elif speak>.1 and talking>.12:
 			var beat = int(clock*10.5)
@@ -255,12 +289,15 @@ class Figure extends Node3D:
 					var cape = joints["cape_"+["l","r"][i]]
 					cape.rotation = Vector3(.06+.05*sin(clock*1.6+i),(i*2-1)*(.1+.07*sin(clock*1.1+i*.7)),(i*2-1)*.05*sin(clock*1.4))
 				body.position.y += .06+.05*sin(clock*1.3)
+			"nettle","shadow":
+				# Up when she means it, down and behind her when she is listening.
+				blade = lerpf(blade,float(turn and pose in ["","still","slump","hips","offer","heart","think","hold"]),1-exp(-dt*7))
+				joints.rapier.quaternion = Quaternion.IDENTITY.slerp(SHEATHED,smoothstep(0,1,blade))
 			"almanac":
 				var snip = maxf(0,sin(clock*2.4))*.5 if speak>0 or mood in ["angry","sly"] else .12
 				joints.blade_a.rotation.x = -snip*.5
 				joints.blade_b.rotation.x = snip*.5
 				joints.ribbon.rotation.z = .12*sin(clock*1.7)
-		var bent = ELBOWS.get(pose)
 		for i in 2:
 			sinew.fold[i] = bent[i][0] if bent else .28+.5*speak*(.5+.5*sin(clock*(4.7+.6*i)+i*2))+.04*breath
 			sinew.tuck[i] = bent[i][1] if bent else .12

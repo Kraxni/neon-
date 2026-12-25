@@ -286,14 +286,6 @@ func guest(who,p,yaw,quiet=false):
 	prop("person",p,{"node":model,"who":who,"scene":"","guest":true})
 	if not quiet: game.burst(p+Vector3.UP,"ffe2a4",26,4)
 
-# Anybody who only stepped in to say something steps out again.
-func see_off():
-	for item in props.duplicate():
-		if not item.get("passing",false): continue
-		game.burst(item.node.position+Vector3.UP,"ffe2a4",16,3)
-		item.node.queue_free()
-		props.erase(item)
-
 func dismiss_guests():
 	for item in props.filter(func(q): return q.get("guest",false)):
 		item.node.queue_free()

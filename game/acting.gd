@@ -12,8 +12,35 @@ var habit = -1
 var habit_time = 0.0
 var skid = 0.0
 var next = 0
+# A part in a scene: what the hands do, and how it feels.
+const PARTS = {
+	"hold":[[-.62,.30,-.12],[-.62,-.30,.12],[-1.30,.25],[-1.30,-.25],.08,.40,0.0],
+	"cup":[[-1.02,.42,-.05],[-1.02,-.42,.05],[-1.00,.35],[-1.00,-.35],.06,.24,.06],
+	"offer":[[.10,0.0,-.15],[-1.22,-.10,.08],[-.20,0.0],[-.30,0.0],.10,.06,0.0],
+	"think":[[-.50,.45,-.05],[-1.15,-.55,.10],[-1.45,.75],[-1.75,-.35],-.02,.10,.14],
+	"heart":[[.06,0.0,-.12],[-.72,-.62,.12],[-.20,0.0],[-1.45,-.55],.04,.16,.05],
+	"wave":[[.06,0.0,-.18],[-2.45,0.0,.45],[-.25,0.0],[-.55,0.0],-.03,-.05,.10],
+	"reach":[[-1.52,.10,-.12],[-1.52,-.10,.12],[-.08,0.0],[-.08,0.0],.20,-.12,0.0],
+	"slump":[[-.10,0.0,.02],[-.10,0.0,-.02],[-.10,0.0],[-.10,0.0],.16,.46,0.0],
+	"raise":[[.15,0.0,-.30],[-2.86,0.0,.42],[-.20,0.0],[-.06,0.0],-.10,-.26,0.0],
+	"point":[[.06,0.0,-.12],[-1.50,-.05,.05],[-.20,0.0],[-.04,0.0],.06,0.0,0.0],
+	"cheer":[[-2.75,0.0,-.35],[-2.75,0.0,.35],[-.25,0.0],[-.25,0.0],-.08,-.18,0.0]}
+var part = ""
+var feeling = ""
+var shares = {}
+var felt = {}
+var stage_time = 0.0
+
+func play(name,mood=""):
+	if name!=part: stage_time = 0.0
+	part = name
+	feeling = mood
 
 func reset():
+	part = ""
+	feeling = ""
+	shares.clear()
+	felt.clear()
 	flinch = 0.0
 	joy = 0.0
 	bored = 0.0
@@ -58,10 +85,49 @@ func perform(s,dt,move,airborne,braking):
 		if habit_time>=HABITS[habit]:
 			habit = -1
 			bored = 1.5
+	stage_time += dt
+	for name in PARTS: settle(shares,name,part,dt)
+	for name in ["sad","shock","happy","soft","angry","scared","proud"]: settle(felt,name,feeling,dt)
+	if not shares.is_empty() or not felt.is_empty(): act(s,dt)
 	if skid>.02: brake(s)
 	if flinch>0: stagger(s)
 	if joy>0: cheer(s)
 	elif habit>=0: fidget(s)
+
+static func settle(list,name,now,dt):
+	var k = move_toward(list.get(name,0.0),float(name==now),dt*3.4)
+	if k>0: list[name] = k
+	else: list.erase(name)
+
+func act(s,dt):
+	for name in shares:
+		var k = smoothstep(0,1,shares[name])
+		var p = PARTS[name]
+		for j in 2:
+			var arm = Vector3(p[j][0],p[j][1],p[j][2])
+			var bend = Vector3(p[2+j][0],0,p[2+j][1])
+			if name=="wave" and j==1: bend.z += .55*sin(stage_time*10.5)
+			if name=="cheer": arm.z += (j*2-1)*.16*sin(stage_time*9)
+			s.arms[j].rotation = s.arms[j].rotation.lerp(arm,k)
+			s.elbows[j].rotation = s.elbows[j].rotation.lerp(bend,k)
+		s.body.rotation.x += p[4]*k
+		s.head.rotation.x += p[5]*k
+		s.head.rotation.z += p[6]*k
+	var sad = maxf(felt.get("sad",0.0),felt.get("soft",0.0)*.35)
+	var jump = maxf(felt.get("shock",0.0),felt.get("scared",0.0)*.8)
+	var cross = felt.get("angry",0.0)
+	var glad = maxf(felt.get("happy",0.0),felt.get("proud",0.0)*.6)
+	s.head.rotation.x += .20*sad-.12*jump+.10*cross-.10*glad
+	s.head.rotation.z += .10*felt.get("soft",0.0)
+	s.body.rotation.x += .07*sad-.13*jump+.10*cross
+	s.body.position.y -= .02*sad
+	for j in 2:
+		var side = j*2-1
+		s.ears[j].rotation.x -= .75*sad-.25*jump+.35*cross
+		s.ears[j].rotation.z += side*(.40*sad-.18*jump-.10*glad)
+	if sad>.4: s.paint_eyes(.30*sad,0,0,.30*sad,dt)
+	elif cross>.4: s.paint_eyes(0,cross,0,0,dt)
+	elif glad>.4: s.paint_eyes(0,0,.8*glad,0,dt)
 
 # Heels in, weight thrown back, both arms out in front to say sorry.
 func brake(s):
