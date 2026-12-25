@@ -364,7 +364,7 @@ func notices():
 	check("met_board" in s.bonds,"the board opens, after a word from Tock (%s)"%g.mode)
 	if g.mode=="talk":
 		while g.mode=="talk": press(KEY_ENTER)
-	check(g.menu_items().size()==31 and g.slot==0,"every notice has a place")
+	check(g.menu_items().size()==33 and g.slot==0,"every notice has a place")
 	press(KEY_RIGHT)
 	press(KEY_DOWN)
 	check(g.slot==5,"arrows walk the grid")
@@ -451,7 +451,7 @@ func coats():
 	check(Outing.wardrobe(s)==[0,3],"three marks make a coat")
 	s.open_board()
 	while g.mode=="talk": press(KEY_ENTER)
-	g.slot = 29
+	g.slot = s.board.HOOKS
 	press(KEY_ENTER)
 	check(g.mode=="coats","the hooks are behind the board")
 	while g.slot!=3: press(KEY_DOWN)
@@ -471,7 +471,9 @@ func coats():
 		s.trials[str(h)] = {"time":60.0,"splits":{}}
 		for q in Book.of(h):
 			if not q.id in s.dares: s.dares.append(q.id)
+		s.encores[str(h)] = {"hurts":0,"time":90.0}
 	s.rush = {"count":7,"time":300.0}
+	s.night = {"count":12,"time":900.0}
 	check(Outing.wardrobe(s).size()==Book.COATS.size(),"everything done, everything worn")
 	s.close()
 	check(g.spirit.materials.BellCoat.get_shader_parameter("dye").is_equal_approx(Color(g.spirit.FABRIC.BellCoat)),"the classic journey keeps its own coat")

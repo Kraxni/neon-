@@ -122,7 +122,7 @@ func _process(dt):
 	mix(dt,get_parent())
 
 func mix(dt,game):
-	var menu = game.mode in ["shop","smith","tally","board","coats","result","pause","settings","guide","help","atlas","loom","mastery","lost"]
+	var menu = game.mode in ["shop","smith","tally","board","coats","album","favour","photo","result","pause","settings","guide","help","atlas","loom","mastery","lost"]
 	var title = game.mode in ["title","story","story_confirm","stories"] or (game.mode in ["guide","help","settings","keys"] and game.previous=="title")
 	var combat = not title and not game.battle.enemies.is_empty()
 	var boss = battle and combat

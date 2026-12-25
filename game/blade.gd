@@ -221,7 +221,7 @@ func art():
 		game.sound.cue("warn",1.7,-20)
 		return false
 	arm()
-	rests[tool] = Arsenal.REST[tool]*(.8 if game.saga.thanked(1) else 1.0)
+	rests[tool] = Arsenal.REST[tool]*(.8 if game.saga.thanked(1) else 1.0)*(1-.3*game.saga.gift("art"))
 	step = -1
 	buffered = 0
 	hold_time = -1
@@ -273,7 +273,7 @@ func press():
 		dive()
 		return
 	if parry_rest<=0 and meant:
-		parry_time = PARRY*game.options.terms().parry*(1.3 if game.saga.thanked(0) else 1.0)
+		parry_time = PARRY*game.options.terms().parry*(1.3 if game.saga.thanked(0) else 1.0)*(1+.25*game.saga.gift("blink"))
 		parry_rest = .62
 	if step>=0:
 		if not fresh: crisp = crisp and buffered>0

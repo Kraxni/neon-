@@ -608,6 +608,9 @@ func draw(h):
 		"board": saga.board.board(h)
 		"coats": saga.board.coats(h)
 		"result": saga.board.result(h)
+		"album": saga.board.album.draw(h)
+		"favour": saga.board.favour(h)
+		"photo": saga.darkroom.draw(h)
 		"talk": talk(h)
 		"invite": invite(h)
 		"play":

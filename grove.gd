@@ -522,6 +522,7 @@ func hurt_player(from=Vector3.ZERO,source=null):
 		battle.cancel_charge()
 		flair.sparks(player.position+Vector3.UP,-from.normalized()+Vector3.UP*.4,14 if heavy else 8,"ff8a6a",9,1.0)
 		if heavy: flair.wave(player.position,"ff6a5a",3.6,.34)
+	if health<=0 and saga.outing and saga.outing.relight(): return
 	if health<=0 and not saga.duo.falls():
 		slot = 0
 		mode = "lost"
@@ -589,7 +590,7 @@ func dodge():
 	dodge_air = spirit.position.y
 	perfect_window = .135
 	dash = DASH_DURATION
-	recovery = (.36 if gifts&4 else .46) if saga.active else (.54 if gifts&4 else .79)
+	recovery = ((.36 if gifts&4 else .46) if saga.active else (.54 if gifts&4 else .79))*(1-.16*saga.gift("boots"))
 	air_spent = saga.active and not saga.grounded()
 	if element==3 and spirit.position.y>.1 and mastery.equipped(self,3)==0: recovery *= .5
 	recovery_length = recovery
@@ -598,7 +599,7 @@ func dodge():
 	puff_time = 1.05
 	var tired = mini(puffs,2)
 	lunge *= [1.0,.92,.78][tired]
-	perfect_window = [.135,.10,0.0][tired]
+	perfect_window = [.135,.10,0.0][tired]*(1+.3*saga.gift("blink"))
 	invincible = maxf(invincible,[.32,.22,.08][tired])
 	if puffs==2: battle.numbers.append({"pos":player.position+Vector3.UP*2.4,"text":"Out of breath","life":.7,"strong":false})
 	sound.cue("dash",[1.0,.92,.8][tired],-10)
@@ -640,9 +641,9 @@ func travel(dt):
 		if int(dash_before*20)!=int(dash*20): flair.echo(Map.COLORS[element],.62,.24)
 	else:
 		var sprint = saga.duo.running() if second else Keys.down(KEY_K) or Input.get_joy_axis(port,JOY_AXIS_TRIGGER_LEFT)>.5
-		var pace = 2.55 if Keys.down(KEY_CTRL) and not second else (8.55 if sprint else 6.0)
+		var pace = 2.55 if Keys.down(KEY_CTRL) and not second else (8.55 if sprint else 6.0)*(1+.07*saga.gift("boots"))
 		var desired = move_input()*pace*blade.pace()*(saga.spills.drag() if saga.active else 1.0)
-		if reel<=0: speed = speed.limit_length(8.55)
+		if reel<=0: speed = speed.limit_length(8.55*(1+.07*saga.gift("boots")))
 		if reel>0: desired = Vector3.ZERO
 		var rate = lerpf(56.0,38.0,smoothstep(0,8.55,speed.length()))
 		if speed.dot(desired)<0: rate = 82.0
@@ -720,7 +721,7 @@ func own_mouse():
 	return saga.active and free_look and mode=="play"
 
 func hold_mouse():
-	var want = Input.MOUSE_MODE_CAPTURED if own_mouse() else Input.MOUSE_MODE_VISIBLE
+	var want = Input.MOUSE_MODE_CAPTURED if own_mouse() or mode=="photo" else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode!=want: Input.mouse_mode = want
 
 func _physics_process(dt):
@@ -729,6 +730,8 @@ func _physics_process(dt):
 	hud.queue_redraw()
 	fading = maxf(0,fading-dt)
 	if mode=="coats": saga.fitting(dt)
+	if mode=="album": saga.board.album.tick(dt)
+	if mode=="photo": saga.darkroom.tick(dt)
 	if mode=="lost":
 		spirit.defeat(dt)
 		if saga.outing: saga.outing.mourn(dt)
@@ -795,10 +798,10 @@ func menu_items():
 			return ["The Missing Tuesday","Begin journey","Controls","Field notes","Settings"]
 		"pause":
 			if saga.active:
-				if saga.outing: return ["Resume","Controls","Settings","Start again","Back to the board","Save and return to title","Quit game"]
-				var list = ["Resume","Controls","Settings","Return to lantern"]
+				if saga.outing: return ["Resume","The album","Take a picture","Controls","Settings","Start again","Back to the board","Save and return to title","Quit game"]
+				var list = ["Resume","The album","Take a picture","Controls","Settings","Return to lantern"]
 				if saga.level>=0: list.append("Leave for the Waiting Room")
-				list.insert(3,"Player two leaves" if saga.duo.joined else "Play with a friend")
+				list.insert(5,"Player two leaves" if saga.duo.joined else "Play with a friend")
 				return list+["Save and return to title","Quit game"]
 			return ["Resume","Controls","Field notes","Settings","Return to checkpoint","New journey","Quit game"]
 		"confirm": return ["Keep my journey","Start over"]
@@ -875,6 +878,9 @@ func _notification(what):
 		slot = 0
 
 func _unhandled_input(e):
+	if mode=="photo":
+		saga.darkroom.input(e)
+		return
 	if e is InputEventJoypadMotion:
 		if absf(e.axis_value)>.4 and not saga.duo.owns(e): pad=true
 		return
@@ -1016,12 +1022,20 @@ func _unhandled_input(e):
 		if mode=="keys":
 			var side = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
 			if side: slot = clampi(slot+12*side,0,choices.size()-1)
-		if mode=="board":
+		if mode in ["board","album"]:
 			var across = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
 			var down = int(key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN)-int(key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP)
 			if across or down:
 				slot = saga.board.steer(slot,across,down)
 				return
+		if mode=="favour":
+			var side = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
+			if side:
+				slot = clampi(slot+side,0,choices.size()-1)
+				sound.cue("shift",1.2,-16)
+				return
+			# There is no way out without choosing, short of leaving the night.
+			if escape: return
 		if mode=="smith" and slot<8:
 			# Two cards to a row.
 			if key in [KEY_D,KEY_RIGHT,KEY_A,KEY_LEFT] or button in [JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_LEFT]: slot ^= 1
@@ -1042,6 +1056,7 @@ func _unhandled_input(e):
 			elif mode=="board": activate("Leave the board")
 			elif mode=="coats": activate("Back to the board")
 			elif mode=="result": activate("Back to the board")
+			elif mode=="album": activate("Close the album")
 			return
 		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot = (slot+1)%choices.size()
 		if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot = posmod(slot-1,choices.size())

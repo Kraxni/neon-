@@ -1,11 +1,13 @@
 extends RefCounted
 ## Going back into an hour that has already been put right: against the clock,
-## for a wager, or through all seven champions. While an outing is on, the
-## story on disk stays in the Waiting Room and no seconds are earned, so
-## leaving at any moment costs nothing. The terms are in wagers.gd.
+## for a wager, through all seven champions, for an encore from one of them, or
+## through a whole night of rounds. While an outing is on, the story on disk
+## stays in the Waiting Room and no seconds are earned, so leaving at any moment
+## costs nothing. The terms are in wagers.gd and small_hours.gd.
 const Map = preload("res://game/chart.gd")
 const Book = preload("res://game/wagers.gd")
 const Spirit = preload("res://game/spirit.gd")
+const Night = preload("res://game/small_hours.gd")
 const TENTH = .1
 const BONUS = 8.0
 const LOST = 5.0
@@ -42,6 +44,13 @@ var trail = PackedVector3Array()
 var rival = PackedVector3Array()
 var ghost = null
 var ghost_paint
+# The long night: its twelve rounds, the favours kept so far, the three on
+# offer, and how many blows until one lands twice.
+var night = []
+var gifts = {}
+var hand = []
+var blows = 0
+var dice = RandomNumberGenerator.new()
 # What the closing page has to say.
 var medal = 0
 var record = false
@@ -61,6 +70,13 @@ static func open(controller,what,at,wager={}):
 
 func start():
 	saga.outing = self
+	if kind=="night":
+		dice.randomize()
+		if card.has("seed"): dice.seed = card.seed
+		night = Night.plan(saga.done,saga.arms,dice)
+		hour = night[0].hour
+		before = saga.night if saga.night.get("count",0)>0 else null
+	if kind=="encore": before = saga.encores.get(str(hour))
 	saga.enter(hour)
 	game.health = saga.max_hearts()
 	match card.get("kind",""):
@@ -73,23 +89,32 @@ func start():
 			ghost = apparition()
 		before = saga.trials.get(str(hour))
 	if kind=="rush": before = saga.rush if saga.rush.get("time",0.0)>0 else null
-	game.shout(title(),3.0)
+	game.shout(Night.HOURS[0] if kind=="night" else title(),3.0)
 
 func again():
-	open(saga,kind,0 if kind=="rush" else hour,card)
+	open(saga,kind,0 if kind in ["rush","night"] else hour,card)
 
 func title():
-	return {"trial":"Against the clock","rush":Book.ROUND.name}.get(kind,card.get("name",""))
+	return {"trial":"Against the clock","rush":Book.ROUND.name,"night":Night.NIGHT.name}.get(kind,Book.ENCORES[hour].name if kind=="encore" else card.get("name",""))
 
 func terms():
 	if kind=="trial": return "Reach the champion’s ring. Every second you pick up takes a tenth off, and every golden clock takes eight"
+	if kind=="night": return Night.NIGHT.rule
+	if kind=="encore": return "A longer piece, a little faster, and nobody to help. Lose no heart at all for gold"
 	return Book.ROUND.rule if kind=="rush" else card.rule
+
+# Alone in a champion's ring from the first step.
+func duelling(): return kind in ["rush","encore"] or kind=="night" and round_now().champion
+
+func round_now(): return night[mini(beaten,Night.ROUNDS-1)]
 
 # --- How the hour is laid out for it ----------------------------------------
 
 func champion(): return {0:"duel1",1:"overwinder",2:"hushkeeper",3:"rushhour",4:"evening",5:"unfiled",6:"almanac"}[hour]
 
-func aim(): return champion() if kind=="rush" else card.get("at","")
+func aim():
+	if duelling(): return champion()
+	return round_now().at if kind=="night" else card.get("at","")
 
 # Flags that count as set, so nobody has to do the same puzzle twice.
 func given(flag):
@@ -109,6 +134,7 @@ func dress(world):
 		if a.id!=aim(): continue
 		target = a
 		if card.has("waves"): a.waves = card.waves
+		if kind=="night" and not duelling(): a.waves = round_now().waves
 	for r in world.voyages+world.runs:
 		if r.id==aim(): target = r
 	for item in world.props:
@@ -119,7 +145,7 @@ func dress(world):
 	elif card.get("kind")=="gap":
 		var far = world.secret.filter(func(r): return r.has("plat")).back().plat
 		goal(world,far.p-world.O+Vector3(0,0,-1.0),"Reach the far end")
-	elif card.get("kind")=="ring" or kind=="rush":
+	elif card.get("kind")=="ring" or kind in ["rush","encore","night"]:
 		world.goal("goal",target.center.x-world.O.x,target.center.y+1,target.center.z,"","")
 
 func goal(world,p,text):
@@ -150,7 +176,7 @@ func wound(item):
 
 func spawn():
 	var w = saga.world
-	match "ring" if kind=="rush" else card.get("kind",""):
+	match "ring" if kind in ["rush","encore","night"] else card.get("kind",""):
 		"ring": return target.center+Vector3(0,0,target.radius-2.3)
 		"gap":
 			for item in w.props:
@@ -164,18 +190,76 @@ func spawn():
 # --- The terms ----------------------------------------------------------------
 
 func heft(): return card.get("heft",1.0)
-func haste(): return card.get("haste",1.0)
-func hearts(full): return card.get("hearts",full)
+func haste():
+	if kind=="encore": return Book.HURRY
+	if kind=="night": return (1.0+.03*(beaten/3))*pow(.92,gift("air"))
+	return card.get("haste",1.0)
+func hearts(full):
+	if kind=="night": return clampi(full+gift("heart")-gift("bargain"),1,10)
+	return card.get("hearts",full)
+
+func gift(id): return gifts.get(id,0)
 
 # How many of a ring's waves are left standing: a runner only meets the last.
 func first_wave(a): return a.waves.size()-1 if kind=="trial" else 0
 
 func locked(el): return card.has("only") and el!=card.only or card.has("turn") and not turning
 
-func struck(source): blow = source
+func struck(source):
+	blow = source
+	if source=="steel" and gift("echo"): blows += 1
+
+# What the favours of the night make of a blow.
+func swell(damage,foe):
+	var steel = blow in ["steel","plunge"]
+	var k = 1.0+.35*gift("bargain")
+	k += .15*gift("edge") if steel else .30*gift("voice")
+	if gift("match") and game.health<=2: k += .5
+	if gift("stone") and blow=="plunge": k *= 2.0
+	var said = ""
+	if gift("first") and not foe.has_meta("met"):
+		foe.set_meta("met",true)
+		k *= 3.0
+		said = "First light"
+	elif blow=="steel" and gift("echo") and blows%5==0:
+		k *= 2.0
+		said = "Said twice"
+	if said!="": game.battle.numbers.append({"pos":foe.position+Vector3.UP*2.7,"text":said,"life":.7,"strong":true})
+	return maxi(1,roundi(damage*k))
+
+# A clean answer to a blow, passed on to everybody standing too close.
+func retort():
+	var n = gift("manners")
+	if n==0: return
+	var p = game.player.position
+	blow = "riposte"
+	game.flair.wave(p,"c8ffd8",5.2,.4)
+	for foe in game.battle.enemies.duplicate():
+		if not is_instance_valid(foe) or foe.hp<=0 or foe.away(): continue
+		var gap = Map.flat(foe.position-p)
+		if gap.length()>5.0+foe.radius: continue
+		if foe.has_method("jolt"): foe.jolt(gap.normalized(),1.0)
+		foe.take_hit(26*n,game.element,gap.normalized())
+
+# The spare candle: out, and then not quite.
+func relight():
+	if gift("candle")==0: return false
+	gifts.candle -= 1
+	game.health = mini(2,saga.max_hearts())
+	game.invincible = 2.4
+	game.battle.numbers.append({"pos":game.player.position+Vector3.UP*3,"text":"Not yet","life":1.3,"strong":true})
+	for i in 3: game.flair.wave(game.player.position,["ffe2a0","ffb86a","fff4d8"][i],4.0+2.6*i,.4+.12*i)
+	game.burst(game.player.position+Vector3.UP,"ffd98a",30,4)
+	game.sound.cue("back",.8,-4)
+	for foe in game.battle.enemies:
+		if foe.hp>0 and foe.is_husk():
+			foe.push(Map.flat(foe.position-game.player.position).normalized()*2.0)
+			foe.interrupt()
+	return true
 
 # A blow that is not part of the wager does nothing, and says so.
 func weigh(damage,foe):
+	if kind=="night": return swell(damage,foe)
 	if not card.has("by"): return damage
 	var fair = false
 	match card.by:
@@ -262,11 +346,12 @@ func settle(good,wait):
 func arrive():
 	if not over: settle(true,.7)
 
-func cleared(_a):
+func cleared(a):
 	if kind=="trial" or over: return
-	if kind=="wager":
-		settle(true,1.4)
+	if kind in ["wager","encore"]:
+		settle(true,1.4 if kind=="wager" else 2.6)
 		return
+	if kind=="night": return dawn(a)
 	beaten += 1
 	if beaten>=saga.LETTERS/4:
 		settle(true,2.6)
@@ -275,6 +360,53 @@ func cleared(_a):
 	over = true
 	pause = 2.6
 	next = move_on
+
+# One round of the night is over. A heart back at each quarter of the clock.
+func dawn(a):
+	var quarter = beaten%3==2
+	if quarter or gift("bell"): game.heal()
+	if quarter and gift("bell"): game.heal()
+	if beaten+1>=Night.ROUNDS:
+		beaten += 1
+		settle(true,2.6)
+		return
+	over = true
+	pause = 2.4 if a.boss else 1.3
+	next = offer
+
+func offer():
+	hand = Night.deal(gifts,dice)
+	if hand.is_empty(): return keep_favour(-1)
+	game.battle.cancel_charge()
+	game.mode = "favour"
+	game.slot = 1
+	game.sound.cue("open",1.1,-9)
+
+func keep_favour(i):
+	game.mode = "play"
+	if i>=0 and i<hand.size():
+		var id = hand[i]
+		gifts[id] = gift(id)+1
+		if id=="heart": game.health += 1
+		game.shout(Night.favour(id).name,1.6)
+		game.sound.flourish("gift",hour)
+		game.burst(game.player.position+Vector3.UP*1.2,Night.TINTS[id],26,3)
+	game.health = mini(game.health,saga.max_hearts())
+	hand = []
+	over = false
+	beaten += 1
+	var round_ = night[beaten]
+	if round_.hour!=hour or round_.champion:
+		var left = game.health
+		hour = round_.hour
+		saga.enter(hour)
+		game.health = mini(saga.max_hearts(),left)
+	else:
+		# The same floor again, with somebody else on it.
+		target.waves = round_.waves
+		saga.flags.erase(target.id)
+		saga.place_hero(target.center+Vector3(0,0,target.radius-2.3))
+	game.shout(Night.HOURS[beaten],2.2)
 
 func move_on():
 	var left = game.health
@@ -396,6 +528,19 @@ func show():
 			if won and before==null: prize = 100
 			saga.rush.count = maxi(beaten,saga.rush.get("count",0))
 			if record: saga.rush.time = time
+		"encore":
+			medal = grade(hurts) if won else 0
+			var old = grade(before.hurts) if before else 0
+			record = won and (before==null or hurts<before.hurts or hurts==before.hurts and time<before.time)
+			if record: saga.encores[str(hour)] = {"hurts":hurts,"time":time}
+			for i in range(old,medal): prize += [15,20,30][i]
+		"night":
+			var deepest = before.count if before else 0
+			record = beaten>deepest or won and (not before.has("time") or time<before.time)
+			prize = 6*maxi(0,beaten-deepest)
+			if won and not saga.night.has("time"): prize += 60
+			saga.night.count = maxi(beaten,deepest)
+			if won and record: saga.night.time = time
 	saga.wallet += prize
 	fresh = wardrobe(saga).filter(func(i): return not i in had)
 	game.battle.clear()
@@ -406,9 +551,14 @@ func show():
 	saga.save()
 	saga.page.shown = ""
 
-func speaker(): return "wick" if kind=="trial" else (Book.ROUND.who if kind=="rush" else card.who)
+# An encore is marked by the hearts it cost.
+static func grade(lost): return 3 if lost==0 else (2 if lost<=2 else 1)
+
+func speaker(): return {"trial":"wick","rush":Book.ROUND.who,"night":Night.NIGHT.who}.get(kind,Book.ENCORES[hour].who if kind=="encore" else card.get("who","wick"))
 
 func verdict():
+	if kind=="night": return Night.NIGHT.win if won else Night.NIGHT.lose
+	if kind=="encore": return Book.ENCORES[hour].win if won else Book.ENCORES[hour].lose
 	if kind=="rush": return Book.ROUND.win if won else Book.ROUND.lose
 	if kind=="wager": return card.win if won else card.lose
 	if before and not record: return "The other you won that one! The see-through one! I was cheering for BOTH of you!"
@@ -429,12 +579,14 @@ static func wardrobe(controller):
 		if marks(controller,h)>=3: list.append(h+1)
 	if controller.rush.get("time",0.0)>0: list.append(8)
 	if range(7).all(func(h): return marks(controller,h)==4) and 8 in list: list.append(9)
+	if range(7).all(func(h): return controller.encores.has(str(h)) and controller.encores[str(h)].hurts==0): list.append(10)
+	if controller.night.has("time"): list.append(11)
 	return list
 
 static func condition(i):
 	if i==0: return "Yours from the start"
 	if i<8: return "Three of the four marks in hour %d"%i
-	return "Beat all seven champions in one go" if i==8 else "Every mark in every hour, and all seven champions"
+	return ["Beat all seven champions in one go","Every mark in every hour, and all seven champions","Gold for all seven encores","Get through the Small Hours until morning"][i-8]
 
 static func wear(controller):
 	var tint = Book.COATS[controller.coat if controller.coat in wardrobe(controller) else 0].tint

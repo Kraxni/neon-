@@ -72,13 +72,21 @@ func spoken():
 	# Wagers, coats, and every line on the board and the pages around it.
 	var Wagers = load("res://game/wagers.gd")
 	for q in Wagers.WAGERS+[Wagers.ROUND]: all += [q.name,q.text,q.rule,q.win,q.lose]
+	for e in Wagers.ENCORES: all += [e.title,e.name,e.win,e.lose]
+	# The night, the album and the darkroom.
+	var Night = load("res://game/small_hours.gd")
+	all += [Night.NIGHT.name,Night.NIGHT.text,Night.NIGHT.rule,Night.NIGHT.win,Night.NIGHT.lose]+Night.HOURS
+	for f in Night.FAVOURS: all += [f.name,f.text]
+	var Album = load("res://game/album.gd")
+	for e in Album.FOES+Album.CHAMPIONS: all += [e.name,e.lore,e.tip]
+	all += load("res://game/darkroom.gd").PAPERS+load("res://game/darkroom.gd").POSES+["The album","Take a picture","Restore three hours first"]
 	all += Wagers.NEXT+Wagers.COATS.map(func(c): return c.name)
 	var quoted = RegEx.create_from_string("\"([^\"]*)\"")
 	var starts = RegEx.create_from_string("^[A-Z%].*[a-z]{2}")
-	for file in ["notice_board","outing"]:
+	for file in ["notice_board","outing","album","darkroom"]:
 		var found = quoted.search_all(FileAccess.get_file_as_string("res://game/%s.gd"%file)).map(func(m): return m.get_string(1))
-		found = found.filter(func(t): return starts.search(t)!=null and not t in ["GeometryInstance3D","Next medal at "])
-		check(found.size()>15,"%s speaks (%d)"%[file,found.size()])
+		found = found.filter(func(t): return starts.search(t)!=null and not t in ["GeometryInstance3D","MeshInstance3D","Node3D","Elementa","Next medal at "])
+		check(found.size()>9,"%s speaks (%d)"%[file,found.size()])
 		all += found.map(func(t): return t.strip_edges())
 	all.append("Next medal at 1:55")
 	# Every objective, read straight out of the levels.

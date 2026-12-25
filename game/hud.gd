@@ -205,18 +205,24 @@ func menu():
 	if choices.size()>7:
 		pitch = 48
 		y = 290
+	# A long list closes up instead of running off the page.
+	var slim = choices.size()>8
+	if slim:
+		pitch = 39
+		y = 282
 	for j in choices.size():
 		var p = Vector2(x,y+j*pitch)
 		var bright = game.slot==j
-		hitboxes.append(Rect2(p-Vector2(155,24),Vector2(310,48)))
-		band(p,326,49,GOLD if bright else Color("ba9b7488"),21)
-		band(p,322,46,NIGHT if bright else GLASS,20)
+		var tall = 38 if slim else 49
+		hitboxes.append(Rect2(p-Vector2(155,tall*.5),Vector2(310,tall)))
+		band(p,326,tall,GOLD if bright else Color("ba9b7488"),21 if not slim else 16)
+		band(p,322,tall-3,NIGHT if bright else GLASS,20 if not slim else 15)
 		if bright:
-			band(p,314,40,GOLD,17)
+			band(p,314,tall-9,GOLD,17 if not slim else 12)
 			for sign_x in [-1,1]:
 				star(p+Vector2(sign_x*132,0),9,NIGHT)
 				diamond(p+Vector2(sign_x*171,0),5,GOLD)
-		words(choices[j],p+Vector2(0,7),21,NIGHT if bright else PAPER,true,null,0,246 if bright else 290)
+		words(choices[j],p+Vector2(0,7),21 if not slim else 19,NIGHT if bright else PAPER,true,null,0,246 if bright else 290)
 	if game.mode in ["title","pause"]:
 		var footer = "D-pad    Select      /      A    Confirm" if game.pad else "Arrows    Select      /      Enter    Confirm      /      {M}    "+("Unmute" if game.sound.muted else "Mute")
 		words(footer,Vector2(x,668),16,DIM,true,bold,3)

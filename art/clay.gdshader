@@ -119,6 +119,8 @@ void fragment() {
 	else if (kind==5) {   extra = col*.12; }
 	else if (kind==6) {   }
 	else if (kind==7) {   extra = col*vec3(.75,1.0,.4)*max(0.0,up.y)*.1; }
+	// The clouds below throw their light up at whatever hangs over them.
+	if (scenery) extra += (col+.035)*story_haze.rgb*smoothstep(.05,-.85,up.y)*.95;
 	float fog = min(1.0,haze*.82+(scenery ? smoothstep(5.0,40.0,min(spirit_pos.y,0.0)-world.y)*.55 : 0.0));
 	// Shade is the colour of the sky it can see. The sun does the rest.
 	vec3 lit = col*(sky*.58+.07)+extra+rim*story_sky.rgb*(.10+.26*max(0.0,up.y))*(1.0-glow);

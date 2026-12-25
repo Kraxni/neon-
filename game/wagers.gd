@@ -1,6 +1,8 @@
 extends RefCounted
-## Reasons to go back in: a clock on every hour, three wagers in each, and all
-## seven champions without a break. The rules themselves are in outing.gd.
+## Reasons to go back in: a clock on every hour, three wagers in each, all
+## seven champions without a break, and an encore from each of them. The rules
+## themselves are in outing.gd, and the long night has its own page in
+## small_hours.gd.
 
 # Seconds for gold, silver and bronze.
 const TIMES = [[155,205,280],[185,245,335],[170,225,310],[160,210,290],[190,250,345],[215,285,390],[210,280,385]]
@@ -129,6 +131,34 @@ const ROUND = {"name":"All Seven, No Sitting Down","who":"almanac",
 	"lose":"The room is free all week. It has been a very long week."}
 const NEXT = ["One down! Six! That’s nearly NONE!","Two! Your sleeve’s on FIRE! It suits you!","Three! I’m not tired! Are YOU tired?","FOUR! That’s most of them! That’s SCIENCE!","Five! I’ve stopped looking! Tell me when!","SIX! Oh no. Oh no, it’s HER. Hello, Miss Almanac!"]
 
+# The champions again, one at a time and with nobody to help them, each with a
+# longer piece to play. The last move of a phrase is still the one that leaves
+# it out of breath. Pages are lists of moves, see guardian.gd.
+const G = preload("res://game/guardian.gd")
+const HURRY = 1.1
+const ENCORES = [
+	{"title":"Dame Nettle","who":"nettle","name":"Waltz for One Wasp",
+		"pages":[[G.RUSH,G.FAN,G.PULSE,G.RUSH],[G.FAN,G.DOUBLE,G.RUSH,G.FAN,G.RUSH]],
+		"win":"That was the whole of it. There is no more politeness in this house.","lose":"You looked at my sword. Everybody looks at the sword. Look at my shoulders."},
+	{"title":"The Overwinder","who":"tock","name":"Two Hundred Percent",
+		"pages":[[G.HANDS,G.RAIN,G.RUSH],[G.CROSS,G.RUSH,G.HANDS,G.RUSH],[G.RAIN,G.HANDS,G.CROSS,G.PULSE,G.RUSH]],
+		"win":"It has unwound! All of it! There is a great deal of it, and it is on my foot.","lose":"It was at a hundred and ninety when I last looked. I had hoped that was all of them."},
+	{"title":"The Hushkeeper","who":"nettle","name":"Unabridged",
+		"pages":[[G.STAFF,G.FAN,G.BOOK],[G.DOUBLE,G.BOOK,G.FAN,G.BOOK],[G.WHEEL,G.STAFF,G.DOUBLE,G.FAN,G.BOOK]],
+		"win":"All the way to the index. Nobody has ever got as far as the index.","lose":"You skipped to the end. The end is where it keeps its elbows."},
+	{"title":"Old Rush Hour","who":"wick","name":"The Last Bus Home",
+		"pages":[[G.TRAFFIC,G.PULSE,G.TRAFFIC],[G.RUSH,G.DOUBLE,G.TRAFFIC,G.RUSH],[G.TRAFFIC,G.STAFF,G.PULSE,G.TRAFFIC,G.RUSH]],
+		"win":"It’s parked! It’s PARKED! It’s across two spaces but it’s PARKED!","lose":"There’s always another one! That’s the good thing about buses! That’s also the bad thing!"},
+	{"title":"The Evening","who":"vesper","name":"The Long Way Down",
+		"pages":[[G.RAIN,G.VOLLEY,G.RUSH],[G.RUSH,G.CROSS,G.FAN,G.VOLLEY],[G.FAN,G.STAFF,G.DOUBLE,G.RUSH],[G.WHEEL,G.DOUBLE,G.VOLLEY,G.STAFF]],
+		"win":"One plays it for years, hoping that somebody will stay until the end.","lose":"No matter. I am here every day. It is rather what I am for."},
+	{"title":"The Unfiled","who":"tock","name":"Everything Else",
+		"pages":[[G.SQUARES,G.PULSE,G.SQUARES],[G.FAN,G.SQUARES,G.DOUBLE,G.RUSH],[G.WHEEL,G.SQUARES,G.DOUBLE,G.SQUARES,G.RUSH]],
+		"win":"I found a drawer that it fits in! It is all of them. I have had to take out the socks.","lose":"It is not cross with you. It is cross with the alphabet."},
+	{"title":"Miss Almanac","who":"almanac","name":"In Triplicate",
+		"pages":[[G.CUT,G.FAN,G.CUT],[G.RAIN,G.CUT,G.PULSE,G.CUT],[G.VOLLEY,G.STAFF,G.FAN,G.CUT],[G.WHEEL,G.CUT,G.DOUBLE,G.RAIN,G.CUT]],
+		"win":"Received, stamped and countersigned. I have run out of things to be right about. It is restful.","lose":"Incomplete. I shall keep your place in the queue. You are the queue."}]
+
 # Every coat, and what somebody has to do before it is theirs. The first
 # number of a colour is the cloth, then the sleeves and the lining.
 const COATS = [
@@ -141,7 +171,9 @@ const COATS = [
 	{"name":"Blank Page","tint":["c9c2e6","efeaff","6f66a8"]},
 	{"name":"Calendar Red","tint":["b22f48","d85a62","571a34"]},
 	{"name":"Champion’s Velvet","tint":["1d1a2e","3a3354","d99a2e"]},
-	{"name":"Tuesday Best","tint":["1f8f9c","ffcf66","ff7f94"]}]
+	{"name":"Tuesday Best","tint":["1f8f9c","ffcf66","ff7f94"]},
+	{"name":"Not a Scratch","tint":["f4c64a","fff1c2","b8472e"]},
+	{"name":"Four in the Morning","tint":["18344a","2f6f86","f7e2a8"]}]
 
 static func of(hour):
 	return WAGERS.filter(func(q): return q.hour==hour)

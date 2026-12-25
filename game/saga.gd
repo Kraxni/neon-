@@ -35,6 +35,7 @@ var page = preload("res://game/saga_hud.gd").new()
 var board = preload("res://game/notice_board.gd").new()
 # The second player, while there is one.
 var duo = preload("res://game/duo.gd").new()
+var darkroom = preload("res://game/darkroom.gd").new()
 var world = null
 var active = false
 var level = HUB
@@ -65,6 +66,10 @@ var endings = []
 var trials = {}
 var dares = []
 var rush = {}
+var encores = {}
+var night = {}
+# Everybody who has been beaten, and how many times. See album.gd.
+var tamed = {}
 var coat = 0
 
 # Chapter in progress
@@ -149,6 +154,8 @@ func setup(world_game):
 	board.setup(self)
 	add_child(duo)
 	duo.setup(self)
+	add_child(darkroom)
+	darkroom.setup(self)
 	direction.setup(self)
 	game.add_child(spills)
 	spills.setup(game)
@@ -175,7 +182,7 @@ func save():
 	# Nothing that happens on an outing belongs to the story.
 	var here = [HUB,[],"",0,0.0,0] if outing else [level,flags.keys(),checkpoint,earned,level_time,level_falls]
 	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],["arms",arms],["forms",forms],
-		["level",here[0]],["flags",here[1]],["checkpoint",here[2]],["trials",trials],["dares",dares],["rush",rush],["coat",coat],["best",best],["queue",queue_best],["bonds",bonds],["keeps",keeps],["returned",returned],["endings",endings],["earned",here[3]],["time",here[4]],["slips",here[5]]]:
+		["level",here[0]],["flags",here[1]],["checkpoint",here[2]],["trials",trials],["dares",dares],["rush",rush],["encores",encores],["night",night],["tamed",tamed],["coat",coat],["best",best],["queue",queue_best],["bonds",bonds],["keeps",keeps],["returned",returned],["endings",endings],["earned",here[3]],["time",here[4]],["slips",here[5]]]:
 		c.set_value(section(volume),pair[0],pair[1])
 	game.save_failed = c.save(game.save_path)!=OK
 	if not game.save_failed: game.last_save = 1.4
@@ -204,6 +211,9 @@ func begin(resume):
 	trials = read("trials",{}).duplicate(true) if resume else {}
 	dares = Array(read("dares",[])) if resume else []
 	rush = read("rush",{}).duplicate() if resume else {}
+	encores = read("encores",{}).duplicate(true) if resume else {}
+	night = read("night",{}).duplicate() if resume else {}
+	tamed = read("tamed",{}).duplicate() if resume else {}
 	coat = read("coat",0) if resume else 0
 	outing = null
 	if resume: here = clampi(read("level",HUB),HUB,mini(LAST,done))
@@ -432,6 +442,9 @@ func take_weapon(item):
 
 func owns(id): return active and id in owned
 
+# How often a favour of the long night has been kept. Nothing anywhere else.
+func gift(id): return outing.gift(id) if outing else 0
+
 func has(flag): return flags.has(flag) or outing!=null and outing.given(flag)
 
 func earn(flag,text=""):
@@ -631,6 +644,7 @@ func repay(blows):
 
 # A parry, or a dodge at the very last moment.
 func answer():
+	if outing: outing.retort()
 	if not by_blows(): settle_up(1.0)
 
 func settle_up(part):
@@ -689,6 +703,8 @@ func on_kill(foe):
 	if not active: return
 	pay(30 if foe.guardian else 2+int(thanked(3))+game.battle.brawl.rank()+(10 if foe.get("elite") else 0),foe.position+Vector3.UP)
 	if outing: outing.on_kill(foe)
+	var who = foe.guardian.name_tag if foe.guardian else str(foe.get("role") if "role" in foe else FUSEWICK)
+	tamed[who] = tamed.get(who,0)+1
 	if foe.guardian:
 		for other in game.battle.enemies: other.hp = 0
 		var figure = foe.get_meta("figure") if foe.has_meta("figure") else null
@@ -797,10 +813,13 @@ func crown_champion(foe):
 	var card = BOSSES[arena.boss]
 	foe.maximum = card.hp
 	game.battle.toughen(foe)
-	if card.pages.size()>0: foe.guardian.arrange(card.pages)
+	var encore = outing!=null and outing.kind=="encore"
+	var pages = Wagers.ENCORES[level].pages if encore else card.pages
+	if pages.size()>0: foe.guardian.arrange(pages)
 	# What was learnt on the last try is still known on this one.
-	if not sheets.has(arena.boss): sheets[arena.boss] = {}
-	foe.guardian.keep_score(sheets[arena.boss])
+	var sheet = arena.boss+("*" if encore else "")
+	if not sheets.has(sheet): sheets[sheet] = {}
+	foe.guardian.keep_score(sheets[sheet])
 	world.dismiss_guests()
 	game.sound.play_song(true)
 	ring_trick = preload("res://game/stagecraft.gd").new()
@@ -875,8 +894,9 @@ func boss_shift():
 	for i in game.options.terms().breath: duo.each(func(): game.heal())
 	upheaval(boss)
 	var title = boss.guardian.name_tag
-	for e in BOSSES[title].company: summon(e).set_meta("heft",turns.weight(e))
-	if not BOSSES[title].company.is_empty(): boss.guardian.step_aside()
+	var company = BOSSES[title].company if outing==null or outing.kind!="encore" else []
+	for e in company: summon(e).set_meta("heft",turns.weight(e))
+	if not company.is_empty(): boss.guardian.step_aside()
 	if title=="Miss Almanac":
 		var id = ["","phase7a","phase7b",""][boss_phase]
 		if id!="" and not has("seen:"+id): play(id)
@@ -1704,6 +1724,7 @@ func activate(choice):
 			game.mode = "play"
 			respawn()
 		"Leave for the Waiting Room": enter(HUB)
+		"Take a picture": darkroom.open()
 		"Save and return to title":
 			save()
 			close()
