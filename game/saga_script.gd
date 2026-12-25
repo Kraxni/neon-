@@ -519,6 +519,21 @@ const SCENES = {
 	["hero","( You fold it once. You put it where she used to sit. )","angry"],
 	["nettle","Good. Now you look like a pupil of mine."]],
 
+# The first time the Small Hours are opened, and the first time anybody sees
+# them through to morning. Whose night it was is left for the player to notice.
+"night_open":[
+	["tock","There. Twelve of them, all in a row. They were behind the boiler, with the good string.","happy"],
+	["hero","( They are very quiet. One of them is still warm. )"],
+	["tock","They are not off any clock of mine. Somebody used them all up in a single night, and then put them where nobody would have to look at them.","soft"],
+	["nettle","Everybody has a night like that. One does not ask whose.","soft"],
+	["tock","I had not got as far as whose. I was going to ask why they are so heavy.","sad"]],
+"night_won":[
+	["hero","( There was a chair by the window, in every one of them. It was always the same chair. )","soft","","shot:hero"],
+	["tock","And was there anybody in it?","scared","","shot:close"],
+	["hero","( No. But the cushion was warm. And somebody had kept count along the windowsill, in pencil. All twelve. )","soft","","shot:hero"],
+	["tock","All twelve? People do not usually count the last one. By then they have dropped off.","soft"],
+	["nettle","Then they sat it out to the end. There is no other way to win against a night.","proud"],
+	["hero","( Four strokes, and one across. You have always done your fives like that. )","shock","","shot:alone"]],
 "hub6":[
 	["tock","That is everybody. I counted twice, once in each direction.","soft"],
 	["bombazine","Then let us wait no longer! In the Waiting Room! Ha! That was a joke. I am very frightened.","scared"],

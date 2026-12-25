@@ -138,7 +138,7 @@ func enlist(foe,index,kind,element,p):
 	return foe
 
 func toughen(foe):
-	foe.maximum = maxi(1,roundi(foe.maximum*game.options.terms().hp*(game.saga.duo.TOUGHER if game.saga.duo.on else 1.0)))
+	foe.maximum = maxi(1,roundi(foe.maximum*game.options.terms().hp*(game.saga.duo.TOUGHER if game.saga.duo.on else 1.0)*(game.saga.outing.stamina(foe) if game.saga.outing else 1.0)))
 	foe.hp = foe.maximum
 
 func toggle_lock():

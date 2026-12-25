@@ -54,11 +54,11 @@ def brow(m,head,p,w,h,color,arch=.12,depth=.06,fat=1):
         pts=[(c.x+w*(t-.5),c.y+arch*sin(pi*t)*w,c.z-depth*abs(t-.5)*1.6,h*(.35+.65*sin(pi*min(1,.18+.8*(t if s<0 else 1-t))))*fat) for t in [i/8 for i in range(9)]]
         m.add(n,Sketch().tube(pts,10),color,ao=.2)
 
-def mouths(m,head,p,w,lip=INK,inside='5b1830',tongue='f0707c',teeth=False,tilt=-.05):
+def mouths(m,head,p,w,lip=INK,inside='5b1830',tongue='f0707c',teeth=False,tilt=-.05,wrap=.5):
     """Five shapes around the same centre, slightly proud of the face."""
     c=m.pivots[head][1]+Vector(p); piv='mouth'; m.pivot(piv,head,c); m.kind='gloss'
     def curve(bend,wide,r,name):
-        pts=[(c.x+w*wide*(t-.5),c.y+bend*w*((t-.5)**2*4-.5),c.z-abs(t-.5)**2*w*.5,r*(.5+.9*sin(pi*t))) for t in [i/12 for i in range(13)]]
+        pts=[(c.x+w*wide*(t-.5),c.y+bend*w*((t-.5)**2*4-.5),c.z-abs(t-.5)**2*w*wrap,r*(.5+.9*sin(pi*t))) for t in [i/12 for i in range(13)]]
         m.add(piv,Sketch().tube(pts,8),lip,name=name,ao=0)
     curve(.22,.8,w*.045,'mouth_rest'); curve(-.24,.66,w*.05,'mouth_sad')
     def hole(ow,oh,name,top=1.0,grin=False):
@@ -174,65 +174,95 @@ def bombazine():
     mouths(m,'head',(0,-.4,.62),.3)
     m.bake(reach=.55,skip=MOUTHS); m.join(MOUTHS); return m
 
+def dome(R,H,y=0,n=9,lip=0):
+    # The profile of a hat, a pauldron or a shell: a quarter of a round.
+    return ([(R-lip,y)] if lip else [])+[(R*cos(pi/2*i/n),y+H*sin(pi/2*i/n)) for i in range(n)]+[(0,y+H)]
+
 def nettle():
     m=base('nettle',(0,1.42,.22)); h=Vector((0,1.42,.22))
-    skin=lambda p,n:mix(mix('6f9148','a5c76e',max(0,min(1,p.y/1.6))),'cfe59a',max(0,n.y)*.4)
-    # Shell: a domed back with raised plates and a gilt rim.
-    c=Vector((0,.82,-.2)); R=turn((-1.15,0,0))
-    m.add('body',Sketch().lathe([(.0,-.05),(.5,-.05),(.56,.02),(.53,.14),(.44,.28),(.28,.39),(.12,.43),(0,.435)],c,(-1.15,0,0),squash=1.18),lambda p,n:mix('35522e','5f8a45',.5+.5*n.y))
-    pl=Sketch()
-    for ring,cnt,rad,y in((0,1,0,.44),(1,6,.29,.34),(2,10,.47,.16)):
+    skin=lambda p,n:mix(mix('6f9a40','a9d068',max(0,min(1,p.y/1.6))),'d6ee9c',max(0,n.y)*.4)
+    # Shell: a domed back, scales that follow its curve, and a gilt rim.
+    c=Vector((0,.82,-.2)); tip=(-1.15,0,0); R=turn(tip); wide=1.18; SR,SH=.56,.42
+    high=lambda r:SH*max(0,1-(r/SR)**2)**.5
+    m.add('body',Sketch().lathe([(0,-.05)]+dome(SR,SH,-.0,12,.05),c,tip,seg=64,squash=wide),lambda p,n:mix('2c4a28','56803d',.5+.5*n.y))
+    for ring,cnt,rad,size in((0,1,0,.19),(1,6,.29,.175),(2,12,.465,.125)):
         for j in range(cnt):
-            a=tau*j/cnt; L=Vector((rad*cos(a),y,rad*sin(a)*1.18)); up=Vector((cos(a)*rad*1.6,1-.9*rad,sin(a)*rad*1.6)).normalized()
+            a=tau*(j+.5*(ring%2))/cnt; x,z=rad*cos(a),rad*sin(a)
+            up=Vector((x/SR**2,high(rad)/SH**2,z/SR**2/wide)).normalized()
             q=Vector((0,1,0)).rotation_difference(up).to_matrix().to_4x4()
-            hexa=[(.135*cos(tau*k/6),.135*sin(tau*k/6)) for k in range(6)]
-            mm=R@Matrix.Translation(L)@q@Matrix.Rotation(-pi/2,4,'X'); wp=c+mm.to_translation(); e=mm.to_euler('YXZ')
-            pl.plate(hexa,.07,wp,(e.x,e.y,e.z))
-    m.add('body',pl,lambda p,n:mix('6f9a4c','b7cf6c',max(0,n.y*.7+.3)),bevel=.03)
-    m.add('body',Sketch().torus(c+R@Vector((0,.0,0)),.57,.06,(-1.15,0,0),seg=48,squash=(1,1.18)),'f1c069')
-    m.add('body',Sketch().ball((0,.72,.12),(.82,.98,.66)).ball((0,.5,.1),(.84,.6,.72)),lambda p,n:mix('d9bd77','f7e9b5',.5+.5*n.y),fuse=.03,smooth=6,tris=2500)
+            mm=R@Matrix.Translation(Vector((x,high(rad),z*wide)))@q@Matrix.Rotation(-pi/2,4,'X')@Matrix.Rotation(-a,4,'Z')
+            pl=Sketch(); hexa=[(size*cos(tau*k/6),size*sin(tau*k/6)) for k in range(6)]; rows=[]
+            for k_,lift in((1.03,-.03),(1.0,.012),(.95,.03),(.66,.040),(.6,.030),(.3,.036)): rows.append([c+mm@Vector((x_*k_,y_*k_,lift)) for x_,y_ in hexa+hexa[:1]])
+            rows.append([c+mm@Vector((0,0,.038))]); pl.sheet(rows); bmesh.ops.remove_doubles(pl.bm,verts=pl.bm.verts,dist=.0004)
+            m.add('body',pl,(lambda t:lambda p,n:mix(mix('5f9146','86b34f',t),'d2e07c',max(0,min(1,n.y*.55+.25))))((j*5+ring*2)%7/6),sub=1)
+    m.add('body',Sketch().torus(c+R@Vector((0,.0,0)),.57,.06,tip,seg=48,sides=10,squash=(1,wide)),gilt())
+    m.add('body',Sketch().ball((0,.72,.12),(.82,.98,.66)).ball((0,.5,.1),(.84,.6,.72)),lambda p,n:mix(mix('d9b56a','fbeeb8',.5+.5*n.y),'c79a55',.42*max(0,sin(p.y*31))**6),fuse=.024,smooth=8,tris=3400)
     # Tabard, sash and a medal for every noon she can remember.
-    m.add('body',Sketch().lathe([(.43,.56),(.46,.42),(.5,.2),(.52,.16),(.48,.16),(.41,.5)],(0,.08,.06),wave=lambda a,y:1+.035*sin(a*12)*(1 if y<.4 else 0),seg=72,squash=.92),lambda p,n:mix('6e2437','b04a55',max(0,min(1,(p.y-.2)*2.2))),kind='cloth')
-    m.add('body',Sketch().torus((0,.63,.07),.44,.045,seg=48,squash=(1,.92)),'f1c069')
-    m.add('body',Sketch().tube([(-.36,1.08,.24,.05),(-.05,.92,.47,.05),(.22,.72,.46,.05),(.36,.62,.33,.05)],8),'e8505b')
-    md=Sketch()
-    for k,(x,y,z) in enumerate([(-.17,.92,.47),(-.02,.82,.51),(.12,.72,.52)]): md.ball((x,y,z),(.11,.11,.05))
-    m.add('body',md,'ffd766')
+    m.add('body',Sketch().lathe([(.43,.56),(.445,.49),(.46,.42),(.48,.31),(.5,.2),(.52,.16),(.48,.16),(.41,.5)],(0,.08,.06),wave=lambda a,y:1+.035*sin(a*12)*(1 if y<.4 else 0),seg=96,squash=.92),lambda p,n:mix('7a1f38','c9434f',max(0,min(1,(p.y-.2)*2.2))),kind='cloth')
+    m.add('body',Sketch().torus((0,.63,.07),.44,.045,seg=44,sides=9,squash=(1,.92)),gilt())
+    m.add('body',Sketch().ball((0,.63,.49),(.2,.17,.07),seg=18),gilt()); m.add('body',Sketch().ball((0,.63,.525),(.1,.085,.05),seg=14),'e8505b',kind='gloss')
+    m.add('body',Sketch().tube([(-.40,1.13,.12,.05),(-.33,1.07,.28,.052),(-.2,1.0,.41,.052),(-.05,.92,.475,.052),(.1,.82,.485,.052),(.24,.73,.45,.052),(.36,.64,.34,.05),(.40,.56,.16,.045)],10),'ee4a58',kind='cloth')
+    for x,y,z in((-.19,.93,.455),(-.04,.845,.51),(.11,.755,.515)):
+        m.add('body',Sketch().torus((x,y,z),.052,.016,(pi/2,x*1.2,0),seg=18,sides=6),gilt()); m.add('body',Sketch().ball((x,y,z),(.1,.1,.05),seg=14),'ffe27a',kind='metal')
     for sg in(-1,1):
-        m.add('body',Sketch().ball((.25*sg,.11,.16),(.36,.24,.5)).limb([(.24*sg,.34,.05,.15),(.25*sg,.13,.08,.16)]),skin,fuse=.022,smooth=5,tris=1200)
+        m.add('body',Sketch().ball((.25*sg,.11,.16),(.36,.24,.5)).limb([(.24*sg,.34,.05,.15),(.25*sg,.13,.08,.16)]),skin,fuse=.018,smooth=7,tris=2000)
         t=Sketch()
-        for k in(-1,0,1): t.ball((.25*sg+.09*k,.07,.4),(.08,.07,.09))
+        for k in(-1,0,1): t.ball((.25*sg+.09*k,.07,.4),(.08,.07,.09),seg=12)
         m.add('body',t,'f3e6bd')
         a=Vector((.44*sg,1.0,.1)); n='arm_l' if sg<0 else 'arm_r'; m.pivot(n,'body',a)
-        m.add(n,Sketch().limb([(a.x,a.y,a.z,.13),(a.x+.1*sg,a.y-.24,a.z+.06,.105),(a.x+.09*sg,a.y-.42,a.z+.2,.1)]).ball((a.x+.09*sg,a.y-.46,a.z+.26),(.23,.22,.24)),skin,fuse=.02,smooth=5,tris=1400)
-        m.add(n,Sketch().lathe([(.24,-.1),(.225,.02),(.16,.12),(0,.16)],(a.x+.03*sg,a.y+.04,a.z),(0,0,-.35*sg)),gilt())
-        m.add(n,Sketch().torus((a.x+.03*sg-.035*sg,a.y-.06,a.z),.235,.025,(0,0,-.35*sg)),'b04a55')
+        m.add(n,Sketch().limb([(a.x,a.y,a.z,.13),(a.x+.1*sg,a.y-.24,a.z+.06,.105),(a.x+.09*sg,a.y-.42,a.z+.2,.1)]).ball((a.x+.09*sg,a.y-.46,a.z+.26),(.23,.22,.24)),skin,fuse=.017,smooth=7,tris=2400)
+        # Two plates to a shoulder, the lower one lined with her colours.
+        for k,(rad,hi,dy,tilt) in enumerate(((.215,.15,-.115,-.62),(.245,.235,-.075,-.30))):
+            at=(a.x+.035*sg,a.y+.04+dy,a.z); m.add(n,Sketch().lathe(dome(rad,hi,0,7,.03),at,(0,0,tilt*sg),seg=36),gilt('b06a24','ffe795') if k else gilt('96501f','f2bd58'))
+            m.add(n,Sketch().torus(at,rad,.022,(0,0,tilt*sg),seg=36,sides=7),'c9434f' if k else '8a2f45')
+        m.add(n,Sketch().ball((a.x+.035*sg+.075*sg,a.y+.19,a.z),.06,seg=12),'ffe27a',kind='metal')
+        m.add(n,Sketch().lathe([(.105,-.07),(.125,-.05),(.14,.05),(.125,.065),(.1,.05)],(a.x+.095*sg,a.y-.35,a.z+.16),(.75,0,.05*sg),seg=26),gilt())
     # Her rapier: slim, bright, basket hilt.
     a=m.pivots['arm_r'][1]; g=a+Vector((.09,-.46,.32)); d=Vector((.1,.72,.62)).normalized()
     pt=lambda t,r:(*(g+d*t),r)
-    m.add('arm_r',Sketch().tube([pt(.1,.03),pt(.6,.024),pt(1.1,.016),pt(1.32,.003)],6),'fff6da',glow=.2,ao=0,kind='metal')
-    m.add('arm_r',Sketch().tube([pt(-.16,.035),pt(.08,.035)],8).ball(g-d*.18,.09),'7a2f3c')
+    m.add('arm_r',Sketch().tube([pt(.1,.03),pt(.6,.024),pt(1.1,.016),pt(1.32,.003)],10),'fff6da',glow=.2,ao=0,kind='metal')
+    m.add('arm_r',Sketch().tube([pt(-.16,.035),pt(.08,.035)],10).ball(g-d*.18,.09,seg=14),'7a2f3c')
     e=Vector((0,1,0)).rotation_difference(d).to_euler('YXZ')
-    m.add('arm_r',Sketch().lathe([(.0,.02),(.07,.03),(.14,.0),(.17,-.06),(.155,-.06),(.12,-.01),(0,.0)],g+d*.1,(e.x,e.y,e.z)),'ffc85e')
-    m.add('head',Sketch().limb([(0,1.02,.08,.17),(0,1.24,.15,.15)]),skin,smooth=2,fuse=.02,tris=700)
-    s=Sketch().ball(h,(.68,.58,.68)).ball(h+Vector((0,-.1,.18)),(.5,.34,.44)).ball(h+Vector((0,-.03,.34)),(.3,.24,.22))
-    m.add('head',s,lambda p,n:mix(skin(p,n),'d5e3a2',max(0,min(.7,(h.y-.04-p.y)*4))),fuse=.02,smooth=6,tris=3500)
-    m.add('head',Sketch().ball(h+Vector((-.05,-.0,.445)),.03,seg=8).ball(h+Vector((.05,-.0,.445)),.03,seg=8),'4c6632',ao=0)
-    # Laurelled helm with a plume.
-    gold=gilt()
-    m.add('head',Sketch().lathe([(.355,.0),(.35,.1),(.29,.23),(.16,.32),(0,.34)],h+Vector((0,.06,-.05)),(-.16,0,0),seg=40),gold)
-    m.add('head',Sketch().torus(h+Vector((0,.08,-.05)),.36,.035,(-.16,0,0)),'b04a55')
-    for j in range(7):
-        t=j/6; a_=-.15-1.9*t
-        m.add('head',Sketch().ball(h+Vector((0,.5-.16*t*t+.12*sin(pi*t),.12-.58*t)),(.12+.05*sin(pi*t),.34-.08*t,.24),(-.9*t-.1,0,0)),mix('ff6a6a','a82545',t),smooth=1)
+    m.add('arm_r',Sketch().lathe([(.0,.02),(.07,.03),(.14,.0),(.165,-.03),(.17,-.06),(.155,-.06),(.12,-.01),(0,.0)],g+d*.1,(e.x,e.y,e.z)),gilt())
+    m.add('head',Sketch().limb([(0,1.02,.08,.17),(0,1.24,.15,.15)]),skin,smooth=3,fuse=.018,tris=1000)
+    s=Sketch().ball(h,(.68,.60,.68),seg=36).ball(h+Vector((0,-.1,.18)),(.52,.34,.44)).ball(h+Vector((0,-.03,.34)),(.3,.24,.22))
+    m.add('head',s,lambda p,n:mix(skin(p,n),'e2efae',max(0,min(.75,(h.y-.04-p.y)*4))),fuse=.016,smooth=10,tris=5000)
+    m.add('head',Sketch().ball(h+Vector((-.05,-.0,.445)),.03,seg=10).ball(h+Vector((.05,-.0,.445)),.03,seg=10),'41591f',ao=0)
+    # A few freckles, from forty summers at noon.
     for sg in(-1,1):
-        for k in range(4): m.add('head',Sketch().ball(h+Vector((.335*sg-.02*k*sg,.13+.05*k,.09-.12*k)),(.045,.09,.17),(.5,0,0)),'fff0b8',ao=.4)
-    eyes(m,'head',(.17,.05,.27),.09,'7a5a1f',oval=1.0,pupil=.55)
+        for x,y,z,r in((.262,-.02,.215,.045),(.292,.035,.155,.034),(.285,-.065,.18,.03)): m.add('head',Sketch().ball(h+Vector((x*sg,y,z)),(r*.5,r,r),(0,-.55*sg,0),9),'7fae48',ao=0)
+    # Laurelled helm, pushed back so that her forehead shows, with a plume.
+    lean=(-.34,0,0); H=h+Vector((0,.115,-.075)); T=turn(lean)
+    m.add('head',Sketch().lathe(dome(.365,.315,0,11,.04),H,lean,seg=48),gilt('b8741f','ffeaa0'))
+    m.add('head',Sketch().torus(H,.367,.034,lean,seg=48,sides=9),'c9434f')
+    m.add('head',Sketch().tube([(*(H+T@Vector((0,.02+.30*sin(t)+.022,.365*cos(t)))),.028) for t in[pi*k/18+.02 for k in range(18)]],10),gilt('a5641c','ffd76a'))
+    for j in range(9):
+        t=j/8; a_=lerp(.62,2.75,t); q=H+T@Vector((0,.30*sin(a_)+.12+.05*sin(pi*t),.40*cos(a_)))
+        m.add('head',Sketch().ball(q,(.10+.06*sin(pi*t),.36-.06*t,.17),(pi/2-a_-.34,0,0),16),mix('ff6f66','b3213f',t),kind='cloth')
+    for sg in(-1,1):
+        for k in range(5):
+            # Each leaf lies back along the helm and lifts a little at the tip.
+            b=lerp(.62,2.0,k/4); out=Vector((sin(b)*sg,.24,cos(b))).normalized(); back=Vector((cos(b)*sg,.42,-sin(b))).normalized(); side=out.cross(back)
+            root=H+T@(Vector((sin(b)*sg*.352,.085,cos(b)*.352))); lf=Sketch()
+            for face_ in(1,-1):
+                rows=[]
+                for u in range(5):
+                    t=u/4; w=.047*sin(pi*min(1,t*.93+.05))**.8; mid=root+T@(back*(.215*t-.03)+out*(.012+.035*t*t))
+                    rows.append([mid-T@side*w,mid+T@out*(.014*face_),mid+T@side*w])
+                lf.sheet(rows)
+            bmesh.ops.remove_doubles(lf.bm,verts=lf.bm.verts,dist=.0004)
+            m.add('head',lf,'fff0b0' if k%2 else 'ffe08a',sub=1,ao=.35,kind='metal')
+    eyes(m,'head',(.17,.05,.27),.092,'9a6a1c',oval=1.02,pupil=.55)
     # Heavy lids: she has seen better.
     for sg,n in((-1,'eye_l'),(1,'eye_r')):
-        q=m.pivots[n][1]; m.add(n,Sketch().ball(q+Vector((0,.052,.006)),(.2,.115,.15)),'8fb05a',ao=.2)
-    brow(m,'head',(.2,.17,.33),.33,.05,'fdfdf2',arch=.1,depth=.14)
-    mouths(m,'head',(0,-.15,.415),.24)
+        q=m.pivots[n][1]; m.add(n,Sketch().ball(q+Vector((0,.054,.004)),(.206,.115,.155),seg=22),'94bd55',ao=.2,kind='skin')
+    # Eyebrows that arrive in a room before she does.
+    for sg,n in((-1,'brow_l'),(1,'brow_r')):
+        q=h+Vector((.19*sg,.178,.272)); m.pivot(n,'head',q); b=Sketch()
+        for lift,far,fat in((0,.17,.040),(.022,.235,.034),(.05,.20,.026)):
+            b.limb([(q.x+sg*lerp(-.115,far,t),q.y+lift*t+.045*sin(pi*t*.9)+.05*t*t,q.z+.02-.20*t*t-.02*t,fat*(.62+.6*sin(pi*min(1,t*1.15)))*(1-.62*t*t)) for t in[k/6 for k in range(7)]],14)
+        m.add(n,b,lambda p,n_:mix('dcdcea','ffffff',.5+.5*n_.y),fuse=.0105,smooth=3,tris=700,ao=.15,kind='cloth')
+    mouths(m,'head',(0,-.122,.412),.24,wrap=1.25)
     m.bake(reach=.4,skip=MOUTHS); m.join(MOUTHS); return m
 
 def tock():
@@ -470,12 +500,17 @@ def morning():
     s=mask(h,.62,.52,.58)
     m.add('head',s,skin,fuse=.018,smooth=16,tris=3600,kind='skin',ao=.12)
     blush(m,h,.200,-.110,.196,'ff9c7c')
-    hair=lambda p,n:mix('ff9a5a','ffe9a8',max(0,min(1,(p.y-1.9)*1.1+.25*n.y)))
+    hair=lambda p,n:mix(mix('ff8fa3','ffc86a',max(0,min(1,(p.y-1.72)*2.4))),'fff4c4',max(0,min(1,(p.y-2.2)*1.7+.42*n.y)))
+    # Hair like the first clouds: a parting, then curls that roll outwards and
+    # turn pink where the light has not reached them yet.
     s=Sketch().ball(h+Vector((0,.14,-.08)),(.68,.62,.62)); random.seed(3)
-    for k in range(16):
-        a=lerp(-.35,pi+.35,k/15); s.ball(h+Vector((.31*cos(a),.12+.24*sin(a),.1+.08*sin(k*2.1))),.2+.05*sin(k*3))
-    for k in range(18): a=random.uniform(0,tau); s.ball(h+Vector((.36*cos(a),-.12-.3*random.random(),-.2+.1*sin(a))),.22)
-    m.add('head',s,hair,fuse=.026,smooth=14,tris=4200,glow=.25)
+    for sg in(-1,1):
+        for k,(x,y,z,d) in enumerate(((.07,.335,.17,.20),(.19,.31,.17,.22),(.29,.22,.14,.22),(.35,.10,.09,.21),(.37,-.04,.05,.21),(.38,-.18,.02,.22),(.36,-.32,.0,.21),(.31,-.45,.0,.17))): s.ball(h+Vector((x*sg,y+.012*sg,z)),d)
+        for k in range(8): a=lerp(.2,1.5,k/7); s.ball(h+Vector((.40*cos(a)*sg,-.05-.40*((k*5)%8)/8,-.10-.22*sin(a))),.24)
+    m.add('head',s,hair,fuse=.02,smooth=5,tris=5200,glow=.22)
+    for sg in(-1,1):
+        # One loose ringlet on either side.
+        m.add('head',Sketch().tube([(sg*(.40+.055*cos(t*11)),h.y-.40-.30*t,.06+.055*sin(t*11),.034*(1-t)**.5+.006) for t in[q/22 for q in range(23)]],8),'ffb0a8',glow=.2,ao=.3)
     # A sunrise for a hat.
     H=h+Vector((0,.36,-.16)); r=(-.45,0,0); m.add('head',Sketch().lathe([(0,0),(.78,-.01),(.8,.02),(.4,.04),(0,.05)],H,r,seg=64),lambda p,n:mix('ffb36b','fff3c8',min(1,(p-H).length*1.2)),glow=.5,ao=.2)
     ry=Sketch()

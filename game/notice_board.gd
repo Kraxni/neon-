@@ -97,6 +97,7 @@ func activate(choice):
 			if came_from==ALBUM and not hooks:
 				came_from = 0
 				album.open("board",album.FOES.size()+hour)
+			elif came_from==NIGHT and not hooks and saga.night.has("time"): tell("won",func(): game.mode = "board")
 		_: return false
 	return true
 
@@ -110,9 +111,17 @@ func take(slot):
 		return
 	came_from = slot
 	if slot==RUSH: Outing.open(saga,"rush",0)
-	elif slot==NIGHT: Outing.open(saga,"night",0)
+	elif slot==NIGHT: tell("open",func(): Outing.open(saga,"night",0))
 	elif slot%4==0: Outing.open(saga,"trial",slot/4)
 	else: Outing.open(saga,"wager",slot/4,wager(slot))
+
+# Something is said about the Small Hours once before the first of them, and once
+# after the last.
+func tell(part,then):
+	if saga.night.get(part,false): return then.call()
+	saga.night[part] = true
+	saga.save()
+	saga.play("night_"+part,then)
 
 func lost(n): return "No heart lost" if n==0 else ("One heart lost" if n==1 else "%d hearts lost"%n)
 

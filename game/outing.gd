@@ -194,6 +194,12 @@ func haste():
 	if kind=="encore": return Book.HURRY
 	if kind=="night": return (1.0+.03*(beaten/3))*pow(.92,gift("air"))
 	return card.get("haste",1.0)
+# How long somebody stands up to it: longer in an encore, longer as a night wears on.
+func stamina(foe):
+	if kind=="encore": return Book.ENCORES[hour].hp/float(foe.maximum) if foe.guardian else 1.0
+	if kind!="night": return 1.0
+	if foe.guardian: return Night.STAMINA[int(beaten>6)]/float(foe.maximum)
+	return 1.0+.09*beaten
 func hearts(full):
 	if kind=="night": return clampi(full+gift("heart")-gift("bargain"),1,10)
 	return card.get("hearts",full)
@@ -363,9 +369,8 @@ func cleared(a):
 
 # One round of the night is over. A heart back at each quarter of the clock.
 func dawn(a):
-	var quarter = beaten%3==2
-	if quarter or gift("bell"): game.heal()
-	if quarter and gift("bell"): game.heal()
+	if beaten%3==2: game.heal()
+	if gift("bell") and beaten%2==1: game.heal()
 	if beaten+1>=Night.ROUNDS:
 		beaten += 1
 		settle(true,2.6)

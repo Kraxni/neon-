@@ -519,12 +519,36 @@ func combat():
 			var icon = a-Vector2(15,0)
 			circle(icon,13,NIGHT)
 			emblem(icon,11,enemy.weak,weak)
-	for number in game.battle.numbers:
-		if game.camera.is_position_behind(number.pos): continue
-		var spot = game.camera.unproject_position(number.pos)
-		# A tall champion must not print its bruises over its own name.
-		if game.saga.boss and spot.x>400 and spot.x<880: spot.y = maxf(spot.y,190)
-		words(number.text,spot,26 if number.strong else 21,GOLD if number.strong else PEARL,true,bold,5)
+	var taken = []
+	for i in range(game.battle.numbers.size()-1,-1,-1): bruise(game.battle.numbers[i],taken)
+
+# A number or a word off a blow: it lands large, settles, and thins out as it
+# goes. Newer ones keep their place and push the older ones up.
+func bruise(number,taken):
+	if game.camera.is_position_behind(number.pos): return
+	if not number.has("whole") or number.life>number.whole: number.whole = maxf(number.life,.3)
+	var spot = game.camera.unproject_position(number.pos)
+	# A tall champion must not print its bruises over its own name.
+	if game.saga.boss and spot.x>400 and spot.x<880: spot.y = maxf(spot.y,190)
+	var figure = number.text.left(1).is_valid_int()
+	var px = (30 if number.strong else 22) if figure else (25 if number.strong else 21)
+	var wide = measure(number.text,px)*.5
+	for k in 4:
+		var hit = taken.filter(func(r): return absf(r.x-spot.x)<r.z+wide and absf(r.y-spot.y)<25)
+		if hit.is_empty(): break
+		spot.y = hit[0].y-26
+	taken.append(Vector3(spot.x,spot.y,wide))
+	var age = number.whole-number.life
+	var pop = 1.0+.75*pow(maxf(0,1-age/.13),2) if number.strong else 1.0+.3*maxf(0,1-age/.09)
+	var fade = clampf(number.life/.22,0,1)
+	var tint = GOLD if number.strong else PEARL
+	if figure and number.has("school") and number.strong: tint = Color(Map.COLORS[number.school]).lerp(PAPER,.55)
+	elif not figure and number.strong: tint = Color("fff6dc")
+	var x = -measure(number.text,px)*.5
+	draw_set_transform(spot,0,Vector2.ONE*pop)
+	draw_string_outline(bold,Vector2(x,0),say(number.text),HORIZONTAL_ALIGNMENT_LEFT,-1,px,11 if number.strong else 9,Color(NIGHT,.92*fade))
+	draw_string(bold,Vector2(x,0),say(number.text),HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color(tint,fade))
+	draw_set_transform(Vector2.ZERO)
 
 func _draw():
 	hitboxes.clear()

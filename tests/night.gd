@@ -81,6 +81,19 @@ func board():
 	check(g.slot==s.board.RUSH,"all the way round")
 	press(KEY_ESCAPE)
 	check(g.mode=="play","and left")
+	# The first night is talked about before it begins, and only the first.
+	s.night = {}
+	s.open_board()
+	g.slot = s.board.NIGHT
+	press(KEY_ENTER)
+	check(g.mode=="talk" and s.outing==null and s.night.get("open",false),"a word before the first night")
+	while g.mode=="talk": press(KEY_ENTER)
+	check(g.mode=="play" and s.outing!=null and s.outing.kind=="night","and then it begins")
+	s.come_back()
+	s.open_board()
+	g.slot = s.board.NIGHT
+	press(KEY_ENTER)
+	check(g.mode=="play" and s.outing!=null,"never twice")
 
 func ring_up():
 	for i in 500:
@@ -149,6 +162,15 @@ func favours():
 	var hp = foe.hp
 	s.answer()
 	check(foe.hp<hp,"good manners sting")
+	o.gifts = {"bell":1}
+	g.health = 2
+	for i in [0,1]:
+		o.over = false
+		o.beaten = i
+		o.dawn(s.arena)
+		check(g.health==2+i,"last orders, every second round")
+	o.over = false
+	o.beaten = 0
 	o.gifts = {"boots":1}
 	g.dash = 0
 	g.recovery = 0
@@ -193,7 +215,8 @@ func whole_night():
 			check(false,"round %d never ends"%(i+1))
 			break
 		if i==11: break
-		check(g.mode=="favour" and o.hand.size()==3 and g.health==(3 if i%3==2 else 2),"round %d: a choice, and %d hearts"%[i+1,g.health])
+		var back = int(i%3==2)+int(o.gift("bell")>0 and i%2==1)
+		check(g.mode=="favour" and o.hand.size()==3 and g.health==2+back,"round %d: a choice, and %d hearts"%[i+1,g.health])
 		press(KEY_ESCAPE)
 		check(g.mode=="favour","there is no way round it")
 		press(KEY_LEFT)
@@ -212,7 +235,13 @@ func whole_night():
 	press(KEY_ESCAPE)
 	while g.menu_items()[g.slot]!="Back to the board": press(KEY_DOWN)
 	press(KEY_ENTER)
+	check(g.mode=="talk" and s.outing==null and s.night.get("won",false),"somebody asks about the chair")
+	while g.mode=="talk": press(KEY_ENTER)
 	check(g.mode=="board" and g.slot==s.board.NIGHT,"or not")
+	press(KEY_ESCAPE)
+	s.open_board()
+	check(g.mode=="board","once")
+	press(KEY_ESCAPE)
 
 func lost_night():
 	home()

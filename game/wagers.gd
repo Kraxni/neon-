@@ -137,25 +137,25 @@ const NEXT = ["One down! Six! That’s nearly NONE!","Two! Your sleeve’s on FI
 const G = preload("res://game/guardian.gd")
 const HURRY = 1.1
 const ENCORES = [
-	{"title":"Dame Nettle","who":"nettle","name":"Waltz for One Wasp",
+	{"title":"Dame Nettle","hp":5200,"who":"nettle","name":"Waltz for One Wasp",
 		"pages":[[G.RUSH,G.FAN,G.PULSE,G.RUSH],[G.FAN,G.DOUBLE,G.RUSH,G.FAN,G.RUSH]],
 		"win":"That was the whole of it. There is no more politeness in this house.","lose":"You looked at my sword. Everybody looks at the sword. Look at my shoulders."},
-	{"title":"The Overwinder","who":"tock","name":"Two Hundred Percent",
+	{"title":"The Overwinder","hp":6800,"who":"tock","name":"Two Hundred Percent",
 		"pages":[[G.HANDS,G.RAIN,G.RUSH],[G.CROSS,G.RUSH,G.HANDS,G.RUSH],[G.RAIN,G.HANDS,G.CROSS,G.PULSE,G.RUSH]],
 		"win":"It has unwound! All of it! There is a great deal of it, and it is on my foot.","lose":"It was at a hundred and ninety when I last looked. I had hoped that was all of them."},
-	{"title":"The Hushkeeper","who":"nettle","name":"Unabridged",
+	{"title":"The Hushkeeper","hp":7800,"who":"nettle","name":"Unabridged",
 		"pages":[[G.STAFF,G.FAN,G.BOOK],[G.DOUBLE,G.BOOK,G.FAN,G.BOOK],[G.WHEEL,G.STAFF,G.DOUBLE,G.FAN,G.BOOK]],
 		"win":"All the way to the index. Nobody has ever got as far as the index.","lose":"You skipped to the end. The end is where it keeps its elbows."},
-	{"title":"Old Rush Hour","who":"wick","name":"The Last Bus Home",
+	{"title":"Old Rush Hour","hp":7200,"who":"wick","name":"The Last Bus Home",
 		"pages":[[G.TRAFFIC,G.PULSE,G.TRAFFIC],[G.RUSH,G.DOUBLE,G.TRAFFIC,G.RUSH],[G.TRAFFIC,G.STAFF,G.PULSE,G.TRAFFIC,G.RUSH]],
 		"win":"It’s parked! It’s PARKED! It’s across two spaces but it’s PARKED!","lose":"There’s always another one! That’s the good thing about buses! That’s also the bad thing!"},
-	{"title":"The Evening","who":"vesper","name":"The Long Way Down",
+	{"title":"The Evening","hp":5600,"who":"vesper","name":"The Long Way Down",
 		"pages":[[G.RAIN,G.VOLLEY,G.RUSH],[G.RUSH,G.CROSS,G.FAN,G.VOLLEY],[G.FAN,G.STAFF,G.DOUBLE,G.RUSH],[G.WHEEL,G.DOUBLE,G.VOLLEY,G.STAFF]],
 		"win":"One plays it for years, hoping that somebody will stay until the end.","lose":"No matter. I am here every day. It is rather what I am for."},
-	{"title":"The Unfiled","who":"tock","name":"Everything Else",
+	{"title":"The Unfiled","hp":8000,"who":"tock","name":"Everything Else",
 		"pages":[[G.SQUARES,G.PULSE,G.SQUARES],[G.FAN,G.SQUARES,G.DOUBLE,G.RUSH],[G.WHEEL,G.SQUARES,G.DOUBLE,G.SQUARES,G.RUSH]],
 		"win":"I found a drawer that it fits in! It is all of them. I have had to take out the socks.","lose":"It is not cross with you. It is cross with the alphabet."},
-	{"title":"Miss Almanac","who":"almanac","name":"In Triplicate",
+	{"title":"Miss Almanac","hp":8000,"who":"almanac","name":"In Triplicate",
 		"pages":[[G.CUT,G.FAN,G.CUT],[G.RAIN,G.CUT,G.PULSE,G.CUT],[G.VOLLEY,G.STAFF,G.FAN,G.CUT],[G.WHEEL,G.CUT,G.DOUBLE,G.RAIN,G.CUT]],
 		"win":"Received, stamped and countersigned. I have run out of things to be right about. It is restful.","lose":"Incomplete. I shall keep your place in the queue. You are the queue."}]
 

@@ -112,6 +112,8 @@ func fold(text,font,px,width):
 	folded = rows
 	return rows
 
+# A portrait is cut to its frame, whatever somebody has on their head.
+static var DISC = PackedVector2Array(range(48).map(func(i): return Vector2.from_angle(TAU*i/48)))
 func face(h,p,r,who):
 	var tint = Color(Cast.TINT[who])
 	h.circle(p,r+5,h.NIGHT)
@@ -120,7 +122,7 @@ func face(h,p,r,who):
 	elif viewport:
 		# Drawn faces ask for one fresh frame, so nothing renders behind a menu.
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-		h.draw_texture_rect(viewport.get_texture(),Rect2(p-Vector2.ONE*r*1.08,Vector2.ONE*r*2.16),false)
+		h.draw_colored_polygon(Array(DISC).map(func(q): return p+q*(r+1)),Color.WHITE,PackedVector2Array(Array(DISC).map(func(q): return Vector2(.5,.5)+q*.5/1.08)),viewport.get_texture())
 	h.rim(p,r+3,tint,3)
 
 func talk(h):
@@ -246,7 +248,7 @@ func play(h):
 	stillness(h)
 	if b.streak>=4:
 		var pop = 1.0+.25*maxf(0,b.streak_time-2.35)
-		h.words("%d hits"%b.streak,Vector2(1130,330),roundi(34*pop),h.GOLD,true,h.display,7)
+		h.words("%d hits"%b.streak,Vector2(1130,330),roundi(32*pop),h.GOLD,true,h.display,11)
 		h.line(Vector2(1070,346),Vector2(1070+120*b.streak_time/2.6,346),h.GOLD,3)
 	if game.message_time>0 and saga.letter_time<=0: h.toast()
 
@@ -376,7 +378,8 @@ func flair(h):
 	var r = brawl.rank()
 	if r>0:
 		var tint = Color([h.PEARL,h.PEARL,Color("9fe8c8"),Color("8fd4ff"),Color("ffb0d8"),h.GOLD][r])
-		h.words(brawl.RANKS[r],Vector2(1130,268),roundi(26*(1+.9*brawl.pop)),tint,true,h.display,7)
+		h.band(Vector2(1130,268),190,50,Color(h.GLASS,.62),14)
+		h.words(brawl.RANKS[r],Vector2(1130,268),roundi(25*(1+.9*brawl.pop)),tint,true,h.display,9,176)
 		h.line(Vector2(1070,282),Vector2(1190,282),h.NIGHT,6)
 		h.line(Vector2(1070,282),Vector2(1070+120*fposmod(brawl.style,1.0),282),tint,4)
 	var ripe = brawl.ripe()
@@ -454,7 +457,9 @@ func corner(h):
 	if saga.outing and task=="": task = saga.board.task()
 	if saga.arena:
 		if saga.arena.endless: task = "Wave %d     Best %d"%[saga.wave+1,saga.queue_best]
-		elif saga.boss==null: task = "%d left in this wave"%(game.battle.enemies.size()+saga.understudies.size())
+		elif saga.boss==null:
+			var left = game.battle.enemies.size()+saga.understudies.size()
+			task = "%d left in this wave"%left if left>0 else ("Here come the next ones" if saga.wave+1<saga.arena.waves.size() else "That was all of them")
 	h.band(Vector2(1070,57),378,71,h.GLASS,22)
 	h.words(saga.place().name,Vector2(1070,51),20,h.GOLD,true,h.display,0,340)
 	h.words(task,Vector2(1070,77),17,h.PEARL,true,null,0,344)

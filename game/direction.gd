@@ -193,6 +193,13 @@ func tick(dt,f,who):
 	glow.light_color = Color("ffe2c0") if f else Color("fff2dc")
 	glow.light_energy = lerpf(glow.light_energy,1.25 if shot in ["close","low","over","hero","high"] else .5,k)
 	glow.visible = true
+	# Scenery opens up in front of whoever is being filmed, not behind them.
+	var chin = saga.game.player.position+Vector3.UP*1.3
+	var near = cam.position.distance_to(chin if f==null or shot in ["hero","alone","sky"] else face)
+	if shot in ["wide","two"]: near = minf(near,cam.position.distance_to(chin))
+	RenderingServer.global_shader_parameter_set("view_arm",near+.55)
+	# Nobody yawns in the middle of a conversation.
+	saga.game.spirit.acting.attend()
 	attend(f,who)
 
 # Everybody else in the room looks at whoever has the floor.

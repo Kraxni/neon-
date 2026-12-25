@@ -32,6 +32,10 @@ func rejoice():
 	if flinch<=0: joy = JOY
 	habit = -1
 
+func attend():
+	bored = 0.0
+	habit = -1
+
 func idle(): return habit>=0
 
 static func hump(t,a,b,c,d): return smoothstep(a,b,t)*(1.0-smoothstep(c,d,t))

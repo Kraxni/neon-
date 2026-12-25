@@ -24,13 +24,15 @@ const CROWN = 100
 # CROWN+role is one who works late.
 const DECK = [
 	[[[0,7,7],[0,0]],[[1,7,7],[1,0]],[[13,7,7],[13,0]],[[4,7,7],[4,1]]],
-	[[[CROWN+0,7,7]],[[CROWN+9,7,7]],[[CROWN+13,1]]],
-	[[[6,6,0],[12,7,7]],[[9,0],[9,1]],[[14,7,7],[14,0]],[[5,5],[5,0]],[[8,7,7]]],
-	[[[10,9,0],[8,7]],[[11,1],[11,0,0]],[[15,15],[15,9]],[[16,0],[16,5]],[[17,7,7],[17,17]]],
-	[[[CROWN+8,7,7]],[[CROWN+15,10]],[[CROWN+16,1]],[[CROWN+17,12]],[[CROWN+18,0]]],
-	[[[18,9],[18,17]],[[19,9],[19,14]],[[10,11,9],[8,5]],[[17,16],[15,17]],[[15,14],[11,15]],[[8,10],[9,9,1]]]]
+	[[[7,7,7],[CROWN+0,7,7]],[[0,7],[CROWN+9,7,7]],[[7,7,7],[CROWN+13,1]],[[0,1],[CROWN+4,0]]],
+	[[[6,6,0],[12,7,7],[12,6,0]],[[9,0],[7,7,7],[9,1]],[[14,7,7],[6,6],[14,0]],[[5,5],[1,0],[5,5,0]],[[8,7,7],[0,0],[8,1]]],
+	[[[10,9,0],[7,7,7],[8,10]],[[11,1],[0,0],[11,0,0]],[[15,15],[7,7,1],[15,9]],[[16,0],[5,5],[16,5]],[[17,7,7],[17,17],[17,14]]],
+	[[[0,1,7],[CROWN+8,7,7]],[[9,9],[CROWN+15,10]],[[5,5],[CROWN+16,1]],[[6,6,7],[CROWN+17,12]],[[7,7,7,7],[CROWN+18,0]]],
+	[[[18,9],[7,7,7,7],[18,17]],[[19,9],[14,1],[19,14]],[[10,11,9],[5,5],[8,5,10]],[[17,16],[15,1],[17,15,16]],[[15,14],[12,6,6],[11,15]],[[8,10],[7,7,7,7],[9,9,1]]]]
 # Which of those lists a round is dealt from. The two champions have none.
 const TIER = [0,0,1,2,2,-1,3,3,4,5,5,-1]
+# How much a champion can take by six, and by twelve.
+const STAMINA = [4600,7000]
 const PLACES = [[],[[0,-5]],[[-3.4,-4],[3.4,-4]],[[0,-5.4],[-4,-3],[4,-3]],[[0,-5.6],[-4,-3.4],[4,-3.4],[0,-2.4]]]
 
 # What may be kept: how it is known, and how often it can be taken.
@@ -43,7 +45,7 @@ const FAVOURS = [
 	{"id":"air","name":"Thick Air","text":"Everybody else moves 8% slower","most":2},
 	{"id":"echo","name":"Said Twice","text":"Every fifth blow lands twice","most":1},
 	{"id":"first","name":"First Light","text":"The first blow on anybody counts three times","most":1},
-	{"id":"bell","name":"Last Orders","text":"A heart back after every round","most":1},
+	{"id":"bell","name":"Last Orders","text":"A heart back after every second round","most":1},
 	{"id":"candle","name":"A Spare Candle","text":"Once, you get up again with two hearts","most":2},
 	{"id":"match","name":"The Last Match","text":"With two hearts or fewer you hit half as hard again","most":1},
 	{"id":"stone","name":"A Heavy Landing","text":"Plunges hit twice as hard","most":1},
