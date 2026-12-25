@@ -1396,13 +1396,17 @@ func cradle():
 		if item.kind=="shop": return item.p+Vector3(.9,1.35,.2)
 	return game.player.position+Vector3(1.4,.9,-1.0)
 
+func arena_boss(): return boss if arena and is_instance_valid(boss) and boss.hp>0 else null
+
 func tick_wick(dt):
 	if wick==null: return
 	wick.position = wick.position.lerp(wick_goal(),1-exp(-dt*(16.0 if rushing() else 6.5)))
 	var look = Map.flat(game.player.position-wick.position).normalized()*.55+Map.flat(game.camera.global_basis.z) if game.mode=="talk" else game.spirit.facing
 	if wick.pose=="away": look = -Map.flat(game.camera.global_basis.z)
 	if look.length()>.1: wick.rotation.y = lerp_angle(wick.rotation.y,atan2(look.x,look.z),1-exp(-dt*7))
-	if game.mode!="talk": wick.mood = "sad" if apart()==2 else ""
+	# In play the flame says how you are doing before the hearts do.
+	if game.mode!="talk": wick.mood = "sad" if apart()==2 else ("scared" if game.health<=1 else ("angry" if is_instance_valid(arena_boss()) else ("proud" if arena else "")))
+	wick.cold = move_toward(wick.cold,[0.0,.4,1.0][apart()],dt*.8)
 	wick.asleep = asleep
 	wick.tick(dt)
 

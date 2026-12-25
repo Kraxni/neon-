@@ -74,6 +74,8 @@ void fragment() {
 	col = max(vec3(0.0),mix(vec3(dot(col,vec3(.3,.55,.15))),col,scenery ? 1.10 : .92));
 	float body = max(col.r,max(col.g,col.b));
 	col *= 1.0+.75*(1.0-smoothstep(.04,.4,body));
+	// A wash with no alpha dyes the whole piece; with alpha it only tints it.
+	col = mix(vec3(dot(col,vec3(.42,.48,.10))*1.2),col,wash.a);
 	col = (col*.93+vec3(.04,.035,.05))*wash.rgb;
 	float glow = 1.0-dye.a;
 	// Surface character, laid on from three sides and fading with distance.

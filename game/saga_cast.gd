@@ -21,6 +21,21 @@ const MOODS = {
 	"soft":[-.2,.012,.82,"rest",.07,.08],
 	"proud":[.06,.03,.66,"rest",-.13,0.0],
 	"scared":[-.44,.045,1.14,"open",.02,-.05]}
+# What a mood does to a flame: how tall, how spread, how far it leans back, how
+# fast it flickers, and its colour (less alpha, less of its own gold).
+const FLARE = {
+	"":[1.0,0.0,0.0,9.0,Color(1,1,1,1)],
+	"happy":[1.2,.12,0.0,12.0,Color(1.06,1.04,1,1)],
+	"sad":[.48,.62,.30,4.5,Color(.82,.66,.84,.74)],
+	"angry":[1.5,-.14,-.10,23.0,Color(1.3,.52,.36,.85)],
+	"shock":[1.8,-.22,0.0,30.0,Color(1.2,1.2,1.22,.55)],
+	"scared":[.64,.34,.50,34.0,Color(.84,.98,1.22,.55)],
+	"sly":[.95,.06,-.22,8.0,Color(1.0,.88,.78,1)],
+	"soft":[.80,.14,.06,6.0,Color(1.0,.93,.88,1)],
+	"proud":[1.36,.02,-.12,9.0,Color(1.12,1.05,.92,1)]}
+const NIGHTLIGHT = [.34,.55,.12,2.2,Color(.74,.62,.74,.7)]
+# A flame a long way from the hand that lit it burns blue.
+const COLD = [.58,.40,.18,6.0,Color(.40,.72,1.55,.12)]
 var kit
 var game
 static var skins = {}
@@ -78,6 +93,12 @@ class Figure extends Node3D:
 	var still = false
 	var asleep = false
 	var glance = Vector3.ZERO
+	# Wick only: 0 at your shoulder, 1 when he would rather be elsewhere.
+	var cold = 0.0
+	var fire = []
+	var flare = Vector4(1,0,0,9)
+	var hue = Color.WHITE
+	var burn = 0.0
 	var rest = {}
 	var sinew = load("res://game/sinew.gd").new()
 
@@ -102,6 +123,7 @@ class Figure extends Node3D:
 			eyes.append(joints["eye_"+side])
 			brows.append(joints["brow_"+side])
 			limbs.append(joints["arm_"+side])
+		if who=="wick": fire = meshes.filter(func(n): return ["head_","flame","wing","arm_"].any(func(q): return String(n.name).begins_with(q)))
 		say("rest")
 		sinew.wear("nettle" if who=="shadow" else who,joints)
 
@@ -142,13 +164,37 @@ class Figure extends Node3D:
 			"bow": return [Vector3(.5,0,-.3),Vector3(-1.0,-.7,.2)]
 			"reach": return [Vector3(-1.05,.1,-.1),Vector3(-1.45,-.08,.08)]
 			"still": return [Vector3(0,0,-.03),Vector3(0,0,.03)]
-			"think": return [Vector3(-.55,.55,-.05),Vector3(-1.0,-.45,.05)]
+			"think": return [Vector3(-.55,.55,-.05),Vector3(-.86,-.45,.05)]
 			"heart": return [Vector3(0,0,-.05),Vector3(-.78,-.55,.1)]
 			"hold": return [Vector3(-.75,.35,-.12),Vector3(-.75,-.35,.12)]
 			"crossed": return [Vector3(-.62,.5,-.12),Vector3(-.70,-.5,.12)]
 			"away": return [Vector3(-.6,.5,-.05),Vector3(-.6,-.5,.05)]
 		var a = clock*5.2+who.length()
 		return [Vector3(-.32*speak*(1+sin(a)),0,-.1-.16*speak*sin(a*.7)),Vector3(-.42*speak*(1+sin(a*.83+2)),0,.1+.2*speak*sin(a*.6+1))]
+
+	# The flame is the face he cannot control.
+	func blaze(dt):
+		var kind = load("res://game/saga_cast.gd")
+		var a = kind.NIGHTLIGHT if asleep else kind.FLARE.get(mood,kind.FLARE[""])
+		var b = kind.COLD
+		var k = 1-exp(-dt*7)
+		flare = flare.lerp(Vector4(lerpf(a[0],b[0]*lerpf(1,a[0],.5),cold),lerpf(a[1],b[1],cold),lerpf(a[2],b[2],cold),lerpf(a[3],b[3],cold)),k)
+		burn += dt*flare.w
+		var tone = hue.lerp(a[4].lerp(b[4],cold),k)
+		if tone!=hue:
+			hue = tone
+			for n in fire: n.set_instance_shader_parameter("wash",hue)
+		var lick = .07*sin(burn)+.045*sin(burn*2.3+1)
+		var thin = clampf(1-.22*(flare.x-1),.82,1.12)
+		joints.flame_c.scale = Vector3(thin,flare.x*(1+lick),thin)
+		joints.flame_c.rotation = Vector3(-flare.z+.05*sin(burn*.61),0,.08*sin(burn*.47))
+		joints.flame_b.scale = Vector3(1,flare.x*(1-lick*.8),1)
+		joints.flame_b.rotation = Vector3(-flare.z*.8-flare.y*.7,0,.07*sin(burn*.53+2))
+		for i in 2:
+			var part = joints["flame_"+["l","r"][i]]
+			part.scale = Vector3(1,lerpf(1,flare.x,.8)*(1+.06*sin(burn*1.2+i*2.2)),1)
+			part.rotation = Vector3(-flare.z*.4,0,(1-2*i)*(flare.y+.05*sin(burn*.7+i*1.9)))
+		joints.tail.rotation = Vector3(.22*sin(clock*1.7)+.1,0,.16*sin(clock*1.2+1))
 
 	func tick(dt,gap=Vector3.ZERO):
 		if still: return
@@ -198,6 +244,7 @@ class Figure extends Node3D:
 				joints.wing_l.rotation.y = -.55*flutter
 				joints.wing_r.rotation.y = .55*flutter
 				body.position.y += .05*sin(clock*2.6)
+				blaze(dt)
 			"tock":
 				joints.key.rotation.z = clock*(4.5 if mood in ["shock","scared"] else 1.4)
 				joints.hand_m.rotation.z = -clock*.5

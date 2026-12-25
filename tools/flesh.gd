@@ -4,7 +4,7 @@ extends SceneTree
 ## and the loose ends of hats, capes and wings. Run after sculpting:
 ##   godot --headless --path . -s tools/flesh.gd [names]
 const Flesh = preload("res://game/flesh.gd")
-const FACE = ["mouth","eye","brow","jaw","key","hand","blade","monocle","sand","foot","shell"]
+const FACE = ["mouth","eye","brow","jaw","key","hand","blade","monocle","sand","foot","shell","hat"]
 const DIR = "res://art/story/"
 
 func _init():

@@ -42,9 +42,10 @@ class Sketch:
         verts=make(self.bm)
         bmesh.ops.transform(self.bm,matrix=m,verts=verts)
         return self
-    def ball(self,p,size,rot=(0,0,0),seg=24):
-        # size is the full extent on each axis
+    def ball(self,p,size,rot=(0,0,0),seg=0):
+        # size is the full extent on each axis; small things need fewer sides
         s=(size,)*3 if isinstance(size,(int,float)) else size
+        seg=seg or max(10,min(24,round(9+max(s)*34)))
         m=TO@Matrix.Translation(p)@turn(rot)@Matrix.Diagonal((s[0]/2,s[1]/2,s[2]/2,1))
         return self._put(lambda b: bmesh.ops.create_uvsphere(b,u_segments=seg,v_segments=max(8,seg*2//3),radius=1)['verts'],m@Matrix.Rotation(pi/2,4,'X'))
     def sheet(self,rows):
@@ -55,6 +56,10 @@ class Sketch:
                 q=[a[min(j,len(a)-1)],a[min(j+1,len(a)-1)],b[min(j+1,len(b)-1)],b[min(j,len(b)-1)]]
                 q=[v for i,v in enumerate(q) if v not in q[:i]]
                 if len(q)>2: self.bm.faces.new(q)
+        return self
+    def cut(self,p,n):
+        # Slices off whatever lies beyond the plane through p, on the side n points to.
+        bmesh.ops.bisect_plane(self.bm,geom=self.bm.verts[:]+self.bm.edges[:]+self.bm.faces[:],plane_co=V(p),plane_no=V(n),clear_outer=True)
         return self
     def limb(self,pts,seg=16):
         # pts: (x,y,z,radius), swept as a chain of round cones
@@ -85,7 +90,8 @@ class Sketch:
         for ring,flip in ((rings[0],False),(rings[-1],True)):
             if sum((ring[0].co-v.co).length for v in ring)>1e-5: self.bm.faces.new(ring[::-1] if flip else ring)
         return self
-    def torus(self,p,R,r,rot=(0,0,0),seg=40,sides=10,squash=(1,1)):
+    def torus(self,p,R,r,rot=(0,0,0),seg=0,sides=0,squash=(1,1)):
+        seg=seg or max(16,min(40,round(14+R*56))); sides=sides or max(6,min(10,round(5+r*90)))
         m=TO@Matrix.Translation(p)@turn(rot); rings=[]
         for i in range(seg):
             a=tau*i/seg; c=Vector((cos(a)*R*squash[0],0,sin(a)*R*squash[1])); d=Vector((cos(a),0,sin(a)))
@@ -128,7 +134,7 @@ class Model:
         if parent is not None:
             po,pw=self.pivots[parent]; o.parent=po; o.location=V(world-pw)
         return o
-    def add(self,pivot,sketch,paint,fuse=0,smooth=0,bevel=0,sub=0,tris=0,glow=0,flat=False,name=None,ao=1.0,shade=None,kind=None,face=None):
+    def add(self,pivot,sketch,paint,fuse=0,smooth=0,bevel=0,sub=0,tris=0,glow=0,flat=False,name=None,ao=1.0,shade=None,kind=None,face=None,mold=None):
         if kind is None: kind='metal' if metallic(paint) else getattr(self,'kind','matte')
         me=bpy.data.meshes.new(name or 'piece')
         bmesh.ops.recalc_face_normals(sketch.bm,faces=sketch.bm.faces)
@@ -145,6 +151,9 @@ class Model:
         if sub: mod('SUBSURF',levels=sub,render_levels=sub)
         dg=bpy.context.evaluated_depsgraph_get(); dg.update()
         ev=bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        if mold:
+            # Thumb marks: the finished clay is pushed about before it is thinned.
+            for v in ev.vertices: v.co=V(mold(Vector((v.co.x,v.co.z,-v.co.y))))
         if tris:
             n=sum(len(p.vertices)-2 for p in ev.polygons)
             if n>tris:
