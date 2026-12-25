@@ -134,7 +134,11 @@ var notice_time = 0.0
 # Which of the three stories is open.
 var volume = 0
 var chosen = ""
-var banter = 0
+var banter = []
+var chills = 0
+# Things said over the shoulder, waiting for their turn.
+var asides = []
+var asleep = false
 var banter_wait = 0.0
 var mood_music = ""
 
@@ -246,8 +250,11 @@ func enter(index,resume=false):
 	mood_music = ""
 	held = 0
 	held_rest = 0
-	banter = 0
+	banter = []
 	banter_wait = 0
+	asides = []
+	chills = 0
+	asleep = false
 	drop_cuts()
 	level = index
 	if index==LAST and not "hold" in bonds: bonds.append("hold")
@@ -302,6 +309,14 @@ func welcome():
 func wick_here():
 	if level==HUB: return not done in [5,6]
 	return not has("torn") if level<5 else has("back")
+
+# How far she keeps from you: 2 is well ahead with her back turned, 1 is as far
+# as your hands. Told, she takes a day to come round; found out, a little less.
+func apart():
+	if outing or done!=4 or not level in [HUB,4]: return 0
+	if "told" in bonds: return 0 if has("seen:mid5") else 2
+	if level==HUB or not has("seen:mid5") or has("seen:ending"): return 0
+	return 1 if has("seen:say_dark4") else 2
 
 func place():
 	return Script_.CHAPTERS[level] if level>=0 else {"name":"The Waiting Room","sub":"Please take a ticket"}
@@ -697,7 +712,7 @@ func struck(center,radius,el,facing):
 
 func on_parry():
 	if owns("thanks"): tonic()
-	if active and randf()<.4: bark("wick",Script_.PARRIES.pick_random())
+	if active and apart()<2 and randf()<.4: bark("wick",Script_.PARRIES.pick_random())
 
 func on_kill(foe):
 	if not active: return
@@ -713,7 +728,7 @@ func on_kill(foe):
 			figure.reparent(self)
 			foe.remove_meta("figure")
 			farewells.append(figure)
-	if randf()<.16: bark("wick",Script_.CHEERS.pick_random())
+	if apart()<2 and randf()<.16: bark("wick",Script_.CHEERS.pick_random())
 
 # Three times beaten in the same ring, the next try starts a little kinder. Never on Fierce.
 func helping():
@@ -1009,6 +1024,12 @@ func stage_cue(cue):
 		return
 	match cue:
 		"sad": mood_music = "sad"
+		"snip":
+			game.sound.cue("shift",2.2,-6)
+			game.sound.cue("parry",1.9,-14)
+			game.fading = .3
+		"asleep": asleep = true
+		"awake": wake()
 		"dim": direction.wanted = .38
 		"dusk": direction.wanted = .68
 		"lit": direction.wanted = 1.0
@@ -1033,6 +1054,13 @@ func stage_cue(cue):
 				wick.show()
 				game.burst(wick.position,"ffcf5c",40,4)
 			game.sound.flourish("gift",level)
+
+func wake():
+	if not asleep: return
+	asleep = false
+	if wick:
+		wick.position = wick_goal()
+		game.burst(wick.position,"ffcf5c",18,3)
 
 func advance():
 	if lines.is_empty(): return
@@ -1130,6 +1158,7 @@ func end_scene():
 			item.node.mood = ""
 			item.node.pose = ""
 	world.see_off()
+	asleep = false
 	if wick:
 		wick.mood = ""
 		wick.pose = ""
@@ -1306,7 +1335,9 @@ func slip():
 	game.camera.follow(.01,game.player.position,0,false,false,true)
 	game.camera.reset_physics_interpolation()
 	if power()==3 and game.element!=3 and not owns("sky"): bark("wick","WIND! The purple one! It jumps twice! I keep SAYING!")
-	elif wick_here(): bark("wick",Script_.FALLS[falls%Script_.FALLS.size()]%falls)
+	elif wick_here():
+		var said = Script_.COLD_FALLS if apart()==2 else Script_.FALLS
+		bark("wick",said[falls%said.size()]%falls)
 	else: bark("vesper",Script_.QUIET_FALLS[falls%Script_.QUIET_FALLS.size()]%falls)
 
 func launch(from,to):
@@ -1347,19 +1378,32 @@ func ride(dt):
 # In conversation Wick stays where the lens can see that face, near whoever talks.
 func wick_goal():
 	var s = game.spirit
+	if asleep: return cradle()
 	if game.mode=="talk":
 		var view = game.camera.global_basis
 		var side = Map.flat(view.x).normalized()
 		var alone = line<lines.size() and lines[line] is Array and lines[line][0]=="wick"
 		return game.player.position+Vector3.UP*(s.position.y+(1.0 if alone else .95))+side*(1.45 if alone else -1.25)-Map.flat(view.z).normalized()*(.1 if alone else .5)
 	var right = Map.flat(s.facing).cross(Vector3.UP).normalized()
+	match apart():
+		2: return game.player.position+Vector3.UP*(s.position.y+1.0)+right*1.3+s.facing*3.0
+		1: return game.player.position+Vector3.UP*(s.position.y+.55)+right*.5+s.facing*.55
 	return game.player.position+Vector3.UP*(s.position.y+.72)+right*.95-s.facing*.45
+
+# On the counter, in a thimble.
+func cradle():
+	for item in world.props:
+		if item.kind=="shop": return item.p+Vector3(.9,1.35,.2)
+	return game.player.position+Vector3(1.4,.9,-1.0)
 
 func tick_wick(dt):
 	if wick==null: return
 	wick.position = wick.position.lerp(wick_goal(),1-exp(-dt*(16.0 if rushing() else 6.5)))
 	var look = Map.flat(game.player.position-wick.position).normalized()*.55+Map.flat(game.camera.global_basis.z) if game.mode=="talk" else game.spirit.facing
+	if wick.pose=="away": look = -Map.flat(game.camera.global_basis.z)
 	if look.length()>.1: wick.rotation.y = lerp_angle(wick.rotation.y,atan2(look.x,look.z),1-exp(-dt*7))
+	if game.mode!="talk": wick.mood = "sad" if apart()==2 else ""
+	wick.asleep = asleep
 	wick.tick(dt)
 
 func tick(dt):
@@ -1385,10 +1429,10 @@ func tick(dt):
 	spills.tick(dt*flow())
 	if banter_wait>0 and arena==null and bark_time<=0:
 		banter_wait -= dt
-		var talk = Script_.BANTER.get(level,[])
-		if banter_wait<=0 and banter<talk.size():
-			bark(talk[banter][0],talk[banter][1],5.2)
-			banter += 1
+		if banter_wait<=0: small_talk()
+	if not asides.is_empty() and bark_time<=0 and bark_rest<=0:
+		var next = asides.pop_front()
+		bark(next[0],next[1],5.2)
 	if is_instance_valid(boss) and boss.has_meta("figure"): act_boss(dt)
 	if unlatch and game.move_input().is_zero_approx():
 		latched = null
@@ -1416,11 +1460,31 @@ func tick(dt):
 		if not item.on: continue
 		if item.kind=="scene" and not has("seen:"+item.id) and item.p.distance_to(hero)<item.r and (item.need=="" or has(item.need)):
 			item.on = false
+			var aside = item.id.trim_prefix("say_")
+			if Script_.ASIDES.has(aside):
+				flags["seen:"+item.id] = true
+				asides += Script_.ASIDES[aside]
+				continue
 			play(item.id)
 			return
 		if item.kind=="finish" and item.p.distance_to(hero)<1.5:
 			use(item)
 			return
+
+# The next thing worth saying, by somebody who is there to say it.
+func small_talk():
+	var talk = Script_.BANTER.get(level,[])
+	for i in talk.size():
+		var who = talk[i][0]
+		if i in banter or (level==5 and who!="vesper" and not has("seen:%s6"%{"bombazine":"bomb"}.get(who,who))): continue
+		if who=="wick" and apart()==2:
+			if chills>=Script_.COLD.size(): continue
+			bark("wick",Script_.COLD[chills][1],5.2)
+			chills += 1
+			return
+		banter.append(i)
+		bark(who,talk[i][1],5.2)
+		return
 
 func flow(): return .05 if held>0 else 1.0
 

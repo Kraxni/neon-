@@ -52,12 +52,14 @@ func spoken():
 	var all = []
 	for id in Words.SCENES: gather_line(Words.SCENES[id],all)
 	for i in Words.BANTER: gather_line(Words.BANTER[i],all)
+	for i in Words.ASIDES: gather_line(Words.ASIDES[i],all)
+	gather_line(Words.COLD,all)
 	for who in Words.CHAT: for talk in Words.CHAT[who]: all += talk
 	for name in Words.TAUNTS: gather_line(Words.TAUNTS[name],all)
 	for l in Words.LETTERS: all += l
 	for c in Words.CHAPTERS: all += [c.name,c.sub]
 	for w in Words.WARES: all += [w.name,w.note]
-	all += Words.FALLS+Words.QUIET_FALLS+Words.CHEERS+Words.PARRIES+Cast.TITLES.values()
+	all += Words.FALLS+Words.COLD_FALLS+Words.QUIET_FALLS+Words.CHEERS+Words.PARRIES+Cast.TITLES.values()
 	var Moments = load("res://game/moments.gd")
 	all += Moments.TRACK+Moments.RAILS+Moments.AIR+["Run!","Low bridge!","7 of 9","7 in a row"]
 	for table in [Moments.RIDES,Moments.CHASES,Moments.DECKS]:

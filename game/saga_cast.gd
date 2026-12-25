@@ -76,12 +76,14 @@ class Figure extends Node3D:
 	var pose = ""
 	var reach = [Vector3.ZERO,Vector3.ZERO]
 	var still = false
+	var asleep = false
 	var glance = Vector3.ZERO
 	var rest = {}
 	var sinew = load("res://game/sinew.gd").new()
 
 	# Elbows for each gesture: bend, then how far the forearms turn inward.
-	const ELBOWS = {"point":[[.35,.0],[.05,0.0]],"shrug":[[1.15,-.25],[1.15,-.25]],"hips":[[.5,1.35],[.5,1.35]],"cheer":[[.35,.15],[.35,.15]],"clasp":[[.95,.35],[.95,.35]],"salute":[[.5,.9],[.95,.75]],"offer":[[.55,-.1],[.35,0.0]],"cut":[[.7,.2],[.5,.2]],"hide":[[1.15,.25],[1.15,.25]],"slump":[[.06,0.0],[.06,0.0]],"bow":[[.3,.2],[1.1,.4]]}
+	const ELBOWS = {"point":[[.35,.0],[.05,0.0]],"shrug":[[1.15,-.25],[1.15,-.25]],"hips":[[.5,1.35],[.5,1.35]],"cheer":[[.35,.15],[.35,.15]],"clasp":[[.95,.35],[.95,.35]],"salute":[[.5,.9],[.95,.75]],"offer":[[.55,-.1],[.35,0.0]],"cut":[[.7,.2],[.5,.2]],"hide":[[1.15,.25],[1.15,.25]],"slump":[[.06,0.0],[.06,0.0]],"bow":[[.3,.2],[1.1,.4]],
+		"reach":[[.12,0.0],[.05,0.0]],"still":[[.10,0.0],[.10,0.0]],"think":[[1.35,1.1],[1.75,.35]],"heart":[[.10,0.0],[1.45,1.0]],"hold":[[1.25,.75],[1.25,.75]],"crossed":[[1.35,1.25],[1.45,1.25]],"away":[[1.35,1.15],[1.35,1.15]]}
 
 	func wear(model):
 		add_child(model)
@@ -138,6 +140,13 @@ class Figure extends Node3D:
 			"hide": return [Vector3(-1.9,.6,0),Vector3(-1.9,-.6,0)]
 			"slump": return [Vector3(-.16,0,.05),Vector3(-.16,0,-.05)]
 			"bow": return [Vector3(.5,0,-.3),Vector3(-1.0,-.7,.2)]
+			"reach": return [Vector3(-1.05,.1,-.1),Vector3(-1.45,-.08,.08)]
+			"still": return [Vector3(0,0,-.03),Vector3(0,0,.03)]
+			"think": return [Vector3(-.55,.55,-.05),Vector3(-1.0,-.45,.05)]
+			"heart": return [Vector3(0,0,-.05),Vector3(-.78,-.55,.1)]
+			"hold": return [Vector3(-.75,.35,-.12),Vector3(-.75,-.35,.12)]
+			"crossed": return [Vector3(-.62,.5,-.12),Vector3(-.70,-.5,.12)]
+			"away": return [Vector3(-.6,.5,-.05),Vector3(-.6,-.5,.05)]
 		var a = clock*5.2+who.length()
 		return [Vector3(-.32*speak*(1+sin(a)),0,-.1-.16*speak*sin(a*.7)),Vector3(-.42*speak*(1+sin(a*.83+2)),0,.1+.2*speak*sin(a*.6+1))]
 
@@ -150,6 +159,7 @@ class Figure extends Node3D:
 		var speak = minf(1,talking*4)
 		jaw = lerpf(jaw,WIDE.get(lips,absf(sin(clock*13))*speak),1-exp(-dt*26))
 		var m = load("res://game/saga_cast.gd").MOODS.get(mood,[0.0,0.0,1.0,"rest",0.0,0.0])
+		if asleep: m = [-.1,-.01,0.0,"rest",.32,.2]
 		felt = felt.lerp(Vector4(m[0],m[1],m[2],m[4]),1-exp(-dt*9))
 		tilt = lerpf(tilt,m[5],1-exp(-dt*7))
 		var hop = absf(sin(clock*9)) if mood=="happy" and pose=="cheer" else 0.0
@@ -157,7 +167,7 @@ class Figure extends Node3D:
 		body.position.y = bounce*(1+breath)*.5+.03*speak*absf(sin(clock*7.5))+.14*hop
 		body.scale = Vector3(1-.007*breath,1+.011*breath,1-.007*breath)
 		body.rotation.z = .018*sin(clock*1.3)
-		posture = lerpf(posture,.42 if pose=="bow" else (stoop if pose=="slump" else 0.0),1-exp(-dt*6))
+		posture = lerpf(posture,{"bow":.42,"slump":stoop,"hold":.08,"away":.10,"reach":.12,"crossed":-.05}.get(pose,0.0),1-exp(-dt*6))
 		rocked_speed += (-rocked*150.0-rocked_speed*11.0)*minf(dt,.03)
 		rocked = (rocked+rocked_speed*minf(dt,.03)).limit_length(.32)
 		body.rotation.x = posture+rocked.z*.55

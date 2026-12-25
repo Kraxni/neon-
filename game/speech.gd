@@ -54,7 +54,7 @@ static func gather(list,out):
 
 static func script():
 	var out = []
-	for list in Script_.SCENES.values()+Script_.BANTER.values()+Script_.TAUNTS.values(): gather(list,out)
+	for list in Script_.SCENES.values()+Script_.ASIDES.values()+Script_.BANTER.values()+[Script_.COLD]+Script_.TAUNTS.values(): gather(list,out)
 	for speaker in Script_.CHAT:
 		for page in Script_.CHAT[speaker]:
 			for text in page: out.append([speaker,text,""])
@@ -64,6 +64,7 @@ static func script():
 	for text in Script_.MEETINGS.values(): out.append(["wick",text,"scared"])
 	for n in range(1,COUNTED+1):
 		out.append(["wick",Script_.FALLS[n%Script_.FALLS.size()]%n,"sly"])
+		out.append(["wick",Script_.COLD_FALLS[n%Script_.COLD_FALLS.size()]%n,"sad"])
 		out.append(["vesper",Script_.QUIET_FALLS[n%Script_.QUIET_FALLS.size()]%n,"soft"])
 	for item in SHOP: out.append([item[0],item[1],"shock" if item[1].begins_with("THERE") or item[1].begins_with("Psst") else ""])
 	# A look is not a line.
