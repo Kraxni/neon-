@@ -135,60 +135,74 @@ def mouths(m,head,p,w,lip=INK,inside='5b1830',tongue='f0707c',teeth=False,tilt=-
 def base(name,head):
     m=Model(name); m.kind={'wick':'matte','bombazine':'cloth','nettle':'skin','tock':'gloss'}.get(name,'cloth'); m.pivot('body','root',(0,0,0)); m.pivot('head','body',head); return m
 
+def ember(y):
+    """What a flame is coloured at each height: blue where it is fed, red where it lets go."""
+    stops=[(.47,'2f74ff'),(.53,'52b4ff'),(.585,'c4f1ff'),(.66,'fff6d8'),(.88,'ffe891'),(1.10,'ffc65a'),(1.34,'ff9a55'),(1.58,'ff7360'),(1.82,'ff5c90'),(2.02,'ffb0dc')]
+    if y<=stops[0][0]: return rgb(stops[0][1])
+    for (a,c),(b,d) in zip(stops,stops[1:]):
+        if y<b: return mix(c,d,(y-a)/(b-a))
+    return rgb(stops[-1][1])
 def wick():
-    """Wick. An actual flame: blue at the root, gold at heart, red at the tips; the tongues are joints, so a mood can make them stand or lie down."""
-    m=base('wick',(0,.95,0)); h=Vector((0,.95,0)); cl=lambda x:max(0,min(1,x))
-    def fire(p,n):
-        t=(p.y-.50)/1.5
-        c=mix('fff4bc','ffc83c',cl(t*2.7)) if t<.37 else mix('ffc83c','ff6426',cl((t-.37)*1.9))
-        c=mix(c,'e2304a',cl((t-.74)*2.4)*.85); c=mix(c,'fffbe0',cl(n.z)*cl(1-abs(t-.30)*3.2)*.45)
-        return mix('66b4ff',c,cl((p.y-.50)/.17))
-    def tongue(p,up,lean,curl,back,r,n=13):
-        # One lick of fire: a swaying taper.
-        return [(p[0]+lean*t+curl*sin(pi*1.35*t)*(1-.2*t),p[1]+up*t,p[2]-back*t,r*((1-t)**.72)*(1+.42*sin(pi*t*.9))*min(1,.30+t*2.6)+.004) for t in[i/(n-1) for i in range(n)]]
-    lit=lambda p,n:.60-.22*max(0,n.z)
-    s=Sketch().ball(h+Vector((0,-.06,0)),(.88,.80,.80),seg=40).ball(h+Vector((0,.15,-.03)),(.72,.66,.66),seg=36).ball(h+Vector((0,-.30,-.01)),(.52,.40,.48)).limb([(0,.66,0,.17),(0,.53,0,.085),(0,.47,0,.05)])
-    for sg in(-1,1): s.limb(tongue((.33*sg,.80,-.12),.34,.17*sg,.03*sg,.08,.12)).limb(tongue((.20*sg,.90,-.30),.40,.08*sg,-.05*sg,.10,.13))
-    m.add('head',s,fire,fuse=.0165,smooth=10,tris=6000,glow=lit,ao=.10)
-    # The tongues that answer to a mood.
-    def flame(name,at,licks):
-        m.pivot(name,'head',at); s=Sketch()
-        for q in licks: s.limb(tongue(*q),18)
-        m.add(name,s,fire,fuse=.0165,smooth=6,tris=1900,glow=lit,ao=.03)
-    flame('flame_c',(0,1.22,-.14),[((-.02,1.08,-.12),.94,.20,-.17,.12,.215),((-.14,1.08,-.10),.60,-.13,-.05,.06,.135),((.12,1.08,-.18),.56,.15,.06,.10,.125)])
-    for sg,n in((-1,'flame_l'),(1,'flame_r')): flame(n,(.25*sg,1.10,-.09),[((.19*sg,.94,-.09),.62,.22*sg,.085*sg,.05,.165),((.27*sg,.92,-.03),.36,.19*sg,.03*sg,.02,.105)])
-    flame('flame_b',(0,1.08,-.27),[((0,.90,-.20),.68,-.05,.09,.25,.175),((-.14,.88,-.18),.48,-.09,-.03,.20,.12),((.14,.88,-.18),.46,.10,.03,.21,.12)])
-    for sg in(-1,1): m.add('head',Sketch().ball(h+Vector((.275*sg,-.175,.285)),(.17,.095,.09),(0,.55*sg,0)),'ff7f5c',glow=.35,ao=0)
-    # What he burns: an inch of plaited cotton with an ember at the end.
-    m.pivot('tail','body',(0,.52,0)); w=Sketch(); path=lambda t:Vector((.055*sin(t*4.2),.53-.40*t,-.045*sin(t*3.0)))
-    for k in range(3): w.tube([(*(path(t)+Vector((.017*cos(t*22+k*tau/3),0,.017*sin(t*22+k*tau/3)))),.0195*(1-.25*t)) for t in[i/30 for i in range(31)]],8)
-    m.add('tail',w,lambda p,n:mix('241630','6a4a58',cl((p.y-.12)*2.2+.25*n.y)),kind='cloth',ao=.3); e=path(1.0); m.add('tail',Sketch().ball(e,(.062,.075,.062),seg=16),lambda p,n:mix('ff5a2a','ffd27a',.5+.5*n.y),glow=1,ao=0)
+    """Wick. One living flame: a single skin from the foot to every tip, and a face that is drawn on it by art/flame.gdshader, so nothing is stuck on. The empty joints tell the game where that face is."""
+    import sculpt as q
+    m=base('wick',(0,.95,0)); h=Vector((0,.95,0)); m.name='wick'
+    licks=[ # the crown, longest first: x,y,z and thickness
+        [(.02,.98,-.05,.27),(-.03,1.27,-.11,.205),(-.135,1.52,-.17,.142),(-.165,1.74,-.21,.082),(-.075,1.92,-.22,.036),(.035,1.985,-.20,.004)],
+        [(-.17,.96,-.04,.20),(-.345,1.13,-.06,.128),(-.455,1.305,-.08,.074),(-.455,1.46,-.10,.032),(-.395,1.545,-.10,.004)],
+        [(.17,.98,-.10,.19),(.315,1.17,-.14,.122),(.405,1.345,-.17,.068),(.385,1.50,-.19,.028),(.315,1.565,-.19,.004)],
+        [(.0,.92,-.17,.22),(.055,1.15,-.33,.140),(.02,1.355,-.44,.078),(-.075,1.50,-.48,.030),(-.135,1.53,-.48,.004)],
+        [(-.05,1.10,.10,.13),(-.135,1.235,.185,.076),(-.135,1.345,.235,.044),(-.065,1.395,.262,.022),(-.015,1.365,.275,.004)],
+        [(-.24,.82,-.14,.13),(-.375,.90,-.235,.076),(-.440,1.02,-.28,.036),(-.425,1.11,-.29,.004)],[(.24,.82,-.14,.13),(.375,.90,-.235,.076),(.440,1.02,-.28,.036),(.425,1.11,-.29,.004)]]
+    ways=[q.curve(l,120) for l in licks]
+    def body(p):
+        x,y,z=p; ax=np.abs(x)
+        d=q.smin(q.egg(p,(0,.875,0),(.375,.345,.345)),q.egg((ax,y,z),(.13,.775,.07),(.255,.215,.255)),.16)
+        d=q.smin(d,q.chain(p,[(0,.68,-.01,.20),(0,.545,0,.082),(0,.475,0,.034)],.06),.13)
+        for w in ways: d=q.smin(d,q.wire(p,w[:,:3],w[:,3]),.085)
+        return d
+    fire=lambda p,n: mix(ember(p.y),'fffbe6',max(0,min(1,n.z))*max(0,1-abs(p.y-.80)/.34)*.40)
+    m.form('head',body,((-.62,.40,-.62),(.62,2.05,.42)),.0085,9500,fire,glow=.6,ao=0,even=30)
+    for n in ('flame_c','flame_l','flame_r','flame_b'): m.pivot(n,'head',(0,1.2,-.1))
     for sg,n in((-1,'arm_l'),(1,'arm_r')):
-        a=Vector((.41*sg,.80,.10)); m.pivot(n,'body',a); W=Vector((a.x+.115*sg,a.y-.155,a.z+.055))
-        m.add(n,fingers(Sketch().limb([(a.x-.03*sg,a.y+.01,a.z-.01,.062),(a.x+.06*sg,a.y-.07,a.z+.02,.056),(W.x,W.y+.03,W.z-.01,.052)],16),W.x,W.y-.035,W.z,sg,.98,.34,3,1.42,.92),lambda p,n_,y0=W.y:mix(mix('ffb43c','fff0ac',.5+.5*n_.y),'ff7a34',cl((y0-.11-p.y)*7)),fuse=.0125,smooth=3,tris=1700,glow=.5,ao=.12)
-        # Wings: two petals of hot air on either side.
-        w=Vector((.27*sg,1.00,-.24)); m.pivot('wing_'+n[-1],'head',w)
-        for ang,ln,wd,z in((.62,.74,.235,0),(-.30,.50,.165,-.03)):
-            rows=[]; d=Vector((sg*cos(ang),sin(ang),-.28)).normalized(); u=Vector((-sg*sin(ang),cos(ang),0))
-            for i in range(15):
-                t=i/14; hw=wd*sin(pi*t**.72)**.75*(.55+.45*t)+.004; c=w+Vector((0,0,z))+d*ln*t+Vector((0,.05*sin(pi*t),0)); rows.append([c+u*hw*q+Vector((0,0,-.10*(1-q*q)*sin(pi*t)*.6)) for q in(-1,-.6,-.2,.2,.6,1)])
-            m.add('wing_'+n[-1],Sketch().sheet(rows),(lambda w,ln:lambda p,n_:mix('fff3bf','ff9a3e',cl(((p.x-w.x)**2+(p.y-w.y)**2)**.5/ln*1.05-.12)))(w,ln),glow=.55,ao=0,shade='cloth')
-            ve=Sketch()
-            for q in(-.55,0,.55): ve.tube([(*(w+Vector((0,0,z))+d*ln*t+Vector((0,.05*sin(pi*t),0))+u*q*t*wd*(1.25-.55*t)+Vector((0,0,-.10*(1-q*q)*sin(pi*t)*.6))),.0085*(1-t)+.002) for t in[i/9*.86 for i in range(10)]],6)
-            m.add('wing_'+n[-1],ve,'ff8a34',glow=.6,ao=0)
-    # Thimble, worn at an angle, dimpled like the real thing.
-    q=h+Vector((.10,.50,.05)); r=(.10,0,-.30); m.pivot('hat','head',q+Vector((0,-.14,0)))
-    m.add('hat',Sketch().lathe([(.228,-.15),(.212,-.03),(.186,.12),(.155,.205),(.09,.25),(.0,.258)],q,r,seg=44),lambda p,n:mix('4659c8','9db2fb',.5+.5*n.y),glow=0,kind='metal')
-    M=turn(r); m.add('hat',Sketch().torus(q+M@Vector((0,-.145,0)),.232,.033,r,seg=44),gilt()); m.add('hat',Sketch().torus(q+M@Vector((0,-.075,0)),.219,.012,r,seg=44,sides=8),gilt())
-    d=Sketch()
-    for k in range(4):
-        for j in range(13):
-            a=tau*(j+.5*k)/13; y=-.030+.062*k; rr=np.interp(y,[-.15,-.03,.12,.205],[.228,.212,.186,.155]); d.ball(q+M@Vector((rr*cos(a),y,rr*sin(a))),.030,seg=8)
-    m.add('hat',d,'34439c',ao=0,kind='metal')
-    eyes(m,'head',(.155,-.02,.340),.108,'b4502e',white='4a1f36',oval=1.30,pupil=.56)
-    brow(m,'head',(.16,.2,.36),.2,.03,'b83a26',arch=.2)
-    mouths(m,'head',(0,-.2,.392),.24,lip='8c2f33',inside='7a1f33',tongue='ff8a7a')
-    m.bake(reach=.3,skip=MOUTHS); m.join(MOUTHS); return m
+        a=Vector((.30*sg,.80,.05)); m.pivot(n,'body',a); W=(.47,.605,.125)
+        def arm(p,sg=sg):
+            r=(p[0]*sg,p[1],p[2]); d=q.chain(r,[(.27,.815,.035,.066),(.39,.725,.065,.049),(W[0],W[1]+.012,W[2]-.004,.041)],.03)
+            d=q.smin(d,q.egg(r,(W[0]+.012,W[1]-.050,W[2]+.010),(.047,.062,.058)),.03)
+            for i in(-1,0,1): d=q.smin(d,q.chain(r,[(W[0]+.016,W[1]-.085,W[2]+.012+i*.036,.0265),(W[0]+.024,W[1]-.128,W[2]+.018+i*.043,.0250),(W[0]+.004,W[1]-.163,W[2]+.026+i*.045,.0225)],.012),.014)
+            return q.smin(d,q.chain(r,[(W[0]-.006,W[1]-.035,W[2]+.045,.027),(W[0]-.022,W[1]-.066,W[2]+.092,.0235),(W[0]-.034,W[1]-.098,W[2]+.108,.0205)],.012),.02)
+        lo,hi=(.17,.39,-.08),(.60,.92,.30)
+        m.form(n,arm,((lo[0] if sg>0 else -hi[0],lo[1],lo[2]),(hi[0] if sg>0 else -lo[0],hi[1],hi[2])),.0052,2600,lambda p,n_:mix(mix('ffd558','fff4cc',max(0,min(1,(.80-p.y)*6))),'ffa03c',max(0,min(1,(.50-p.y)*9))),glow=.6,ao=0,even=8)
+        # Wings: two pairs, clear as a firefly's. UV runs along each one for art/wing.gdshader.
+        w=Vector((.24*sg,.98,-.23)); m.pivot('wing_'+n[-1],'head',w); V,T,U=[],[],[]
+        for k,(rows,dip) in enumerate((([(0,0,0,.016),(.17,.13,-.05,.075),(.36,.29,-.09,.128),(.55,.42,-.13,.135),(.70,.475,-.16,.085),(.765,.485,-.17,.004)],.05),([(0,-.03,.01,.014),(.15,-.03,-.03,.060),(.31,-.055,-.06,.098),(.45,-.095,-.08,.092),(.55,-.135,-.10,.050),(.59,-.155,-.105,.003)],.05))):
+            nn,mm=25,9; C=q.curve(rows,nn); pos=C[:,:3]; t=np.gradient(pos,axis=0); t/=np.linalg.norm(t,axis=1)[:,None]; f=np.array([.10,.05,-1.0]); N=f-t*(t@f)[:,None]; N/=np.linalg.norm(N,axis=1)[:,None]; S=np.cross(t,N); b=len(V)
+            for i in range(nn):
+                for j in range(mm): u=j/(mm-1)*2-1; hw=max(.001,C[i,3]); g=pos[i]+S[i]*u*hw+N[i]*(dip*u*u*hw*4-dip*hw*2); V.append((w.x+g[0]*sg,w.y+g[1],w.z+g[2])); U.append((j/(mm-1),1-i/(nn-1),(k+.5)/4))
+            for i in range(nn-1):
+                for j in range(mm-1): a_=b+i*mm+j; T+=[(a_,a_+1,a_+mm+1),(a_,a_+mm+1,a_+mm)]
+        o=q.solid('wing',np.array(V,'float32'),np.array(T)); me=o.data; me.transform(Matrix.Translation(-globals()['V'](w))); c=np.empty(len(me.loops),'int32'); me.loops.foreach_get('vertex_index',c); U=np.array(U,'float32')
+        me.uv_layers.new(name='UVMap').data.foreach_set('uv',U[c,:2].ravel()); me.uv_layers.new(name='Which').data.foreach_set('uv',np.stack([U[c,2],0*U[c,2]],-1).ravel()); o.parent=m.pivots['wing_'+n[-1]][0]; m.parts.append(dict(o=o,w=w,paint='ffffff',glow=1,ao=0,shade=None,pivot='wing_'+n[-1],name=None))
+    # What he burns: an inch of plaited cotton with an ember at the end.
+    cl=lambda x:max(0,min(1,x)); m.pivot('tail','body',(0,.52,0)); w=Sketch(); path=lambda t:Vector((.075*sin(t*4.6),.53-.44*t,-.055*sin(t*3.0)))
+    for k in range(3): w.tube([(*(path(t)+Vector((.0165*cos(t*24+k*tau/3),0,.0165*sin(t*24+k*tau/3)))),.0205*(1-.30*t)) for t in[i/38 for i in range(39)]],9)
+    m.add('tail',w,lambda p,n:mix(mix('6a3a4a','f3dfc4',cl(.5+.5*n.y)),'2a1630',cl((.24-p.y)*7)),kind='cloth',ao=.4); e=path(1.0); m.add('tail',Sketch().ball(e,(.060,.078,.060),seg=16),lambda p,n:mix('ff5a2a','ffe08a',.5+.5*n.y),glow=1,ao=0)
+    # A thimble, worn at an angle: rolled at the rim, dented by its maker, a band of gold.
+    c=h+Vector((.135,.415,.075)); r=(.13,0,-.34); m.pivot('hat','head',c+Vector((0,-.10,0))); M=turn(r); n,k=108,54
+    prof=q.curve([(.196,-.150),(.216,-.158),(.226,-.146),(.219,-.131),(.203,-.127),(.196,-.105),(.189,-.03),(.176,.06),(.160,.13),(.136,.180),(.098,.209),(.050,.219),(.0,.221)],600); far=np.r_[0,np.cumsum(np.linalg.norm(np.diff(prof,axis=0),axis=1))]; prof=np.stack([np.interp(np.linspace(0,far[-1],k),far,prof[:,i]) for i in (0,1)],1)
+    rows=[]; dents=[(tau*(j+.5*(i%2))/12,-.066+.052*i) for i in range(4) for j in range(12)]
+    for R,y in prof:
+        row=[]
+        for j in range(n):
+            a=tau*j/n; d=0
+            for b,yy in dents:
+                if abs(y-yy)<.03: x=((a-b+pi)%tau-pi)*R; g=(x*x+(y-yy)**2)/.0235**2; d+=max(0,1-g)*.0125
+            row.append(c+M@Vector(((R-d)*cos(a),y,(R-d)*sin(a))))
+        rows.append(row+row[:1])
+    s=Sketch(); s.sheet(rows); bmesh.ops.remove_doubles(s.bm,verts=s.bm.verts[:],dist=1e-5)
+    m.add('hat',s,lambda p,n_:(lambda y:mix('b06a28','ffe08c',.5+.5*n_.y) if y<-.124 or .150<y<.166 else mix('3f58c0','a9c6ff',.5+.5*n_.y))((M.inverted()@(p-c)).y),kind='gloss',ao=.5)
+    m.add('hat',Sketch().lathe([(.182,-.150),(.182,-.10),(.10,-.06),(.0,-.05)],c,r,seg=40),'3a2a52',ao=0)
+    for sg,n in((-1,'l'),(1,'r')): m.pivot('eye_'+n,'head',h+Vector((.15*sg,-.03,.31))); m.pivot('brow_'+n,'head',h+Vector((.155*sg,.13,.30)))
+    m.bake(reach=.3); m.join(); return m
 
 def bombazine():
     """Bombazine. An explorer's greatcoat with everything on his back he has ever refused to leave behind."""

@@ -105,6 +105,10 @@ func along_the_way():
 	saga.bark_rest = 0
 	saga.bark("wick",saga.Script_.CHEERS[0])
 	check(saga.bark_text!=saga.Script_.CHEERS[0],"a cheer waits its turn")
+	saga.bark("nettle",saga.Script_.TAUNTS["Dame Nettle"][0][1])
+	check(voice.who=="wick" and saga.asides.size()==1 and saga.asides[0][0]=="nettle","nobody is cut off in the middle of a sentence")
+	saga.asides = []
+	saga.bark_time = 0
 	saga.bark("tock","You are 37 seconds short. I counted twice, and got two answers.")
 	check(voice.who=="tock" and "37" in saga.bark_text,"any price can be refused aloud")
 	check(voice.unread.is_empty(),"nothing went unread: "+str(voice.unread.keys()))

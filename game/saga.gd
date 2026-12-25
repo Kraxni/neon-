@@ -142,6 +142,9 @@ var banter = []
 var chills = 0
 # Things said over the shoulder, waiting for their turn.
 var asides = []
+var bark_mood = ""
+# Seconds before anybody may cheer again.
+var chatter = 0.0
 var asleep = false
 var mid_line = false
 var banter_wait = 0.0
@@ -733,7 +736,7 @@ func struck(center,radius,el,facing):
 func on_parry():
 	company.fill(company.PARRY-company.SLIP)
 	if owns("thanks"): tonic()
-	if active and apart()<2 and randf()<.4: bark("wick",Script_.PARRIES.pick_random())
+	if active and apart()<2 and randf()<.25: bark("wick",Script_.PARRIES.pick_random())
 
 func on_kill(foe):
 	if not active: return
@@ -956,6 +959,11 @@ func play(id,then=Callable()):
 		if then.is_valid(): then.call()
 		return
 	flags["seen:"+id] = true
+	if id in Script_.PASSING:
+		# Worth hearing, not worth stopping for: you keep the controls.
+		asides += recall(Script_.SCENES[id])
+		if then.is_valid(): then.call()
+		return
 	playing = id
 	if id=="fall7": then = func(): play("count7",func(): play("final7",decide))
 	if id=="hold6": then = learn_hold
@@ -1223,15 +1231,21 @@ func end_scene():
 	after = Callable()
 	if then.is_valid(): then.call()
 
-func bark(who,text,duration=4.2):
+func bark(who,text,duration=4.2,mood=""):
 	if bark_rest>0 or not active or game.mode!="play": return
-	# A cheer never talks over somebody who is explaining something.
-	if bark_time>0 and (text in Script_.CHEERS or text in Script_.PARRIES): return
+	# A cheer never talks over anybody, and never follows close behind.
+	if (bark_time>0 or chatter>0 or not asides.is_empty()) and (text in Script_.CHEERS or text in Script_.PARRIES): return
 	if who=="wick" and not wick_here(): return
+	if bark_time>0 and game.sound.speech.speaking():
+		# Nobody is cut off in the middle of a sentence.
+		if asides.size()<3: asides.push_front([who,text,mood])
+		return
 	bark_who = who
+	bark_mood = mood
 	bark_text = Tongue.of(text)
 	var said = game.sound.speech.say(who,text,1.0)
 	bark_time = maxf(duration,said+.6) if said>0 else duration
+	chatter = bark_time+9.0
 	bark_rest = 2.0
 	page.portrait(who)
 	var f = figure(who)
@@ -1471,10 +1485,13 @@ func tick_wick(dt):
 	if wick==null: return
 	wick.position = wick.position.lerp(wick_goal(),1-exp(-dt*(16.0 if rushing() else 6.5)))
 	var look = Map.flat(game.player.position-wick.position).normalized()*.55+Map.flat(game.camera.global_basis.z) if game.mode=="talk" else game.spirit.facing
+	var telling = game.mode!="talk" and bark_time>0 and bark_who=="wick"
+	if telling and apart()<2: look = Map.flat(game.camera.global_position-wick.position).normalized()+look*.35
 	if wick.pose=="away": look = -Map.flat(game.camera.global_basis.z)
 	if look.length()>.1: wick.rotation.y = lerp_angle(wick.rotation.y,atan2(look.x,look.z),1-exp(-dt*7))
 	# In play the flame says how you are doing before the hearts do.
-	if game.mode!="talk": wick.mood = "sad" if apart()==2 else ("scared" if game.health<=1 else ("angry" if is_instance_valid(arena_boss()) else ("proud" if arena else "")))
+	if telling and bark_mood!="": wick.mood = bark_mood
+	elif game.mode!="talk": wick.mood = "sad" if apart()==2 else ("scared" if game.health<=1 else ("angry" if is_instance_valid(arena_boss()) else ("proud" if arena else "")))
 	wick.cold = move_toward(wick.cold,[0.0,.4,1.0][apart()],dt*.8)
 	wick.asleep = asleep
 	wick.tick(dt)
@@ -1492,6 +1509,7 @@ func tick(dt):
 	tick_owed(dt)
 	bark_time = maxf(0,bark_time-dt)
 	bark_rest = maxf(0,bark_rest-dt)
+	chatter = maxf(0,chatter-dt)
 	letter_time = maxf(0,letter_time-dt)
 	notice_time = maxf(0,notice_time-dt)
 	if held>0:
@@ -1507,7 +1525,7 @@ func tick(dt):
 		if banter_wait<=0: small_talk()
 	if not asides.is_empty() and bark_time<=0 and bark_rest<=0:
 		var next = asides.pop_front()
-		bark(next[0],next[1],5.2)
+		bark(next[0],next[1],clampf(1.4+.055*next[1].length(),2.4,6.0),next[2] if next.size()>2 else "")
 	if is_instance_valid(boss) and boss.has_meta("figure"): act_boss(dt)
 	if unlatch and game.move_input().is_zero_approx():
 		latched = null

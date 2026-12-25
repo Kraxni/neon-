@@ -15,8 +15,8 @@ const BOARD = {KEY_N:"jump",KEY_U:"dodge",KEY_I:"strike",KEY_O:"cast",KEY_B:"nex
 	KEY_KP_0:"jump",KEY_KP_3:"dodge",KEY_KP_1:"strike",KEY_KP_2:"cast",KEY_KP_6:"next",KEY_KP_4:"prev",KEY_KP_5:"nova",KEY_KP_ENTER:"use"}
 const PAD = {JOY_BUTTON_A:"jump",JOY_BUTTON_B:"dodge",JOY_BUTTON_X:"strike",JOY_BUTTON_Y:"use",JOY_BUTTON_LEFT_STICK:"nova",JOY_BUTTON_LEFT_SHOULDER:"prev",
 	JOY_BUTTON_RIGHT_SHOULDER:"next",JOY_BUTTON_DPAD_UP:"charge",JOY_BUTTON_DPAD_DOWN:"lock",JOY_BUTTON_RIGHT_STICK:"lock"}
-const CLOTH = {"BellIvory":"5b447c","BellShadow":"2f2148","BellGold":"ffd688","BellMask":"3a2352","BellBoot":"4a2338","BellCoat":"d7952c",
-	"BellScarf":"ff7848","BellStitch":"fff2c4","BellSleeve":"e9b352","BellPlum":"8a3a34","BellLining":"6d3a1c"}
+const CLOTH = {"BellIvory":"5a4290","BellShadow":"b9764e","BellGold":"f5bd5c","BellMask":"241a52","BellBoot":"4e2c40","BellCoat":"dd9a30",
+	"BellScarf":"ff7848","BellStitch":"fff2c4","BellSleeve":"f0b957","BellPlum":"642245","BellLining":"5a2c48"}
 const TETHER = 15.0
 const HELP = 1.4
 const WAIT = 13.0
@@ -127,6 +127,7 @@ func build():
 	mine[0].add_child(mine[1])
 	mine[1].wear = preload("res://art/dally.glb")
 	mine[1].cloth = CLOTH
+	mine[1].sheet = preload("res://art/dally_sheet.webp")
 	mine[1].build(game.kit)
 	mine[1].spark.hide()
 	game.add_child(mine[2])

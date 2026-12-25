@@ -1,86 +1,150 @@
 shader_type spatial;
 render_mode cull_back, specular_disabled;
 
-// Wrapped key and pale sky bounce keep the mask readable from all directions.
-// A restrained live shadow term anchors the costume in the environment.
+// What the two heroes are made of. The shape of every fold and stitch comes
+// from one sheet per hero, painted by tools/blender/heroes.py: the bent normal
+// in red and green, the shade in blue, worn edges and deep seams in alpha.
+// The key light is their own, so that they read from every side at any hour;
+// a restrained part of the real light and its shadows anchors them.
 uniform vec4 dye : source_color = vec4(1.0);
+// 0 wool, 1 felt, 2 brass, 3 the glass of the face, 4 the scarf, 5 thread, 6 leather
 uniform int surface = 0;
 uniform float magic = 0.;
 uniform vec4 accent : source_color = vec4(1.0);
+uniform sampler2D pattern : repeat_disable, filter_linear_mipmap_anisotropic, hint_default_white;
 #include "relief.gdshaderinc"
-// Which painted material each of the surfaces above is made of, and how large.
-const int MADE[6] = { 2,4,1,4,2,0 };
-const float SIZE[6] = { 4.2,1.6,2.4,1.0,5.0,2.0 };
-varying float height;
-varying vec3 model_pos;
-varying float shelter;
+const int MADE[7] = { 2,2,1,4,2,2,3 };
+const float SIZE[7] = { 7.0,9.0,2.4,1.0,6.5,8.0,3.2 };
+const float GRAIN[7] = { .26,.07,.10,.0,.28,.0,.20 };
+// The face: two lights behind dark glass.
+uniform float opening = 1.;
+uniform float arch = .0;
+uniform float width = 1.;
+uniform float focus = .0;
+uniform float lean = .0;
+uniform vec2 look = vec2(0.);
+const vec2 EYE = vec2(.128,1.142);
+varying vec3 at;
 
 void vertex() {
-	// tools/spirit_rig.py keeps the resting place of every point in the UVs, and
-	// how sheltered it is in the last of them.
-	model_pos = vec3(UV.x,UV.y,UV2.x);
-	height = model_pos.y;
-	shelter = UV2.y;
+	// Where every point rests before anything moves.
+	at = vec3(UV2.x,UV2.y,CUSTOM0.x);
+}
+
+float star(vec2 p) {
+	vec2 cell = floor(p);
+	vec3 h = fract(sin(vec3(dot(cell,vec2(127.1,311.7)),dot(cell,vec2(269.5,183.3)),dot(cell,vec2(419.2,371.9))))*43758.5453);
+	float d = length(p-cell-.2-.6*h.xy);
+	return step(.62,h.z)*smoothstep(.10*h.z,.0,d)*(.55+.45*sin(TIME*(1.+2.*h.x)+h.y*40.));
+}
+
+// How much of an eye there is here, and how much of its glow.
+vec2 lamp(vec2 p,out vec2 q) {
+	float side = p.x<0. ? -1. : 1.;
+	q = p-vec2(side*EYE.x,EYE.y)-look;
+	q.x *= side;
+	q = mat2(vec2(cos(lean),-sin(lean)),vec2(sin(lean),cos(lean)))*q;
+	q.x /= max(.3,width);
+	q.y -= arch*(.030-19.*q.x*q.x);
+	vec2 size = vec2(.072,.104*opening+.008);
+	vec2 k = q/size;
+	float d = (length(k)-1.)*min(size.x,size.y);
+	float aa = max(fwidth(d),.0008);
+	q = k;
+	return vec2(smoothstep(aa,-aa,d),exp(-max(0.,d)*26.));
 }
 
 void fragment() {
-	vec3 px = dFdx(model_pos);
-	vec3 py = dFdy(model_pos);
-	vec3 bent = normalize(NORMAL);
-	float near = (1.0-smoothstep(9.0,18.0,-VERTEX.z))*story_relief;
+	vec4 cut = texture(pattern,UV);
+	vec2 bend = cut.rg*2.-1.;
+	vec3 smooth_n = normalize(NORMAL);
+	if(surface != 3) NORMAL = normalize(TANGENT*bend.x+BINORMAL*bend.y+smooth_n*sqrt(max(.02,1.-dot(bend,bend))));
+	float ao = cut.b;
+	float worn = cut.a*2.-1.;
+	vec3 px = dFdx(at);
+	vec3 py = dFdy(at);
+	vec3 bent = NORMAL;
+	float near = (1.0-smoothstep(7.0,15.0,-VERTEX.z))*story_relief;
 	vec4 made = vec4(.5);
-	if (near>.01 && surface!=3 && surface!=5) {
-		made = relief(MADE[surface],normalize(cross(px,py)+vec3(1e-9)),SIZE[surface],near*(surface==1 ? .0 : .16),model_pos,px,py,dFdx(VERTEX),dFdy(VERTEX),bent);
+	if (near>.01 && GRAIN[surface]>.0) {
+		made = relief(MADE[surface],normalize(cross(px,py)+vec3(1e-9)),SIZE[surface],near*GRAIN[surface],at,px,py,dFdx(VERTEX),dFdy(VERTEX),bent);
 		NORMAL = bent;
 	}
-	vec3 n = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
-	float v = clamp(dot(NORMAL,VIEW),0.,1.);
-	float rim = pow(1.-v,3.1);
-	float wrap = smoothstep(-.56,.72,dot(n,normalize(vec3(-.46,.84,.32))));
-	float sky = smoothstep(-.88,.97,n.y);
-	float band = smoothstep(.76,.93,dot(n,normalize(vec3(.77,.49,-.34))));
-	vec3 key = mix(vec3(.51,.51,.74),vec3(.99,.88,.73),.34*sky+.66*wrap);
+	mat3 out_ = mat3(INV_VIEW_MATRIX);
+	vec3 n = normalize(out_*NORMAL);
+	vec3 view = normalize(out_*VIEW);
+	vec3 r = reflect(-view,n);
+	float v = clamp(dot(n,view),0.,1.);
+	vec3 sun = normalize(vec3(-.46,.80,.42));
+	float wrap = smoothstep(-.42,.86,dot(n,sun));
+	float sky = smoothstep(-.9,.95,n.y);
+	float rim = pow(1.-v,3.);
+	// Light that comes round from behind, stronger towards the sky.
+	float back = rim*smoothstep(-.25,.75,dot(n,normalize(vec3(.62,.55,-.55)))+.25*n.y);
+	vec3 key = mix(vec3(.40,.38,.62),vec3(1.08,.99,.88),clamp(.30*sky+.72*wrap,0.,1.))*(surface==1 ? .93 : 1.);
+	vec3 half_way = normalize(sun+view);
 	vec3 ink = dye.rgb;
-	vec3 color = ink*key;
-	float diffuse = .17;
-	if(surface == 1) { // Porcelain
-		float cheek = smoothstep(.68,1.52,height);
-		vec3 porcelain = mix(vec3(.62,.63,.835),vec3(1.04,1.025,1.015),.4*sky+.6*wrap);
-		color = ink*porcelain*mix(.83,1.,cheek) + vec3(.038,.019,.028)*(1.-sky);
-		color += (.026*band+.05*rim)*vec3(.93,.82,.72);
-		color += accent.rgb*(.5*rim+.152)*magic;
-		diffuse = .068;
-	} else if(surface == 2) { // Hammered brass
-		float glint = pow(max(0.,dot(reflect(-VIEW,NORMAL),normalize(vec3(-.3,.84,.46)))),17.);
-		float line = smoothstep(-.2,.7,n.y);
-		color = ink*mix(vec3(.75,.58,.37),vec3(1.07,1.01,.79),sky*.67+line*.33);
-		color += vec3(1.,.78,.38)*(glint*.49+rim*.24+magic*.41);
-	} else if(surface == 3) { // A lamp glass, lit a little from inside
-		float up = smoothstep(-.32,.34,model_pos.y-1.18);
-		color = mix(ink*.62,ink*1.12,up)+vec3(.02,.03,.07)*rim*3.;
-		color += (.035+.09*magic)*accent.rgb*(1.-up);
-		// The sky lies across the top of it, in one soft sweep.
-		vec3 r = normalize(mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL));
-		color += vec3(.42,.55,.86)*smoothstep(.34,.62,r.y)*.20;
-		diffuse = .0;
-	} else if(surface == 4) {
-		float fold = smoothstep(-.9,.94,n.y);
-		color = ink*mix(vec3(.59,.51,.69),vec3(1.,.98,.87),.47*wrap+.53*fold);
-		color += rim*(ink+vec3(.08))*.3+ink*magic*.31;
-	} else if(surface == 5) {
-		color = ink*vec3(.98,.91,.72);
+	// Threadbare edges are lighter, the bottom of a seam is darker.
+	ink *= 1.+worn*(surface==2 ? .35 : .62);
+	vec3 color;
+	float diffuse = .16;
+	if(surface == 2) { // Brass
+		float lie = r.y+.10*r.x;
+		vec3 room = mix(vec3(.20,.10,.10),vec3(.62,.38,.24),smoothstep(-.8,-.05,lie));
+		room = mix(room,vec3(1.45,1.22,.86),smoothstep(-.05,.34,lie));
+		room = mix(room,vec3(.88,.78,.72),smoothstep(.42,.95,lie));
+		color = ink*room*(.94+.3*wrap)+vec3(1.,.86,.55)*pow(max(0.,dot(n,half_way)),70.)*.9;
+		color += accent.rgb*magic*.35;
+		diffuse = .05;
+	} else if(surface == 3) {
+		// Deep behind the glass there is a night with a few stars in it.
+		vec2 p = at.xy;
+		vec2 drift = (view*mat3(vec3(1,0,0),vec3(0,1,0),vec3(0,0,1))).xy;
+		float down = smoothstep(1.34,.86,p.y);
+		vec3 deep = mix(ink*.42,ink*1.15+accent.rgb*.05,down);
+		deep += vec3(.75,.85,1.)*(star((p-VIEW.xy*.05)*23.)*.55+star((p-VIEW.xy*.10+3.)*13.)*.35)*smoothstep(.98,1.2,p.y+.10*abs(p.x));
+		vec2 q;
+		vec2 e = lamp(p,q);
+		vec3 warm = mix(vec3(1.10,1.04,.90),accent.rgb*1.05+.12,smoothstep(.1,-1.15,q.y)*.62);
+		warm += .30*smoothstep(.55,.0,length((q-vec2(-.28,.36))/vec2(.55,.40)))+.10*focus;
+		vec3 halo = mix(accent.rgb,vec3(1.,.93,.78),.35);
+		deep += halo*(e.y*e.y*.55+.10*e.y)*(.35+.65*opening);
+		color = mix(deep,warm,e.x);
+		// Warmth in the cheeks.
+		vec2 c = (vec2(abs(p.x)-look.x*sign(p.x),p.y)-vec2(.226,1.047))/vec2(.044,.024);
+		color = mix(color,vec3(1.,.50,.47),.62*smoothstep(1.25,.35,length(c))*(1.-e.x));
+		color *= mix(.55,1.,smoothstep(.05,.5,ao));
+		// The window across the top of it, and the bright edge of the glass.
+		float pane = smoothstep(.30,.60,r.y)*smoothstep(.98,.80,r.y);
+		color += vec3(.50,.62,.95)*pane*(.16+.34*rim);
+		color += vec3(1.,.97,.9)*pow(max(0.,dot(r,normalize(vec3(-.40,.70,.62)))),90.)*.55;
+		color += mix(vec3(.30,.40,.85),accent.rgb,.4)*rim*.55+accent.rgb*magic*.10;
 		diffuse = .0;
 	} else {
-		float velvet = smoothstep(-.67,.67,dot(n,normalize(vec3(.63,.19,-.78))));
-		color = ink*(key*.99+vec3(.049,.063,.162)*velvet);
-		color += vec3(.038,.059,.085)*rim+.052*band*ink;
-		color *= mix(.85,1.,smoothstep(.0,.38,height));
+		color = ink*key;
+		// Light sinks into cloth and comes out warmer at the edge of the shade.
+		float turn = smoothstep(.0,.35,wrap)*smoothstep(.85,.35,wrap);
+		color += ink*ink*vec3(.30,.13,.12)*turn;
+		if(surface == 6) { // Leather
+			color += vec3(1.,.90,.78)*(pow(max(0.,dot(n,half_way)),26.)*.30*(.6+made.a)+.10*smoothstep(.2,.8,r.y)*(.3+rim));
+			color += ink*back*.8;
+			diffuse = .12;
+		} else {
+			// The nap of the cloth catches light along every outline.
+			float nap = pow(1.-v,2.2);
+			vec3 fuzz = mix(ink,vec3(1.,.95,.9),surface==1 ? .55 : .28);
+			color += fuzz*nap*(.10+.26*sky)*(surface==1 ? .55 : 1.);
+			color += (ink*.5+vec3(.20,.17,.16))*back*1.1;
+		}
+		if(surface == 1) {
+			color += accent.rgb*(.5*rim+.12)*magic;
+			diffuse = .07;
+		}
+		if(surface == 4) color += ink*magic*.34;
 	}
-	color *= 1.0+(made.b-.5)*(surface==1 ? .0 : .28)*near;
-	// Glaze and brass catch the window; everything sheltered falls into shade.
-	float shine = pow(max(0.,dot(reflect(-VIEW,NORMAL),normalize(vec3(-.42,.76,.5)))),surface==1 ? 34. : 60.);
-	if(surface>=1 && surface<=3) color += shine*(surface==1 ? .16 : (surface==3 ? .5 : made.a*.55))*vec3(1.,.95,.84);
-	color *= mix(vec3(.40,.36,.58),vec3(1.),smoothstep(.1,.95,shelter));
+	color *= 1.0+(made.b-.5)*.30*near*float(surface!=2 && surface!=3);
+	// Whatever is sheltered falls into a violet shade, never into grey.
+	if(surface != 3) color *= mix(vec3(.34,.27,.47),vec3(1.),smoothstep(.02,.86,ao));
 	ALBEDO = diffuse*ink;
 	EMISSION = color;
 }

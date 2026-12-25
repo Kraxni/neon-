@@ -63,6 +63,10 @@ func branches():
 				for i in known.size(): if mask>>i&1: s.bonds.append(known[i])
 				s.play(id)
 				s.after = Callable()
+				if id in Words.PASSING:
+					check(g.mode=="play" and not s.asides.is_empty() and s.asides.all(func(q): return q is Array),"%s is said while you play"%id)
+					s.asides = []
+					continue
 				if g.mode!="talk":
 					check(false,"%s has nothing to say to %s"%[id,s.bonds])
 					continue
@@ -151,8 +155,8 @@ func form():
 func asides():
 	at(0,7,[])
 	w = s.world
-	var here = s.world.props.filter(func(q): return q.kind=="scene" and Words.ASIDES.has(q.id.trim_prefix("say_")))
-	check(here.size()>=3,"some things are said in passing (%d)"%here.size())
+	var here = s.world.props.filter(func(q): return q.kind=="scene" and (q.id in Words.PASSING or Words.ASIDES.has(q.id.trim_prefix("say_"))))
+	check(here.size()>=6,"some things are said in passing (%d)"%here.size())
 	for item in here:
 		s.asides = []
 		s.bark_time = 0

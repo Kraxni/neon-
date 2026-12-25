@@ -30,6 +30,7 @@ func _init():
 		m.radial_segments = pair[1]
 		m.rings = pair[1]/2
 		meshes[pair[0]] = m
+	for id in ["roseleaf","tidefin"]: meshes[id] = load("res://art/%s.obj"%id)
 	var box = BoxMesh.new()
 	meshes["box"] = box
 	for pair in [["disc",32,0.5],["stone",7,0.39],["bell",16,0.29],["peak",7,0.0],["drop",12,0.1],["needle",4,0.0]]:

@@ -25,20 +25,24 @@ MODELS=os.environ.get('MODELS','.')
 
 # voice, size of the head (formants), pitch, how much the tune moves, pace
 CAST={
- 'wick':     ('af_jessica',1.16,300,1.30, .93),
+ 'wick':     ('af_heart',  1.04,222,1.02, .90),
  'bombazine':('bm_fable',  .86,112,1.55, .97),
  'nettle':   ('bf_emma',   .93,162,1.15, .96),
  'tock':     ('am_puck',  1.13,205,1.20,1.04),
  'vesper':   ('bm_george', .94, 94, .95, .88),
  'almanac':  ('bf_isabella',1.05,232,1.25,.97),
- 'morning':  ('af_heart', 1.00,200,1.05, .92),
+ 'morning':  ('af_bella', 1.00,200,1.05, .92),
  'shadow':   ('am_onyx',   .90, 80, .60, .84)}
 # pace, pitch, how much the tune moves, loudness in dB
 MOOD={'':(1,1,1,0),'sly':(.95,.97,1.15,-.5),'happy':(1.05,1.06,1.25,1),'scared':(1.08,1.10,1.2,.5),'shock':(1.05,1.09,1.4,1.5),
  'sad':(.88,.95,.78,-2),'proud':(.97,1.01,1.3,1),'soft':(.90,.98,.85,-3),'angry':(1.03,.98,1.35,2)}
 # The French reader lends her tune to everyone, and a little of her mouth.
 FRENCH='ff_siwis'
-LENT={'wick':(.7,.7),'tock':(.7,.5)}
+LENT={'wick':(.9,.85),'tock':(.7,.5)}
+# Wick talks more than all the others together, so nothing about that voice may
+# tire: it moves this much of what a mood asks for, and never gets shrill.
+CALM={'wick':.5}
+def mooded(who,mood): k=CALM.get(who,1); a,b,c,db=MOOD[mood]; return 1+(a-1)*k,1+(b-1)*k,1+(c-1)*k,db*k-(1.5 if k<1 else 0)
 
 # --- Words -----------------------------------------------------------------
 SAID={'fr':[(r'\bWick\b','Ouique'),(r'\bTock\b','Toque'),(r'\bDally\b','Dalli'),(r'\bMlle\b','Mademoiselle'),(r'\bAlmanach\b','Almana'),(r'\bN° ?','numéro '),(r'\bHm+\b','Hum')],'en':[(r'\bEn garde\b','On guard')]}
@@ -124,7 +128,7 @@ def deliver(k,text,lang,manner,pace,accent,least=6):
 def shape(x,who,mood):
     import parselmouth
     from parselmouth.praat import call
-    _,size,hz,move,_=CAST[who]; _,p,lively,db=MOOD[mood]
+    _,size,hz,move,_=CAST[who]; _,p,lively,db=mooded(who,mood)
     # Playing it faster makes the head smaller; the length and the tune are
     # then put back by hand. Praat's own "Change gender" bends the tune in
     # hertz, which can fall below nothing, and then it never returns.
@@ -138,7 +142,7 @@ def shape(x,who,mood):
     slow=call(m,'Extract duration tier'); call(slow,'Add point',0,size); call([slow,m],'Replace duration tier')
     y=call(m,'Get resynthesis (overlap-add)')
     y=np.array(call(y,'Resample',SR,40).values[0]); t=np.arange(len(y))/SR
-    if who=='wick': y=y+.10*band(np.random.default_rng(1).normal(0,1,len(y)),5000,9000)*np.convolve(np.abs(y),np.ones(400)/400,'same') # a fizz
+    if who=='wick': y=y+.22*band(y,160,420)-.30*band(y,5200,9800) # close and warm, with soft s's
     if who=='bombazine': y=y+.45*band(y,90,260); y=room(y,.22,.10)
     if who=='nettle': y=y*(1+.13*np.sin(2*np.pi*(27+4*np.sin(2*np.pi*1.7*t))*t)) # forty years of shouting at pupils
     if who=='tock':
@@ -159,7 +163,7 @@ def perform(k,hear,row,lang,takes=TAKES):
     who,text=row['who'],row[lang]; name,_,_,_,pace=CAST[who]; best=None
     tune,mouth=LENT.get(who,(.5,.3))
     for take,(bend,more,least) in enumerate(takes):
-        x=deliver(k,text,lang,style(k,name,lang,min(1,tune+more),min(1,mouth+more)),pace*(.94 if lang=='fr' else 1)*MOOD[row['mood']][0]*bend,'fr-fr' if lang=='fr' else ('en-gb' if name[0]=='b' else 'en-us'),least)
+        x=deliver(k,text,lang,style(k,name,lang,min(1,tune+more),min(1,mouth+more)),pace*(.94 if lang=='fr' else 1)*mooded(who,row['mood'])[0]*bend,'fr-fr' if lang=='fr' else ('en-gb' if name[0]=='b' else 'en-us'),least)
         y=shape(x,who,row['mood']); heard=hear(y,lang); bad=misheard(spoken(text,lang),heard,lang)
         if best is None or bad<best[1]: best=(y,bad,heard,take)
         if bad<.12: break

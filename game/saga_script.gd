@@ -772,6 +772,9 @@ const SCENES = {
 }
 
 # Said over the shoulder when a place comes into view. Nobody has to stop.
+# Scenes that go by as captions while you play: nobody takes the controls from
+# you to say them, Wick least of all.
+const PASSING = ["arrive1","husks1","tock_tease","arm1","arm2","arm3","bombs2","boss2","arrive3","echo3","boss3","arrive4","boss4","say_ride4","phase5","shadow6","gears7","phase7a","found0","found1","found2","found3","found4","found5"]
 const ASIDES = {
 	"ride0":[["wick","That saucer’s moving. I’m not saying get in the saucer. I’m saying there’s a saucer.","sly"]],
 	"late0":[["wick","That alarm clock’s looking at us. When it rings, run.","scared"]],

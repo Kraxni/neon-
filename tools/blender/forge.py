@@ -177,6 +177,19 @@ class Model:
             if l.name!='UVMap': ev.uv_layers.remove(l)
         uv.data.foreach_set('uv',[k,.5]*len(ev.loops))
         return o
+    def form(self,pivot,shape,box,step,tris,paint,glow=0,kind='matte',ao=1.0,name=None,shade=None,even=10):
+        # One unbroken skin from a shape in sculpt.py. The full mesh is ironed
+        # first, and the light copy borrows its slopes, so no facet or dent shows.
+        from sculpt import carve,settle,solid,data,apply,TO as flip,cKDTree
+        v,t=carve(shape,box[0],box[1],step); o=solid(name or 'form',settle(shape,v,1),t)
+        if even: apply(o,'SMOOTH',factor=.5,iterations=even)
+        full,_=data(o); k=len(o.data.vertices); n=np.empty(k*3,'float32'); o.data.vertices.foreach_get('normal',n); n=n.reshape(-1,3)
+        if len(t)>tris: apply(o,'DECIMATE',ratio=tris/len(t))
+        v,_=data(o); me=o.data; pv,w=self.pivots[pivot]; k=V(w)
+        far,near=cKDTree(full).query(v,k=6); far=1/(far+1e-4)**2; m=(n[near]*far[...,None]).sum(1); m/=np.linalg.norm(m,axis=1)[:,None]
+        me.vertices.foreach_set('co',(flip(v)-np.array(k,'float32')).astype('float32').ravel()); me.update(); me.normals_split_custom_set_from_vertices(m.tolist())
+        o.parent=pv; self.parts.append(dict(o=o,w=w,paint=paint,glow=glow,ao=ao,shade=shade,pivot=pivot,name=name))
+        me.uv_layers.new(name='UVMap').data.foreach_set('uv',[(KINDS.index(kind)+.5)/8,.5]*len(me.loops)); return o
     def bake(self,rays=40,reach=.7,ground=False,skip=()):
         # Occlusion is shared by every part except those that move or swap.
         verts,polys=[],[]

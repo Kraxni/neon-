@@ -775,6 +775,9 @@ func mechanics():
 	tick(4)
 	g.blade.reset()
 	arsenal(foe)
+	# Chasing that head took us a long way from home.
+	stand_at(home,Vector3.FORWARD)
+	tick(4)
 	g.blade.reset()
 	g.element = 0
 	g.spirit.position.y = 0

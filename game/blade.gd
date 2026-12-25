@@ -68,9 +68,9 @@ var tally = 0
 
 func setup(world):
 	game = world
-	hand = sword(game.spirit.wrists[1],Vector3(0,-.12,.1))
+	hand = sword(game.spirit.wrists[1],Vector3(0,-.12,.035))
 	hand.rotation = Vector3(1.75,0,0)
-	sheath = sword(game.spirit.body,Vector3(.05,1.02,-.36))
+	sheath = sword(game.spirit.body,Vector3(.16,.93,-.505))
 	sheath.rotation = Vector3(0,0,2.45)
 	if not game.kit.meshes.has("WpnFire"):
 		var library = load("res://art/story/arms.glb").instantiate()
@@ -82,7 +82,7 @@ func setup(world):
 		slung.scale *= .68
 		if i==1: slung.position.y = .15
 		back.append(slung)
-	twin = game.kit.node(game.spirit.wrists[0],Vector3(0,-.12,.1))
+	twin = game.kit.node(game.spirit.wrists[0],Vector3(0,-.12,.035))
 	twin.rotation = Vector3(1.75,0,0)
 	forged(3,twin)
 	game.spirit.grips = [twin,hand]

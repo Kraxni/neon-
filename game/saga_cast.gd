@@ -28,8 +28,8 @@ const FLARE = {
 	"happy":[1.2,.12,0.0,12.0,Color(1.06,1.04,1,1)],
 	"sad":[.48,.62,.30,4.5,Color(.82,.66,.84,.74)],
 	"angry":[1.5,-.14,-.10,23.0,Color(1.3,.52,.36,.85)],
-	"shock":[1.8,-.22,0.0,30.0,Color(1.2,1.2,1.22,.55)],
-	"scared":[.64,.34,.50,34.0,Color(.84,.98,1.22,.55)],
+	"shock":[1.8,-.22,0.0,30.0,Color(1.10,1.08,1.08,.72)],
+	"scared":[.64,.34,.50,34.0,Color(.84,.96,1.16,.60)],
 	"sly":[.95,.06,-.22,8.0,Color(1.0,.88,.78,1)],
 	"soft":[.80,.14,.06,6.0,Color(1.0,.93,.88,1)],
 	"proud":[1.36,.02,-.12,9.0,Color(1.12,1.05,.92,1)]}
@@ -38,6 +38,10 @@ const NIGHTLIGHT = [.34,.55,.12,2.2,Color(.74,.62,.74,.7)]
 const COLD = [.58,.40,.18,6.0,Color(.40,.72,1.55,.12)]
 # How each of them walks: steps a second, bounce, sway and lean.
 const GAIT = {"nettle":[9.5,.055,.085,.05],"bombazine":[7.4,.075,.13,.02],"tock":[12.0,.10,.12,.04],"vesper":[2.6,.03,.025,.12],"almanac":[15.0,.018,.018,.05],"morning":[6.0,.07,.04,.09]}
+# Width, opening, smile and roundness of the mouth that is drawn on Wick.
+const LIPS = {"rest":Vector4(.046,0,.62,0),"grin":Vector4(.084,.62,1.0,0),"round":Vector4(.036,.62,0,1),"open":Vector4(.062,1.0,.5,0),"sad":Vector4(.050,0,-1.0,0)}
+# How much the eyes smile with it.
+const ARCH = {"happy":1.0,"soft":.35,"sly":.25,"proud":.7}
 var kit
 var game
 static var skins = {}
@@ -53,6 +57,18 @@ static func skin(scenery=false):
 		mat.set_shader_parameter("surfaces",SURFACES)
 		skins[scenery] = mat
 	return skins[scenery]
+
+static func fire(wing=false):
+	var key = "wing" if wing else "fire"
+	if not skins.has(key):
+		var mat = ShaderMaterial.new()
+		mat.shader = load("res://art/wing.gdshader") if wing else load("res://art/flame.gdshader")
+		if wing:
+			mat.set_shader_parameter("kind",4)
+			mat.set_shader_parameter("root",Color("fff0b8"))
+			mat.set_shader_parameter("tip",Color("ffb27a"))
+		skins[key] = mat
+	return skins[key]
 
 # The same clay for a figure that brings its own painted texture.
 static func painted(texture):
@@ -108,6 +124,11 @@ class Figure extends Node3D:
 	# Wick only: 0 at your shoulder, 1 when he would rather be elsewhere.
 	var cold = 0.0
 	var fire = []
+	var skin = null
+	var shape = "rest"
+	var lips = LIPS.rest
+	var arch = 0.0
+	var gaze = Vector2.ZERO
 	var flare = Vector4(1,0,0,9)
 	var hue = Color.WHITE
 	var burn = 0.0
@@ -135,7 +156,18 @@ class Figure extends Node3D:
 			eyes.append(joints["eye_"+side])
 			brows.append(joints["brow_"+side])
 			limbs.append(joints["arm_"+side])
-		if who=="wick": fire = meshes.filter(func(n): return ["head_","flame","wing","arm_"].any(func(q): return String(n.name).begins_with(q)))
+		if who=="wick":
+			var kind = load("res://game/saga_cast.gd")
+			skin = joints.head_mesh
+			for n in meshes:
+				if String(n.name).begins_with("wing"):
+					n.material_override = kind.fire(true)
+					n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				elif n==skin or String(n.name).begins_with("arm_"):
+					n.material_override = kind.fire()
+					fire.append(n)
+			skin.set_instance_shader_parameter("face",1.0)
+			skin.extra_cull_margin = 1.0
 		for n in head.find_children("*","MeshInstance3D",true,false):
 			var box = global_transform.affine_inverse()*n.global_transform*n.get_aabb() if is_inside_tree() else n.get_aabb()
 			if String(n.name).begins_with("ribbon"): continue
@@ -143,10 +175,11 @@ class Figure extends Node3D:
 		say("rest")
 		sinew.wear("nettle" if who=="shadow" else who,joints)
 
-	func say(shape):
+	func say(id):
+		shape = id
 		if mouths.is_empty(): return
-		if not mouths.has(shape): shape = "rest"
-		for key in mouths: mouths[key].visible = key==shape
+		if not mouths.has(id): id = "rest"
+		for key in mouths: mouths[key].visible = key==id
 
 	func colour(wash,flash=0.0):
 		for n in meshes:
@@ -200,16 +233,16 @@ class Figure extends Node3D:
 		if tone!=hue:
 			hue = tone
 			for n in fire: n.set_instance_shader_parameter("wash",hue)
-		var lick = .07*sin(burn)+.045*sin(burn*2.3+1)
-		var thin = clampf(1-.22*(flare.x-1),.82,1.12)
-		joints.flame_c.scale = Vector3(thin,flare.x*(1+lick),thin)
-		joints.flame_c.rotation = Vector3(-flare.z+.05*sin(burn*.61),0,.08*sin(burn*.47))
-		joints.flame_b.scale = Vector3(1,flare.x*(1-lick*.8),1)
-		joints.flame_b.rotation = Vector3(-flare.z*.8-flare.y*.7,0,.07*sin(burn*.53+2))
-		for i in 2:
-			var part = joints["flame_"+["l","r"][i]]
-			part.scale = Vector3(1,lerpf(1,flare.x,.8)*(1+.06*sin(burn*1.2+i*2.2)),1)
-			part.rotation = Vector3(-flare.z*.4,0,(1-2*i)*(flare.y+.05*sin(burn*.7+i*1.9)))
+		skin.set_instance_shader_parameter("flare",Vector4(flare.x,flare.y,flare.z,burn))
+		# The face, with every change drawn between one shape and the next.
+		var said = kind.LIPS.get(shape,kind.LIPS.rest)
+		if mood in ["sad","scared","angry"]: said.z = minf(said.z,-.55)
+		lips = lips.lerp(said,1-exp(-dt*24))
+		arch = lerpf(arch,kind.ARCH.get(mood,0.0),k)
+		gaze = gaze.lerp(Vector2(clampf(glance.y*1.4,-1,1)+.5*sin(clock*.61)*float(sin(clock*.37)>.3),.35*sin(clock*.43)),1-exp(-dt*6))
+		skin.set_instance_shader_parameter("mouth",lips)
+		skin.set_instance_shader_parameter("look",Vector4(eyes[0].scale.y*(1-.45*arch*float(mood=="happy")),arch,gaze.x,gaze.y))
+		skin.set_instance_shader_parameter("brow",Vector4(brows[1].rotation.z,brows[1].position.y-rest.brow_r.y,1.0+.5*arch,0))
 		joints.tail.rotation = Vector3(.22*sin(clock*1.7)+.1,0,.16*sin(clock*1.2+1))
 
 	func tick(dt,gap=Vector3.ZERO):

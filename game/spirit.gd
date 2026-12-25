@@ -8,7 +8,6 @@ var kit
 var body
 var head
 var trim := []
-var eyes := []
 var ears := []
 var arms := []
 var legs := []
@@ -49,8 +48,7 @@ var recovery_time = 0.0
 var was_defeated = false
 var materials = {}
 const FABRIC_SHADER = preload("res://art/bellweave.gdshader")
-const EYE_SHADER = preload("res://art/light_eyes.gdshader")
-const SURFACES = {"BellIvory":1,"BellGold":2,"BellMask":3,"BellScarf":4,"BellStitch":5}
+const SURFACES = {"BellIvory":1,"BellGold":2,"BellMask":3,"BellScarf":4,"BellStitch":5,"BellBoot":6,"BellShadow":6}
 var adornments = []
 var form = 0
 var turning = 0.0
@@ -66,16 +64,16 @@ func silk(parent,mesh,x,y,z,w,h,d,rz=0.0):
 	trim.append(n)
 	return n
 
-const EYE = Vector3(.130,-.022,.424)
 const SKIN = preload("res://art/spirit.glb")
 # Which body to put on. The second player brings another.
 var wear = SKIN
+var sheet = preload("res://art/spirit_sheet.webp")
 var cloth = FABRIC
 const FABRIC = {
-	"BellIvory":"ffeaca", "BellShadow":"a6583e", "BellGold":"ffb94e",
-	"BellMask":"27336f", "BellBoot":"1d2347", "BellCoat":"233c79",
-	"BellScarf":"ff7848", "BellStitch":"fff2c4", "BellSleeve":"304d90",
-	"BellPlum":"642245", "BellLining":"142753"
+	"BellIvory":"f4e4cc", "BellShadow":"c4875a", "BellGold":"f2b14a",
+	"BellMask":"18205a", "BellBoot":"70402f", "BellCoat":"2a4fa6",
+	"BellScarf":"ff7848", "BellStitch":"fff2c4", "BellSleeve":"3d68bf",
+	"BellPlum":"642245", "BellLining":"1a2450"
 }
 var rig: Skeleton3D
 var skin: MeshInstance3D
@@ -134,20 +132,6 @@ func robe(tint=null):
 		var label = ["BellCoat","BellSleeve","BellLining"][i]
 		materials[label].set_shader_parameter("dye",Color(tint[i] if tint else FABRIC[label]))
 
-func eye_surface(side):
-	var mat = ShaderMaterial.new()
-	mat.shader = EYE_SHADER
-	var mesh = QuadMesh.new()
-	mesh.size = Vector2(.236,.268)
-	var iris = MeshInstance3D.new()
-	iris.mesh = mesh
-	iris.material_override = mat
-	iris.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	head.add_child(iris)
-	iris.position = Vector3(EYE.x*side,EYE.y,EYE.z)
-	iris.rotation.y = .33*side
-	return iris
-
 func paint_eyes(blink,intent,joy,injury,dt):
 	var startled = smoothstep(.21,.82,-float_pose)
 	var opening = (1.-.98*blink)*(1.-.49*intent)*(1.-.86*injury)
@@ -155,15 +139,14 @@ func paint_eyes(blink,intent,joy,injury,dt):
 	var arch = joy*.78-injury*.71+.136*blink+.086*intent
 	var width = 1.+.38*joy+.07*blink+.19*injury+.16*startled
 	expressions = expressions.lerp(Vector3(opening,arch,width),1-exp(-dt*52))
-	for j in 2:
-		var eye = eyes[j]
-		var sign_x = j*2-1
-		eye.position = Vector3(sign_x*EYE.x+look.x,EYE.y+look.y,EYE.z-sign_x*look.x*.25)
-		eye.rotation.z = sign_x*(.35*intent-.091*joy-.226*injury)
-		eye.material_override.set_shader_parameter("opening",expressions.x)
-		eye.material_override.set_shader_parameter("arch",expressions.y)
-		eye.material_override.set_shader_parameter("width",expressions.z)
-		eye.material_override.set_shader_parameter("focus",intent)
+	# They are painted on the glass, so they follow its curve.
+	var glass = materials.BellMask
+	glass.set_shader_parameter("look",look)
+	glass.set_shader_parameter("lean",.35*intent-.091*joy-.226*injury)
+	glass.set_shader_parameter("opening",expressions.x)
+	glass.set_shader_parameter("arch",expressions.y)
+	glass.set_shader_parameter("width",expressions.z)
+	glass.set_shader_parameter("focus",intent)
 
 func react():
 	greeting = 1.22
@@ -185,6 +168,7 @@ func build(atelier):
 		mat.shader = FABRIC_SHADER
 		mat.set_shader_parameter("surface",SURFACES.get(label,0))
 		mat.set_shader_parameter("dye",Color(cloth[label]))
+		mat.set_shader_parameter("pattern",sheet)
 		mat.set_shader_parameter("surfaces",preload("res://art/surfaces.png"))
 		materials[label] = mat
 		skin.set_surface_override_material(i,mat)
@@ -206,8 +190,6 @@ func build(atelier):
 	ribbon_velocity.fill(Vector3.ZERO)
 	for side in [-1,1]:
 		var key = "Left" if side<0 else "Right"
-		eyes.append(eye_surface(side))
-		part(head,"orb",side*.222,-.118,.372,.062,.030,.022,"ff8f86",1)
 		ears.append(joint("Ear"+key,head))
 		arms.append(joint("Arm"+key,body))
 		legs.append(joint("Leg"+key,self))
@@ -235,29 +217,25 @@ func build(atelier):
 	rotation.y = face
 
 func build_forms():
-	kit.meshes.flicker = preload("res://art/flicker.obj")
-	kit.meshes.tidefin = preload("res://art/tidefin.obj")
-	kit.meshes.roseleaf = preload("res://art/roseleaf.obj")
-	kit.meshes.quill = preload("res://art/quill.obj")
+	# What the element grows between the shoulders: see heroes.py, WINGS.
+	var library = preload("res://art/wings.glb").instantiate()
 	for el in 4:
 		var pair = []
-		var shape = ["flicker","tidefin","roseleaf","quill"][el]
-		var base = ["f0673e","3f9fd0","4fa860","a08ce0"][el]
 		for side in [-1,1]:
-			var pivot = kit.node(body,Vector3(.21*side,.84,-.27))
+			var pivot = kit.node(body,Vector3(.045*side,.835,-.425))
 			pair.append(pivot)
-			for j in 2:
-				var length = [1.14,.85,.63][j]
-				var root = kit.node(pivot,Vector3(side*.036*j,0,-.056*j))
-				root.rotation = Vector3([-.38,-.35,-.57,-.51][el],-.24*side,-side*(.46+.47*j))
-				kit.part(root,shape,Vector3.ZERO,Vector3.ONE*length,base if j==1 else ["ff9455","62c8ea","84c65e","b7a2f0"][el],1)
-				kit.part(root,shape,Vector3(0,.02,-.035),Vector3(.3,.83,.77)*length,["ffdb72","bcffff","fff397","fff8f8"][el],1)
-				if el==2:
-					part(root,"bud",0,.06,-.05,.10,.12,.10,GOLD,1)
-			if el==1:
-				for k in 3:
-					part(pivot,"orb",side*(.17+.1*k),.09-.13*k,-.21,.083,.109,.083,"aef9ff",1)
+			var wing = MeshInstance3D.new()
+			wing.mesh = library.get_node(["fire","water","leaf","quill"][el]+("L" if side<0 else "R")).mesh
+			var mat = ShaderMaterial.new()
+			mat.shader = preload("res://art/wing.gdshader")
+			mat.set_shader_parameter("kind",el)
+			mat.set_shader_parameter("root",Color(["ffe27a","d6fbff","d9f58a","ffffff"][el]))
+			mat.set_shader_parameter("tip",Color(["ff4a26","2f8ff0","2fae5c","a78bff"][el]))
+			wing.material_override = mat
+			wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			pivot.add_child(wing)
 		adornments.append(pair)
+	library.free()
 	for j in 6:
 		form_motes.append(part(self,"bud",0,0,0,.04,.04,.04,GOLD,1))
 	attune(0)
@@ -268,8 +246,7 @@ func attune(element):
 		old_form = form
 		turning = .45
 	form = element
-	for eye in eyes: eye.material_override.set_shader_parameter("glow",Color(Map.COLORS[form]))
-	for label in ["BellIvory","BellMask"]: materials[label].set_shader_parameter("accent",Color(Map.COLORS[form]))
+	for label in ["BellIvory","BellMask","BellGold"]: materials[label].set_shader_parameter("accent",Color(Map.COLORS[form]))
 	if turning<=0: scarf_material.set_shader_parameter("dye",Color(Map.COLORS[form]))
 	for i in 4:
 		for root in adornments[i]:
@@ -307,7 +284,7 @@ func animate_form(running,release):
 		if not p.visible: continue
 		var age = fposmod(elapsed*[1.55,.81,.63,1.15][form]+i/6.0,1)
 		var a = age*TAU+i*2.4
-		var r = .46+.32*shift
+		var r = .66+.32*shift
 		var height = [.56+age*1.15,1.04-.56*age+.26*sin(age*PI),.68+.45*age,.89+.26*sin(a)][form]
 		p.position = Vector3(cos(a)*r,height,-.35+sin(a)*r*.46-running*age*.57)
 		if turning>0: p.position.y = 2.2*(1-turning/.45)+.17*sin(a)
@@ -331,7 +308,7 @@ func defeat(dt):
 	for arm in arms: arm.rotation.x = lerpf(arm.rotation.x,-.15,drop)
 	for mote in form_motes: mote.hide()
 	for j in 2:
-		ears[j].rotation.z = (1-j*2)*(.6+.71*drop)
+		ears[j].rotation.z = (1-j*2)*(.17+.71*drop)
 	sync_rig()
 
 func reset_pose():
@@ -497,7 +474,7 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 		var swing = -sign_x*(roll*1.02+stride*.34)*(1.-aim_weight)*(1.-.72*sprint)+1.18*sprint*running*(1.-airborne)*(1.-tuck)
 		var reach = .56*twist*sign_x+release*.68+heavy*.41+aim_weight*.76
 		arms[j].rotation.x = swing+tuck*1.03-reach-salute*1.63+.21*settle+.37*lift+.12*sway_speed-.1*lean
-		arms[j].rotation.z = sign_x*(.19+.15*running+.12*sprint+salute*.59+airborne*(1.08-.52*float_pose)-.24*aim_weight+.74*shift+.26*hurt+.17*lean)
+		arms[j].rotation.z = sign_x*(.05+.15*running+.12*sprint+salute*.59+airborne*(1.08-.52*float_pose)-.24*aim_weight+.74*shift+.26*hurt+.17*lean)
 		arms[j].rotation.y = -sign_x*(.44*charge+.21*heavy)
 		# Swing up with the leap, hug the knees, spread out for the landing.
 		arms[j].rotation.x += -1.45*up_*(1.0 if j==0 else .35)+.75*up_*float(j==1)-.55*curl-.35*down_
@@ -512,7 +489,7 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 			arms[j].rotation.x -= .644*wave_hand
 			elbows[j].rotation.z += (1.12+.24*wave)*wave_hand
 			wrists[j].rotation.z += .32*wave_hand*sin(greeting*TAU*2.27+.41)
-		ears[j].rotation.z = -sign_x*(.427+.083*sway+.072*stride+.11*hello*sign_x+.17*lean+.192*rise)
+		ears[j].rotation.z = -sign_x*(.02+.083*sway+.072*stride+.11*hello*sign_x+.17*lean+.192*rise)
 		tips[j].rotation.x = -.52*lag+.091*sin(elapsed*5.14+j*.7)+.183*flick-.17*tuck
 		tips[j].rotation.z = sign_x*(.096*drift+.26*flick*(1-j)+.12*bank-.1*hello)
 		hem[j].rotation.z = sign_x*(.09+.13*airborne+.11*absf(bank)+.07*lean+.052*sign_x*drift+.09*release)
@@ -520,7 +497,7 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 		elbows[j].position = arm_rest[j][0]
 		wrists[j].position = arm_rest[j][1]
 		arms[j].scale = Vector3.ONE
-		ears[j].rotation.x = -.23-.32*tuck+ear_swing+.075*cos(gait+j*.31)
+		ears[j].rotation.x = -.02-.32*tuck+ear_swing+.075*cos(gait+j*.31)
 		sway_scarf(dt,j,running,sprint,twist,tuck)
 		wings[j].rotation.z = sign_x*.68*sin(elapsed*24)
 	hem[2].rotation.x = -.056-.141*absf(stride)-.166*compress-.143*airborne-.15*tuck
