@@ -89,11 +89,3 @@ jobs:
           ditto -x -k Elementa-Mac.zip . && file Elementa.app/Contents/MacOS/Elementa
           codesign --verify --deep --strict --verbose=2 Elementa.app
           Elementa.app/Contents/MacOS/Elementa --headless --quit-after 120
-      - name: Look at the title
-        run: |
-          mkdir look
-          Elementa.app/Contents/MacOS/Elementa --write-movie "$PWD/look/a.png" --fixed-fps 30 --quit-after 60 > look/log.txt 2>&1 || echo "exit $?"
-          grep -vE "^\s*$" look/log.txt | head -40; ls look | tail -3
-          find look -name '*.png' ! -name '*59.png' -delete; rm -f look/*.wav
-      - uses: actions/upload-artifact@v4
-        with: { name: Mac-look, path: look }

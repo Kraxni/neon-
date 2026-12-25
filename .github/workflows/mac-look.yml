@@ -1,0 +1,31 @@
+name: Mac look
+on:
+  push:
+    branches: [claude/youthful-babbage-xgwro2]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          R=https://github.com/godotengine/godot/releases/download/4.8-stable
+          curl -fsSL --retry 4 -o g.zip $R/Godot_v4.8-stable_macos.universal.zip && unzip -q g.zip -d "$HOME" && rm g.zip
+          curl -fsSL --retry 4 -o t.tpz $R/Godot_v4.8-stable_export_templates.tpz
+          to="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"; mkdir -p "$to"
+          unzip -qj t.tpz templates/macos.zip templates/version.txt -d "$to" && rm t.tpz
+          G="$HOME/Godot.app/Contents/MacOS/Godot"; mkdir -p build/mac; touch build/.gdignore
+          perl -pi -e 's|^(renderer/rendering_method=.*)|$1\ntextures/vram_compression/import_etc2_astc=true|' project.godot
+          "$G" --headless --import --path . > /dev/null 2>&1
+          "$G" --headless --path . --export-release macOS build/mac/Elementa-Mac.zip 2>&1 | tail -3
+      - name: Look
+        run: |
+          mkdir look && ditto -x -k build/mac/Elementa-Mac.zip look && cd look
+          file Elementa.app/Contents/MacOS/Elementa; codesign -dv Elementa.app 2>&1 | head; sw_vers
+          (Elementa.app/Contents/MacOS/Elementa --write-movie "$PWD/a.png" --fixed-fps 30 --quit-after 75 > log.txt 2>&1; echo "exit $?" >> log.txt) & 
+          p=$!; for i in $(seq 240); do kill -0 $p 2>/dev/null || break; sleep 1; done; pkill -x Elementa || true
+          grep -vE "^[[:space:]]*$" log.txt | head -60; ls | tail -3
+          f=$(ls a*.png 2>/dev/null | tail -1); [ -n "$f" ] && sips -Z 720 -s format jpeg "$f" --out s.jpg >/dev/null && echo JPGBEGIN && base64 -i s.jpg -b 100 && echo JPGEND
