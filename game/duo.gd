@@ -16,7 +16,8 @@ const BOARD = {KEY_N:"jump",KEY_U:"dodge",KEY_I:"strike",KEY_O:"cast",KEY_B:"nex
 const PAD = {JOY_BUTTON_A:"jump",JOY_BUTTON_B:"dodge",JOY_BUTTON_X:"strike",JOY_BUTTON_Y:"use",JOY_BUTTON_LEFT_STICK:"nova",JOY_BUTTON_LEFT_SHOULDER:"prev",
 	JOY_BUTTON_RIGHT_SHOULDER:"next",JOY_BUTTON_DPAD_UP:"charge",JOY_BUTTON_DPAD_DOWN:"lock",JOY_BUTTON_RIGHT_STICK:"lock"}
 const CLOTH = {"BellIvory":"5a4290","BellShadow":"b9764e","BellGold":"f5bd5c","BellMask":"241a52","BellBoot":"4e2c40","BellCoat":"dd9a30",
-	"BellScarf":"ff7848","BellStitch":"fff2c4","BellSleeve":"f0b957","BellPlum":"642245","BellLining":"5a2c48"}
+	"BellScarf":"ff7848","BellStitch":"fff2c4","BellSleeve":"f0b957","BellPlum":"642245","BellLining":"5a2c48",
+	"panel":"f4e2c4","trim":"f2b14a","dip":Vector3(.8,-.6,-.165)}
 const TETHER = 15.0
 const HELP = 1.4
 const WAIT = 13.0

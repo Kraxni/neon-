@@ -25,10 +25,28 @@ uniform float lean = .0;
 uniform vec2 look = vec2(0.);
 const vec2 EYE = vec2(.128,1.142);
 varying vec3 at;
+// The hood: ears dipped in a second colour, and a strip of it let in over the
+// crown, wide enough at the back to carry the seal. Drawn, so it is always sharp.
+uniform vec4 panel : source_color = vec4(0.);
+uniform vec4 trim : source_color = vec4(1.);
+// The dipped part of an ear: which way it points, and from how far along.
+uniform vec3 dip = vec3(0.,1.,9.);
 
 void vertex() {
 	// Where every point rests before anything moves.
 	at = vec3(UV2.x,UV2.y,CUSTOM0.x);
+}
+
+// Distances: into the coloured cloth, and from the line of its piping.
+vec2 pieced(vec3 p) {
+	float q = atan(-p.z,p.y-1.15)/PI;
+	float half_ = (.050+.092*exp(-pow((q-.455)/.150,2.)))*sqrt(clamp((q+.300)/.24,0.,1.));
+	float strip = half_-abs(p.x);
+	// The strip belongs to the hood and not to the ears.
+	strip = min(strip,(.62-abs(p.x)*1.2-abs(p.y-1.15))*4.);
+	float side = abs(p.x);
+	float tip = dot(vec2(side,p.y),dip.xy)-dip.z+.0045*sin(dot(vec2(side,p.y),vec2(-dip.y,dip.x))*95.+p.z*70.);
+	return vec2(max(strip,tip),abs(strip-.013));
 }
 
 float star(vec2 p) {
@@ -84,6 +102,12 @@ void fragment() {
 	vec3 key = mix(vec3(.40,.38,.62),vec3(1.08,.99,.88),clamp(.30*sky+.72*wrap,0.,1.))*(surface==1 ? .93 : 1.);
 	vec3 half_way = normalize(sun+view);
 	vec3 ink = dye.rgb;
+	if(surface == 1 && panel.a>.0) {
+		vec2 cloth = pieced(at);
+		float aa = max(fwidth(cloth.x),.0006);
+		ink = mix(ink,panel.rgb,smoothstep(-aa,aa,cloth.x));
+		ink = mix(ink,trim.rgb,smoothstep(.0052+aa,.0052-aa,cloth.y));
+	}
 	// Threadbare edges are lighter, the bottom of a seam is darker.
 	ink *= 1.+worn*(surface==2 ? .35 : .62);
 	vec3 color;

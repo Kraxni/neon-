@@ -73,7 +73,9 @@ const FABRIC = {
 	"BellIvory":"f4e4cc", "BellShadow":"c4875a", "BellGold":"f2b14a",
 	"BellMask":"18205a", "BellBoot":"70402f", "BellCoat":"2a4fa6",
 	"BellScarf":"ff7848", "BellStitch":"fff2c4", "BellSleeve":"3d68bf",
-	"BellPlum":"642245", "BellLining":"1a2450"
+	"BellPlum":"642245", "BellLining":"1a2450",
+	# The strip over the hood and its piping, and where the ears were dipped.
+	"panel":"24408c", "trim":"f2b14a", "dip":Vector3(.35,.93,1.735)
 }
 var rig: Skeleton3D
 var skin: MeshInstance3D
@@ -125,12 +127,14 @@ func somersault():
 
 func dye(color):
 	materials.BellCoat.set_shader_parameter("dye",Color(color))
+	materials.BellIvory.set_shader_parameter("panel",Color(color))
 
 # Cloth, sleeves and lining. Without colours the coat is the one it was made as.
 func robe(tint=null):
 	for i in 3:
 		var label = ["BellCoat","BellSleeve","BellLining"][i]
 		materials[label].set_shader_parameter("dye",Color(tint[i] if tint else FABRIC[label]))
+	materials.BellIvory.set_shader_parameter("panel",Color(tint[0] if tint else FABRIC.panel))
 
 func paint_eyes(blink,intent,joy,injury,dt):
 	var startled = smoothstep(.21,.82,-float_pose)
@@ -170,6 +174,10 @@ func build(atelier):
 		mat.set_shader_parameter("dye",Color(cloth[label]))
 		mat.set_shader_parameter("pattern",sheet)
 		mat.set_shader_parameter("surfaces",preload("res://art/surfaces.png"))
+		if label=="BellIvory":
+			mat.set_shader_parameter("panel",Color(cloth.panel))
+			mat.set_shader_parameter("trim",Color(cloth.trim))
+			mat.set_shader_parameter("dip",cloth.dip)
 		materials[label] = mat
 		skin.set_surface_override_material(i,mat)
 	scarf_material = materials.BellScarf
