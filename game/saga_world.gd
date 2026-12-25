@@ -343,6 +343,9 @@ func lounge():
 		block(p,.9,.5,.9,"")
 		put("SeatDye",p,Vector3.ONE,["e8606c","55b0bf","f0b048"][i%3],-PI/2-a)
 		put("SeatLegs",p,Vector3.ONE,"ffffff",-PI/2-a)
+	tower()
+
+func tower():
 	put("Tower",O)
 	block(O,1.5,3.2,1.5,"")
 	var node = kit.node(self,O+Vector3.UP*4.1)

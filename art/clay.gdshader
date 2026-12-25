@@ -57,7 +57,7 @@ void fragment() {
 	float grain = fract(52.982*fract(dot(FRAGCOORD.xy,vec2(0.06711,0.00584))));
 	if (veil>0.01 && grain<veil*.78) discard;
 	// Only what stands between the lens and the hero opens up, never the floor.
-	if (scenery && world.y>story_floor+.12 && -VERTEX.z<view_arm-.42) {
+	if (scenery && veil>=0.0 && world.y>story_floor+.12 && -VERTEX.z<view_arm-.42) {
 		float dist = -VERTEX.z;
 		if (max(dist/(view_arm-.42),length(VERTEX.xy+vec2(0.,1.))/1.73)<.97+grain*.03) discard;
 	}

@@ -109,6 +109,8 @@ func in_view(foe):
 # from behind the hero's back while somebody in front would like a word.
 func may(foe):
 	if not on(): return true
+	# Nobody starts anything at somebody they cannot see.
+	if saga.company.dark(): return false
 	var id = foe.get_instance_id()
 	var wait = queue.get(id)
 	if wait==null or clock-wait[1]>.45: wait = [clock,clock,in_view(foe)]

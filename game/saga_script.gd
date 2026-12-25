@@ -131,7 +131,10 @@ const SCENES = {
 	["tock","First one forgets things. Then people. Then one forgets that one has forgotten. After that it is quite peaceful, actually.","sad","","dusk;2.6~on:nettle;react:nettle:sad"],
 	["wick","How long have we got?","scared"],
 	["tock","Until Sunday night. It is Wednesday. Well. I am fairly sure it is Wednesday.","scared","","lit"],
-	["nettle","The doors lead to the hours. We light them all. That is the whole plan.","","point"]],
+	["nettle","The doors lead to the hours. We light them all. That is the whole plan.","","point"],
+	["nettle","Take this. I do not come when I am called. I come when that rings.","","offer","hold:nettle:bell;shot:close"],
+	["tock","That is the bell from my counter!","shock","","shot:both:nettle"],
+	["nettle","In a fight, ring it. Once. I have other things to do.","","crossed","pass:hero"]],
 "board":[
 	["tock","Oh, you found the board! People pin things to it. Dares, mostly. Mostly for you.","happy"],
 	["tock","You can go back into any hour you have lit, against the clock. I am the clock. I volunteered, I think.","","hips"],
@@ -204,7 +207,8 @@ const SCENES = {
 		["Put the pen down","self",[
 				["almanac","Ah. You read it, this time.","sly","","hold:almanac:;shot:close"],
 				["almanac","Never mind. It isn’t personal. It never is. I check.","soft"]]]]},
-	["nettle","I have been hit by professionals. Not one of them smiled like that.","angry","crossed","hold:almanac:;go:almanac:home"]],
+	["nettle","I have been hit by professionals. Not one of them smiled like that.","angry","crossed","hold:almanac:;go:almanac:home"],
+	["tock","If you ring my bell, I could come as well. I can hold a minute back by the sleeve. Not for long.","soft","","go:tock:hero;shot:close"]],
 "arrive3":[
 	["wick","Half past three in the afternoon. Nobody’s ever stayed awake through all of it.","scared"],
 	["wick","Don’t sit down. I sat down once. It was half past three for a year."]],
@@ -284,7 +288,8 @@ const SCENES = {
 				["bombazine","ASK? ...Does that work?","shock"]]],
 		["I’ll take it for you.","carried",[
 				["bombazine","Yes. Yes, that’s safer. Thank you.","sad","offer","1.2~pass:hero"],
-				["hero","( It weighs nothing at all. He goes on holding out his flipper. )","sad","offer","1.6~on:bombazine;react:bombazine:sad:offer"]]]]}],
+				["hero","( It weighs nothing at all. He goes on holding out his flipper. )","sad","offer","1.6~on:bombazine;react:bombazine:sad:offer"]]]]},
+	["bombazine","If you’re ever in trouble, RING! I shan’t remember why I’m running. But I’ll RUN!","proud","hips","shot:close"]],
 "mem4":[
 	["hero","( The station clock says one minute to midnight. It is only painted on. You are cold, all at once. )","scared","","shot:hero;dim"],
 	["hero","( Somebody is saying “please”. Over and over. You know that voice. )"],
@@ -448,7 +453,8 @@ const SCENES = {
 	["vesper","Miss Almanac has the whole of Tuesday now. On Sunday night she shreds whatever nobody has claimed."],
 	["hero","( This is what you asked for. It is very quiet. )","sad","slump","shot:alone;dusk"],
 	["vesper","I might have warned you, at the foot of the stairs. I said that you looked rested. As warnings go, that was... insufficient.","sad","","shot:close;lit"],
-	["vesper","There is an hour that is on no clock. I have spent a good deal of time at the end of the day. I know where the door is.","proud"]],
+	["vesper","There is an hour that is on no clock. I have spent a good deal of time at the end of the day. I know where the door is.","proud"],
+	["vesper","That bell will not bring any of them, now. It might bring me. I have never been sent for. I believe that I should like it.","soft","","shot:close"]],
 "arrive6":[
 	["hero","( White. Not snow. Not light. Paper. )","sad","","sad"],
 	["vesper","The thirteenth hour. She puts here whatever does not fit. The thirtieth of February. A great many birthdays."],
@@ -899,6 +905,39 @@ const CHAT = {
 	["I have left her a note, in case. It says where I have gone. I have never had anywhere to have gone before."],
 	["I have written back. It took all evening. I believe that is what evenings are... yes. That is what they are for."]]
 }
+
+# Whoever answers the bell: coming in, in the middle, going home, and the last fight.
+const CALLS = {
+"nettle":[
+	["Behind me.","I happened to be passing.","Somebody rang."],
+	["Sloppy.","I have seen that one before."],
+	["The rest is not my business.","Elbow in. Always."],
+	["I said that I would take the noon gate. I have taken it."]],
+"tock":[
+	["Sorry! Is this a bad moment? I can make it a longer one.","Nobody move! Well. Everybody move, but slowly."],
+	["That is all the minutes I had on me.","Time. Oh, I have always wanted to say that."],
+	["Sorry."],
+	["The gears are holding! I counted the teeth!"]],
+"bombazine":[
+	["SPECIAL DELIVERY! Mind your BACKS!","POST! It’s HEAVY and I can’t STOP!"],
+	["WRONG ADDRESS! Coming BACK!","Nobody IN! I’ll try AGAIN!"],
+	["Sign HERE!"],
+	["She FORGOT the LETTERBOX!"]],
+"vesper":[
+	["Allow me to lower the lights.","It is later than they think."],
+	["There. One can see again. A pity.","I must give it back. The dark is only lent to me."],
+	["Good evening."],
+	["I promised to hold back the dark. I find that I would rather let it in."]],
+"almanac":[
+	["Do hold still, dears.","I’ll just take that part out."],
+	["There. Much tidier.","They won’t miss it."]]}
+# Asked in the Waiting Room to be the one who comes.
+const JOINS = {
+	"nettle":["Evidently.","proud","salute"],
+	"tock":["Me? Oh. Yes. I shall write it on the other sleeve.","happy","clasp"],
+	"bombazine":["DELIGHTED! What are we doing?","happy","cheer"],
+	"vesper":["I shall bring a coat. One always should, after... yes.","soft","bow"],
+	"almanac":["I’ll fetch my good scissors, dear.","happy","clasp"]}
 
 const FALLS = [
 	"Nearly dead, number %d. I’m not upset. I’m KEEPING RECORDS.",

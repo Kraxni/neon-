@@ -130,10 +130,8 @@ func _ready():
 	effects.setup(self)
 	saga.setup(self)
 	player.position = Map.landing(0)
-	spirit.facing = Vector3(.38,0,.92)
-	spirit.face = .38
 	update_runes()
-	title_camera()
+	saga.foyer.open()
 
 func load_options():
 	config.load(save_path)
@@ -169,6 +167,7 @@ func save_game():
 		last_save = 1.4
 
 func start(resume):
+	saga.foyer.shut()
 	battle.clear()
 	mode = "play"
 	slot = 0
@@ -497,6 +496,7 @@ func test_zone(inside,previous_contact,source=null):
 
 func hurt_player(from=Vector3.ZERO,source=null):
 	if mode!="play" or invincible>0 or (dash>0 and puffs<2): return
+	if saga.active and saga.company.shields(from,source): return
 	var story = saga.active and saga.arena!=null
 	var heavy = story and is_instance_valid(source) and source.has_method("heavy_blow") and source.heavy_blow()
 	var lost = options.terms().heavy if heavy else 1
@@ -696,12 +696,6 @@ func travel(dt):
 	if saga.duo.on: saga.duo.film(dt,saga.boss!=null,gap)
 	else: camera.follow(dt,player.position,spirit.position.y,dash>0,saga.boss!=null if saga.active else stage==4 and not quiet,false,speed,gap)
 
-func title_camera():
-	camera.fov=48
-	camera.position = Vector3(1.38+.62*sin(title_time*.26),2.07+.15*sin(title_time*.39),11.34)
-	camera.look_at(Vector3(-2.57,1.56,5.8))
-	spirit.facing = Vector3(.47,0,.88)
-
 func finale_camera(dt):
 	var t = effects.win_clock
 	var c = Map.CENTERS[4]
@@ -736,16 +730,15 @@ func _physics_process(dt):
 		spirit.defeat(dt)
 		if saga.outing: saga.outing.mourn(dt)
 		return
-	if mode in ["play","title","won"]:
+	if saga.foyer.showing():
+		title_time += dt
+		effects.tick(dt)
+		saga.foyer.tick(dt)
+		return
+	if mode in ["play","won"]:
 		RenderingServer.global_shader_parameter_set("spirit_pos",player.position+Vector3.UP*spirit.position.y)
 		effects.tick(dt)
 		if not saga.active and not archive.inside: island.wonders.tick(dt,player.position,saved_end)
-	if mode=="title":
-		title_time+=dt
-		island.tick(dt,0)
-		spirit.animate(dt,Vector3.ZERO,0,0)
-		title_camera()
-		return
 	if mode=="won":
 		finale_camera(dt)
 		island.tick(dt,opened)
@@ -794,13 +787,14 @@ func _physics_process(dt):
 func menu_items():
 	match mode:
 		"title":
-			if exists: return ["The Missing Tuesday","Continue","New journey","Controls","Field notes","Settings"]
-			return ["The Missing Tuesday","Begin journey","Controls","Field notes","Settings"]
+			return (["Continue story","The story books"] if saga.exists() else ["New story"]+(["The story books"] if saga.shelved() else []))+["Settings","Controls","Bonus: the first journey","Quit game"]
+		"bonus": return (["Continue","New journey"] if exists else ["Begin journey"])+["Field notes","Back to title"]
 		"pause":
 			if saga.active:
 				if saga.outing: return ["Resume","The album","Take a picture","Controls","Settings","Start again","Back to the board","Save and return to title","Quit game"]
 				var list = ["Resume","The album","Take a picture","Controls","Settings","Return to lantern"]
 				if saga.level>=0: list.append("Leave for the Waiting Room")
+				if not saga.company.friends().is_empty(): list.insert(1,saga.company.card())
 				list.insert(5,"Player two leaves" if saga.duo.joined else "Play with a friend")
 				return list+["Save and return to title","Quit game"]
 			return ["Resume","Controls","Field notes","Settings","Return to checkpoint","New journey","Quit game"]
@@ -842,6 +836,7 @@ func activate(choice):
 			mode = "confirm"
 		"Start over": start(false)
 		"Keep my journey": mode = confirm_from
+		"Bonus: the first journey": mode = "bonus"
 		"Settings":
 			previous = mode
 			options.sheet = 0
@@ -1021,7 +1016,7 @@ func _unhandled_input(e):
 				return
 		if mode=="keys":
 			var side = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
-			if side: slot = clampi(slot+12*side,0,choices.size()-1)
+			if side: slot = clampi(slot+13*side,0,choices.size()-1)
 		if mode in ["board","album"]:
 			var across = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
 			var down = int(key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN)-int(key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP)
@@ -1049,7 +1044,7 @@ func _unhandled_input(e):
 			if mode=="pause": activate("Resume")
 			elif mode in ["help","guide","settings","keys","stories","invite"]: activate("Back")
 			elif mode=="confirm": activate("Keep my journey")
-			elif mode=="story": activate("Back to title")
+			elif mode in ["story","bonus"]: activate("Back to title")
 			elif mode=="story_confirm": activate("Keep my story")
 			elif mode=="shop": activate("Leave the counter")
 			elif mode=="smith": activate("Back to the counter")
@@ -1106,6 +1101,7 @@ func _unhandled_input(e):
 	if act==KEY_R or button==JOY_BUTTON_LEFT_STICK: battle.nova()
 	if act==KEY_SHIFT or button==JOY_BUTTON_B: dodge()
 	if act==KEY_X: battle.focus_next()
+	if saga.active and (act==KEY_Z or button==JOY_BUTTON_DPAD_LEFT): saga.company.ring()
 	if act==KEY_T or mouse==MOUSE_BUTTON_MIDDLE or button==JOY_BUTTON_DPAD_DOWN: battle.toggle_lock()
 	if act==KEY_C or button==JOY_BUTTON_RIGHT_STICK:
 		battle.locked = null

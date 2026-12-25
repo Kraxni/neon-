@@ -4,7 +4,7 @@ extends RefCounted
 const Tongue = preload("res://game/tongue.gd")
 const ACTIONS = [["Forward",KEY_W],["Backward",KEY_S],["Step left",KEY_A],["Step right",KEY_D],["Jump",KEY_SPACE],["Dodge roll",KEY_SHIFT],
 	["Strike",KEY_H],["Weapon’s own art",KEY_G],["Cast",KEY_J],["Charged cast",KEY_L],["Nova",KEY_R],["Use, talk",KEY_F],
-	["Lock",KEY_T],["Next target",KEY_X],["Map, hold the minute",KEY_V],["Mastery",KEY_P],["Turn left",KEY_Q],["Turn right",KEY_E],
+	["Lock",KEY_T],["Next target",KEY_X],["Ring for a friend",KEY_Z],["Map, hold the minute",KEY_V],["Mastery",KEY_P],["Turn left",KEY_Q],["Turn right",KEY_E],
 	["Reset camera",KEY_C],["Sprint",KEY_K],["Walk",KEY_CTRL],["Mute",KEY_M]]
 const FIXED = [KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER,KEY_TAB,KEY_1,KEY_2,KEY_3,KEY_4,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_F11,KEY_F3]
 const NAMED = {KEY_SPACE:"Space",KEY_SHIFT:"Shift",KEY_CTRL:"Ctrl",KEY_ALT:"Alt",KEY_ENTER:"Enter"}
@@ -41,6 +41,12 @@ static func load_from(table):
 	reset()
 	for code in table:
 		if bound.has(int(code)) and int(table[code])>0: bound[int(code)] = int(table[code])
+	# An action newer than the save may want a key the player has given to
+	# another. It takes one that nobody is using instead.
+	for a in ACTIONS:
+		if bound[a[1]]!=a[1] or bound.values().count(a[1])<2: continue
+		var spare = ACTIONS.filter(func(q): return not bound.values().has(q[1]))
+		if not spare.is_empty(): bound[a[1]] = spare[0][1]
 	index()
 	if owner.size()!=bound.size(): reset()
 

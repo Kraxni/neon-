@@ -108,13 +108,13 @@ func tick(dt):
 		if gem.visible:
 			gem.scale = Vector3.ONE*game.camera.collectible_scale(gem.position,hero)
 	var water = Map.wet_feet(game.stage,hero)
-	var center = Map.flat(hero)+Vector3.UP*(hero.y-1.4) if game.saga.active else Map.CENTERS[game.stage]
+	var center = Map.flat(hero)+Vector3.UP*(hero.y-1.4) if game.saga.active or game.saga.foyer.on else Map.CENTERS[game.stage]
 	var q = hero-center
 	var height_now = Map.relief(game.stage,q.x,q.z)
 	var slope = Vector3(height_now-Map.relief(game.stage,q.x+.16,q.z),.16,height_now-Map.relief(game.stage,q.x,q.z+.16))
 	contact.quaternion = Quaternion(Vector3.UP,slope.normalized())
 	contact.position.y = .092 if absf(q.x)<2.45 else .066
-	contact.visible = not water and game.hollow.riding==0 and (not game.saga.active or game.saga.over_ground)
+	contact.visible = not water and game.hollow.riding==0 and (not game.saga.active or game.saga.over_ground) and not game.saga.foyer.on
 	contact.scale = Vector3(1,.1,.84)*(.78-.1*air)
 	ripple.visible=air>.02 or game.dash>0
 	ripple.material_override=game.kit.material(Map.COLORS[el],1)
@@ -142,7 +142,7 @@ func tick(dt):
 		var near = smoothstep(2.0,4.5,n.global_position.distance_to(lens.global_position)) if lens else 1.0
 		n.scale=PETAL*maxf(.001,near*minf(1,minf(life,1-life)*9))
 		n.visible=not game.low and near>0
-	if game.saga.active:
+	if game.saga.active or game.saga.foyer.on:
 		game.saga.paint_sky(self)
 		return
 	# Blend the light of adjacent islands while crossing their bridge.

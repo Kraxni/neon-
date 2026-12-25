@@ -454,6 +454,7 @@ func contact(center,reach,half,power,finisher,kind="cut"):
 		if tally>=15:
 			tally = 0
 			if game.saga.tonic(): game.battle.numbers.append({"pos":center+Vector3.UP*2.8,"text":"An extra hour","life":.9,"strong":true})
+	if hits>0: game.saga.company.fill(game.saga.company.BLOW*minf(hits,3)*(1.6 if finisher else 1.0))
 	if hits>0: game.saga.repay(hits if kind!="cut" or act<0 else .3)
 	if game.saga.struck(center+facing*reach*.5,reach*.62 if half<PI else reach,el,facing): hits += 1
 	if hits>0:

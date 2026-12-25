@@ -87,8 +87,13 @@ func run():
 	check(g.low and not g.island.sun.shadow_enabled,"light renderer")
 	g.activate(g.menu_items()[0])
 	key(KEY_ESCAPE)
+	pick("Bonus: the first journey")
+	key(KEY_ESCAPE)
+	check(g.mode=="title","the bonus page closes")
+	pick("Bonus: the first journey")
 	pick("Begin journey")
 	tick(2)
+	check(not g.saga.foyer.on and g.saga.world==null and g.spirit.position.y==0,"the waiting room makes way for the isles")
 	check(g.mode=="play" and g.chapter==0 and g.health==5,"enter campaign")
 	key(KEY_ESCAPE)
 	var elapsed=g.elapsed
@@ -216,6 +221,7 @@ func run():
 			await process_frame
 			spawn()
 			check(g.exists,"saved file reopens")
+			pick("Bonus: the first journey")
 			pick("Continue")
 			check(g.quiet and g.opened==1 and g.seed_count()==1,"resume without replay")
 		g.player.position=Map.exit_point(i)-Map.forward(i)*2

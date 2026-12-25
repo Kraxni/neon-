@@ -514,6 +514,7 @@ func champions():
 			check(g.saga.farewells.is_empty(),"%s is gone"%title)
 	g.saga.boss = null
 
+const KNOWN = ["picture","shot","on","pose","go","face","react","hold","pass","snip","asleep","awake","sad","shake","tear","back","dim","dusk","lit"]
 # Every line of every scene gets a shot that is somewhere sensible.
 func direction():
 	ring()
@@ -540,4 +541,4 @@ func direction():
 	for id in words.SCENES:
 		for item in words.SCENES[id]:
 			if item is Array and item.size()>4:
-				for cue in item[4].split(";"): check(cue.split(":")[0] in ["picture","shot","sad","shake","tear","back","dim","dusk","lit"],"%s: known cue %s"%[id,cue])
+				for cue in item[4].split(";"): check(cue.get_slice("~",cue.count("~")).split(":")[0] in KNOWN,"%s: known cue %s"%[id,cue])

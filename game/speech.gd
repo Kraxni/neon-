@@ -61,6 +61,10 @@ static func script():
 	for ride in Moments.RIDES.values()+Moments.CHASES.values()+Moments.DECKS.values():
 		for item in ride.get("says",[]): out.append([item[1],item[2],"shock" if item[1]!="vesper" else ""])
 	for text in Script_.CHEERS+Script_.PARRIES+Wagers.NEXT: out.append(["wick",text,"happy"])
+	for speaker in Script_.CALLS:
+		for page in Script_.CALLS[speaker]:
+			for text in page: out.append([speaker,text,{"nettle":"proud","tock":"scared","bombazine":"happy","vesper":"soft","almanac":"happy"}[speaker]])
+	for speaker in Script_.JOINS: out.append([speaker,Script_.JOINS[speaker][0],Script_.JOINS[speaker][1]])
 	for text in Script_.MEETINGS.values(): out.append(["wick",text,"scared"])
 	for n in range(1,COUNTED+1):
 		out.append(["wick",Script_.FALLS[n%Script_.FALLS.size()]%n,"sly"])

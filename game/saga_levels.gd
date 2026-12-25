@@ -10,14 +10,17 @@ const LOOKS = {
 	4:{"turf":"5a58ac","trim":"b8874f","rock":"2a2456","path":"8d7cc4","stones":["443a78","5b4c94"],"leaf":["6f5fc0","a86fc0"],"slab":"5d4f9e","weak":"54497e","ghost":"a7a2ff","glow":"ffd98a","banner":"c86fd0","far":"star"},
 	5:{"turf":"8f86d6","trim":"5a59a0","rock":"9d8cd8","path":"cdb8ee","stones":["8f84bc","b3a8d8"],"leaf":["fff4e2","e8b8d0"],"slab":"e6dcf2","weak":"d8d3cb","ghost":"cfe0ff","glow":"ffe9b8","banner":"e2566c","far":"crane"},
 	6:{"turf":"96608c","trim":"7a2f45","rock":"4a2440","path":"f0d9c2","stones":["7d3b52","9a5263"],"leaf":["d9808a","f0b48c"],"slab":"d8a48e","weak":"9d6f77","ghost":"ffd0c0","glow":"ffd27a","banner":"ff5c74","far":"clock"}}
-func build(world,index):
+const FOYER = -2
+func build(world,kind):
 	w = world
+	var index = maxi(kind,-1)
 	w.look = LOOKS[index]
 	w.land = "Land"+("Hub" if index<0 else str(index))
 	w.kit.learn("res://art/story/land_%s.glb"%("hub" if index<0 else str(index)),w.land)
 	w.kit.learn("res://art/story/props.glb","Prop")
 	if index>=0: w.kit.learn("res://art/story/rides.glb","Ride")
-	match index:
+	match kind:
+		FOYER: foyer()
 		-1: hub()
 		0: morning()
 		1: noon()
@@ -27,8 +30,7 @@ func build(world,index):
 		5: thirteenth()
 		6: tower()
 
-func hub():
-	var done = w.saga.done
+func hall():
 	w.island(0,0,0,12.5)
 	w.spawn = w.O+Vector3(0,0,7.5)
 	# A station floor: two rings of worn tiles round the clock, and a border.
@@ -37,10 +39,37 @@ func hub():
 			var a = TAU*(i+.5*(band[1]%4))/band[1]
 			if band[0]<9 and absf(angle_difference(a,PI))<.1: continue
 			w.put("Tile",w.O+Vector3(sin(a)*band[0],.006,cos(a)*band[0]),Vector3(TAU*band[0]/band[1]*.94,.7,band[2]),band[3][i%band[3].size()],a)
-	w.lounge()
 	for i in 7:
 		var a = lerpf(-1.32,1.32,i/6.0)
 		w.door(i,sin(a)*10.2,0,-cos(a)*10.2,a)
+
+# The same room with its front row turned round, for the title page.
+func foyer():
+	var done = w.saga.done
+	hall()
+	w.tower()
+	var dyes = ["55b0bf","e8606c","f0b048"]
+	for i in 3:
+		var p = w.O+preload("res://game/foyer.gd").CHAIRS[i]
+		w.put("SeatDye",p,Vector3.ONE,dyes[i],.10*(1-i))
+		w.put("SeatLegs",p,Vector3.ONE,"ffffff",.10*(1-i))
+	# The chair in the middle is taken. It says so.
+	w.put("Cup",w.O+preload("res://game/foyer.gd").CHAIRS[1]+Vector3(.02,.76,.16),Vector3.ONE*.9,"ffffff",-.7)
+	if done>0 and done!=5: w.notices(-10.3,0,.9,1.42)
+	if not done in [5,6]:
+		if done>0:
+			w.person("nettle",2.0,0,1.7,-.05,"")
+			w.person("tock",3.7,0,1.5,-.12,"")
+		if done>1: w.person("bombazine",6.5,0,2.3,-.32,"")
+	if done==5: w.person("vesper",6.3,0,2.6,-.35,"")
+	elif done>5: w.person("vesper",5.2,0,.3,-.2,"")
+	if done>6: w.person("almanac",2.9,0,-1.3,-.1,"")
+	if "gold" in w.saga.read("endings",[]): w.person("morning",.9,0,-1.7,0.0,"")
+
+func hub():
+	var done = w.saga.done
+	hall()
+	w.lounge()
 	w.shop(4.4,0,7.6)
 	if done>0: w.notices(-10.3,0,.9,1.42)
 	# While Tuesday is missing, only the Evening is left to mind the counter.

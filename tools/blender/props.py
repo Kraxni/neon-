@@ -148,6 +148,12 @@ def BellPost(m):
 def BellDye(m):
     s=S(); s.lathe([(0,.42),(.12,.4),(.24,.3),(.3,.1),(.34,-.2),(.5,-.42),(.52,-.5),(.46,-.5),(.3,-.24),(.2,.1),(0,.2)],seg=32); m.add('root',s,lambda p,n: mix('b4aac0','ffffff',max(0,min(1,.55+.5*n.x+.2*n.y))),kind='metal'); s=S(); s.torus((0,-.1,0),.33,.025); s.torus((0,.24,0),.27,.02); s.ball((0,-.5,0),.2); s.torus((0,.48,0),.09,.03,(pi/2,0,0),16,8); m.add('root',s,'fff0c0',kind='metal')
 @piece
+def Ringer(m):
+    # The bell off Tock's counter: a wooden handle and a good loud skirt.
+    s=S(); s.lathe([(0,.10),(.05,.095),(.10,.05),(.125,-.03),(.15,-.12),(.19,-.17),(.185,-.19),(.16,-.17),(.12,-.08),(.09,0),(0,.04)],seg=28); m.add('root',s,gilt(),kind='metal')
+    s=S(); s.torus((0,-.155,0),.168,.012); s.torus((0,.04,0),.108,.010); s.ball((0,-.18,0),.05); m.add('root',s,'fff0c0',kind='metal')
+    s=S(); s.lathe([(0,.40),(.045,.39),(.058,.34),(.04,.26),(.032,.18),(.045,.11),(.03,.09),(0,.09)],seg=18); m.add('root',s,'8a4a2c',kind='gloss')
+@piece
 def Trunk(m):
     # A steamer trunk on casters. Push it and it goes until something says no.
     s=S(); s.box((0,.62,0),(1.26,1.06,1.26)); m.add('root',s,lambda p,n: mix('2f5f92','6fb0dc',.5+.5*n.y),bevel=.07,kind='cloth')

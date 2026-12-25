@@ -81,6 +81,8 @@ var wave = 0
 var wave_delay = 0.0
 # Whose move it is, and who is still waiting in the wings.
 var turns = preload("res://game/turns.gd").new()
+var foyer = preload("res://game/foyer.gd").new()
+var company = preload("res://game/company.gd").new()
 var understudies = []
 var entrance = 0.0
 var sheets = {}
@@ -168,7 +170,9 @@ func setup(world_game):
 	game.add_child(spills)
 	spills.setup(game)
 	turns.setup(self)
+	company.setup(self)
 	volume = clampi(game.config.get_value("prefs","story_book",0),0,2)
+	foyer.setup(self)
 
 # --- Save and session -----------------------------------------------------
 
@@ -177,6 +181,9 @@ func exists():
 
 # Three stories can be under way at once. The first keeps its old name on disk.
 func section(n): return "story" if n==0 else "story%d"%(n+1)
+
+# Whether any of the three has been opened.
+func shelved(): return range(3).any(func(n): return game.config.get_value(section(n),"started",false))
 
 func shelf():
 	var list = []
@@ -190,7 +197,7 @@ func save():
 	# Nothing that happens on an outing belongs to the story.
 	var here = [HUB,[],"",0,0.0,0] if outing else [level,flags.keys(),checkpoint,earned,level_time,level_falls]
 	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],["arms",arms],["forms",forms],
-		["level",here[0]],["flags",here[1]],["checkpoint",here[2]],["trials",trials],["dares",dares],["rush",rush],["encores",encores],["night",night],["tamed",tamed],["coat",coat],["best",best],["queue",queue_best],["bonds",bonds],["keeps",keeps],["returned",returned],["endings",endings],["earned",here[3]],["time",here[4]],["slips",here[5]]]:
+		["level",here[0]],["flags",here[1]],["checkpoint",here[2]],["trials",trials],["dares",dares],["rush",rush],["encores",encores],["night",night],["tamed",tamed],["coat",coat],["best",best],["queue",queue_best],["bonds",bonds],["keeps",keeps],["returned",returned],["endings",endings],["company",[company.chosen,company.charge]],["earned",here[3]],["time",here[4]],["slips",here[5]]]:
 		c.set_value(section(volume),pair[0],pair[1])
 	game.save_failed = c.save(game.save_path)!=OK
 	if not game.save_failed: game.last_save = 1.4
@@ -223,7 +230,11 @@ func begin(resume):
 	night = read("night",{}).duplicate() if resume else {}
 	tamed = read("tamed",{}).duplicate() if resume else {}
 	coat = read("coat",0) if resume else 0
+	var friend = Array(read("company",["",0.0])) if resume else ["",0.0]
+	company.chosen = str(friend[0])
+	company.charge = clampf(float(friend[1]),0,1)
 	outing = null
+	foyer.shut()
 	if resume: here = clampi(read("level",HUB),HUB,mini(LAST,done))
 	active = true
 	enter(here,resume)
@@ -261,6 +272,7 @@ func enter(index,resume=false):
 	asleep = false
 	drop_cuts()
 	blocking.clear()
+	company.reset()
 	level = index
 	if index==LAST and not "hold" in bonds: bonds.append("hold")
 	flags = {}
@@ -367,13 +379,10 @@ func close():
 	game.battle.clear()
 	game.message_time = 0
 	game.load_options()
-	game.spirit.facing = Vector3(.38,0,.92)
-	game.spirit.face = .38
 	game.mode = "title"
 	game.slot = 0
 	game.fading = 0
-	game.title_camera()
-	game.camera.reset_physics_interpolation()
+	foyer.open()
 
 func spawn_point():
 	if outing and outing.spawn()!=null: return outing.spawn()
@@ -388,6 +397,7 @@ func respawn():
 	spills.clear()
 	understudies.clear()
 	turns.reset()
+	company.reset()
 	arena = null
 	boss = null
 	dismount()
@@ -669,6 +679,7 @@ func repay(blows):
 # A parry, or a dodge at the very last moment.
 func answer():
 	if outing: outing.retort()
+	company.fill(company.SLIP)
 	if not by_blows(): settle_up(1.0)
 
 func settle_up(part):
@@ -720,6 +731,7 @@ func struck(center,radius,el,facing):
 	return active and world.struck(center+Vector3.UP*.6,radius,el,facing)
 
 func on_parry():
+	company.fill(company.PARRY-company.SLIP)
 	if owns("thanks"): tonic()
 	if active and apart()<2 and randf()<.4: bark("wick",Script_.PARRIES.pick_random())
 
@@ -727,6 +739,7 @@ func on_kill(foe):
 	if not active: return
 	pay(30 if foe.guardian else 2+int(thanked(3))+game.battle.brawl.rank()+(10 if foe.get("elite") else 0),foe.position+Vector3.UP)
 	if outing: outing.on_kill(foe)
+	company.fill(company.FALLEN)
 	var who = foe.guardian.name_tag if foe.guardian else str(foe.get("role") if "role" in foe else FUSEWICK)
 	tamed[who] = tamed.get(who,0)+1
 	if foe.guardian:
@@ -918,9 +931,10 @@ func boss_shift():
 	for i in game.options.terms().breath: duo.each(func(): game.heal())
 	upheaval(boss)
 	var title = boss.guardian.name_tag
-	var company = BOSSES[title].company if outing==null or outing.kind!="encore" else []
-	for e in company: summon(e).set_meta("heft",turns.weight(e))
-	if not company.is_empty(): boss.guardian.step_aside()
+	var seconds = BOSSES[title].company if outing==null or outing.kind!="encore" else []
+	for e in seconds: summon(e).set_meta("heft",turns.weight(e))
+	if not seconds.is_empty(): boss.guardian.step_aside()
+	company.verse(boss_phase)
 	if title=="Miss Almanac":
 		var id = ["","phase7a","phase7b",""][boss_phase]
 		if id!="" and not has("seen:"+id): play(id)
@@ -964,6 +978,7 @@ func speak(list,then=Callable()):
 	shown = 0
 	after = then
 	bark_time = 0
+	company.dismiss()
 	game.battle.cancel_charge()
 	game.blade.reset()
 	game.speed = Vector3.ZERO
@@ -1121,6 +1136,10 @@ func record(tag):
 	if tag=="": return
 	if tag.begins_with("end:"):
 		chosen = tag.trim_prefix("end:")
+		return
+	if tag.begins_with("with:"):
+		company.choose(tag.trim_prefix("with:"))
+		save()
 		return
 	if tag=="signed" and not "signed" in bonds: pay(60,game.player.position+Vector3.UP)
 	if tag=="self":
@@ -1467,6 +1486,7 @@ func tick(dt):
 	direction.lights(dt)
 	see_out(dt)
 	blocking.tick(dt)
+	company.tick(dt)
 	var facing_one = is_instance_valid(boss) and boss.hp>0
 	frame_fight(facing_one)
 	tick_owed(dt)
@@ -1504,6 +1524,7 @@ func tick(dt):
 			entrance -= dt
 			if entrance<=0: admit()
 		if is_instance_valid(boss) and boss.phase!=boss_phase: boss_shift()
+		if is_instance_valid(boss) and boss.hp>0: company.last_light(boss)
 		return
 	if not rooted: return
 	var hero = game.player.position
@@ -1541,7 +1562,7 @@ func small_talk():
 		bark(who,talk[i][1],5.2)
 		return
 
-func flow(): return .05 if held>0 else 1.0
+func flow(): return .05 if held>0 else (company.SLOW if company.slowing() else 1.0)
 
 func hold_minute():
 	if not "hold" in bonds or held>0 or held_rest>0 or game.mode!="play" or flight: return
@@ -1692,7 +1713,10 @@ func chat(item):
 	var list = pages[mini(done,pages.size()-1)]
 	var n = item.get("spoken",0)
 	item.spoken = n+1
-	speak([[item.who,list[n%list.size()]]])
+	var said = [[item.who,list[n%list.size()]]]
+	if level==HUB and company.knows(item.who) and company.now()!=item.who:
+		said.append({"ask":company.DOES[item.who],"options":[["Come with me, next time.","with:"+item.who,[[item.who]+Script_.JOINS[item.who]]],["Another day.","",[]]]})
+	speak(said)
 
 func complete():
 	var i = level
@@ -1823,12 +1847,13 @@ func menu_items(mode):
 
 func activate(choice):
 	if active and board.activate(choice): return true
+	if active and choice.begins_with("With you: "):
+		company.next()
+		return true
 	match choice:
-		"The Missing Tuesday":
-			if shelf().any(func(s): return not "Empty" in s):
-				game.mode = "story"
-				game.slot = 0
-			else: begin(false)
+		"The story books":
+			game.mode = "story"
+			game.slot = 0
 		"Continue story": begin(true)
 		"New story": begin(false)
 		"Other stories":
@@ -1873,6 +1898,7 @@ func activate(choice):
 					volume = n
 					game.config.set_value("prefs","story_book",n)
 					game.save_failed = game.config.save(game.save_path)!=OK
+					foyer.open()
 				game.mode = "story"
 				game.slot = 0
 				return true

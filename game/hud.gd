@@ -146,16 +146,14 @@ func logo(p):
 		star(Vector2(p.x+side*230,y),6,GOLD)
 
 func menu():
-	var title = game.mode=="title"
-	var x = 342 if title else 640
-	var y = 376 if title else 446
-	if title:
+	# What used to be the whole game keeps its own front page inside the new one.
+	var first = game.mode=="bonus"
+	var x = 342 if first else 640
+	var y = 402 if first else 446
+	if first:
 		draw_texture_rect(menu_shade,Rect2(Vector2.ZERO,MID*2),false)
 		logo(Vector2(x,151))
-		var clock = game.title_time
-		for j in 22:
-			var q = Vector2(52+fmod(j*171,632),670-fmod(j*37+clock*14,610))
-			star(q,2.2+1.6*sin(j+clock*1.7),Color(GOLD,.47))
+		words("Where it all began: five islands, and four elements to wake.",Vector2(x,348),17,PEARL,true,null,0,560)
 	else:
 		draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0c1228af"))
 		y = 286
@@ -178,22 +176,28 @@ func menu():
 				caption = "Controls"
 				context = "Swing again just as a stroke ends to land it On the dot."
 				y = 586
+				# Asked from the front page, the answer is the story's.
+				var tale = game.saga.active or game.previous=="title"
 				var keys = ["{W}{A}{S}{D}  /  Arrows","Right drag  /  {Q} {E}","Wheel  /  {C}","{Space}  /  {Shift}","Hold click  /  {J}","1 – 4  /  Tab","{F}  /  {R}","{M}  /  F11"]
 				if game.pad: keys = ["Left stick","Right stick","Press right stick","A  /  B","Hold RT","LB  /  RB","Y  /  Left stick press","Menu"]
 				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dodge roll","Chain 3 casts / Counter","Switch elements","Use, talk  /  Nova","Mute  /  Full screen"]
 				if game.pad:
 					lines[2]="Reset camera"
 					lines[7]="Pause"
-				if game.saga.active and not game.pad and game.free_look:
+				if tale and not game.pad and game.free_look:
 					keys[1] = "Mouse  /  {Q} {E}"
 					keys[4] = "Right click  /  {J}"
 				keys.append("D-pad up  /  LT" if game.pad else "{L}  /  {K}  /  {Ctrl}")
 				lines.append("Charge  /  Sprint" if game.pad else "Charge  /  Sprint  /  Walk")
-				keys.append("X  /  Hold X" if game.pad else "Left click  /  Hold, {G}" if game.saga.active else "{H}  /  Right click")
-				lines.append("Weapon  /  Weapon’s own art" if game.saga.active else "Bellblade")
+				keys.append("X  /  Hold X" if game.pad else "Left click  /  Hold, {G}" if tale else "{H}  /  Right click")
+				lines.append("Weapon  /  Weapon’s own art" if tale else "Bellblade")
 				keys.append("D-pad down" if game.pad else "{T}  /  Middle click")
 				lines.append("Lock   /   Flick stick to switch" if game.pad else "Lock   /   {X} to switch")
-				band(Vector2(x,402),680,326,GLASS,24)
+				if tale and not game.saga.company.friends().is_empty():
+					keys.append("D-pad left" if game.pad else "{Z}")
+					lines.append("Ring for a friend")
+				y += 26*(keys.size()-11)
+				band(Vector2(x,402+13*(keys.size()-11)),680,326+26*(keys.size()-11),GLASS,24)
 				for i in keys.size():
 					words(keys[i],Vector2(350,280+i*26),19,GOLD,false,null,0,330)
 					words(lines[i],Vector2(697,280+i*26),19,PEARL,false,null,0,245)
@@ -201,19 +205,19 @@ func menu():
 		words(caption,Vector2(x,195),48,PAPER,true,display,6,760)
 		words(context,Vector2(x,235),21,PEARL,true,bold,5)
 	var choices = game.menu_items()
-	var pitch = 50 if title or choices.size()>6 else 58
+	var pitch = 50 if first or choices.size()>6 else 58
 	if choices.size()>7:
 		pitch = 48
 		y = 290
 	# A long list closes up instead of running off the page.
 	var slim = choices.size()>8
 	if slim:
-		pitch = 39
-		y = 282
+		pitch = 39 if choices.size()<11 else 36
+		y = 282 if choices.size()<11 else 278
 	for j in choices.size():
 		var p = Vector2(x,y+j*pitch)
 		var bright = game.slot==j
-		var tall = 38 if slim else 49
+		var tall = pitch-1 if slim else 49
 		hitboxes.append(Rect2(p-Vector2(155,tall*.5),Vector2(310,tall)))
 		band(p,326,tall,GOLD if bright else Color("ba9b7488"),21 if not slim else 16)
 		band(p,322,tall-3,NIGHT if bright else GLASS,20 if not slim else 15)
@@ -223,9 +227,11 @@ func menu():
 				star(p+Vector2(sign_x*132,0),9,NIGHT)
 				diamond(p+Vector2(sign_x*171,0),5,GOLD)
 		words(choices[j],p+Vector2(0,7),21 if not slim else 19,NIGHT if bright else PAPER,true,null,0,246 if bright else 290)
-	if game.mode in ["title","pause"]:
-		var footer = "D-pad    Select      /      A    Confirm" if game.pad else "Arrows    Select      /      Enter    Confirm      /      {M}    "+("Unmute" if game.sound.muted else "Mute")
-		words(footer,Vector2(x,668),16,DIM,true,bold,3)
+	if game.mode in ["bonus","pause"]: footing(x)
+
+func footing(x):
+	var footer = "D-pad    Select      /      A    Confirm" if game.pad else "Arrows    Select      /      Enter    Confirm      /      {M}    "+("Unmute" if game.sound.muted else "Mute")
+	words(footer,Vector2(x,668),16,DIM,true,bold,3)
 
 func heart(p,full):
 	var c = Color("ff5569") if full else Color("52455c")
@@ -616,7 +622,7 @@ func _draw():
 func toast():
 	var lift = 26 if game.saga.active else 0 # Clears the marker above the element wheel.
 	var w = measure(game.message,19)+72
-	var x = 640
+	var x = maxf(640,306+w*.5) if game.saga.active else 640.0 # and the friend who is waiting on the left.
 	# In a champion's ring the hero stands low and the champion high, so news
 	# keeps to the side, under whatever a friend is saying.
 	if game.saga.active and is_instance_valid(game.saga.boss) and game.mode=="play":
@@ -698,10 +704,10 @@ func key_sheet():
 	var choices = game.menu_items()
 	for j in choices.size():
 		var bright = game.slot==j
-		var p = Vector2(378+524*floori(j/12.0),144+(j%12)*39)
-		hitboxes.append(Rect2(p-Vector2(250,19),Vector2(500,38)))
-		if bright: band(p,504,38,GOLD,15)
-		else: line(p+Vector2(-236,19),p+Vector2(236,19),Color("343650"),1)
+		var p = Vector2(378+524*floori(j/13.0),144+(j%13)*36.5)
+		hitboxes.append(Rect2(p-Vector2(250,18),Vector2(500,36)))
+		if bright: band(p,504,36,GOLD,15)
+		else: line(p+Vector2(-236,18),p+Vector2(236,18),Color("343650"),1)
 		words(choices[j],p+Vector2(-230,7),19,NIGHT if bright else PEARL,false,null,0,300)
 		if j>=Keys.ACTIONS.size(): continue
 		var asked = o.waiting==j

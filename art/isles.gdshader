@@ -36,7 +36,7 @@ void fragment() {
 		float grain = fract(52.982*fract(dot(FRAGCOORD.xy,vec2(0.06711,0.00584))));
 		if (grain < veil*.78) discard;
 	}
-	if ((finish == 6 || finish == 4 || finish == 12) && -VERTEX.z < view_arm-.42) {
+	if (veil >= 0.0 && (finish == 6 || finish == 4 || finish == 12) && -VERTEX.z < view_arm-.42) {
 		// Cut away near scenery in a cone around the view axis.
 		float dist = -VERTEX.z;
 		float coverage = max(dist/(view_arm-.42), length(VERTEX.xy+vec2(0.,1.))/1.73);

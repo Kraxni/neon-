@@ -284,6 +284,7 @@ func interrupt(answered=false):
 
 func take_hit(damage,el,dir):
 	if hp<=0: return
+	if game.saga.active: damage = roundi(damage*game.saga.company.weight(self))
 	if guardian and guardian.scored:
 		if guardian.watching:
 			if block_feedback<=0:

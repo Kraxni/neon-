@@ -70,6 +70,10 @@ func spoken():
 	for id in load("res://game/ride.gd").STYLES: all.append(load("res://game/ride.gd").STYLES[id].text)
 	var tips = load("res://game/saga_hud.gd").TIPS
 	for id in tips: all += tips[id] if tips[id] is Array else [tips[id]]
+	var Company = load("res://game/company.gd")
+	for who in Words.CALLS: for page in Words.CALLS[who]: all += page
+	for who in Company.ORDER: all += [Words.JOINS[who][0],Company.DOES[who],Company.ACTS[who],"With you: "+Cast.NAMES[who],Cast.NAMES[who]+" will come when you ring"]
+	all += ["The bell is warm    •    Press {Z}","Come with me, next time.","Another day.","From the dark","Snipped"]
 	all += Words.MEETINGS.values()+["Found you","Put out","In two"]
 	# Wagers, coats, and every line on the board and the pages around it.
 	var Wagers = load("res://game/wagers.gd")
@@ -205,7 +209,8 @@ func books():
 	s.wallet = 41
 	s.save()
 	s.close()
-	g.activate("The Missing Tuesday")
+	check(g.menu_items().slice(0,2)==["Continue story","The story books"],"the front page offers the open story first")
+	g.activate("The story books")
 	check(g.mode=="story","a saved story opens the book")
 	g.activate("Other stories")
 	check(g.mode=="stories" and g.menu_items().size()==4,"three books and a way back")

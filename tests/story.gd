@@ -913,11 +913,11 @@ func resume():
 	press(KEY_ESCAPE)
 	check(g.mode=="pause","pause inside an hour")
 	g.activate("Save and return to title")
-	check(g.mode=="title" and not s.active,"leave mid-hour")
+	check(g.mode=="title" and not s.active and s.foyer.on,"leave mid-hour")
+	tick(3)
 	s.wallet = 0
 	press(KEY_ENTER)
-	check(g.mode=="story" and g.menu_items()[0]=="Continue story","saved story is offered first")
-	press(KEY_ENTER)
+	check(s.active and g.mode=="play","the saved story is offered first")
 	check(s.level==1 and s.checkpoint=="press" and s.has("bombs2") and s.wallet==33,"mid-hour progress reloads")
 	check(g.player.position.distance_to(s.spawn_point())<.1 and s.stand!=null,"resume beside the lantern")
 	tick(20)
@@ -937,7 +937,7 @@ func run():
 	g.set_physics_process(false)
 	s = g.saga
 	trace_log = "--trace" in OS.get_cmdline_user_args()
-	check(g.menu_items()[0]=="The Missing Tuesday","story leads the title menu")
+	check(g.menu_items()[0]=="New story" and s.foyer.on,"story leads the title menu")
 	press(KEY_ENTER)
 	check(s.active and s.level==0,"story starts from the menu")
 	tick(3)

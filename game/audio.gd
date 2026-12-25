@@ -123,7 +123,7 @@ func _process(dt):
 
 func mix(dt,game):
 	var menu = game.mode in ["shop","smith","tally","board","coats","album","favour","photo","result","pause","settings","guide","help","atlas","loom","mastery","lost"]
-	var title = game.mode in ["title","story","story_confirm","stories"] or (game.mode in ["guide","help","settings","keys"] and game.previous=="title")
+	var title = game.mode in ["title","bonus","story","story_confirm","stories"] or (game.mode in ["guide","help","settings","keys"] and game.previous in ["title","bonus"])
 	var combat = not title and not game.battle.enemies.is_empty()
 	var boss = battle and combat
 	region_track = -1 if title else REGION[game.stage]

@@ -19,7 +19,7 @@ const REACT = {
 # Gestures somebody can go on holding while they listen.
 const KEEP = ["crossed","hold","hips","clasp","slump","still","think","heart"]
 # Hands are not all the same size.
-const THINGS = {"letter":["Envelope",.60],"form":["Form",.86],"cloth":["Cloth",1.05],"crayons":["Crayon",.86],"page":["Page",.80],"glove":["Glove",.85],"cog":["Cog",.80],"marker":["Marker",.90],"map":["Chart",.86],"button":["Button",.90],"stub":["Stub",.95],"candle":["Candle",.95],"cup":["Cup",1.0]}
+const THINGS = {"letter":["Envelope",.60],"form":["Form",.86],"cloth":["Cloth",1.05],"crayons":["Crayon",.86],"page":["Page",.80],"glove":["Glove",.85],"cog":["Cog",.80],"marker":["Marker",.90],"map":["Chart",.86],"button":["Button",.90],"stub":["Stub",.95],"candle":["Candle",.95],"cup":["Cup",1.0],"bell":["Ringer",1.0]}
 var saga
 var speaking = ""
 var walks = {}
@@ -276,7 +276,8 @@ func give(who,thing):
 	if not THINGS.has(thing) or things.has(thing): return
 	var node = Node3D.new()
 	saga.world.add_child(node)
-	saga.world.fix(node,THINGS[thing][0],Vector3.ZERO,THINGS[thing][1])
+	# Below zero: the lens may come as close as it likes and this stays solid.
+	saga.world.fix(node,THINGS[thing][0],Vector3.ZERO,THINGS[thing][1]).set_instance_shader_parameter("veil",-1.0)
 	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	node.scale = Vector3.ONE*.01
 	things[thing] = {"node":node,"who":who,"from":Vector3.ZERO,"way":1.0,"age":0.0}
