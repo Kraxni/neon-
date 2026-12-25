@@ -24,7 +24,7 @@ Godot 4.8 passed 105 focused checks, 160 campaign checks and a 4,548-tick input 
 
 The [old head](docs/hero-before.png) and rigid coat have been replaced by an [original Blender character](docs/hero.png) with a curved ivory hood, inset face, gold piping and 22 bones. The scarf uses fourteen linked joints with smoothly varying vertex weights. Eyes, hand poses and elemental ornaments remain independent for immediate gameplay response. See the [chime pose](docs/ritual.png) and [four forms](docs/forms.png).
 
-Source geometry and skin weights are in tools/spirit_rig.py. In Blender 5.3 object mode, define output_path as an absolute GLB destination before running the script. The script exports its temporary selection and restores the previous one. The runtime imports art/spirit.glb.
+Source geometry and skin weights of that first version are in tools/spirit_rig.py and tools/spirit_mesh.py, kept for reference. The hero of today comes from tools/blender/heroes.py, see [Smooth shapes](#smooth-shapes). The runtime imports art/spirit.glb.
 
 The 23-view renderer review covered the campaign, menus, jump arc, attack, transformation, defeat and recovery. All 108 focused checks, 160 campaign checks and the journey passed.
 
@@ -90,7 +90,7 @@ Legacy profiles default to zero progress. The new optional profile keys are `hol
 
 ## A moving face, coat and stance
 
-The [updated spirit](docs/porcelain.png) has 6,337 Blender vertices and 36 skin joints. Knees and ankles solve for the [boot positions](docs/stride3.png) along the stride. Weight shifts on braking, both ear tips and four hem panels react to motion, and the two scarf tails integrate in shorter time steps. Elbows and wrists participate in casting and the [greeting](docs/greeting.png) for Pip and Brin. Separate shading for ivory, brass, night glass and fabric preserves the [compass](docs/compass.png) in direct sun. Curved luminous eyelids respond to strain, delight, impact and defeat.
+The [updated spirit](docs/porcelain.png) keeps its 36 skin joints. Knees and ankles solve for the [boot positions](docs/stride3.png) along the stride. Weight shifts on braking, both ear tips and four hem panels react to motion, and the two scarf tails integrate in shorter time steps. Elbows and wrists participate in casting and the [greeting](docs/greeting.png) for Pip and Brin. Separate shading for ivory, brass, night glass and fabric preserves the [compass](docs/compass.png) in direct sun. Curved luminous eyelids respond to strain, delight, impact and defeat.
 
 416 focused checks, 159 campaign checks, 4,684 physical-input ticks and 70 rendered views passed. The animation harness checks three movement speeds at 30, 60 and 120 Hz, including knee flexion, ground clearance and consecutive planted samples when the stance lasts multiple frames. It also checks quick transformations, braking, landing, guide gaze and recovery. Reviewed eight phases of the sprint in profile and compared idle, jump, gesture, cave and title frames with the previous rig. Godot MCP launched without diagnostics.
 
@@ -202,11 +202,28 @@ A line is `[who, words, mood, pose, cue]`; the last three may be left out. A que
 
 ### Smooth shapes
 
-The hero, the second hero and the cast are drawn with few, large, round forms. No rivets, stitches or small print; a face is an egg with eyes, brows and a mouth, and only the parts that move. `tools/spirit_rig.py` builds both heroes (`person` is `spirit` or `dally`): `shell()` makes an ear and lays its clean-edged inlay, `seal()` draws the mark on the back of the hood. In `tools/blender/cast.py`, `mask()`, `lanterns()` and `hand()` do the same for the Evening, the Morning and Miss Almanac. `art/clay.gdshader` lets only a fifth of the material relief through on figures; scenery keeps all of it. The petals an element grows behind the shoulders come from `tools/spirit_mesh.py`.
+The hero, the second hero and the cast are drawn with few, large, round forms. Nothing is stuck onto anything else: a shape is a function that tells how far a point is from the surface, shapes flow into one another, and the result is cut out as one skin. An ear grows out of a hood, an arm out of a coat.
+
+`tools/blender/sculpt.py` holds that method for the two heroes. `carve()` turns a shape into a mesh, `finish()` makes a light copy, unfolds it and keeps every fold and stitch of the original in one picture, `art/<hero>_sheet.webp`. `tools/blender/heroes.py` has the heroes themselves; the file and its sheet belong together:
+
+```
+python3 tools/blender/heroes.py look  spirit out.jpg    quick pictures
+python3 tools/blender/heroes.py build spirit art/spirit.glb
+python3 tools/blender/heroes.py build dally  art/dally.glb
+python3 tools/blender/heroes.py wings any    art/wings.glb
+```
+
+`tools/blender/cast.py` does the same for everybody else with `Clay` and `Model.form` from `forge.py`. It needs `bpy`, NumPy, SciPy and scikit-image.
+
+Faces are drawn, not modelled. `art/face.gdshaderinc` paints eyes, lids, lashes, brows, cheeks and mouth straight onto the skin of a head built with `form(drawn=True)`, so they stay sharp at any distance and slide from one mood to the next. What each person looks like is a row in `FACES` in `game/saga_cast.gd`; `express()` moves it. Wick is `art/flame.gdshader`: her mood is also the height, lean, speed and colour of the flame, in `FLARE`. The coloured strip and dipped ears of the hoods are painted by `pieced()` in `art/bellweave.gdshader`.
+
+`art/clay.gdshader` lets only a trace of the material relief through on figures; scenery keeps all of it. What people wear in metal reflects a small painted room, warmer for gold than for steel.
+
+The picture pages have the same people on them. `tools/blender/pages.py` builds the set and says who stands where, and `tools/pages.gd` puts the game's own figures on it and takes the picture. The portraits next to the bell come from `tools/faces.gd`. Run both again after changing a figure.
 
 ### Soft bodies
 
-Every figure of the story bends. `godot --headless --path . -s tools/flesh.gd` reads the sculpted GLBs and writes weighted copies of their meshes to `art/story/soft`; run it again after changing any figure. At run time `game/sinew.gd` hangs those meshes on a skeleton. The joint nodes that the poses write stay in charge: the bones follow them, add elbows (`fold`, `tuck`) and let capes, ears, ribbons and wings trail on springs. Things held in a hand hang from the `fore_l` and `fore_r` nodes.
+Every figure of the story bends. `godot --headless --path . -s tools/flesh.gd` reads the sculpted GLBs and writes weighted copies of their meshes, with lighter ones for a distance, to `art/story/soft`; run it again after changing any figure. At run time `game/sinew.gd` hangs those meshes on a skeleton. The joint nodes that the poses write stay in charge: the bones follow them, add elbows (`fold`, `tuck`) and let capes, ears, ribbons and wings trail on springs. Things held in a hand hang from the `fore_l` and `fore_r` nodes.
 
 ### Big moments
 
@@ -236,7 +253,7 @@ Fights in the new rings were checked with the same two bots as below. The slow o
 
 Each foe follows one hero and thinks again every second or so. With two, foes have 1.45 times the health and one more of them may wind up at once. The same button-mashing bot took as long over a fight with two as alone, and the hits it took were shared between the two.
 
-Dally comes from the same script as the first hero: `tools/spirit_rig.py` with `person='dally'` and `output_path` at `art/dally.glb`. Without `person` the first hero’s file comes out byte for byte the same.
+Dally comes from the same script as the first hero, `tools/blender/heroes.py`, with ears, a coat and colours of their own.
 
 `tests/duo.gd` checks joining, leaving, helping up, falling and shared blows. `tests/story.gd -- --hour=N --two` plays an hour again with the second hero present.
 
