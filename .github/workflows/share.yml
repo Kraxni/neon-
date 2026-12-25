@@ -15,7 +15,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: ${{ github.event.release.tag_name }}
+      NOTES: ${{ github.event.release.body }}
     steps:
+      - uses: actions/checkout@v4
       - name: Find the tested builds
         run: |
           run=$(gh run list --workflow game.yml --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
@@ -26,3 +28,5 @@ jobs:
         run: |
           (cd out && zip -qr Elementa-Windows.zip Elementa && unzip -l Elementa-Windows.zip && unzip -l Elementa-Mac.zip)
           gh release upload "$TAG" out/Elementa-Windows.zip out/Elementa-Mac.zip --clobber
+      - name: Say how to start it, unless something is written there already
+        run: '[ -n "$NOTES" ] || gh release edit "$TAG" --notes-file docs/release.md'
