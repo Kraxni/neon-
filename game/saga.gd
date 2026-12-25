@@ -282,6 +282,7 @@ func enter(index,resume=false):
 	checkpoint = ""
 	earned = 0
 	level_time = 0
+	page.glance.was.clear()
 	level_falls = 0
 	if resume:
 		for f in read("flags",[]): flags[f] = true
@@ -813,9 +814,9 @@ func spawn_wave():
 	understudies = (queue_wave() if arena.endless else arena.waves[wave]).duplicate()
 	turns.reset()
 	entrance = 0.0
+	# Old news does not follow you into a fight.
+	game.message_time = minf(game.message_time,.25)
 	admit(true)
-	if boss==null and arena.waves.size()>1 and (outing==null or outing.kind!="trial") or arena.endless:
-		game.shout("Wave %d"%(wave+1) if arena.endless else "Wave %d of %d"%[wave+1,arena.waves.size()],1.4)
 
 # Only as many as anybody can keep an eye on. The rest come in when there is room.
 func admit(opening=false):
@@ -1471,7 +1472,9 @@ func wick_goal():
 	match apart():
 		2: return game.player.position+Vector3.UP*(s.position.y+1.0)+right*1.3+s.facing*3.0
 		1: return game.player.position+Vector3.UP*(s.position.y+.55)+right*.5+s.facing*.55
-	return game.player.position+Vector3.UP*(s.position.y+.72)+right*.95-s.facing*.45
+	# Beside you as the lens sees it and a little ahead: never in front of the lens.
+	var view = game.camera.global_basis
+	return game.player.position+Vector3.UP*(s.position.y+.86)+Map.flat(view.x).normalized()*1.12-Map.flat(view.z).normalized()*.42
 
 # On the counter, in a thimble.
 func cradle():
@@ -1483,6 +1486,9 @@ func arena_boss(): return boss if arena and is_instance_valid(boss) and boss.hp>
 
 func tick_wick(dt):
 	if wick==null: return
+	# Caught between the lens and you for a moment, she shrinks out of the way.
+	if game.mode!="talk": wick.scale = Vector3.ONE*.56*maxf(.02,smoothstep(1.7,3.6,wick.position.distance_to(game.camera.global_position)))
+	else: wick.scale = Vector3.ONE*.56
 	wick.position = wick.position.lerp(wick_goal(),1-exp(-dt*(16.0 if rushing() else 6.5)))
 	var look = Map.flat(game.player.position-wick.position).normalized()*.55+Map.flat(game.camera.global_basis.z) if game.mode=="talk" else game.spirit.facing
 	var telling = game.mode!="talk" and bark_time>0 and bark_who=="wick"
@@ -1499,6 +1505,7 @@ func tick_wick(dt):
 func tick(dt):
 	draught = Vector3.ZERO
 	level_time += dt
+	page.glance.attend(dt)
 	if outing and outing.tick(dt): return
 	direction.lights(dt)
 	see_out(dt)
@@ -1839,6 +1846,7 @@ func paint_sky(fx):
 	for pair in [["story",1.0],["cover",lamp[4]],["lamp",Color(lamp[0])],["lamp_dir",Vector3(.30,.15,-1)],["lamp_size",lamp[5]],["night",{4:1.0,3:.25,6:.3}.get(tone,0.0)]]: fx.palette.set_shader_parameter(pair[0],pair[1])
 	game.island.grade(tone)
 	var ground = Color(HORIZON[tone]).lerp(Color(world.look.rock),.62)
+	world.kit.material("ffffff",world.kit.TREAD).set_shader_parameter("calm",Color(world.look.stones[1]).lerp(Color(world.look.path),.35))
 	RenderingServer.global_shader_parameter_set("story_haze",Color(HORIZON[tone]))
 	RenderingServer.global_shader_parameter_set("story_sky",Color(AMBIENT[tone]).lerp(Color(ZENITH[tone]).lightened(.35),.35))
 	RenderingServer.global_shader_parameter_set("story_ground",ground)

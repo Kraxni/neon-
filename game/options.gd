@@ -3,9 +3,9 @@ extends RefCounted
 ## The first ten numbers are the game's original settings; saves rely on them.
 const Tongue = preload("res://game/tongue.gd")
 const Keys = preload("res://game/keys.gd")
-enum {CAMERA,SPEED,EFFECTS,QUALITY,SOUND,MUSIC,NOISES,INVERT,IMPACT,MOUSE,LANGUAGE,LEVEL,RUMBLE,TEXT,COLOURS,SHADOWS,EDGES,FRAMES,VSYNC,SCREEN,REBIND,VOICES}
+enum {CAMERA,SPEED,EFFECTS,QUALITY,SOUND,MUSIC,NOISES,INVERT,IMPACT,MOUSE,LANGUAGE,LEVEL,RUMBLE,TEXT,COLOURS,SHADOWS,EDGES,FRAMES,VSYNC,SCREEN,REBIND,VOICES,PANELS}
 const SHEETS = [["Game",[LANGUAGE,LEVEL,CAMERA,MOUSE]],["Controls",[REBIND,SPEED,INVERT,RUMBLE]],["Picture",[QUALITY,SHADOWS,EDGES,FRAMES,VSYNC,SCREEN]],
-	["Sound",[SOUND,VOICES,MUSIC,NOISES]],["Comfort",[TEXT,COLOURS,EFFECTS,IMPACT]]]
+	["Sound",[SOUND,VOICES,MUSIC,NOISES]],["Comfort",[PANELS,TEXT,COLOURS,EFFECTS,IMPACT]]]
 const HINTS = ["Choose the height and distance behind the spirit.","Adjust camera speed for mouse and right stick.",
 	"Turn off camera shake and changes in field of view.","Light reduces shadows, surface detail, particles and viewing distance.",
 	"Mute the whole game without losing your mix.","Adjust the score, including its combat rhythm.",
@@ -15,7 +15,8 @@ const HINTS = ["Choose the height and distance behind the spirit.","Adjust camer
 	"Let the gamepad shake on hits, parries and explosions.","Makes conversations and letters easier to read.",
 	"Adds bright outlines and shapes, so no danger is told by colour alone.","Turn shadows off to gain a lot of speed.",
 	"Softens jagged edges. Costs some speed.","A lower limit keeps the computer cool and quiet.","Stops the picture from tearing.",
-	"Play on the whole screen.","Give every action the key you like.","How loudly people talk. At nought they mumble, and you read."]
+	"Play on the whole screen.","Give every action the key you like.","How loudly people talk. At nought they mumble, and you read.",
+	"When needed: hearts, tools and tasks show up as they change, or when you stand still."]
 # Settings drawn as four small bars.
 const MIXES = [MUSIC,NOISES,VOICES]
 const RATES = [0,30,60,120]
@@ -42,6 +43,7 @@ var level = 1
 var rumble = true
 var large = false
 var aid = false
+var quiet = true
 var shadows = true
 var edges = true
 var frames = 0
@@ -58,6 +60,7 @@ func restore():
 	rumble = read("rumble",true)
 	large = read("large",false)
 	aid = read("colour_aid",false)
+	quiet = read("quiet",true)
 	shadows = read("shadows",true)
 	edges = read("edges",true)
 	frames = clampi(read("frames",0),0,3)
@@ -78,7 +81,7 @@ func restore():
 	picture()
 
 func store():
-	for pair in [["language",Tongue.lang],["level",level],["rumble",rumble],["large",large],["colour_aid",aid],["shadows",shadows],["edges",edges],
+	for pair in [["language",Tongue.lang],["level",level],["rumble",rumble],["large",large],["colour_aid",aid],["quiet",quiet],["shadows",shadows],["edges",edges],
 		["frames",frames],["vsync",vsync],["keys",Keys.changed()],["mute",game.sound.muted],["sensitivity",game.sensitivity],["invert_y",game.invert_y],
 		["impact_pause",game.impact_pause],["music_level",game.sound.music_level],["effects_level",game.sound.effects_level],["voice_level",game.sound.speech.level],["lite",game.low],
 		["free_look",game.free_look],["still",game.camera.still_view],["camera",game.camera.preset],["full_screen",is_full()]]:
@@ -133,6 +136,7 @@ func change(id,step=1):
 			shake(.5,.5,.25)
 		TEXT: large = not large
 		COLOURS: aid = not aid
+		PANELS: quiet = not quiet
 		SHADOWS: shadows = not shadows
 		EDGES: edges = not edges
 		FRAMES: frames = posmod(frames+step,4)
@@ -167,6 +171,7 @@ func label(id):
 		LEVEL: return "Difficulty   /   "+MODES[level]
 		RUMBLE: return "Vibration   /   "+yes.call(rumble)
 		TEXT: return "Text size   /   "+("Large" if large else "Normal")
+		PANELS: return "On screen   /   "+("When needed" if quiet else "Always")
 		COLOURS: return "Colour aid   /   "+yes.call(aid)
 		SHADOWS: return "Shadows   /   "+yes.call(shadows and not game.low)
 		EDGES: return "Smooth edges   /   "+yes.call(edges and not game.low)

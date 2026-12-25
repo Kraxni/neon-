@@ -51,10 +51,12 @@ var viewport
 var eye
 var faces = {}
 var shown = ""
+var glance = preload("res://game/glance.gd").new()
 
 func setup(controller):
 	saga = controller
 	game = saga.game
+	glance.setup(saga)
 
 func open_viewport():
 	viewport = SubViewport.new()
@@ -204,7 +206,7 @@ func illustrate(h):
 # While something else is doing the walking: how far, how many, which keys.
 func rush(h):
 	var r = saga.flight.rush if saga.flight else saga.pursuit
-	corner(h)
+	glance.corner(h)
 	second(h)
 	if saga.bark_time>0: bark(h)
 	if game.message_time>0: h.toast()
@@ -237,26 +239,19 @@ func play(h):
 	veil(h)
 	h.combat()
 	marker(h)
-	corner(h)
+	glance.corner(h)
 	second(h)
-	h.surge_meter()
-	bell(h)
-	h.wheel()
-	steel(h)
+	glance.tools(h)
 	if saga.bark_time>0: bark(h)
 	if saga.letter_time>0: note(h)
 	elif saga.report: outcome(h)
-	var b = game.blade
-	flair(h)
+	glance.flair(h)
 	stillness(h)
-	if b.streak>=4:
-		var pop = 1.0+.25*maxf(0,b.streak_time-2.35)
-		h.words("%d hits"%b.streak,Vector2(1130,330),roundi(32*pop),h.GOLD,true,h.display,11)
-		h.line(Vector2(1070,346),Vector2(1070+120*b.streak_time/2.6,346),h.GOLD,3)
 	if game.message_time>0 and saga.letter_time<=0: h.toast()
 
 # The Evening leaves you one lamp's worth of light. Tock leaves you the clock.
 static var shade = null
+const FRIENDS = preload("res://art/story/friends.webp")
 func veil(h):
 	var company = saga.company
 	var gloom = company.gloom
@@ -281,31 +276,6 @@ func veil(h):
 		var way = Vector2.from_angle(TAU*i/60.0+turn)
 		h.line(c+way*(318 if i%5 else 300),c+way*336,Color(1,.88,.6,.8*gloom),7 if i%5==0 else 3.4)
 	h.line(c+Vector2.from_angle(-turn*9)*226,c+Vector2.from_angle(-turn*9)*330,Color(1,.93,.72,.9*gloom),7)
-
-# Who will come, how warm the bell is, and which key it hangs on.
-const FRIENDS = preload("res://art/story/friends.webp")
-func bell(h):
-	var company = saga.company
-	var who = company.who if company.part!="" else company.now()
-	if who=="": return
-	var here = company.part!=""
-	var full = company.charge>=1 and not here
-	var tint = Color(company.TINT[who])
-	var beat = sin(game.elapsed*6)
-	var p = Vector2(90,556)
-	var r = 26.0+(1.5*beat if full else 0.0)+5.0*company.glow
-	h.band(p+Vector2(84,0),246,40,h.GLASS)
-	h.circle(p,r+6,h.NIGHT)
-	h.circle(p,r,tint.darkened(.55 if full or here else .72))
-	var i = company.ORDER.find(who)
-	var face = PackedVector2Array(Array(DISC).map(func(q): return Vector2((i+.5+q.x*.46)/company.ORDER.size(),.5+q.y*.46)))
-	h.draw_colored_polygon(Array(DISC).map(func(q): return p+q*r),Color.WHITE if full or here else Color(.62,.62,.74),face,FRIENDS)
-	h.rim(p,r+3,Color("746274"),2.4)
-	var part = clampf(1-company.since/company.STAY[who],0,1) if company.part=="act" else (float(here) if here else company.charge)
-	if part>0: h.draw_arc(p,r+3,-PI/2,part*TAU-PI/2,66,tint if here else h.GOLD if full else tint.lerp(h.PEARL,.35),4.0,true)
-	var name = saga.cast.NAMES[who]
-	h.words(("D-pad left" if game.pad else "{Z}")+"   "+Tongue.of(name),p+Vector2(43,-1),17,h.GOLD if full else (tint if here else Color("c6b9ad")),false,null,0,150)
-	h.words(company.ACTS[who],p+Vector2(43,15),12,Color(h.PEARL,.9 if full or here else .55),false,null,0,150)
 
 # The other player: school, hearts, nova, and how to be helped up.
 func second(h):
@@ -389,36 +359,8 @@ func outcome(h):
 	h.band(p,w,46,Color(h.GLASS,.92*fade),18)
 	h.words(text,p+Vector2(0,7),20,Color(h.GOLD if r.clean else h.PEARL,fade))
 
-# The weapon in hand, and how rested every weapon's art is.
-func steel(h):
-	var blade = game.blade
-	var names = blade.Arsenal
-	for i in 4:
-		if not saga.armed(i) or i>game.chapter: continue
-		var active = blade.tool==i and game.element==i
-		var p = Vector2(640+(i-1.5)*79,651-(5 if active else 0))
-		var r = 45 if active else 33
-		var ratio = 1-blade.rest_ratio(i)
-		h.draw_arc(p,r,PI*.75,PI*2.25,40,h.NIGHT,6,true)
-		h.draw_arc(p,r,PI*.75,PI*.75+PI*1.5*ratio,40,h.GOLD if ratio>=1 else Color(Map.COLORS[i]),3.4,true)
-	var tint = Color(Map.COLORS[game.element])
-	var tool = blade.tool
-	h.band(Vector2(1150,622),212,58,h.GLASS,20)
-	h.words(names.NAMES[tool],Vector2(1150,616),18,h.PAPER,true,h.display)
-	var ready = blade.rests[tool]<=0
-	h.words(("Hold X   " if game.pad else "{G}   ")+names.ARTS[tool],Vector2(1150,638),15,h.GOLD if ready else h.DIM)
-	h.line(Vector2(1070,648),Vector2(1070+160*(1-blade.rest_ratio(tool)),648),tint,2.6)
-
 # The held minute: a clock drawn on the air, running out.
 func stillness(h):
-	if not "hold" in saga.bonds: return
-	var p = Vector2(1236,536)
-	var ready = saga.held_rest<=0 and saga.held<=0
-	h.circle(p,26,h.NIGHT)
-	h.draw_arc(p,22,-PI/2,-PI/2+TAU*(1-saga.held_rest/saga.HOLD_REST),40,h.GOLD if ready else h.DIM,3.4,true)
-	h.line(p,p+Vector2(0,-14),h.PAPER,3)
-	h.line(p,p+Vector2(9,3),h.PAPER,3)
-	h.words("Back" if game.pad else "{V}",p+Vector2(0,44),15,h.GOLD if ready else h.DIM)
 	if saga.held<=0: return
 	var left = saga.held/saga.HOLD
 	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color(.86,.9,1.0,.13*minf(1,saga.held*4)))
@@ -426,28 +368,6 @@ func stillness(h):
 	h.draw_arc(c,196,-PI/2,-PI/2+TAU*left,96,Color(1,.95,.76,.85),5,true)
 	for i in 12: h.line(c+Vector2.from_angle(i*TAU/12)*178,c+Vector2.from_angle(i*TAU/12)*190,Color(1,.95,.76,.6),3)
 	h.line(c+Vector2.from_angle(-PI/2+TAU*left)*150,c+Vector2.from_angle(-PI/2+TAU*left)*192,h.GOLD,5)
-
-# Style rank under the objective, and a cue over whoever is ready to be finished.
-func flair(h):
-	var brawl = game.battle.brawl
-	var r = brawl.rank()
-	if r>0:
-		var tint = Color([h.PEARL,h.PEARL,Color("9fe8c8"),Color("8fd4ff"),Color("ffb0d8"),h.GOLD][r])
-		h.band(Vector2(1130,268),190,50,Color(h.GLASS,.62),14)
-		h.words(brawl.RANKS[r],Vector2(1130,268),roundi(25*(1+.9*brawl.pop)),tint,true,h.display,9,176)
-		h.line(Vector2(1070,282),Vector2(1190,282),h.NIGHT,6)
-		h.line(Vector2(1070,282),Vector2(1070+120*fposmod(brawl.style,1.0),282),tint,4)
-	var ripe = brawl.ripe()
-	for foe in game.battle.enemies:
-		var p = foe.position+Vector3.UP*(foe.body.position.y+1.1)
-		if foe.hp<=0 or game.camera.is_position_behind(p) or not game.camera.is_position_in_frustum(p): continue
-		var q = game.camera.unproject_position(p)
-		if foe==ripe:
-			var text = ("X" if game.pad else "Click" if game.own_mouse() else "{H}")+"   Finish"
-			h.band(q-Vector2(0,58),h.measure(text,18)+44,34,h.NIGHT,12)
-			h.words(text,q-Vector2(0,52),18,h.GOLD)
-		elif foe.daze>.05 and foe.guardian==null:
-			for i in 4: h.diamond(q+Vector2(-21+14*i,-34),5,h.GOLD if foe.daze>i*.25 else h.NIGHT)
 
 func next_goal():
 	if saga.between() and saga.outing==null:
@@ -483,54 +403,18 @@ func shard(h,p,r):
 	h.diamond(p,r+2,h.NIGHT)
 	h.diamond(p,r,Color("8ef6ff"))
 
-func corner(h):
-	var width = 30*game.max_hearts()+42
-	h.band(Vector2(19+width*.5,47),width,48,h.GLASS,15)
-	for i in game.max_hearts(): h.heart(Vector2(54+30*i,47),i<game.health)
-	if saga.owed>0 and game.health<game.max_hearts():
-		# The heart just lost can still be won back while its ring lasts.
-		var q = Vector2(54+30*game.health,47)
-		var part = saga.repaid/saga.price()
-		var glow = Color("8ef6ff")
-		h.heart(q,false)
-		for k in 5: h.diamond(q+Vector2.from_angle(-PI/2+TAU*k/5)*21,4,glow if k<part*5-.01 else h.NIGHT)
-		h.circle(q+Vector2(0,1),7*part+1.5*sin(game.elapsed*14)*(1-part)+2,glow)
-		h.draw_arc(q,16,-PI/2,-PI/2+TAU*saga.owed/saga.OWED,32,glow,2.6,true)
-		h.words("Hit back",Vector2(19+width+52,53),16,glow)
-	if saga.outing: saga.board.clock(h)
-	else:
-		h.band(Vector2(87,88),123,33,h.GLASS)
-		shard(h,Vector2(49,88),8)
-		h.words(str(saga.wallet),Vector2(98,94),17,h.PAPER)
-	if saga.level>=0 and saga.outing==null:
-		for i in 4:
-			var p = Vector2(172+26*i,88)
-			h.band(p,24,18,h.NIGHT,2)
-			h.band(p,20,14,h.GOLD if (saga.letters>>saga.post(saga.level,i))&1 else Color("5c5b73"),1)
-	var goal = next_goal()
-	var task = goal.text if goal else ("Choose an hour" if saga.level<0 else "")
-	if saga.outing and task=="": task = saga.board.task()
-	if saga.arena:
-		if saga.arena.endless: task = "Wave %d     Best %d"%[saga.wave+1,saga.queue_best]
-		elif saga.boss==null:
-			var left = game.battle.enemies.size()+saga.understudies.size()
-			task = "%d left in this wave"%left if left>0 else ("Here come the next ones" if saga.wave+1<saga.arena.waves.size() else "That was all of them")
-	h.band(Vector2(1070,57),378,71,h.GLASS,22)
-	h.words(saga.place().name,Vector2(1070,51),20,h.GOLD,true,h.display,0,340)
-	h.words(task,Vector2(1070,77),17,h.PEARL,true,null,0,344)
-	if game.save_failed: h.words("Save unavailable",Vector2(1070,121),16,h.PAPER,true,h.bold,4)
-	elif game.last_save>0: h.words("Saved",Vector2(1070,134),16,h.PAPER,true,h.bold,4)
-
 func bark(h):
 	var fade = minf(1,saga.bark_time*4)
 	var bark_px = 22 if game.options.large else 18
 	var gap = bark_px+5
 	var rows = fold(saga.bark_text,h.bold,bark_px,300)
-	var tall = maxf(62,30+rows.size()*gap)
-	var p = Vector2(262,150+tall*.5)
-	h.band(p,428,tall,Color(h.GLASS,.9*fade),16)
-	face(h,Vector2(66,150+tall*.5),36,saga.bark_who)
-	for i in rows.size(): h.words(rows[i],Vector2(118,150+tall*.5+6+(i-(rows.size()-1)*.5)*gap),bark_px,Color(h.PEARL,fade),false)
+	var tall = maxf(54,22+rows.size()*gap)
+	var mid = (150 if saga.outing else 112)+tall*.5
+	# No wider than what is being said.
+	var wide = 86+rows.reduce(func(w,row): return maxf(w,h.measure(row,bark_px)),0.0)
+	h.band(Vector2(62+wide*.5,mid),wide,tall,Color(h.GLASS,.84*fade),16)
+	face(h,Vector2(62,mid),33,saga.bark_who)
+	for i in rows.size(): h.words(rows[i],Vector2(112,mid+6+(i-(rows.size()-1)*.5)*gap),bark_px,Color(h.PEARL,fade),false)
 
 func note(h):
 	var item = Text.LETTERS[saga.last_letter]

@@ -18,6 +18,8 @@ var game
 var bold = FontVariation.new()
 var display = FontVariation.new()
 var hitboxes := []
+# How solid whatever is being drawn now is. The story fades its panels with it.
+var ink = 1.0
 var shade = GradientTexture2D.new()
 var menu_shade = GradientTexture2D.new()
 var damage = GradientTexture2D.new()
@@ -55,6 +57,8 @@ func button_at(pos):
 # What a string looks like to this player: their language, their keys.
 func say(s): return Keys.fill(Tongue.of(s))
 
+func tone(c): return c if ink>=1 else Color(c,c.a*ink)
+
 func measure(s,px,f=null): return (f if f else bold).get_string_size(say(s),HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
 
 # "wide" shrinks a long translation until it fits its frame.
@@ -66,22 +70,22 @@ func words(s,p,px,color=PEARL,center=true,f=null,outline=0,wide=0):
 	var start = p
 	if center: start.x -= f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
 	start=start.round()
-	if outline>0: draw_string_outline(f,start,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,outline,NIGHT)
-	draw_string(f,start,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+	if outline>0: draw_string_outline(f,start,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,outline,tone(Color(NIGHT,color.a)))
+	draw_string(f,start,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tone(color))
 
 func poly(p,points,color,scale_by=1.0):
 	var pts = PackedVector2Array()
 	for pair in points: pts.append(p+Vector2(pair[0],pair[1])*scale_by)
-	draw_colored_polygon(pts,color)
+	draw_colored_polygon(pts,tone(color))
 
 func line(a,b,c,w=1.4):
-	draw_line(a,b,c,w,true)
+	draw_line(a,b,tone(c),w,true)
 
 func circle(p,r,c):
-	draw_circle(p,r,c,true,-1,true)
+	draw_circle(p,r,tone(c),true,-1,true)
 
 func rim(p,r,c,w=1.3):
-	draw_arc(p,r,0,TAU,64,c,w,true)
+	draw_arc(p,r,0,TAU,64,tone(c),w,true)
 
 func band(p,w,h,clr,tip=11):
 	var x = w*.5
@@ -104,16 +108,16 @@ func emblem(p,r,i,c):
 		1:
 			circle(Vector2(0,5),12,c)
 			poly(o,[[-10.7,0],[0,-18],[10.7,0]],c)
-			draw_arc(Vector2(0,5),7,.36,1.98,12,NIGHT,2.6,true)
+			draw_arc(Vector2(0,5),7,.36,1.98,12,tone(NIGHT),2.6,true)
 		2:
 			poly(o,[[-12,10],[-13,3],[-10,-6],[-4,-11],[16,-16],[13,2],[9,10],[2,13],[-6,13],[9,-9]],c)
 			line(Vector2(-14,16),Vector2(1,-3),c,2.7)
 		3:
 			for k in 2:
 				var end = Vector2(5+6*k,-10+9*k)
-				draw_arc(end,5,-PI,PI/2,22,c,3.3,true)
+				draw_arc(end,5,-PI,PI/2,22,tone(c),3.3,true)
 				line(Vector2(-15+k*3,end.y+5),end+Vector2(0,5),c,3.4)
-			draw_arc(Vector2(0,13),4,-PI/2,PI,20,c,3.1,true)
+			draw_arc(Vector2(0,13),4,-PI/2,PI,20,tone(c),3.1,true)
 			line(Vector2(-9,9),Vector2(0,9),c,3)
 	draw_set_transform(Vector2.ZERO)
 
@@ -421,7 +425,8 @@ func cadence():
 		if b.combo==3: star(p+Vector2(28,0),11,PAPER)
 
 func combat():
-	cadence()
+	var tale = game.saga.active
+	if not tale: cadence()
 	if game.options.aid: outline_danger()
 	for enemy in game.battle.enemies:
 		var p = enemy.position+Vector3.UP*([2.11,2.55,4.4,4.21,2.28,3.11][enemy.kind])
@@ -468,7 +473,12 @@ func combat():
 			if enemy==game.battle.aim or danger: mark(p,enemy.weak,danger)
 			continue
 		var xy = Vector2(640,55 if game.saga.active else 61) if is_boss else game.camera.unproject_position(p)
-		var length = 334 if is_boss else 65
+		var length = 334 if is_boss else 54 if tale else 65
+		var facing = enemy==game.battle.aim or enemy==game.battle.locked
+		# Nobody unhurt, idle and out of reach needs a bar.
+		if tale and game.options.quiet and not is_boss and not facing and enemy.hp>=enemy.maximum and enemy.state!="tell" and enemy.mark<0:
+			if enemy.guarded(): ward(xy)
+			continue
 		var a = xy-Vector2(length*.5,0)
 		draw_rect(Rect2(a-Vector2(3,6),Vector2(length+6,12)),NIGHT)
 		draw_rect(Rect2(a-Vector2(0,3),Vector2(length*float(enemy.hp)/enemy.maximum,6)),Color("ff596b"))
@@ -501,8 +511,10 @@ func combat():
 				line(hook+Vector2(-side*7,10),hook,GOLD,3)
 		if enemy.guarded():
 			var center = xy-Vector2(0,20)
-			band(center,78,24,NIGHT,10)
-			words("Guard",center+Vector2(0,5),15,GOLD)
+			if tale and game.options.quiet: ward(center)
+			else:
+				band(center,78,24,NIGHT,10)
+				words("Guard",center+Vector2(0,5),15,GOLD)
 		if enemy.stagger>0: star(xy+Vector2(0,18),10,GOLD)
 		if enemy.chord and game.chapter>=2:
 			var pair = xy+Vector2(length*.5+33,-17)
@@ -521,7 +533,7 @@ func combat():
 			diamond(end,6,Color(Map.COLORS[enemy.mark]))
 		if enemy==game.battle.aim and not enemy.guarded():
 			diamond(xy-Vector2(0,18),7,GOLD)
-		if game.chapter>=1:
+		if game.chapter>=1 and (facing or not tale or not game.options.quiet):
 			var icon = a-Vector2(15,0)
 			circle(icon,13,NIGHT)
 			emblem(icon,11,enemy.weak,weak)
@@ -535,20 +547,31 @@ func combat():
 			taken.append({"x":q.x,"y":q.y,"wide":68.0,"word":""})
 	for i in range(game.battle.numbers.size()-1,-1,-1): bruise(game.battle.numbers[i],taken)
 
+# A small shield: somebody is behind something.
+func ward(p):
+	poly(p,[[0,-11],[9,-7],[8,3],[0,11],[-8,3],[-9,-7]],NIGHT,1.25)
+	poly(p,[[0,-11],[9,-7],[8,3],[0,11],[-8,3],[-9,-7]],GOLD)
+	poly(p,[[0,-7],[0,7],[-5,1],[-6,-4]],Color("b98240"))
+
+# How large a number or a word off a blow is.
+func print_size(number,figure):
+	if game.saga.active: return (25 if number.strong else 18) if figure else (20 if number.strong else 17)
+	return (30 if number.strong else 22) if figure else (25 if number.strong else 21)
+
 # Where a number or a word off a blow may stand. The newest keeps its place and the
 # older ones move up. Nothing is printed over anything else, no word is said twice
-# in one spot and three words are plenty: whatever has no room is dropped for good.
+# in one spot and two words are plenty: whatever has no room is dropped for good.
 func berth(number,taken):
 	if number.has("lost") or game.camera.is_position_behind(number.pos): return null
 	var spot = game.camera.unproject_position(number.pos)
 	# A tall champion must not print its bruises over its own name.
 	if game.saga.boss and spot.x>400 and spot.x<880: spot.y = maxf(spot.y,190)
 	var figure = number.text.left(1).is_valid_int()
-	var px = (30 if number.strong else 22) if figure else (25 if number.strong else 21)
+	var px = print_size(number,figure)
 	var wide = measure(number.text,px)*.5
 	if not figure:
 		var words = taken.filter(func(r): return r.word!="")
-		if words.size()>=3 or words.any(func(r): return r.word==number.text and absf(r.x-spot.x)<280): number.lost = true
+		if words.size()>=(2 if number.strong else 1) or words.any(func(r): return r.word==number.text and absf(r.x-spot.x)<280): number.lost = true
 	var free = false
 	for k in 5:
 		# (A lambda keeps the value it was born with, so it is made afresh for each row.)
@@ -568,7 +591,7 @@ func bruise(number,taken):
 	var spot = berth(number,taken)
 	if spot==null: return
 	var figure = number.text.left(1).is_valid_int()
-	var px = (30 if number.strong else 22) if figure else (25 if number.strong else 21)
+	var px = print_size(number,figure)
 	var age = number.whole-number.life
 	var pop = 1.0+.5*pow(maxf(0,1-age/.13),2) if number.strong else 1.0+.3*maxf(0,1-age/.09)
 	var fade = clampf(number.life/.22,0,1)
@@ -577,7 +600,7 @@ func bruise(number,taken):
 	elif not figure and number.strong: tint = Color("fff6dc")
 	var x = -measure(number.text,px)*.5
 	draw_set_transform(spot,0,Vector2.ONE*pop)
-	draw_string_outline(bold,Vector2(x,0),say(number.text),HORIZONTAL_ALIGNMENT_LEFT,-1,px,11 if number.strong else 9,Color(NIGHT,.92*fade))
+	draw_string_outline(bold,Vector2(x,0),say(number.text),HORIZONTAL_ALIGNMENT_LEFT,-1,px,9 if number.strong else 7,Color(NIGHT,.92*fade))
 	draw_string(bold,Vector2(x,0),say(number.text),HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color(tint,fade))
 	draw_set_transform(Vector2.ZERO)
 
@@ -622,7 +645,7 @@ func _draw():
 func toast():
 	var lift = 26 if game.saga.active else 0 # Clears the marker above the element wheel.
 	var w = measure(game.message,19)+72
-	var x = maxf(640,306+w*.5) if game.saga.active else 640.0 # and the friend who is waiting on the left.
+	var x = 640.0
 	# In a champion's ring the hero stands low and the champion high, so news
 	# keeps to the side, under whatever a friend is saying.
 	if game.saga.active and is_instance_valid(game.saga.boss) and game.mode=="play":

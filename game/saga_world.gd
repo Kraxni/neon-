@@ -52,7 +52,7 @@ func rnd(lo,hi): return game.island.rnd(lo,hi)
 
 # Sculpted props: loose ones are batched, moving ones hang from a node.
 func put(piece,p,size=Vector3.ONE,tint="ffffff",yaw=0.0):
-	kit.add("Prop"+piece,p,size,tint,40,Vector3(0,yaw,0))
+	kit.add("Prop"+piece,p,size,tint,kit.TREAD if piece=="Tile" else 40,Vector3(0,yaw,0))
 
 func fix(parent,piece,p=Vector3.ZERO,k=1.0,tint="ffffff",rot=Vector3.ZERO):
 	var n = kit.part(parent,"Prop"+piece,p,Vector3.ONE*k,"ffffff",40,rot)
@@ -82,7 +82,7 @@ func island(x,y,z,r,opts={}):
 	var plat = record(p,Vector2(r,r),"disc",{"solid":true,"thick":5.0})
 	plat.merge(opts,true)
 	var shape = "Ring" if opts.get("ring",false) else ("IsleS" if r<5 else "IsleM")
-	kit.add(land+shape,p,Vector3(r,r*.92,r),"ffffff",40,Vector3(0,int(absf(z))%12*TAU/12,0))
+	kit.add(land+shape,p,Vector3(r,r*.92,r),"ffffff",kit.TREAD if shape=="Ring" else 40,Vector3(0,int(absf(z))%12*TAU/12,0))
 	return plat
 
 func slab(x,y,z,w,d,opts={}):
@@ -182,7 +182,7 @@ func arena(id,x,y,z,r,waves,rank,opts={}):
 	var p = O+Vector3(x,y,z)
 	if opts.has("deck"):
 		record(p,Vector2(r,r),"disc",{"solid":true,"thick":5.0,"deck":true})
-		kit.add(opts.deck,p,Vector3.ONE*(r+.5),"ffffff",40)
+		kit.add(opts.deck,p,Vector3.ONE*(r+.5),"ffffff",kit.TREAD)
 	else: island(x,y,z,r,{"ring":true})
 	for j in (0 if opts.has("deck") else 10):
 		var d = Vector3.RIGHT.rotated(Vector3.UP,j*TAU/10)

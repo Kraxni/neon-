@@ -13,6 +13,9 @@ uniform sampler2D picture : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float depth = 1.0;
 uniform float swell = 0.0;
 uniform float key_gain = 1.0;
+// Ground that is fought on: how far it steps back, and the tone it settles to.
+uniform float tread = 0.0;
+uniform vec3 calm : source_color = vec3(.5);
 instance uniform float veil = 0.0;
 instance uniform vec4 wash : source_color = vec4(1.0);
 instance uniform float flash = 0.0;
@@ -53,7 +56,8 @@ void vertex() {
 		float reach = max(-foot.z/max(.1,view_arm-.2),length(foot.xy+vec2(0.0,1.0))/2.2);
 		VERTEX.y *= mix(.06,1.0,smoothstep(.85,1.15,reach));
 	}
-	haze = smoothstep(26.0,150.0,distance(CAMERA_POSITION_WORLD,world));
+	haze = smoothstep(17.0,104.0,distance(CAMERA_POSITION_WORLD,world));
+	haze = pow(haze,.86);
 }
 
 void fragment() {
@@ -87,7 +91,9 @@ void fragment() {
 	float glow = 1.0-dye.a;
 	// Surface character, laid on from three sides and fading with distance.
 	// People are smooth: only a trace of what they are made of.
+	float flat_ = tread*smoothstep(.5,.85,(INV_VIEW_MATRIX*vec4(n,0.0)).y);
 	float near = 1.0-smoothstep(scenery ? 14.0 : 9.0,scenery ? 30.0 : 20.0,-VERTEX.z);
+	near *= 1.0-.62*flat_;
 	near *= story_relief*(scenery ? 1.0 : (kind==1 || kind==4 ? .07 : (kind==3 ? .12 : .22)))*(1.0-wet);
 	vec3 px = dFdx(local);
 	vec3 py = dFdy(local);
@@ -107,6 +113,12 @@ void fragment() {
 		// Broad brush: sunny patches and cool ones, the way a meadow is painted.
 		float patch_ = noise(world*.42+3.0);
 		col *= mix(vec3(.80,.94,1.12),vec3(1.16,1.12,.92),smoothstep(.28,.72,patch_));
+	}
+	// The floor of a fight is a stage: whoever stands on it has the colour.
+	if (flat_>.0) {
+		vec3 tone = pow(calm,vec3(1.95));
+		vec3 grey = vec3(dot(col,vec3(.3,.55,.15)));
+		col = mix(col,mix(mix(grey,col,.62),tone,.46)*.90,flat_);
 	}
 	vec3 up = (INV_VIEW_MATRIX*vec4(n,0.0)).xyz;
 	// Outlines follow the shape, not the grain, or rough ground would sparkle.

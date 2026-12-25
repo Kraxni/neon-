@@ -7,6 +7,8 @@ const PAINT = preload("res://art/isles.gdshader")
 const FOLIAGE = preload("res://art/foliage.gdshader")
 const LIBRARIES = [preload("res://art/isle_meshes.glb"),preload("res://art/husk_meshes.glb"),preload("res://art/west_meshes.glb"),preload("res://art/crossings.glb"),preload("res://art/tidevault.glb")]
 const CLAY = 40
+# The same clay underfoot, kept quieter than whoever fights on it.
+const TREAD = 41
 const LIT = 1
 const TURF = 2
 const LEAF = 3
@@ -66,12 +68,13 @@ func node(parent, p = Vector3.ZERO):
 
 func material(tint, mode):
 	var key = str(tint,"/",mode)
-	if not materials.has(key) and mode==CLAY:
+	if not materials.has(key) and mode in [CLAY,TREAD]:
 		var clay = ShaderMaterial.new()
 		clay.shader = preload("res://art/clay.gdshader")
 		clay.set_shader_parameter("scenery",true)
 		clay.set_shader_parameter("surfaces",preload("res://art/surfaces.png"))
 		clay.set_shader_parameter("swell",.035)
+		if mode==TREAD: clay.set_shader_parameter("tread",1.0)
 		materials[key] = clay
 	if not materials.has(key):
 		var mat = ShaderMaterial.new()
@@ -122,8 +125,8 @@ func flush(parent, distant = false):
 		n.multimesh = mm
 		n.material_override = material("ffffff",batch[1])
 		if not distant:
-			n.visibility_range_end = 37 if batch[1] in [LEAF,8,9] or batch[0]=="pebble" else (130 if batch[1]==CLAY else 76)
-		if distant or (batch[1]>=27 and batch[1]!=CLAY) or batch[1] in [LIT,LEAF,FALL,SPARK,8,9,19,20,21,22,24] or batch[0] in ["pebble","PathStone"]:
+			n.visibility_range_end = 37 if batch[1] in [LEAF,8,9] or batch[0]=="pebble" else (130 if batch[1] in [CLAY,TREAD] else 76)
+		if distant or (batch[1]>=27 and not batch[1] in [CLAY,TREAD]) or batch[1] in [LIT,LEAF,FALL,SPARK,8,9,19,20,21,22,24] or batch[0] in ["pebble","PathStone"]:
 			n.cast_shadow = 0
 	batches.clear()
 
