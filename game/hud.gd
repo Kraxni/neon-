@@ -520,26 +520,51 @@ func combat():
 			circle(icon,13,NIGHT)
 			emblem(icon,11,enemy.weak,weak)
 	var taken = []
+	# The prompt over a dazed foe matters more than any number.
+	var ripe = game.battle.brawl.ripe() if game.saga.active else null
+	if ripe:
+		var over = ripe.position+Vector3.UP*(ripe.body.position.y+1.1)
+		if not game.camera.is_position_behind(over):
+			var q = game.camera.unproject_position(over)-Vector2(0,52)
+			taken.append({"x":q.x,"y":q.y,"wide":68.0,"word":""})
 	for i in range(game.battle.numbers.size()-1,-1,-1): bruise(game.battle.numbers[i],taken)
 
-# A number or a word off a blow: it lands large, settles, and thins out as it
-# goes. Newer ones keep their place and push the older ones up.
-func bruise(number,taken):
-	if game.camera.is_position_behind(number.pos): return
-	if not number.has("whole") or number.life>number.whole: number.whole = maxf(number.life,.3)
+# Where a number or a word off a blow may stand. The newest keeps its place and the
+# older ones move up. Nothing is printed over anything else, no word is said twice
+# in one spot and three words are plenty: whatever has no room is dropped for good.
+func berth(number,taken):
+	if number.has("lost") or game.camera.is_position_behind(number.pos): return null
 	var spot = game.camera.unproject_position(number.pos)
 	# A tall champion must not print its bruises over its own name.
 	if game.saga.boss and spot.x>400 and spot.x<880: spot.y = maxf(spot.y,190)
 	var figure = number.text.left(1).is_valid_int()
 	var px = (30 if number.strong else 22) if figure else (25 if number.strong else 21)
 	var wide = measure(number.text,px)*.5
-	for k in 4:
-		var hit = taken.filter(func(r): return absf(r.x-spot.x)<r.z+wide and absf(r.y-spot.y)<25)
-		if hit.is_empty(): break
-		spot.y = hit[0].y-26
-	taken.append(Vector3(spot.x,spot.y,wide))
+	if not figure:
+		var words = taken.filter(func(r): return r.word!="")
+		if words.size()>=3 or words.any(func(r): return r.word==number.text and absf(r.x-spot.x)<280): number.lost = true
+	var free = false
+	for k in 5:
+		# (A lambda keeps the value it was born with, so it is made afresh for each row.)
+		var hit = taken.filter(func(r): return absf(r.x-spot.x)<r.wide+wide+6 and absf(r.y-spot.y)<29)
+		free = hit.is_empty()
+		if free: break
+		spot.y = hit.map(func(r): return r.y).min()-30
+	if number.has("lost") or not free:
+		number.lost = true
+		return null
+	taken.append({"x":spot.x,"y":spot.y,"wide":wide,"word":"" if figure else number.text})
+	return spot
+
+# It lands large, settles, and thins out as it goes.
+func bruise(number,taken):
+	if not number.has("whole") or number.life>number.whole: number.whole = maxf(number.life,.3)
+	var spot = berth(number,taken)
+	if spot==null: return
+	var figure = number.text.left(1).is_valid_int()
+	var px = (30 if number.strong else 22) if figure else (25 if number.strong else 21)
 	var age = number.whole-number.life
-	var pop = 1.0+.75*pow(maxf(0,1-age/.13),2) if number.strong else 1.0+.3*maxf(0,1-age/.09)
+	var pop = 1.0+.5*pow(maxf(0,1-age/.13),2) if number.strong else 1.0+.3*maxf(0,1-age/.09)
 	var fade = clampf(number.life/.22,0,1)
 	var tint = GOLD if number.strong else PEARL
 	if figure and number.has("school") and number.strong: tint = Color(Map.COLORS[number.school]).lerp(PAPER,.55)

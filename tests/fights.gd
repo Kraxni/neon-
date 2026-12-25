@@ -76,10 +76,84 @@ func run():
 	champions()
 	direction()
 	residents()
+	floating()
+	manners()
+	price()
 	print("%d fight checks, %d failed"%[checks,failed])
 	g.free()
 	DirAccess.remove_absolute(PATH)
 	quit(1 if failed else 0)
+
+# Four enemies round somebody who stands still: they speak one after the other.
+func manners():
+	for mix in [[1,8,9,8],[13,9,1,14],[16,18,8,5]]:
+		ring()
+		g.saga.turns.reset()
+		var all = []
+		for i in 4: all.append(foe(mix[i],sin(i*TAU/4)*5,cos(i*TAU/4)*5))
+		for f in all:
+			f.timer = .1
+			f.hp = 9999
+			f.maximum = 9999
+		var before = g.saga.turns.spoken
+		var most = 0
+		var spoke = {}
+		for i in 60*24:
+			g.health = 5
+			g.invincible = 0
+			g.saga.wave_delay = 9
+			ticks(1)
+			var now = all.filter(func(f): return is_instance_valid(f) and g.saga.turns.speaking(f))
+			most = maxi(most,now.size())
+			for f in now: spoke[f.role] = true
+		check(most==1,"only one of %s attacks at a time (%d)"%[mix,most])
+		check(g.saga.turns.spoken-before>=5,"%s still keep the pressure up (%d)"%[mix,g.saga.turns.spoken-before])
+		check(spoke.size()>=2,"%s take turns (%d kinds)"%[mix,spoke.size()])
+
+# What a mistake costs, and what it does not give back.
+func price():
+	for level in 3:
+		g.options.level = level
+		ring()
+		var brute = foe(8,0,-3)
+		g.health = 5
+		g.invincible = 0
+		g.hurt_player(brute.position,brute)
+		var lost = 5-g.health
+		check(lost==([1,2,2][level] if brute.heavy_blow() else 1),"difficulty %d: a blow from the brute takes %d"%[level,lost])
+		# On its own from here: a second blow would end the fight.
+		g.battle.clear()
+		var left = g.health
+		for i in 60*6:
+			g.saga.wave_delay = 9
+			ticks(1)
+		check(g.health<=left,"difficulty %d: hearts do not come back by waiting"%level)
+	g.options.level = 1
+
+# Words off a blow never pile up, however much happens in the same place.
+func floating():
+	ring()
+	var ahead = -g.camera.global_basis.z
+	var p = g.camera.global_position+ahead*8
+	g.battle.numbers.clear()
+	for t in ["Bloom","Dazed","Folded","48!","Dazed","Parry","120!","Full stop","30","Dazed","Found you"]: g.battle.numbers.append({"pos":p,"text":t,"life":.8,"strong":true})
+	for pass_ in 2:
+		var taken = []
+		for i in range(g.battle.numbers.size()-1,-1,-1): g.hud.berth(g.battle.numbers[i],taken)
+		var clash = 0
+		for i in taken.size():
+			for j in i: if absf(taken[i].x-taken[j].x)<taken[i].wide+taken[j].wide and absf(taken[i].y-taken[j].y)<25: clash += 1
+		var said = taken.map(func(r): return r.word).filter(func(w): return w!="")
+		check(clash==0,"nothing is printed over anything else")
+		check(said.size()<=3 and said.size()>0 and said[0]=="Found you","three words at most, the newest first")
+		check(said.count("Dazed")<=1,"no word is said twice in one spot")
+		check(taken.size()>said.size(),"the numbers still show")
+	g.battle.numbers.append({"pos":p+g.camera.global_basis.x*2,"text":"Dazed","life":.8,"strong":true})
+	g.battle.numbers = g.battle.numbers.filter(func(n): return n.has("lost"))
+	var late = []
+	for n in g.battle.numbers: g.hud.berth(n,late)
+	check(late.is_empty(),"what was dropped does not come back")
+	g.battle.numbers.clear()
 
 # One idea each, and the trick that beats it.
 func residents():

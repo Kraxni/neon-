@@ -43,6 +43,7 @@ func setup(actor,title):
 		rests[String(n.name)] = n.position
 		if n is MeshInstance3D:
 			n.material_override = Cast.skin()
+			n.lod_bias = Cast.DETAIL
 			skins.append(n)
 	sinew.wear("boss_"+who,joints)
 

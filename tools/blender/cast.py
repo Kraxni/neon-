@@ -270,15 +270,15 @@ def tock():
     wood=lambda p,n:mix(mix('8c4a2c','c9804a',.5+.5*sin(p.y*17+2.2*sin(p.x*5+p.z*3))*.35+.2),'eeb074',max(0,n.y)*.4)
     m.add('body',Sketch().lathe([(0,.14),(.24,.16),(.44,.32),(.52,.58),(.5,.84),(.38,1.08),(.22,1.2),(0,1.24)],squash=.92,seg=48),wood)
     m.add('body',Sketch().torus((0,.3,0),.45,.035,squash=(1,.92)).torus((0,1.06,0),.4,.035,squash=(1,.92)),'ffc85e')
-    m.add('body',Sketch().lathe([(0,0),(.34,0),(.34,.05),(0,.06)],(0,.7,.42),(pi/2,0,0)),'fff6df',ao=.4)
-    m.add('body',Sketch().torus((0,.7,.45),.35,.045,(pi/2,0,0)),gilt())
+    m.add('body',Sketch().lathe([(0,0),(.34,0),(.34,.05),(0,.06)],(0,.7,.44),(pi/2,0,0),seg=48),'fff6df',ao=.4)
+    m.add('body',Sketch().torus((0,.7,.462),.35,.045,(pi/2,0,0),seg=48),gilt())
     t=Sketch()
     for j in range(12):
-        a=tau*j/12; t.box((.27*sin(a),.7+.27*cos(a),.485),(.022,.065 if j%3 else .1,.02),(0,0,-a))
+        a=tau*j/12; t.box((.27*sin(a),.7+.27*cos(a),.503),(.022,.065 if j%3 else .1,.02),(0,0,-a))
     m.add('body',t,'5b3045',ao=0)
     for n,l,w in(('hand_h',.17,.05),('hand_m',.25,.034)):
-        m.pivot(n,'body',(0,.7,.5)); m.add(n,Sketch().plate([(-w,0),(0,-.04),(w,0),(w*.5,l*.6),(0,l),(-w*.5,l*.6)],.02,(0,.7,.5)),'3b2348',ao=0)
-    m.add('body',Sketch().ball((0,.7,.515),.06,seg=10),'e8505b',ao=0)
+        m.pivot(n,'body',(0,.7,.516)); m.add(n,Sketch().plate([(-w,0),(0,-.04),(w,0),(w*.5,l*.6),(0,l),(-w*.5,l*.6)],.02,(0,.7,.516)),'3b2348',ao=0)
+    m.add('body',Sketch().ball((0,.7,.53),.06,seg=14),'e8505b',ao=0)
     m.pivot('key','body',(0,.8,-.5))
     k=Sketch().tube([(0,.8,-.42,.06),(0,.8,-.72,.055)],10)
     for sg in(-1,1): k.torus((.17*sg,.8,-.76),.14,.045,(pi/2,0,0))
@@ -299,9 +299,16 @@ def tock():
         for r in range(4):
             for c_ in range(5):
                 q=h+Vector((sg*(.09+.13*r),.545-.105*r,-.36+.18*c_+(.09 if r%2 else 0)-.045))
-                m.add('head',Sketch().box(q,(.19,.045,.19),(0,0,-.69*sg)),mix('6b2f49','a84c5c',(r*3+c_*5)%4/3),bevel=.014,ao=.7)
-    m.add('head',Sketch().tube([(0,h.y+.6,-.42,.045),(0,h.y+.6,.42,.045)],8).ball((0,h.y+.6,.44),.12).ball((0,h.y+.6,-.44),.12),'ffc85e')
-    m.add('head',Sketch().box(h+Vector((.26,.6,-.12)),(.13,.28,.13)),'8a5548',bevel=.02)
+                m.add('head',Sketch().box(q,(.19,.06,.19),(0,0,-.69*sg)),mix('7d2f4c','c4566a',(r*3+c_*5)%4/3),bevel=.018,ao=.7)
+    m.add('head',Sketch().tube([(0,h.y+.6,-.42,.045),(0,h.y+.6,.42,.045)],8).ball((0,h.y+.6,.44),.12,seg=16).ball((0,h.y+.6,-.44),.12,seg=16),'ffc85e')
+    # A proper gable under it: planks, a trimmed edge and a small lit window.
+    for k in range(7):
+        x0,x1=-.46+k*.92/7+.004,-.46+(k+1)*.92/7-.004; top=lambda x:.53-abs(x)*.34/.46
+        pts=[(x0,.17),(x1,.17),(x1,max(.18,top(x1)))]+([(0,.53)] if x0<0<x1 else [])+[(x0,max(.18,top(x0)))]
+        m.add('head',Sketch().plate(pts,.64,h+Vector((0,0,.01))),mix('9a5429','c67f47',(k*3)%5/4),bevel=.007,kind='matte',ao=.6)
+    for sg in(-1,1): m.add('head',Sketch().tube([(0,h.y+.565,.40,.034),(.27*sg,h.y+.345,.40,.034),(.55*sg,h.y+.118,.40,.032)],10),'f6c56b')
+    m.add('head',Sketch().ball(h+Vector((0,.395,.335)),(.115,.115,.03),seg=20),'ffe9a0',glow=.75,ao=0); m.add('head',Sketch().torus(h+Vector((0,.395,.335)),.062,.016,(pi/2,0,0),seg=24,sides=8),gilt())
+    m.add('head',Sketch().box(h+Vector((.27,.50,-.12)),(.14,.40,.14)),'9c5a48',bevel=.02); m.add('head',Sketch().box(h+Vector((.27,.71,-.12)),(.18,.05,.18)),'c4776a',bevel=.018)
     for sg in(-1,1):
         m.add('head',Sketch().torus(h+Vector((.21*sg,.03,.36)),.2,.036,(pi/2,.12*sg,0)),gilt())
     m.add('head',Sketch().tube([(-.05,h.y+.07,.44,.022),(.05,h.y+.07,.44,.022)],8),'ffc85e')

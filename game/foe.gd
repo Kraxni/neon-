@@ -96,6 +96,7 @@ func build(world,index,type,element,p):
 		if n is MeshInstance3D:
 			var held = n.mesh.surface_get_material(0)
 			n.material_override = Cast.painted(held.albedo_texture) if held is BaseMaterial3D and held.albedo_texture else Cast.skin()
+			n.lod_bias = Cast.DETAIL
 	ringed = kit.part(self,"thread",Vector3.UP*.12,Vector3(1.2,1,1.2)*(radius+.35),Map.COLORS[element],1)
 	if role!=4:
 		for id in ["arm_l","arm_r"]:

@@ -127,6 +127,11 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/gaps.gd` | The hidden course in each hour and the lost things |
 | `game/outing.gd`, `game/wagers.gd` | Going back in: time trials with a ghost, wagers and the champions’ round; terms, medal times and coats |
 | `game/notice_board.gd` | The board, the coat hooks, the clock over an outing and its closing page |
+| `game/small_hours.gd` | The Small Hours: the rounds of a night, the deck they are drawn from and the favours |
+| `game/album.gd` | The album: everybody met and beaten, on a turntable |
+| `game/darkroom.gd`, `art/darkroom.gdshader` | The photo mode: camera, poses, borders and papers |
+| `game/turns.gd` | Whose move it is in a ring: one attacker at a time, and the quiet after a blow |
+| `game/score_sheet.gd` | A champion’s phrase as a row of signs under its name |
 | `game/moments.gd` | The charts, words and numbers of the fourteen big moments |
 | `game/ride.gd` | Slides, rails and falls along a curve |
 | `game/pursuit.gd` | Chases, with a front that eats the platforms behind you |
@@ -143,7 +148,7 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/resident.gd` | The seven enemies that belong to one hour each |
 | `game/stagecraft.gd` | What each champion's ring does: clock hands, book, traffic, crossed out days |
 | `game/story_sound.gd` | Score layers and spoken syllables, `audio/story` |
-| `tools/blender/` | `cast`, `husks`, `bosses`, `arms`, `lands`, `props` and `pages`, all built on `forge.py` (Blender 5.3 Python module) |
+| `tools/blender/` | `cast`, `husks`, `bosses`, `arms`, `lands`, `flora`, `props`, `rides` and `pages`, all built on `forge.py` (Blender 5.3 Python module) |
 
 A jump clears about 4.2 m and rises 1.5 m. The second Wind jump roughly doubles the rise. Story arenas register in `Map.arenas` from index `STORY_BASE`, so enemies, warnings and guardian patterns work there unchanged. Champion stamina and phrases are in `saga.BOSSES`.
 
@@ -154,6 +159,16 @@ A stroke pressed as the last one ends lands On the dot for ×1.3. Every blow gli
 Enemies between the lens and the spirit now thin out through the `veil` instance uniform. Their attack warnings stay solid.
 
 Story meshes keep painted sRGB with baked occlusion in vertex colour, one minus glow in alpha and a material number in UV.x. `art/clay.gdshader` reads all three.
+
+Godot thins a mesh out as it gets smaller on screen, which makes eyes ragged. `Cast.DETAIL` is the `lod_bias` that keeps every figure whole at talking distance.
+
+### Taking turns
+
+In a story ring one enemy attacks at a time. `turns.gd` hands out the word: a foe asks, winds up, strikes and gives it back, then owes a rest. `crowd`, `rest` and the other keys in `options.TERMS` set how much of a wave stands on the floor and how long the quiet lasts for each difficulty. A champion reads its moves from the phrases in `saga.BOSSES`; the last beat of each phrase is always the opening. Numbers and words off a blow go through `hud.berth()`, which never prints one over another. `tests/fights.gd` holds these rules and what a mistake costs; `tests/rings.gd` checks that a red mark on the floor is where the blow lands.
+
+### Going back
+
+Wagers, trials, encores and the Small Hours are all an `Outing`: a card of terms laid over an ordinary hour, with nothing written to the story. A night is drawn from `DECK` in `small_hours.gd` with a seed. `tests/night.gd` plays nights and encores through, reads every album page and develops photographs.
 
 ### What nobody says
 

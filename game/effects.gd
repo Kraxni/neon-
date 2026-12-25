@@ -15,6 +15,7 @@ var palette
 var last_height = 0.0
 var last_forge = -1.0
 var last_band = -1.0
+const PETAL = Vector3(.024,.09,.145)
 const HAZE = ["ffddbe","a3fff6","ffd5db","ffd38a","fea992","fffac3"]
 const HIGH = ["286cc8","175aab","755ec8","695ac6","3d2463","2684ce"]
 const AMBIENCE = ["bac3ff","b3dcfa","e4c8f6","d8cbff","a098f2","ffdfde"]
@@ -62,7 +63,7 @@ func setup(world):
 	ripple=game.kit.part(game.player,"line",Vector3.UP*.117,Vector3.ONE,"ffca65",1)
 	palette=game.island.environment.sky.sky_material
 	for j in 32:
-		var n=game.kit.part(self,"pebble",Vector3.ZERO,Vector3(.024,.09,.145),["ffbd96","ff91a6","ffcc68","fff0a6"][j%4],1)
+		var n=game.kit.part(self,"pebble",Vector3.ZERO,PETAL,["ffbd96","ff91a6","ffcc68","fff0a6"][j%4],1)
 		fireflies.append(n)
 	for j in 3:
 		var ring=game.kit.part(self,"line",Vector3.ZERO,Vector3.ONE,Map.GOLD,1)
@@ -131,12 +132,16 @@ func tick(dt):
 			game.burst(n.position,Map.GOLD,12,1.85)
 			n.queue_free()
 			notes.remove_at(j)
+	# A petal right in front of the lens would cover a whole face, so it thins out before it gets there.
+	var lens = get_viewport().get_camera_3d()
 	for j in fireflies.size():
 		var n=fireflies[j]
 		var life=fposmod(time*.16+j*.0317,1.0)
 		n.position=center+Vector3(sin(j*2.48)*9+sin(life*5)+life*5-2,6.6-6.4*life,cos(j*5.42)*8.7)
 		n.rotation=Vector3(time*2+j,time*1.56+j*5,time+j)
-		n.visible=not game.low
+		var near = smoothstep(2.0,4.5,n.global_position.distance_to(lens.global_position)) if lens else 1.0
+		n.scale=PETAL*maxf(.001,near*minf(1,minf(life,1-life)*9))
+		n.visible=not game.low and near>0
 	if game.saga.active:
 		game.saga.paint_sky(self)
 		return

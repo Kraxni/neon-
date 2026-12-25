@@ -25,6 +25,9 @@ var kit
 var game
 static var skins = {}
 
+# Godot thins a mesh out as it gets smaller on screen, and eyes go ragged first. Figures keep their detail for longer.
+const DETAIL = 6.0
+
 static func skin(scenery=false):
 	if not skins.has(scenery):
 		var mat = ShaderMaterial.new()
@@ -88,6 +91,7 @@ class Figure extends Node3D:
 			rest[key] = n.position
 			if n is MeshInstance3D:
 				n.material_override = load("res://game/saga_cast.gd").skin()
+				n.lod_bias = load("res://game/saga_cast.gd").DETAIL
 				meshes.append(n)
 				if key.begins_with("mouth_"): mouths[key.trim_prefix("mouth_")] = n
 		body = joints.body
