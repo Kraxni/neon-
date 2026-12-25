@@ -451,9 +451,9 @@ func decorate(plat):
 		if not free: continue
 		if rim:
 			# Arena fighters need the floor, so its scenery floats beside it.
-			kit.add(land+"IsleS",q-Vector3.UP*.12,Vector3(1.35,1.5,1.35),"ffffff",40,Vector3(0,j*1.7,0))
+			kit.add(land+"IsleF",q-Vector3.UP*.12,Vector3(1.35,1.5,1.35),"ffffff",40,Vector3(0,j*1.7,0))
 		else: block(q,.7,2.2,.7,"")
-		var pick = (j+int(absf(plat.p.z)))%4
+		var pick = (j*5+int(absf(plat.p.z)))%6
 		kit.add(land+"Decor%d"%pick,q,Vector3.ONE*rnd(.95,1.15),"ffffff",40,Vector3(0,atan2(-d.x,-d.z)+rnd(-.3,.3),0))
 
 func scenery():
@@ -471,9 +471,9 @@ func scenery():
 			if absf(plat.p.z-O.z-z)<absf(near.p.z-O.z-z): near = plat
 		var p = Vector3(O.x+s*rnd(24,42),near.p.y+rnd(-9,9),O.z+z)
 		var r = rnd(2.5,5.5)
-		kit.add(land+"IsleM",p,Vector3(r,r*1.25,r)*1.25,"ffffff",40,Vector3(0,i*.9,0))
-		kit.add(land+"Far%d"%(i%3),p,Vector3.ONE*r*.42,"ffffff",40,Vector3(0,-s*(1.05+rnd(-.2,.2)),0))
-		for k in 2: kit.add(land+"Decor%d"%((i+k)%4),p+Vector3(cos(i+k*2.4),0,sin(i+k*2.4))*r*.95,Vector3.ONE*rnd(1.0,1.4),"ffffff",40,Vector3(0,i+k,0))
+		kit.add(land+"IsleF",p,Vector3(r,r*1.25,r)*1.25,"ffffff",40,Vector3(0,i*.9,0))
+		kit.add(land+"Far%d"%(i%4),p,Vector3.ONE*r*.42,"ffffff",40,Vector3(0,-s*(1.05+rnd(-.2,.2)),0))
+		for k in 2: kit.add(land+"Decor%d"%((i+k*3)%6),p+Vector3(cos(i+k*2.4),0,sin(i+k*2.4))*r*.95,Vector3.ONE*rnd(1.0,1.4),"ffffff",40,Vector3(0,i+k,0))
 
 func goal(flag,x,y,z,text,hint):
 	goals.append({"flag":flag,"p":O+Vector3(x,y,z),"text":text,"hint":hint})

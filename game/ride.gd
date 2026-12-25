@@ -401,8 +401,8 @@ func dress(n):
 		"milk":
 			for k in [-1,1]:
 				var p = f.origin+f.basis.x*k*rng.randf_range(9.5,13)-Vector3.UP*rng.randf_range(2,6)
-				if (i+k)%2==0: kit.add(land+"IsleS",p,Vector3(3.2,3.6,3.2),"ffffff",40,Vector3(0,i,0))
-				kit.add(land+"Decor%d"%posmod(i*2+k,4),p,Vector3.ONE*2.0,"ffffff",40,Vector3(0,i*1.3,0))
+				if (i+k)%2==0: kit.add(land+"IsleF",p,Vector3(3.2,3.6,3.2),"ffffff",40,Vector3(0,i,0))
+				kit.add(land+"Decor%d"%posmod(i*2+k,6),p,Vector3.ONE*2.0,"ffffff",40,Vector3(0,i*1.3,0))
 			# The gutter is held up by spoons, naturally.
 			for k in [-1,1]: kit.add("RideSpoon",frame(from+4).origin+frame(from+4).basis.x*k*2.2-Vector3.UP*3.6,Vector3(1.4,1.4,1.4),"ffffff",40,Vector3(0,0,PI*.5+.3*k))
 		"cogs":
@@ -414,7 +414,7 @@ func dress(n):
 				var p = f.origin+f.basis.x*k*rng.randf_range(8,12)+Vector3.UP*rng.randf_range(-5,1.5)
 				var big = rng.randf_range(2.6,4.6)
 				turning_cog(n,p,big,k*(1 if i%2 else -1)*1.6/big)
-				kit.add(land+"Decor%d"%posmod(i*3+k,4),f.origin+f.basis.x*k*15-Vector3.UP*4,Vector3.ONE*2.2,"ffffff",40,Vector3(0,i,0))
+				kit.add(land+"Decor%d"%posmod(i*3+k,6),f.origin+f.basis.x*k*15-Vector3.UP*4,Vector3.ONE*2.2,"ffffff",40,Vector3(0,i,0))
 		"stars":
 			for k in 6:
 				var g = frame(from+k*4.0)
@@ -422,11 +422,11 @@ func dress(n):
 				if k%3==0:
 					for c in 3: kit.add("needle",g.origin+g.basis.x*column(c,3)-g.basis.y*1.6,Vector3(.3,2.0,.3),"ffd98a",1,Vector3(PI,0,0))
 			for k in [-1,1]:
-				kit.add(land+"Decor%d"%posmod(i+k,4),f.origin+f.basis.x*k*rng.randf_range(8,11)-Vector3.UP*2,Vector3.ONE*1.8,"ffffff",40,Vector3(0,i,0))
+				kit.add(land+"Decor%d"%posmod(i+k,6),f.origin+f.basis.x*k*rng.randf_range(8,11)-Vector3.UP*2,Vector3.ONE*1.8,"ffffff",40,Vector3(0,i,0))
 				for m in 5: kit.add("crystal" if kit.meshes.has("crystal") else "bud",f.origin+f.basis.x*k*rng.randf_range(7,20)+Vector3(0,rng.randf_range(-7,10),rng.randf_range(-12,12)),Vector3.ONE*rng.randf_range(.12,.3),"fff2c0",1)
 		"ink":
 			for k in [-1,1]:
-				kit.add(land+"Decor%d"%posmod(i*2+k,4),f.origin+f.basis.x*k*rng.randf_range(8,11)-Vector3.UP*2,Vector3.ONE*2.0,"ffffff",40,Vector3(0,i*1.7,0))
+				kit.add(land+"Decor%d"%posmod(i*2+k,6),f.origin+f.basis.x*k*rng.randf_range(8,11)-Vector3.UP*2,Vector3.ONE*2.0,"ffffff",40,Vector3(0,i*1.7,0))
 				if i%2==0: kit.add("RideQuill",f.origin+f.basis.x*k*13+Vector3.UP*2,Vector3.ONE*2.6,"ffffff",40,Vector3(.2,i,.3*k))
 		"dream":
 			# A well of shelves, somebody's whole life of reading.

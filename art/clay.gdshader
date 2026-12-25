@@ -61,7 +61,8 @@ void fragment() {
 		float dist = -VERTEX.z;
 		if (max(dist/(view_arm-.42),length(VERTEX.xy+vec2(0.,1.))/1.73)<.97+grain*.03) discard;
 	}
-	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	// Leaves are lit like the ground they grow on, whichever side shows.
+	vec3 n = FRONT_FACING || kind==7 ? NORMAL : -NORMAL;
 	vec3 plain = n;
 	// The occlusion is baked into sRGB paint, so a full decode would square it
 	// into black creases. Decode gently and keep a little body in dark dyes.

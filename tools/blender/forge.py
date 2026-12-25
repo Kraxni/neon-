@@ -47,6 +47,15 @@ class Sketch:
         s=(size,)*3 if isinstance(size,(int,float)) else size
         m=TO@Matrix.Translation(p)@turn(rot)@Matrix.Diagonal((s[0]/2,s[1]/2,s[2]/2,1))
         return self._put(lambda b: bmesh.ops.create_uvsphere(b,u_segments=seg,v_segments=max(8,seg*2//3),radius=1)['verts'],m@Matrix.Rotation(pi/2,4,'X'))
+    def sheet(self,rows):
+        # Rows of points joined into a skin; a row of one closes to a tip.
+        grid=[[self.bm.verts.new(V(p)) for p in row] for row in rows]
+        for a,b in zip(grid,grid[1:]):
+            for j in range(max(len(a),len(b))-1):
+                q=[a[min(j,len(a)-1)],a[min(j+1,len(a)-1)],b[min(j+1,len(b)-1)],b[min(j,len(b)-1)]]
+                q=[v for i,v in enumerate(q) if v not in q[:i]]
+                if len(q)>2: self.bm.faces.new(q)
+        return self
     def limb(self,pts,seg=16):
         # pts: (x,y,z,radius), swept as a chain of round cones
         for a,b in zip(pts,pts[1:]):
@@ -119,7 +128,7 @@ class Model:
         if parent is not None:
             po,pw=self.pivots[parent]; o.parent=po; o.location=V(world-pw)
         return o
-    def add(self,pivot,sketch,paint,fuse=0,smooth=0,bevel=0,sub=0,tris=0,glow=0,flat=False,name=None,ao=1.0,shade=None,kind=None):
+    def add(self,pivot,sketch,paint,fuse=0,smooth=0,bevel=0,sub=0,tris=0,glow=0,flat=False,name=None,ao=1.0,shade=None,kind=None,face=None):
         if kind is None: kind='metal' if metallic(paint) else getattr(self,'kind','matte')
         me=bpy.data.meshes.new(name or 'piece')
         bmesh.ops.recalc_face_normals(sketch.bm,faces=sketch.bm.faces)
@@ -144,6 +153,12 @@ class Model:
         ev.transform(Matrix.Translation(-V(w)))
         o.parent=pv
         for p in ev.polygons: p.use_smooth=not flat
+        if face:
+            # Thin leaves are lit like the ground or crown they grow on.
+            out=[]
+            for v in ev.vertices:
+                q=v.co+V(w); out.append(V(face(Vector((q.x,q.z,-q.y)))).normalized())
+            ev.normals_split_custom_set_from_vertices(out)
         if bevel and not flat: ev.set_sharp_from_angle(angle=.7)
         self.parts.append(dict(o=o,w=w,paint=paint,glow=glow,ao=ao,shade=shade,pivot=pivot,name=name))
         uv=ev.uv_layers.get('UVMap') or ev.uv_layers.new(name='UVMap'); k=(KINDS.index(kind)+.5)/8

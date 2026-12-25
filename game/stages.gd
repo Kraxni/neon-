@@ -72,7 +72,7 @@ func seat(angle,reach,piece,size,drop=0.0,twist=0.0):
 		if plat.p==c: continue
 		var gap = plat.p-p
 		if Vector2(gap.x,gap.z).length()<size*1.5+maxf(plat.size.x,plat.size.y)+plat.travel.length()+absf(plat.orbit)+.8 and absf(gap.y)<9: return null
-	w.kit.add(w.land+"IsleS",p-Vector3.UP*.1,Vector3(size*1.5,size*1.7,size*1.5),"ffffff",40,Vector3(0,angle*3,0))
+	w.kit.add(w.land+"IsleF",p-Vector3.UP*.1,Vector3(size*1.5,size*1.7,size*1.5),"ffffff",40,Vector3(0,angle*3,0))
 	var yaw = angle+PI+twist
 	if piece!="": w.kit.add(w.land+piece,p,Vector3.ONE*size,"ffffff",40,Vector3(0,yaw,0))
 	return p
@@ -82,7 +82,9 @@ func crowd(list,from=.62,to=5.66,reach=3.4,drop=.4):
 	for i in list.size():
 		var t = lerpf(from,to,(i+.5)/list.size())
 		if absf(angle_difference(t,PI))<.3: continue
-		seat(t,reach+list[i][1]*1.1+.8*(i%2),list[i][0],list[i][1],drop+.5*(i%3))
+		# The far side brings different things to watch from.
+		var piece = list[i][0] if t<PI else {"Decor0":"Decor4","Decor1":"Decor5","Far0":"Far3","Far1":"Far3","Far2":"Far3"}.get(list[i][0],list[i][0])
+		seat(t,reach+list[i][1]*1.1+.8*(i%2),piece,list[i][1],drop+.5*(i%3))
 
 func turner(p,piece,size,rate,tilt=Vector3.ZERO,axis=Vector3.UP):
 	var node = w.kit.node(w,p)

@@ -55,11 +55,11 @@ func setup(world,kind_name,tag,ring,from,to,text):
 					p.y = -.5
 					piece(n,"RideLamppost",Vector3.ZERO,1.35,Vector3(0,PI if side>0 else 0.0,0))
 				2: piece(n,"RideThunder",Vector3.ZERO,rng.randf_range(2.2,4.4))
-				3: piece(n,w.land+"Far%d"%(i%3),Vector3.ZERO,rng.randf_range(1.0,1.7),Vector3(0,rng.randf()*TAU,0))
+				3: piece(n,w.land+"Far%d"%(i%4),Vector3.ZERO,rng.randf_range(1.0,1.7),Vector3(0,rng.randf()*TAU,0))
 				4: piece(n,"RideBrolly",Vector3.ZERO,rng.randf_range(1.2,2.0),Vector3(rng.randf_range(-.8,.8),0,rng.randf_range(-.8,.8)))
 				5:
-					piece(n,w.land+"IsleM",Vector3.ZERO,rng.randf_range(2.4,5.0))
-					piece(n,w.land+"Decor%d"%(i%4),Vector3.UP*.1,rng.randf_range(1.2,2.0))
+					piece(n,w.land+"IsleF",Vector3.ZERO,rng.randf_range(2.4,5.0))
+					piece(n,w.land+"Decor%d"%(i%6),Vector3.UP*.1,rng.randf_range(1.2,2.0))
 			if i%6==4: rate = rng.randf_range(-1.5,1.5)
 		else:
 			var a = i*2.399
@@ -68,7 +68,7 @@ func setup(world,kind_name,tag,ring,from,to,text):
 			if i%4<2:
 				piece(n,"RideCog",Vector3.ZERO,Vector3(1,1.5,1)*rng.randf_range(3.2,6.2),Vector3(PI/2,a,0))
 				rate = rng.randf_range(.3,.7)*(1 if i%3 else -1)
-			elif i%4==2: piece(n,w.land+"Far%d"%(i%3),Vector3.ZERO,rng.randf_range(1.0,1.6),Vector3(0,a+PI,0))
+			elif i%4==2: piece(n,w.land+"Far%d"%(i%4),Vector3.ZERO,rng.randf_range(1.0,1.6),Vector3(0,a+PI,0))
 			else: piece(n,"RideWeight",Vector3.ZERO,rng.randf_range(1.4,2.2),Vector3(0,a,0))
 		n.position = c+p
 		bits.append({"node":n,"p":p,"rate":rate})

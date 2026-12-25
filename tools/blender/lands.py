@@ -7,183 +7,310 @@ have a walkable top of radius 1 at y=0 and are scaled by the game.
 import sys, os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from forge import *
+from flora import Bed,foliage
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'../../art/story')
 B='d9566b'; BOOKS=['c94f5f','3f8f9e','dd9a3a','7a559c','7f9f55','e8d9b8']
 LOOK={
  'hub':dict(turf='b9775f',turf2='8f5548',rock='6a4a72',rock2='3f2c50',path='e8c79c',path2='c99a78',trim='6b3f5c',leaf=['d98a5e','eab56c'],glow='ffd27a'),
  '0':dict(turf='86cf9f',turf2='4fa58a',rock='a07fb0',rock2='5f4a7c',path='eec9ae',path2='d0979a',trim='d78f8b',leaf=['74c795','a6e2ae','ffd0a6'],glow='ffe0a0'),
- '1':dict(turf='b4cf4a',turf2='7da33a',rock='a8694c',rock2='6a3b38',path='d9b096',path2='b0745a',trim='c9713c',leaf=['93c247','c9d84e','e8b83c'],glow='fff0a0'),
+ '1':dict(turf='a6c653',turf2='6f9c42',rock='a8694c',rock2='6a3b38',path='d9b096',path2='b0745a',trim='c9713c',leaf=['93c247','c9d84e','e8b83c'],glow='fff0a0'),
  '2':dict(turf='86a468',turf2='557552',rock='7d5750',rock2='4a3340',path='d6b59c',path2='a07062',trim='8a4f3a',leaf=['b98b3e','8ba656','d8a94e'],glow='ffc870'),
  '3':dict(turf='5f9a90',turf2='3f7078',rock='4c5180',rock2='2c2f55',path='b4c2d6',path2='8392b4',trim='46507e',leaf=['5fa590','7f9fc8'],glow='ffe67a'),
- '4':dict(turf='54549c',turf2='3a377c',rock='3a3270',rock2='201b48',path='9d8cd4',path2='6f60b0',trim='b8874f',leaf=['7a69cc','b076cc'],glow='ffd98a'),
+ '4':dict(turf='6f6cba',turf2='4d4a98',rock='3a3270',rock2='201b48',path='9d8cd4',path2='6f60b0',trim='b8874f',leaf=['7a69cc','b076cc'],glow='ffd98a'),
  '5':dict(turf='cfc4e8',turf2='a094ca',rock='c0b4de',rock2='6d61a2',path='dcd2ef',path2='a99dd4',trim='4a4994',leaf=['fff4e2','c8b6f0'],glow='bfe0ff'),
  '6':dict(turf='c8a56a',turf2='94703f',rock='6d4a4a',rock2='3a2636',path='f2e2bd',path2='cfa566',trim='7c3040',leaf=['d9b464','a8733e'],glow='ffd98a')}
-PIECES={}; HOUR='0'; L=LOOK['0']
+PIECES={}; HOUR='0'; L=LOOK['0']; ONLY=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else []
 def piece(hour,*names):
     def wrap(fn): PIECES.setdefault(hour,[]).append((names or (fn.__name__,),fn)); return fn
     return wrap
 def nz(p,s=1.0,seed=0): return noise.noise(Vector((p[0]*s+seed*7.3,p[1]*s+seed*3.1,p[2]*s-seed*5.7)))
 def clamp(x): return max(0,min(1,x))
 R=random.Random(4)
-def isle(name,seed,arena=False,size=1.0):
+# What grows along the path in each hour, and how often it is sown.
+FLORA={
+ '0':dict(daisy=['fff3ec','ffc2c9'],heart='ffd060',tulip=['ff8f86'],n=(10,5)),
+ '1':dict(daisy=['ffe03c','fff6d0'],heart='e8742a',tulip=['ff6a3a'],n=(12,6)),
+ '2':dict(daisy=['fff0cf'],heart='e0a040',cap=['d95a4a','c98a4a'],n=(6,8)),
+ '3':dict(daisy=['bfe0ff','f4f8ff'],heart='ffe07a',tulip=['7f9cf0'],n=(9,6)),
+ '4':dict(star=['cfe4ff','ffd9f6'],cap=['6f7cf0'],n=(10,5)),
+ '6':dict(wheat=['f0c766'],tulip=['e0483a'],n=(16,6))}
+def sow(m,size,seed,lim,arena,far):
+    """Grass and flowers, thick in some places and absent in others."""
+    if HOUR in ('5','hub'): return
+    rr=random.Random(seed+90); bed=Bed(1/size,seed); area=size**1.25; fl=FLORA[HOUR]; dry=HOUR=='6'
+    lo=.965 if arena else lim+.62/size; hi=.985
+    spots=[]
+    for i in range(int((13 if not arena else 7)*area*(.4 if far else 1))):
+        a=rr.random()*tau; d=lo+(hi-lo)*rr.random()**(.45 if not arena else 1); x,z=cos(a)*d,sin(a)*d
+        # Meadows gather: noise decides where.
+        thick=nz((x*size*.42,0,z*size*.42),1.0,seed)
+        rim=d>.9
+        if thick<(-.05 if rim else .02): continue
+        spots.append((x,z)); h=(.2+.24*clamp(thick*2.2)) if rim else .13+.12*rr.random()
+        if dry: h*=1.15
+        bed.tuft(x,z,h,6 if rim else 5,.042 if not dry else .03,.1)
+    kinds=[k for k in ('daisy','tulip','star','cap','wheat') if k in fl]
+    if spots and not far:
+        for i,num in enumerate(fl['n']):
+            kind=kinds[min(i,len(kinds)-1)]
+            for g in range(int(num*(size/6.2)*(1 if not arena else .8))):
+                x,z=rr.choice(spots)
+                for q in range(3 if kind!='wheat' else 5):
+                    u=x+(rr.random()-.5)*.5/size; v=z+(rr.random()-.5)*.5/size; r=math.hypot(u,v)
+                    if r>.985 or r<lo: continue
+                    lot=kind+str(rr.randrange(len(fl[kind])))
+                    if kind=='daisy': bed.daisy(u,v,.17+.16*rr.random(),lot)
+                    elif kind=='tulip': bed.tulip(u,v,.2+.14*rr.random(),lot)
+                    elif kind=='star': bed.star(u,v,.18+.18*rr.random(),lot)
+                    elif kind=='cap': bed.cap(u,v,.1+.12*rr.random(),.15+.12*rr.random(),lot)
+                    else: bed.wheat(u,v,.42+.22*rr.random(),lot)
+    for i in range(0 if far else int(3.4*size)):
+        a=rr.random()*tau; d=(lo if not arena else .95)+(.98-lo)*rr.random(); bed.pebble(cos(a)*d,sin(a)*d,.1+.13*rr.random())
+    top=lambda p,n:mix(L['turf2'],mix(L['turf'],L['leaf'][1 if len(L['leaf'])>1 else 0],.45),clamp(p.y*size*3.1+.12))
+    paints={'grass':(top,{}),'stem':(mix(L['turf2'],L['leaf'][0],.55),{}),'heart':(fl.get('heart','ffd46a'),{'glow':.15}),'stalk':('fff2dc',dict(soft=False,kind='skin')),'spots':('fff8ea',dict(soft=False,kind='skin')),
+        'pebble':(lambda p,n:mix(L['rock2'],L['path'],clamp(.35+.6*n.y)),dict(soft=False,kind='stone'))}
+    for k in kinds:
+        for i,c in enumerate(fl[k]):
+            paints[k+str(i)]=((lambda p,n,c=c:mix(c,'fff8ee',.25*clamp(n.y))),dict(soft=False,kind='gloss',glow=.35 if HOUR=='4' else 0) if k=='cap' else {'glow':.62 if k=='star' else 0})
+    bed.plant(m,paints)
+def relics(m,seed,size,D,lip,radius):
+    """Lost things the rock grew around, half in and half out."""
+    rr=random.Random(seed*7+1); k=1/size; h=HOUR; count=max(4,int(1.0*size)); a0=rr.random()*tau
+    lit=Sketch(); warm=Sketch(); cold=Sketch(); pale=Sketch()
+    for i in range(count):
+        a=a0+tau*(i+.5*rr.random())/count; y=-lip*2-D*(.10+.34*rr.random()); r=radius(a,y)
+        c=(cos(a)*r,y,sin(a)*r); out=(0,-a+pi/2,0); z=(.75+.5*rr.random())*k*min(1.5,size/4.2); roll=rr.uniform(-.7,.7)
+        push=lambda d:(cos(a)*(r+d*k),y,sin(a)*(r+d*k))
+        if h=='1' or h=='6' and i%2: gear(warm if i%2 else cold,push(.02),z*.72,z*.3,9+i%3*2,(rr.uniform(-.3,.3),out[1],roll)); lit.ball(push(.12),(z*.3,z*.3,z*.3),seg=8)
+        elif h=='2' or h=='6':
+            q=Matrix.Rotation(0,4,'X'); w,t,d=z*1.5,z*.42,z*1.1; rot=(rr.uniform(-.25,.25),out[1],roll*.6)
+            (warm if i%2 else cold).box(push(.05),(w,t,d),rot); pale.box(push(.09),(w*.92,t*.7,d*.98),rot)
+        elif h=='0':
+            if i%2: warm.lathe([(z*.3,-z*.5),(z*.55,-z*.25),(z*.66,z*.35),(z*.56,z*.35),(z*.4,-z*.15),(0,-z*.2)],push(.1),(roll+.9,out[1],roll),seg=16); warm.torus(push(.22),z*.24,z*.06,(pi/2,out[1],roll),seg=12,sides=5)
+            else: cold.tube([(*push(-.1),z*.07),(*[q+w for q,w in zip(push(.45),(0,z*.5,0))],z*.06)],6); cold.ball([q+w for q,w in zip(push(.6),(0,z*.7,0))],(z*.5,z*.6,z*.2),(0,out[1],0),seg=10)
+        elif h=='3':
+            if i%2: cold.box(push(.05),(z*1.4,z*.9,z*.6),(rr.uniform(-.2,.2),out[1],roll*.5)); warm.box(push(.05),(z*.2,z*.95,z*.66),(0,out[1],roll*.5)); warm.box(push(.05),(z*1.0,z*.12,z*.7),(0,out[1],roll*.5))
+            else: warm.tube([(*push(-.1),z*.06),(*push(.55),z*.05)],6); lit.ball(push(.62),(z*.5,z*.62,z*.5),seg=8); warm.torus(push(.62),z*.27,z*.05,(0,out[1],0),seg=12,sides=5)
+        elif h=='4':
+            for j in range(4): b=roll+j*1.5; lit.cone([q+w for q,w in zip(push(.12),(0,.0,0))],z*(1.25-.2*j),z*.17,.0,(.9+.35*sin(b),out[1]+.5*cos(b),.6*sin(b*2)),seg=5)
+        elif h=='5': 
+            for j in range(3): pale.box(push(.02+.04*j),(z*1.1,z*1.4,z*.03),(rr.uniform(-.5,.5),out[1]+rr.uniform(-.4,.4),roll+j*.5))
+            if i%2: warm.cone(push(.2),z*2.0,z*.17,z*.17,(1.1,out[1],roll),seg=6)
+        else:
+            cold.box(push(.05),(z*1.4,z*.9,z*.6),(rr.uniform(-.2,.2),out[1],roll*.5)); warm.box(push(.05),(z*.2,z*.95,z*.66),(0,out[1],roll*.5))
+    tint={'0':('f7ded2','e8bd6a'),'1':None,'2':(BOOKS[0],BOOKS[1]),'3':('f0cf9a','8a5a4a'),'4':('8a5530','8a5530'),'5':('ffb93e','7a86b8'),'6':(BOOKS[0],'c98a4a'),'hub':('f0cf9a','4f7f9a')}[h]
+    if len(warm.bm.verts): m.add('root',warm,gilt() if h=='1' else tint[0],bevel=0,ao=.6,kind='metal' if h in '1' else ('gloss' if h=='0' else 'cloth'))
+    if len(cold.bm.verts): m.add('root',cold,gilt('8a4b2a','e8935a') if h=='1' else tint[1],ao=.6,kind='metal' if h in '106' else 'cloth')
+    if len(pale.bm.verts): m.add('root',pale,lambda p,n:mix('d8bf98','fff3d8',.5+.5*sin(p.y*size*60)),ao=.5,kind='paper')
+    if len(lit.bm.verts): m.add('root',lit,{'1':'ffb04a','3':'fff0a0','4':'a9c4ff','6':'ffd27a'}.get(h,L['glow']),glow=.75,ao=0,kind='gloss')
+def isle(name,seed,arena=False,size=1.0,far=False):
     """size: how large the finished isle is, so details keep their scale."""
-    m=Model(name); m.kind='stone'; seg=108; sk=Sketch(); bm=sk.bm; L_=L; h=HOUR
-    D=1.05 if not arena else .8; prof=[]
+    m=Model(name); m.kind='stone'; seg=64 if far else 132; sk=Sketch(); bm=sk.bm; L_=L; h=HOUR
+    D=1.05 if not arena else .8
     lip=.05/size**.3
-    top=[0,.2,.4,.55,.7,.82,.92,.985]
-    rings=[]
-    for r in top: rings.append((r,0.0,0))
-    rings+=[(1.012,-.012*2/size**.5,1),(1.02,-lip*.6,1),(1.0,-lip*1.5,2)]
-    N=22
+    top=[.2,.4,.55,.7,.82,.92,.965] if h!='hub' else [.04+.0385*i for i in range(25)]
+    if far: top=[.4,.75,.96]
+    # A soft turf cushion rolls over the edge and hangs in rounded folds.
+    rings=[(r,0.0,0) for r in top]+[(.995,-lip*.12,1),(1.014,-lip*.45,1),(1.02,-lip*.95,2),(1.008,-lip*1.45,2),(.982,-lip*1.62,2)]
+    N=10 if far else 24
     for i in range(1,N+1): rings.append((None,-lip*1.5-(D-lip*1.5)*(i/N)**1.12,3))
-    vr=[]; freq=2.1*size**.45
-    for k,(r,y,t) in enumerate(rings):
+    freq=2.1*size**.45
+    def wall(a,y):
+        d=(cos(a),sin(a)); u=(-y)/D; base=(1-u**1.7)*.93+.02
+        p=Vector((d[0]*freq,y*freq*1.6,d[1]*freq))
+        v=noise.voronoi(p+Vector((seed*3.7,0,0)))[0]; chunk=min(1,(v[1]-v[0])*2.2)
+        step=.5+.5*sin(u*17+3*nz((d[0],0,d[1]),1.4,seed))
+        rr=base*(1+.16*nz((d[0]*1.3,y*.8,d[1]*1.3),1.3,seed)+.085*chunk+.055*step*(1-u)-.05)
+        return base*(1+.02*sin(u*60)) if h=='5' else rr
+    fold=[]
+    for j in range(seg):
+        a=tau*j/seg; q=nz((cos(a)*2.4*size**.4,0,sin(a)*2.4*size**.4),1.6,seed+9); w=abs(sin(a*round(4.3*size)+4*q))
+        fold.append(.55+1.5*max(0,q+.25)*w**.6+.35*w)
+    vr=[]
+    for r,y,t in rings:
         row=[]
         for j in range(seg):
             a=tau*j/seg; d=(cos(a),sin(a))
-            if t==3:
-                u=(-y)/D
-                base=(1-u**1.7)*.93+.02
-                # Stepped strata and chunky vertical buttresses.
-                p=Vector((d[0]*freq,y*freq*1.6,d[1]*freq))
-                v=noise.voronoi(p+Vector((seed*3.7,0,0)))[0]; chunk=min(1,(v[1]-v[0])*2.2)
-                step=.5+.5*sin(u*17+3*nz((d[0],0,d[1]),1.4,seed))
-                rr=base*(1+.16*nz((d[0]*1.3,y*.8,d[1]*1.3),1.3,seed)+.075*chunk+.04*step*(1-u)-.05)
-                yy=y+.05*nz((d[0],y,d[1]),2.4,seed+3)
-                if h=='5': rr=base*(1+.02*sin(u*60))
-            elif t==0: rr=r; yy=0
-            else:
-                drip=.7+.9*abs(nz((d[0]*2.4*size**.4,0,d[1]*2.4*size**.4),1.6,seed+9))
-                rr=r+(.012*nz((d[0],0,d[1]),6,seed)); yy=y*(drip if t==2 else 1)*(1.6 if t==2 else 1)
+            if t==3: rr=wall(a,y); yy=y+.05*nz((d[0],y,d[1]),2.4,seed+3)
+            elif t==0: rr,yy=r,0
+            else: rr=r+.012*nz((d[0],0,d[1]),6,seed)+(.006*fold[j] if t==2 else 0); yy=y*(fold[j] if t==2 else 1)
             row.append(bm.verts.new(V((rr*d[0],yy,rr*d[1]))))
         vr.append(row)
     for A,Bq in zip(vr,vr[1:]):
-        for j in range(seg):
-            if A is vr[0]:
-                continue
-            bm.faces.new((A[j],A[(j+1)%seg],Bq[(j+1)%seg],Bq[j]))
-    bm.faces.new(vr[1][::-1]); 
-    for v in vr[0]: bm.verts.remove(v)
-    bm.faces.new(vr[-1])
+        for j in range(seg): bm.faces.new((A[j],A[(j+1)%seg],Bq[(j+1)%seg],Bq[j]))
+    bm.faces.new(vr[0][::-1]); bm.faces.new(vr[-1])
     def paint(p,n):
         r=math.hypot(p.x,p.z)
-        if p.y>-lip*1.25 or (r>.985 and p.y>-lip*2.6 and n.y>-.2):
+        if p.y>-lip*1.25 or (r>.985 and p.y>-lip*3.4 and n.y>-.75):
             t=.5+.55*nz((p.x,0,p.z),3.2*size**.4,seed)+.25*nz((p.x,0,p.z),11,seed)
             c=mix(L_['turf2'],L_['turf'],clamp(t+.25))
-            return mix(c,L_['turf2'],clamp(-p.y/lip*.5))
+            # The fold that catches the light, and the shade under it.
+            c=mix(c,L_['leaf'][0],.35*clamp((r-.93)*14)*clamp(1+p.y/lip*2))
+            return mix(c,L_['turf2'],clamp(-p.y/lip*.42))
         u=clamp(-p.y/D); band=.5+.5*sin(p.y*46/D+5*nz((p.x,p.y,p.z),2,seed))
         c=mix(L_['rock'],L_['rock2'],clamp(u*1.05+.2*nz((p.x,p.y,p.z),3,seed)))
-        c=mix(c,L_['path2'],.22*band*(1-u)); return mix(c,L_['turf'],clamp(n.y-.35)*.5*(1-u))
+        c=mix(c,L_['path2'],.26*band*(1-u)); return mix(c,L_['turf'],clamp(n.y-.3)*.7*(1-u))
     if h=='5':
         def paint(p,n):
             if p.y>-lip: 
                 rule=1 if abs((p.z*size*2.1)%1-.5)<.035 else 0
                 return mix(mix(L_['turf'],L_['turf2'],.12+.3*nz((p.x,0,p.z),3,seed)),'9db7e2',rule*.6)
             return mix('fffdf6',L_['rock2'],clamp(-p.y/D*.9+(.35 if (p.y*70/D)%1<.35 else 0)))
+    if h=='hub':
+        rock=paint
+        def paint(p,n):
+            # The waiting room stands on one enormous rug.
+            r=math.hypot(p.x,p.z); a=math.atan2(p.z,p.x)
+            if p.y<-lip*1.25 and r<.985: return rock(p,n)
+            wave=.5+.5*cos(a*24)
+            if r<.10: c='e2c088'
+            elif r<.17: c='6b3a58'
+            elif r<.40: c=mix('a65a68','c4806c',.5+.5*cos(a*12)*(1 if r>.28 else -1))
+            elif r<.45: c='e2c088'
+            elif r<.66+.05*wave: c=mix('3a6f78','5a979a',.5+.5*sin(r*70))
+            elif r<.76: c=mix('e6cfa6','d9b27c',wave)
+            elif r<.82: c='4f3a68'
+            else: c=mix('6f527e','84648e',.5+.5*cos(a*48))
+            return mix(c,'4a2038',.10+.22*nz((p.x,p.y,p.z),9,seed))
     o=m.add('root',sk,paint,ao=.9,kind='paper' if h=='5' else 'stone')
     if h!='5':
         # Rock below, turf wherever something could grow.
-        me=o.data; uv=me.uv_layers['UVMap'].data; turf=(KINDS.index('leaf')+.5)/8
+        me=o.data; uv=me.uv_layers['UVMap'].data; turf=(KINDS.index('leaf' if h!='hub' else 'cloth')+.5)/8
         for q in me.polygons:
-            if q.normal.z>.45 and q.center.z>-lip*1.6:
+            r=math.hypot(q.center.x,q.center.y)
+            if q.normal.z>.45 and q.center.z>-lip*1.6 or r>.985 and q.center.z>-lip*3.4:
                 for k in q.loop_indices: uv[k].uv=(turf,.5)
-    # Paving: fitted stones in rings, sunk into the turf.
-    ps=[Sketch() for _ in range(3)]; rr=random.Random(seed); lim=.9 if arena else .47; w=.62/size; r0=.0; gap=.035/size; hh=.05/size
-    ring=0
-    while r0<lim:
-        r1=min(r0+w*(1.25 if ring==0 else .92+.25*rr.random()),lim+w*.3); n=1 if ring==0 else max(6,int(tau*(r0+r1)/2/(w*1.35)))
-        for j in range(n):
-            if ring and not arena and r0>lim*.72 and rr.random()<.22: continue
-            a0=tau*(j+.5*(ring%2))/n+gap/2/max(.05,r0); a1=tau*(j+1+.5*(ring%2))/n-gap/2/max(.05,r0)
-            s=ps[rr.randrange(3)]; y=hh*(.55+.5*rr.random()); q=[]
-            if ring==0: outline=[(r1*cos(tau*k/14),r1*sin(tau*k/14)) for k in range(14)]
-            else:
-                K=max(2,int(26/n)+1); outline=[((r0+gap/2)*cos(a0+(a1-a0)*k/K),(r0+gap/2)*sin(a0+(a1-a0)*k/K)) for k in range(K+1)]+[((r1-gap/2)*cos(a1-(a1-a0)*k/K),(r1-gap/2)*sin(a1-(a1-a0)*k/K)) for k in range(K+1)]
-            cx=sum(p[0] for p in outline)/len(outline); cz=sum(p[1] for p in outline)/len(outline)
-            lo=[s.bm.verts.new(V((x,-.01,z))) for x,z in outline]; mid=[s.bm.verts.new(V((x,y*.7,z))) for x,z in outline]
-            hi=[s.bm.verts.new(V((cx+(x-cx)*(1-.09),y,cz+(z-cz)*(1-.09)))) for x,z in outline]; c=len(outline)
-            for k in range(c):
-                l=(k+1)%c
-                s.bm.faces.new((lo[k],lo[l],mid[l],mid[k])); s.bm.faces.new((mid[k],mid[l],hi[l],hi[k]))
-            s.bm.faces.new(hi)
-        r0=r1; ring+=1
-    for i,s in enumerate(ps):
-        if len(s.bm.verts):
-            base=mix(L_['path'],L_['path2'],[0,.35,.75][i]); m.add('root',s,lambda p,n,b=base:mix(b,L_['trim'],.10+.18*nz((p.x,0,p.z),5,seed)),ao=.8,kind='paper' if h=='5' else 'stone')
-    # Clock hours inlaid in brass around the paving.
-    s=Sketch(); br=lim+w*.45
-    s.torus((0,.01/size,0),br,.07/size,seg=72,sides=6)
-    for j in range(12):
-        a=tau*j/12; big=j%3==0; l=(.5 if big else .28)/size; s.box((sin(a)*(br+l*.75),.03/size,-cos(a)*(br+l*.75)),((.2 if big else .11)/size,.08/size,l),(0,-a,0))
-    m.add('root',s,gilt('9a5f2a','ffe08a') if h!='5' else '7a86b8',ao=.5)
-    # Tufts at the rim.
-    s=[Sketch(),Sketch()]
-    for i in range(int(46*size**.8)):
-        a=rr.random()*tau; d=(.80+.17*rr.random()) if not arena else (.95+.03*rr.random()); q=(cos(a)*d,0,sin(a)*d); k=s[i%2]
-        for b in range(5):
-            t=rr.random()*tau; hgt=(.34+.3*rr.random())/size; lean=.16/size; bw=.045/size
-            v=[k.bm.verts.new(V(p)) for p in ((q[0]+bw*cos(t+1.57),0,q[2]+bw*sin(t+1.57)),(q[0]-bw*cos(t+1.57),0,q[2]-bw*sin(t+1.57)),(q[0]+lean*cos(t),hgt,q[2]+lean*sin(t)))]
-            k.bm.faces.new(v)
-    if h not in '56' and h!='hub':
-        for i in range(2): m.add('root',s[i],lambda p,n,i=i:mix(L_['turf2'],L_['leaf'][i],clamp(p.y*size*3)),ao=0,kind='leaf')
+    if far: sow(m,size,seed,.3,False,True); return m
+    lim=.9 if arena else .47
+    if h!='hub':
+        # Paving: pillow stones fitted in rings, sunk into the turf.
+        ps=[Sketch() for _ in range(5)]; rr=random.Random(seed); w=.62/size; r0=.0; gap=.045/size; hh=.055/size
+        ring=0; marks=[]
+        while r0<lim:
+            r1=min(r0+w*(1.5 if ring==0 else .92+.25*rr.random()),lim+w*.3); n=1 if ring==0 else max(6,int(tau*(r0+r1)/2/(w*1.35)))
+            for j in range(n):
+                if ring and not arena and r0>lim*.72 and rr.random()<.22: continue
+                a0=tau*(j+.5*(ring%2))/n+gap/2/max(.05,r0); a1=tau*(j+1+.5*(ring%2))/n-gap/2/max(.05,r0)
+                s=ps[rr.randrange(5)]; y=hh*(.6+.45*rr.random())
+                if ring==0: line=[(r1*cos(tau*k/24),r1*sin(tau*k/24)) for k in range(24)]
+                else:
+                    K=max(2,int(26/n)+1); c=.09/size; A=c/max(.05,r1)
+                    # Corners are worn round.
+                    line=[((r0+gap/2)*cos(a),(r0+gap/2)*sin(a)) for a in [a0+A+(a1-a0-2*A)*k/K for k in range(K+1)]]+[((r0+gap/2+c*.6)*cos(a1),(r0+gap/2+c*.6)*sin(a1)),((r1-gap/2-c)*cos(a1),(r1-gap/2-c)*sin(a1))]
+                    line+=[((r1-gap/2)*cos(a),(r1-gap/2)*sin(a)) for a in [a1-A-(a1-a0-2*A)*k/K for k in range(K+1)]]+[((r1-gap/2-c)*cos(a0),(r1-gap/2-c)*sin(a0)),((r0+gap/2+c*.6)*cos(a0),(r0+gap/2+c*.6)*sin(a0))]
+                cx=sum(p[0] for p in line)/len(line); cz=sum(p[1] for p in line)/len(line); far_=max(math.hypot(x-cx,z-cz) for x,z in line); loops=[]
+                for inset,up in ((0,-.18),(0,.5),(.05/size,.9),(.13/size,1.0)):
+                    f=1-inset/far_; loops.append([s.bm.verts.new(V((cx+(x-cx)*f,y*up,cz+(z-cz)*f))) for x,z in line])
+                c=len(line)
+                for A_,B_ in zip(loops,loops[1:]):
+                    for k in range(c): l=(k+1)%c; s.bm.faces.new((A_[k],A_[l],B_[l],B_[k]))
+                s.bm.faces.new(loops[-1])
+            r0=r1; ring+=1; marks.append(r1)
+        for i,s in enumerate(ps):
+            if len(s.bm.verts):
+                base=mix(L_['path'],L_['path2'],[0,.2,.4,.62,.85][i]); m.add('root',s,lambda p,n,b=base:mix(mix(b,L_['trim'],.10+.18*nz((p.x,0,p.z),5,seed)),'fff4dc',.16*clamp(p.y/hh-.62)),ao=.85,kind='paper' if h=='5' else 'stone')
+        # The middle stone is a clock without hands: that is the whole trouble.
+        s=Sketch(); R0=marks[0]*.8; y=hh*1.02
+        s.torus((0,y,0),R0,.022/size,seg=40,sides=5)
+        for j in range(12): a=tau*j/12; l=(.2 if j%3==0 else .1)/size; s.box((sin(a)*R0*.8,y,-cos(a)*R0*.8),((.05 if j%3==0 else .035)/size,.03/size,l),(0,-a,0))
+        s.ball((0,y,0),(.13/size,.06/size,.13/size),seg=12); m.add('root',s,gilt('9a5f2a','ffe08a') if h!='5' else '7a86b8',ao=.3)
+        # Clock hours inlaid in brass around the paving.
+        s=Sketch(); br=lim+w*.45
+        s.torus((0,.01/size,0),br,.07/size,seg=84,sides=7)
+        for j in range(12):
+            a=tau*j/12; big=j%3==0; l=(.5 if big else .28)/size; s.box((sin(a)*(br+l*.75),.03/size,-cos(a)*(br+l*.75)),((.2 if big else .11)/size,.08/size,l),(0,-a,0))
+            if big: s.ball((sin(a)*(br+l*1.35),.03/size,-cos(a)*(br+l*1.35)),(.24/size,.12/size,.24/size),seg=10)
+        m.add('root',s,gilt('9a5f2a','ffe08a') if h!='5' else '7a86b8',ao=.5,bevel=.012/size)
+    else:
+        s=Sketch()
+        for j in range(96): a=tau*j/96; s.tube([(cos(a)*.99,-.005,sin(a)*.99,.012),(cos(a)*1.03,-lip*.9,sin(a)*1.03,.013),(cos(a)*1.035,-lip*2.6,sin(a)*1.035,.017)],5)
+        m.add('root',s,lambda p,n:mix('d99a4a','ffe2a0',.5+.5*n.y),kind='cloth',ao=.4)
+        s=Sketch(); s.torus((0,.004,0),.985,.014,seg=96,sides=6); m.add('root',s,'f2c878',kind='cloth',ao=.3)
+    sow(m,size,seed,lim,arena,far); relics(m,seed,size,D,lip,wall)
     # Hanging pieces under the lip.
-    s=Sketch()
-    for i in range(int(7*size**.7)):
-        a=rr.random()*tau; r=.93; ln=(.6+1.5*rr.random())/size; pts=[(cos(a+.03*sin(k*1.7))*(r+.02),-lip-ln*k/5,sin(a+.03*sin(k*1.7))*(r+.02),.05/size*(1-k/6)) for k in range(6)]
-        if h in '01234': s.tube(pts,5)
-    if len(s.bm.verts): m.add('root',s,lambda p,n:mix(L_['turf2'],L_['leaf'][0],.5+.5*n.y),ao=.4,kind='leaf')
+    rr=random.Random(seed+5); s=Sketch(); lv=Sketch()
+    if h in '012346':
+        for i in range(int(8*size**.7)):
+            a=rr.random()*tau; r=.965; ln=(.7+1.7*rr.random())/size; pts=[(cos(a+.03*sin(k*1.7))*(r+.02),-lip*.8-ln*k/5,sin(a+.03*sin(k*1.7))*(r+.02),.04/size*(1-k/6.5)) for k in range(6)]
+            s.tube(pts,5)
+            for k in range(1,6):
+                x,y,z,_=pts[k]; b=a+(1 if k%2 else -1)*.9; q=.17/size*(1.15-k*.12)
+                lv.sheet([[(x,y,z)],[(x+cos(b)*q*.5-sin(b)*q*.3,y-q*.25,z+sin(b)*q*.5+cos(b)*q*.3),(x+cos(b)*q*.5+sin(b)*q*.3,y-q*.25,z+sin(b)*q*.5-cos(b)*q*.3)],[(x+cos(b)*q,y-q*.8,z+sin(b)*q)]])
+        m.add('root',s,lambda p,n:mix(L_['turf2'],L_['leaf'][0],.4+.5*n.y),ao=.4,kind='stone'); m.add('root',lv,lambda p,n:mix(L_['turf2'],L_['leaf'][0],.75),ao=.15,kind='stone')
     return m
+def pillow(s,line,y0,y1,soft=.05):
+    """One worn stone or plank: straight sides, a round shoulder, a flat top."""
+    cx=sum(p[0] for p in line)/len(line); cz=sum(p[1] for p in line)/len(line); loops=[]; rx=max(abs(x-cx) for x,z in line); rz=max(abs(z-cz) for x,z in line)
+    for inset,up in ((0,0),(0,.62),(soft*.35,.9),(soft,1.0)):
+        loops.append([s.bm.verts.new(V((cx+(x-cx)*(1-inset/rx),y0+(y1-y0)*up,cz+(z-cz)*(1-inset/rz)))) for x,z in line])
+    c=len(line)
+    for A,B_ in zip(loops,loops[1:]):
+        for k in range(c): l=(k+1)%c; s.bm.faces.new((A[k],A[l],B_[l],B_[k]))
+    s.bm.faces.new(loops[-1]); s.bm.faces.new(loops[0][::-1])
+def tablet(x0,x1,z0,z1,c=.09,tilt=0):
+    out=[(x0+c,z0),(x1-c,z0),(x1-c*.3,z0+c*.3),(x1,z0+c),(x1,z1-c),(x1-c*.3,z1-c*.3),(x1-c,z1),(x0+c,z1),(x0+c*.3,z1-c*.3),(x0,z1-c),(x0,z0+c),(x0+c*.3,z0+c*.3)]
+    if not tilt: return out
+    cx,cz=(x0+x1)/2,(z0+z1)/2; return [(cx+(x-cx)*cos(tilt)-(z-cz)*sin(tilt),cz+(x-cx)*sin(tilt)+(z-cz)*cos(tilt)) for x,z in out]
 def slab(name,kind='',seed=0):
     """3.2 x 3.2 stepping block, top at y=0."""
-    m=Model(name); m.kind='stone'; rr=random.Random(seed); s=[Sketch(),Sketch()]; W=1.6
-    wood=HOUR in ('hub','2'); paper=HOUR=='5'; n=4
-    if kind=='crack': n=3
-    for i in range(n):
-        x0=-W+.09+(2*W-.18)*i/n; x1=-W+.09+(2*W-.18)*(i+1)/n
-        cuts=[-W+.09,(rr.random()-.5)*1.4,W-.09]
-        for z0,z1 in zip(cuts,cuts[1:]):
-            jit=.0 if kind!='crack' else (rr.random()-.5)*.09
-            s[rr.randrange(2)].box(((x0+x1)/2,-.09-abs(jit)*.6,(z0+z1)/2),(x1-x0-.035,.18,z1-z0-.035),(jit,0,jit))
-    base=L['path'] if not wood else 'b87a4c'
-    if kind=='crack': base=mix(base,L['rock'],.42)
+    m=Model(name); m.kind='stone'; rr=random.Random(seed); W=1.6; E=W-.13
+    wood=HOUR in ('hub','2'); paper=HOUR=='5'; crack=kind=='crack'; s=[Sketch() for _ in range(4)]
+    base='fffdf6' if paper else (L['path'] if not wood else 'b87a4c')
+    if crack: base=mix(base,L['rock'],.35)
     k_='paper' if paper else ('matte' if wood else 'stone')
-    for i in range(2): m.add('root',s[i],lambda p,n,i=i:mix(mix(base,L['path2'],.3+.45*i),L['trim'],.12+.2*nz((p.x*(4 if wood else 1),0,p.z),1.7,seed)),bevel=.03,kind=k_)
-    f=Sketch()
+    if paper:
+        # A step is a few loose leaves of an exercise book.
+        for i in range(4): s[i%4].box((0,-.02-.045*i,0),(2*E+.1*(i%2),.035,2*E+.1*((i+1)%2)),(0,(rr.random()-.5)*.09*i,0))
+        r=Sketch()
+        for j in range(9): r.box((0,.002,-E+.3+j*.32),(2*E-.1,.006,.022))
+        m.add('root',r,'9db7e2',ao=0,kind='paper'); r=Sketch(); r.box((-E+.42,.003,0),(.024,.006,2*E-.1)); m.add('root',r,'e8909c',ao=0,kind='paper')
+    elif wood:
+        n=6
+        for i in range(n):
+            x0=-E+2*E*i/n; x1=-E+2*E*(i+1)/n; cuts=[-E,(rr.random()-.5)*1.6,E] if i%2 else [-E,E]
+            for z0,z1 in zip(cuts,cuts[1:]):
+                pillow(s[rr.randrange(4)],tablet(x0+.012,x1-.012,z0+.012,z1-.012,.04,(rr.random()-.5)*.05 if crack else 0),-.2,-.012*rr.random()-(.05*rr.random() if crack else 0),.035)
+    else:
+        zs=[-E,-E*.34+(rr.random()-.5)*.2,E*.36+(rr.random()-.5)*.2,E]
+        for z0,z1 in zip(zs,zs[1:]):
+            n=2+rr.randrange(2); off=[0]+sorted((i+.5*(rr.random()-.5))/n for i in range(1,n))+[1]
+            for u0,u1 in zip(off,off[1:]):
+                pillow(s[rr.randrange(4)],tablet(-E+2*E*u0+.022,-E+2*E*u1-.022,z0+.022,z1-.022,.12,(rr.random()-.5)*.07 if crack else 0),-.22,-.02*rr.random()-(.06*rr.random() if crack else 0),.09)
+    for i in range(4):
+        if len(s[i].bm.verts): m.add('root',s[i],lambda p,n,i=i:mix(mix(base,L['path2'] if not paper else 'e6ddf0',.05+.25*i),L['trim'] if not paper else 'c9c2dc',.08+.2*nz((p.x*(5 if wood else 1),0,p.z*(.8 if wood else 1)),1.7,seed)),kind=k_,ao=.35 if paper else 1)
+    # A frame of rounded beams, pinned at the corners.
+    f=Sketch(); g=Sketch(); b=Sketch()
+    if not paper:
+        q=Sketch(); q.box((0,-.24,0),(2*W-.1,.16,2*W-.1)); m.add('root',q,lambda p,n:mix(L['trim'],L['rock2'],.55),kind='matte')
+        for sx in(-1,1):
+            f.tube([(sx*(W-.05),-.09,-W+.02,.1),(sx*(W-.05),-.09,W-.02,.1)],8); f.tube([(-W+.02,-.09,sx*(W-.05),.1),(W-.02,-.09,sx*(W-.05),.1)],8)
+            for z in(-.55,.55): b.torus((sx*(W-.05),-.09,z*1.0),.105,.026,(pi/2,0,0),seg=10,sides=5); b.torus((z*1.0,-.09,sx*(W-.05)),.105,.026,(0,0,pi/2),seg=10,sides=5)
+        m.add('root',f,lambda p,n:mix(L['trim'],'fff0d8',.12+.14*n.y),kind='matte'); m.add('root',b,gilt())
     for sx in(-1,1):
-        f.box((sx*(W-.045),-.13,0),(.12,.3,2*W)); f.box((0,-.13,sx*(W-.045)),(2*W-.2,.3,.12))
-    m.add('root',f,L['trim'] if not paper else '9aa0c4',bevel=.03,kind='matte')
-    g=Sketch()
-    for sx in(-1,1):
-        for sz in(-1,1): g.ball((sx*(W-.06),.04,sz*(W-.06)),.22,seg=14)
+        for sz in(-1,1): g.ball((sx*(W-.06),.03,sz*(W-.06)),(.25,.2,.25),seg=14)
     m.add('root',g,L['glow'],glow=.55,kind='gloss')
     u=Sketch()
     if kind=='move':
-        u.lathe([(.3,-.35),(1.0,-.4),(1.05,-.62),(.5,-.72),(.42,-1.0),(.0,-1.15)],seg=28)
-        for j in range(10): a=tau*j/10; u.box((cos(a)*1.08,-.51,sin(a)*1.08),(.26,.2,.24),(0,-a,0))
-        m.add('root',u,gilt('8a5530','f3b968'),bevel=.02)
-    elif kind=='crack':
+        u.lathe([(.3,-.32),(1.0,-.4),(1.05,-.62),(.5,-.72),(.42,-1.0),(.0,-1.15)],seg=28)
+        for j in range(12): a=tau*j/12; u.box((cos(a)*1.08,-.51,sin(a)*1.08),(.24,.2,.22),(0,-a,0))
+        m.add('root',u,gilt('8a5530','f3b968'),bevel=.02); u=Sketch(); u.torus((0,-.51,0),.62,.05,seg=24,sides=6); u.ball((0,-1.12,0),.34,seg=14); m.add('root',u,L['glow'],glow=.6,ao=0,kind='gloss')
+    elif crack:
         for j in range(5): a=tau*j/5; u.cone((cos(a)*.7,-.55,sin(a)*.7),.7,.0,.42,seg=6)
         m.add('root',u,lambda p,n:mix(L['rock'],L['rock2'],clamp(-p.y)),flat=True)
         c=Sketch()
-        for j in range(4): a=tau*j/4+.5; c.tube([(0+.1*j,.012,0,.028),(cos(a)*.5,.012,sin(a)*.6,.024),(cos(a+.35)*1.05,.012,sin(a+.35)*1.1,.012)],4)
+        for j in range(5): a=tau*j/5+.5; c.tube([(0+.1*j-.2,.012,.05*j,.034),(cos(a)*.5,.012,sin(a)*.6,.028),(cos(a+.35)*.9,.012,sin(a+.35)*.9,.02),(cos(a+.2)*1.3,.012,sin(a+.2)*1.3,.008)],4)
         m.add('root',c,'34213f',ao=0)
     else:
-        u.lathe([(1.45,-.28),(1.2,-.55),(.95,-.72),(.72,-1.05),(.3,-1.45),(.0,-1.62)],seg=9,wave=lambda a,y:1+.12*sin(a*3+y*4+seed)); m.add('root',u,lambda p,n:mix(L['rock'],L['rock2'],clamp(-p.y*.62)),flat=True)
+        u.lathe([(1.45,-.28),(1.32,-.5),(1.05,-.66),(.86,-.98),(.5,-1.2),(.36,-1.5),(.0,-1.72)],seg=11,wave=lambda a,y:1+.13*sin(a*3+y*4+seed)+.05*sin(a*7+seed)); m.add('root',u,lambda p,n:mix(mix(L['rock'],L['path2'],.2*(.5+.5*sin(p.y*22))),L['rock2'],clamp(-p.y*.6)),flat=True)
+        if HOUR in '012346':
+            v=Sketch()
+            for j in range(5): a=rr.random()*tau; r=1.25; l=.35+.6*rr.random(); v.tube([(cos(a)*r,-.3,sin(a)*r,.03),(cos(a+.1)*r,-.3-l*.5,sin(a+.1)*r,.024),(cos(a)*r*.98,-.3-l,sin(a)*r*.98,.008)],5)
+            m.add('root',v,lambda p,n:mix(L['turf2'],L['leaf'][0],.5),ao=.3)
     return m
 def solo(name,kind='matte'):
     m=Model(name); m.kind=kind; return m
-def canopy(m,c,blobs,seed,lo,hi,fuse=.09,tris=2200,bump=.09):
-    s=Sketch()
-    for (x,y,z,d) in blobs: s.ball((x,y,z),d,seg=20)
-    for v in s.bm.verts:
-        n=noise.noise(v.co*2.6+Vector((seed*5,0,0)))+.5*noise.noise(v.co*6.5); v.co+=v.normal*n*bump*2 if v.normal.length>0 else Vector()
-    m.add('root',s,lambda p,n:mix(mix(lo,hi,clamp(.5+.6*n.y)),'fff6d8',.22*clamp(nz((p.x,p.y,p.z),7,seed))),fuse=fuse,smooth=2,tris=tris,kind='leaf')
-    lv=Sketch(); rr=random.Random(seed)
-    for i in range(130):
-        x,y,z,d=rr.choice(blobs); a=rr.random()*tau; b=rr.random()*2-.7; b=max(-1,min(1,b)); q=math.sqrt(max(0,1-b*b)); n=Vector((cos(a)*q,b,sin(a)*q)); p=Vector((x,y,z))+n*d*.52
-        t=n.orthogonal().normalized(); w=n.cross(t); h=.13; 
-        lv.bm.faces.new([lv.bm.verts.new(V(v)) for v in (p-t*.07,p+n*h*.6+w*.05,p+t*.07+n*h)])
-    m.add('root',lv,lambda p,n:mix(lo,hi,.6+.4*rr.random()),ao=.2,kind='leaf')
+def canopy(m,c,blobs,seed,lo,hi,fuse=.09,tris=2200,bump=.09,leaf=.24,count=430):
+    foliage(m,blobs,seed,lo,hi,leaf,count)
 def trunk(m,h,r=.2,color=('5f3b46','a9735c'),bend=.15,seed=1,roots=5):
     s=Sketch(); s.tube([(bend*sin(k*.9+seed)*k/6,h*k/6,bend*cos(k*.7+seed)*k/6,r*(1.25-.12*k) if k else r*1.6) for k in range(7)],12)
     for j in range(roots): a=tau*j/roots+seed; s.tube([(cos(a)*r*.6,.28,sin(a)*r*.6,r*.5),(cos(a)*r*1.9,.08,sin(a)*r*1.9,r*.34),(cos(a)*r*3,-.03,sin(a)*r*3,r*.1)],7)
@@ -334,7 +461,7 @@ def suntower():
 def grove():
     m=solo('Far2')
     for (x,z,s,k) in((-1.4,0,1.2,1),(1.3,.4,1.0,2),(.1,-1.1,1.4,3)):
-        t=Sketch(); t.tube([(x,0,z,.22*s),(x+.1,1.6*s,z,.15*s)],9); m.add('root',t,'8c5a40',kind='stone'); canopy(m,0,[(x,2.2*s,z,1.6*s),(x+.6*s,1.9*s,z+.2,1.1*s),(x-.6*s,1.95*s,z,1.1*s),(x,2.8*s,z,1.0*s)],k+10,'6a982f','cfe05a',.13,900)
+        t=Sketch(); t.tube([(x,0,z,.22*s),(x+.1,1.6*s,z,.15*s)],9); m.add('root',t,'8c5a40',kind='stone'); canopy(m,0,[(x,2.2*s,z,1.6*s),(x+.6*s,1.9*s,z+.2,1.1*s),(x-.6*s,1.95*s,z,1.1*s),(x,2.8*s,z,1.0*s)],k+10,'6a982f','cfe05a',leaf=.42*s,count=230)
     return m
 
 # ---- Half past three: a library that dozed off -------------------------------
@@ -457,7 +584,7 @@ def candles():
     for i,(x,z,h,r) in enumerate([(0,0,1.7,.2),(.42,.1,1.15,.17),(-.36,.25,1.3,.16),(.1,-.42,.9,.18),(-.2,.55,.6,.15),(.5,.5,.5,.14)]):
         s.lathe([(r*1.15,0),(r,.1),(r*.96,h),(r*.7,h-.04),(0,h-.05)],(x,0,z),seg=14); f.ball((x,h+.2,z),(.14,.32,.14),seg=10); d.tube([(x,h-.05,z,.012),(x,h+.07,z,.012)],4)
         for j in range(4): a=j*1.9+i; l=.15+.12*((i+j)%3); g.limb([(x+cos(a)*r,h-.02,z+sin(a)*r,.04),(x+cos(a)*r,h-l,z+sin(a)*r,.05)],seg=8)
-    m.add('root',s,lambda p,n:mix('8f7cc4','f6ecff',clamp(p.y*.8+.1)),kind='skin'); m.add('root',g,'e9dcff',kind='skin'); m.add('root',f,'ffc65a',glow=1,ao=0); m.add('root',d,'2a1c3a'); return m
+    m.add('root',s,lambda p,n:mix('8f7cc4','f6ecff',clamp(p.y*.8+.1)),kind='skin'); m.add('root',g,'e9dcff',kind='skin',fuse=.03,smooth=2,tris=1500); m.add('root',f,'ffc65a',glow=1,ao=0); m.add('root',d,'2a1c3a'); return m
 @piece('4','Decor1')
 def startree():
     m=solo('Decor1'); trunk(m,1.7,.17,('2c2350','6b569e'),.3,4); canopy(m,0,[(0,2.3,0,1.5),(.7,2.1,.2,1.0),(-.65,2.2,-.1,1.05),(.05,2.05,.65,.95),(0,2.85,-.1,.95)],8,'4a3c9c','a184ea'); s=Sketch()
@@ -628,27 +755,149 @@ def _():
         m.add('root',t,'f0cf9a',bevel=.03); y+=s[1]
     return m
 
+# ---- What else people lose ------------------------------------------------------------------
+def cup_of(s,rows,p=(0,0,0),rot=(0,0,0),seg=32): s.lathe(rows,p,rot,seg=seg); return s
+@piece('hub','Decor4')
+def hatstand():
+    m=solo('Decor4'); s=Sketch(); s.lathe([(.4,0),(.4,.05),(.14,.14),(.06,.3),(.055,1.0),(.09,1.05),(.05,1.12),(.045,2.0),(.1,2.06),(0,2.16)],seg=16)
+    for j in range(5): a=tau*j/5; s.tube([(0,1.78,0,.035),(cos(a)*.26,1.72,sin(a)*.26,.032),(cos(a)*.36,1.9,sin(a)*.36,.028),(cos(a)*.35,1.98,sin(a)*.35,.045)],8)
+    m.add('root',s,gilt('7a4a2c','e2a060'),kind='gloss')
+    c=Sketch(); c.lathe([(.05,1.78),(.17,1.66),(.24,1.2),(.33,.62),(.29,.6),(.2,1.2),(.1,1.6)],(.32,0,.1),(0,0,.05),seg=22,squash=.62,wave=lambda a,y:1+.1*sin(a*5)*(1.8-y)*.7); m.add('root',c,lambda p,n:mix('2f5a6c','5f9aa8',.5+.5*n.y+.2*n.x),kind='cloth')
+    h=Sketch(); h.lathe([(.27,0),(.28,.03),(.15,.05),(.14,.2),(.1,.24),(0,.24)],(-.33,1.96,.12),(.15,0,.2),seg=22); m.add('root',h,'7c2f4a',kind='cloth'); h=Sketch(); h.torus((-.335,2.03,.115),.145,.02,(.15,0,.2),seg=20,sides=5); m.add('root',h,'f2c878'); f=Sketch(); f.limb([(.05,1.72,-.36,.06),(.08,1.35,-.42,.07),(.05,1.0,-.4,.075)],seg=10); m.add('root',f,lambda p,n:mix('f2c878','d9566b',1 if (p.y*7)%1>.5 else 0),kind='cloth'); return m
+@piece('hub','Decor5')
+def longclock():
+    m=solo('Decor5'); s=Sketch(); s.box((0,.16,0),(.86,.32,.56)); s.box((0,.95,0),(.62,1.3,.42)); s.box((0,1.95,0),(.84,.78,.54)); s.box((0,2.38,0),(.96,.1,.64)); m.add('root',s,lambda p,n:mix('6a3340','b86a56',clamp(.35+.5*n.y+.35*nz((p.x*4,p.y*.5,p.z),2))),bevel=.05,kind='gloss')
+    t=Sketch(); t.plate([(-.4,0),(.4,0),(.32,.2),(.12,.26),(0,.42),(-.12,.26),(-.32,.2)],.4,(0,2.42,0)); m.add('root',t,'8a4a4a',bevel=.03,kind='gloss'); dial(m,(0,1.97,.28),.29,(0,0,0),(.0,.02)); w=Sketch(); w.box((0,.98,.215),(.36,.98,.02)); m.add('root',w,'2a1c38',ao=0,kind='gloss'); g=Sketch(); g.tube([(0,1.42,.235,.012),(.05,.86,.235,.012)],5); g.ball((.055,.76,.24),(.22,.22,.05),seg=16)
+    for x in(-.12,.13): g.lathe([(.035,0),(.035,.2),(0,.21)],(x,.95-.1*x,.24),seg=8)
+    for x in(-.4,.4): g.ball((x,2.5,0),.12,seg=12)
+    for x in(-.19,.19): g.tube([(x,.48,.225,.012),(x,1.48,.225,.012)],5)
+    m.add('root',g,gilt()); return m
+@piece('hub','Far3')
+def pocketwatch():
+    m=solo('Far3','metal'); dial(m,(0,2.4,0),1.9,(-.12,0,.12),(.62,.98),.11); s=Sketch(); s.ball((-.1,2.4,-.3),(4.0,4.0,1.0),(-.12,0,.12),seg=36); m.add('root',s,gilt()); c=Sketch(); c.lathe([(.2,0),(.2,.3),(.34,.34),(.34,.6),(.2,.66),(0,.68)],(-.24,4.3,.02),(0,0,.12),seg=16); c.torus((-.34,5.25,0),.42,.08,(pi/2,0,0),seg=24)
+    for k in range(9): a=.4*k; c.torus((-.34-1.1*sin(a*.6)-.12*k,5.9+.36*k*.9,.0),.22,.055,(pi/2,(k%2)*pi/2,.5),seg=14,sides=6)
+    m.add('root',c,gilt('8a5530','f3b968')); return m
+@piece('0','Decor4')
+def jamjar():
+    m=solo('Decor4','gloss'); s=Sketch(); s.lathe([(.4,.02),(.5,.08),(.54,.3),(.54,.78),(.46,.95),(.38,1.0)],seg=32); m.add('root',s,lambda p,n:mix('b32a4a','ff6a78',clamp(.35+.5*n.y+.5*p.y)),glow=.1); l=Sketch(); l.lathe([(.62,.92),(.6,.98),(.45,1.12),(.44,1.24),(0,1.27)],seg=36,wave=lambda a,y:1+(.09*abs(sin(a*9)) if y<1 else 0)); m.add('root',l,lambda p,n:mix('fff4e6','e8707a',1 if (int(p.x*9+90)+int(p.z*9+90))%2 else 0),kind='cloth'); t=Sketch(); t.torus((0,1.1,0),.46,.03,seg=32,sides=6); m.add('root',t,gilt()); q=Sketch(); q.plate([(-.26,-.17),(.26,-.17),(.3,0),(.26,.17),(-.26,.17),(-.3,0)],.05,(0,.5,.53)); m.add('root',q,'fff4dc',kind='paper',bevel=.01); b=Sketch(); b.ball((-.07,.5,.565),(.15,.17,.05),seg=10); b.ball((.08,.47,.565),(.13,.15,.05),seg=10); m.add('root',b,'c02a4a',ao=0)
+    for i,(x,z) in enumerate(((.8,.35),(.95,-.05),(-.72,.5))): r=Sketch(); r.ball((x,.13,z),(.28,.3,.28),seg=14); m.add('root',r,'e0405a'); bd=Bed(1,i); bd.fern(x,z,.12,'grass',5); [setattr(v,'co',v.co+V((0,.25,0))) for v in bd.lots['grass'].bm.verts]; bd.plant(m,{'grass':('6fbf7a',{})})
+    return m
+@piece('0','Decor5')
+def honeypot():
+    m=solo('Decor5','gloss'); s=Sketch(); s.lathe([(.3,0),(.42,.06),(.56,.3),(.6,.58),(.5,.86),(.4,.94),(.44,1.02),(.36,1.03),(.32,.9)],seg=36,wave=lambda a,y:1+.018*sin(y*46)); m.add('root',s,lambda p,n:mix('d98a3a','ffd48a',clamp(.4+.5*n.y+.25*p.y))); h=Sketch(); h.lathe([(.33,.94),(.0,.99)],seg=24); [h.limb([(cos(a)*.4,1.0,sin(a)*.4,.05),(cos(a)*.5,.84,sin(a)*.5,.055),(cos(a)*.6,.84-l,sin(a)*.6,.07)],seg=10) for a,l in ((.6,.3),(1.4,.16),(2.7,.36),(4.6,.22))]; m.add('root',h,'ffb52e',glow=.22,ao=.2,fuse=.03,smooth=2,tris=1200); d=Sketch(); d.tube([(.02,.9,0,.035),(.42,1.75,-.25,.03)],8); [d.lathe([(.05,-.03),(.13,0),(.05,.03)],(.02+.045*k,.92+.095*k,-.03*k),(-.28,0,-.42),seg=14) for k in range(4)]; m.add('root',d,'b5743c',kind='matte')
+    b=Sketch(); b.ball((.72,1.25,.3),(.24,.17,.17),(0,.4,.2),seg=12); m.add('root',b,lambda p,n:mix('ffcf46','4a2c38',1 if ((p.x-.6)*13)%1>.55 else 0),kind='cloth'); w=Sketch(); w.ball((.7,1.38,.36),(.12,.14,.03),(.5,.3,.3),seg=8); w.ball((.7,1.38,.22),(.12,.14,.03),(-.5,.3,.3),seg=8); m.add('root',w,'eef8ff',glow=.3,ao=0); return m
+@piece('0','Far3')
+def pancakes():
+    m=solo('Far3','cloth'); rr=random.Random(4); a=Sketch(); b=Sketch(); y=.35
+    for k in range(6): x,z=(rr.random()-.5)*.35,(rr.random()-.5)*.35; r=2.1-.09*k; a.lathe([(r*.9,y),(r,y+.12),(r*1.01,y+.24),(r*.94,y+.36),(0,y+.38)],(x,0,z),seg=36,wave=lambda q,yy,k=k:1+.03*sin(q*5+k)); b.lathe([(r*.86,y+.372),(r*.7,y+.4),(0,y+.41)],(x,0,z),seg=32); y+=.4
+    m.add('root',a,lambda p,n:mix('e8b068','ffe2a4',.5+.5*sin(p.y*16))); m.add('root',b,lambda p,n:mix('b06a30','d9924a',clamp(math.hypot(p.x,p.z)/2.0))); s=Sketch(); s.lathe([(1.35,y),(1.2,y+.08),(0,y+.1)],seg=30,wave=lambda q,yy:1+.18*sin(q*4+1)); [s.limb([(cos(q)*1.4,y-.02,sin(q)*1.4,.17),(cos(q)*2.0,y-.12,sin(q)*2.0,.16),(cos(q)*2.12,y-l,sin(q)*2.12,.2)],seg=12) for q,l in ((.5,.9),(1.5,1.5),(2.6,.7),(3.9,1.2),(5.2,1.0))]; m.add('root',s,'c0602a',kind='gloss',glow=.12,fuse=.07,smooth=3,tris=1800); t=Sketch(); t.box((.1,y+.32,0),(.95,.4,.85),(0,.5,0)); m.add('root',t,'fff2a8',bevel=.12,kind='gloss'); g=Sketch(); [g.ball((cos(q)*.95,y+.3,sin(q)*.95),.46,seg=14) for q in (.4,2.1,4.4)]; m.add('root',g,'5a5ac8',kind='gloss'); p=Sketch(); p.lathe([(1.4,0),(2.4,.1),(2.9,.3),(2.95,.36),(2.4,.26),(0,.3)],seg=48); m.add('root',p,'dcefff',kind='gloss'); e=Sketch(); e.torus((0,.35,0),2.92,.05,seg=56,sides=6); m.add('root',e,gilt()); return m
+@piece('1','Decor4')
+def sunflower():
+    m=solo('Decor4','leaf'); 
+    for i,(x,z,h,r,yaw) in enumerate(((0,0,1.95,.34,.1),(.62,.22,1.35,.26,-.3),(-.55,.3,1.1,.22,.5))):
+        s=Sketch(); s.tube([(x,0,z,.07),(x+.06,h*.5,z-.05,.055),(x,h,z,.05)],8); m.add('root',s,'6f9a3a'); g=Sketch(); g.ball((x,h+.05,z+.09),(r*1.25,r*1.25,.16),(-.15,yaw,0),seg=18); m.add('root',g,'7a4632',kind='matte'); q=Sketch(); gear(q,(x,h+.05,z+.15),r*.42,.06,8,(-.15,yaw,0)); m.add('root',q,gilt()); M=Matrix.Translation((x,h+.05,z+.05))@turn((-.15,yaw,0)); ps=[Sketch(),Sketch()]
+        for j in range(16):
+            a=tau*j/16; d=Vector((cos(a),sin(a),0)); w=Vector((-sin(a),cos(a),0)); f=.02*(j%2); ps[j%2].sheet([[tuple(M@(d*r*.5+w*k*.05+Vector((0,0,f)))) for k in(-1,1)],[tuple(M@(d*r*1.05+w*k*.085+Vector((0,0,f+.03)))) for k in(-1,1)],[tuple(M@(d*r*1.5+Vector((0,0,f-.05))))]])
+        m.add('root',ps[0],'ffc52e',face=lambda q,yaw=yaw:(sin(yaw),.25,cos(yaw))); m.add('root',ps[1],'ff9e24',face=lambda q,yaw=yaw:(sin(yaw),.1,cos(yaw))); lv=Sketch()
+        for j in range(3): a=j*2.3+i; o=h*(.3+.17*j); lv.sheet([[(x,o,z)],[(x+cos(a)*.2-sin(a)*.1,o+.12,z+sin(a)*.2+cos(a)*.1),(x+cos(a)*.2+sin(a)*.1,o+.12,z+sin(a)*.2-cos(a)*.1)],[(x+cos(a)*.42,o,z+sin(a)*.42)]])
+        m.add('root',lv,'8fc046',face=lambda q:(0,1,0))
+    return m
+@piece('1','Decor5')
+def pump():
+    m=solo('Decor5','metal'); s=Sketch(); s.lathe([(.32,0),(.32,.08),(.2,.14),(.17,.9),(.24,.98),(.24,1.3),(.16,1.4),(.1,1.6),(0,1.64)],seg=22); m.add('root',s,gilt('8a2f2c','f07a58')); g=Sketch(); g.tube([(.1,1.12,0,.08),(.5,1.14,0,.075),(.62,1.0,0,.075),(.62,.86,0,.085)],10); g.torus((0,.98,0),.24,.035,seg=24,sides=6); g.torus((0,1.32,0),.24,.03,seg=24,sides=6); g.tube([(0,1.5,0,.035),(-.35,1.66,0,.032),(-.75,1.3,0,.03),(-.82,1.05,0,.045)],8); m.add('root',g,gilt()); b=Sketch(); b.lathe([(.26,.02),(.34,.42),(.36,.42),(.3,.36),(.22,.08)],(.66,0,.02),seg=20); m.add('root',b,lambda p,n:mix('8a5a3a','c98d5a',.5+.5*sin(math.atan2(p.z-.02,p.x-.66)*14)),kind='matte'); h=Sketch(); h.torus((.66,.14,.02),.285,.02,seg=20,sides=5); h.torus((.66,.33,.02),.33,.02,seg=20,sides=5); m.add('root',h,gilt('6a6a80','c8cce0')); w=Sketch(); w.lathe([(.33,.36),(0,.37)],(.66,0,.02),seg=18); w.tube([(.62,.88,0,.045),(.64,.4,.01,.03)],7); m.add('root',w,'8fdcff',glow=.35,ao=0,kind='gloss'); return m
+@piece('1','Far3')
+def windmill():
+    m=solo('Far3','stone'); s=Sketch(); s.lathe([(1.55,0),(1.45,.4),(1.2,.6),(.85,3.9),(1.0,4.05),(1.0,4.25)],seg=20); m.add('root',s,lambda p,n:mix('d99a62','fff0c8',clamp(p.y/4.5+.25*nz((p.x,p.y,p.z),1.6)))); r=Sketch(); r.lathe([(1.12,4.2),(.95,4.75),(.5,5.25),(0,5.45)],seg=24); m.add('root',r,lambda p,n:mix('a83a30','f0785a',.5+.5*n.y),kind='matte'); h=Sketch(); h.ball((0,4.55,1.12),(.5,.5,.5),seg=16); h.tube([(0,4.55,.6,.12),(0,4.55,1.2,.12)],10); m.add('root',h,gilt()); b=Sketch(); c=Sketch()
+    for j in range(4):
+        a=tau*j/4+.35; d=Vector((cos(a),sin(a),0)); w=Vector((-sin(a),cos(a),0)); o=Vector((0,4.55,1.2)); b.tube([(*o,.07),(*(o+d*3.1),.045)],7)
+        for k in range(5): b.tube([(*(o+d*(.9+.52*k)),.028),(*(o+d*(.9+.52*k)+w*.78),.028)],5)
+        c.sheet([[tuple(o+d*.85+w*.06),tuple(o+d*.85+w*.8+Vector((0,0,-.1)))],[tuple(o+d*2.0+w*.06+Vector((0,0,.12))),tuple(o+d*2.0+w*.8)],[tuple(o+d*3.05+w*.06),tuple(o+d*3.05+w*.8+Vector((0,0,-.1)))]])
+    m.add('root',b,'8a5a40',kind='matte'); m.add('root',c,lambda p,n:mix('fff4da','f2b84e',1 if int(math.hypot(p.x,p.y-4.55)*2.2)%2 else 0),kind='cloth',ao=.2,face=lambda q:(0,.2,1)); w=Sketch(); w.ball((0,.75,1.32),(.8,1.6,.35),seg=16); m.add('root',w,'5a3340',kind='matte'); w=Sketch(); [w.ball((x,y,z),(.36,.5,.25),seg=12) for x,y,z in((.4,2.2,1.0),(-.35,3.1,.86))]; m.add('root',w,'fff0a0',glow=.85,ao=0); return m
+@piece('2','Decor4')
+def globe():
+    m=solo('Decor4','gloss'); s=Sketch(); s.lathe([(.36,0),(.36,.06),(.12,.14),(.07,.3),(.1,.5),(.05,.58),(0,.6)],seg=20); m.add('root',s,gilt('6a3a2c','c98550'),kind='gloss'); g=Sketch(); g.ball((0,1.2,0),1.05,(0,0,.4),seg=40)
+    def sea(p,n): v=nz((n.x*1.2,n.y*1.2,n.z*1.2),1.35,4); return mix('4f9ab8','2f6f92',clamp(.5-.5*n.y)) if v<.06 else mix('e8c46a','8fb05a',clamp(.5+2*v-.3))
+    m.add('root',g,sea,ao=.5); r=Sketch(); r.torus((0,1.2,0),.6,.032,(pi/2,0,.4),seg=40,sides=8); r.tube([(-.24,.62,0,.04),(.0,.58,0,.04)],7); r.ball((-.235,1.755,0),.1,seg=10); r.ball((.235,.645,0),.1,seg=10); r.torus((0,1.2,0),.535,.012,(0,0,.4),seg=40,sides=5); m.add('root',r,gilt()); book(m,(.62,.09,.35),(.6,.17,.45),(0,.5,0),BOOKS[2],3); book(m,(.6,.25,.33),(.52,.14,.4),(0,.1,0),BOOKS[3],4); return m
+@piece('2','Decor5')
+def gramophone():
+    m=solo('Decor5','matte'); s=Sketch(); s.box((0,.42,0),(.95,.5,.85)); s.box((0,.14,0),(1.05,.1,.95)); s.box((0,.7,0),(1.02,.07,.92)); m.add('root',s,lambda p,n:mix('6a3a2c','b87248',clamp(.45+.4*n.y+.4*nz((p.x*.6,p.y*4,p.z),2))),bevel=.035,kind='gloss'); d=Sketch(); d.cone((0,.76,.08),.04,.38,.38,seg=32); m.add('root',d,'2c1f36',kind='gloss'); l=Sketch(); l.cone((0,.785,.08),.02,.12,.12,seg=20); m.add('root',l,'e0566c',ao=0); h=Sketch(); rows=[]
+    for k in range(9):
+        t=k/8; r=.05+.62*t**2.3; c=Vector((-.1+.05*t,1.0+.75*t-.12*t*t,-.34+.62*t**1.6)); ax=Vector((.05,.75-.24*t,.62*1.6*max(t,.05)**.6)).normalized(); u=Vector((1,0,0)); u=(u-ax*u.dot(ax)).normalized(); w=ax.cross(u); rows.append([tuple(c+(u*cos(tau*j/20)+w*sin(tau*j/20))*r*(1+.09*abs(sin(tau*j/20*4))*t**3)) for j in range(21)])
+    h.sheet(rows); m.add('root',h,lambda p,n:mix('b5702c','ffd98a',clamp((p.y-1.0)*1.1+.1)),kind='metal',ao=.3); g=Sketch(); g.tube([(-.1,.72,-.36,.05),(-.1,1.02,-.34,.05)],8); g.tube([(-.1,.92,-.3,.025),(.18,.9,-.1,.025),(.12,.82,.12,.03)],7); g.tube([(.48,.42,0,.03),(.68,.42,0,.03),(.68,.28,0,.03),(.78,.28,0,.045)],7); m.add('root',g,gilt()); return m
+@piece('2','Far3')
+def sleepingclock():
+    m=solo('Far3','matte'); s=Sketch(); s.box((0,.35,0),(2.3,.7,1.4)); s.box((0,2.3,0),(1.7,3.4,1.05)); s.box((0,4.75,0),(2.3,1.9,1.35)); m.add('root',s,lambda p,n:mix('5f3a34','b5764c',clamp(.35+.4*n.y+.4*nz((p.x*2,p.y*.3,p.z),2))),bevel=.12,kind='gloss'); dial(m,(0,4.75,.72),.76,(0,0,0),(.29,.5)); c=Sketch(); c.limb([(0,5.75,0,1.0),(.25,6.4,0,.78),(.8,6.95,0,.46),(1.4,6.8,.1,.22),(1.6,6.35,.15,.12)],seg=20); m.add('root',c,lambda p,n:mix('4f6fa8','a9c8ee',1 if (p.y*1.6+p.x*.5)%1>.5 else 0),kind='cloth',fuse=.1,smooth=3,tris=1500); t=Sketch(); t.ball((1.64,6.05,.16),.62,seg=16); t.torus((0,5.72,0),1.1,.22,seg=36,sides=10,squash=(1,.74)); m.add('root',t,'fff6e6',kind='cloth'); w=Sketch(); w.box((0,2.4,.53),(1.0,2.6,.04)); m.add('root',w,'2e2038',ao=0,kind='gloss'); g=Sketch(); g.tube([(0,3.6,.58,.04),(-.22,1.9,.58,.04)],6); g.ball((-.24,1.7,.6),(.62,.62,.14),seg=20); [g.ball((x,5.75,.5),.24,seg=12) for x in(-1.05,1.05)]; m.add('root',g,gilt()); e=Sketch(); [e.tube([(x-.16,4.86,.86,.035),(x,4.78,.88,.04),(x+.16,4.86,.86,.035)],6) for x in(-.32,.32)]; m.add('root',e,'3b2348',ao=0); return m
+@piece('3','Decor4')
+def postbox():
+    m=solo('Decor4','gloss'); s=Sketch(); s.lathe([(.42,0),(.42,.14),(.36,.18),(.35,1.5),(.44,1.56),(.46,1.66),(.38,1.78),(.16,1.88),(0,1.9)],seg=32); m.add('root',s,lambda p,n:mix('a8283c','f2606a',clamp(.45+.4*n.y+.35*n.z))); d=Sketch(); d.lathe([(.43,-.01),(.43,.13),(0,.13)],seg=28); m.add('root',d,'2c2a48'); q=Sketch(); q.box((0,1.36,.34),(.4,.08,.08)); m.add('root',q,'241c34',ao=0); g=Sketch(); g.box((0,1.44,.35),(.48,.05,.1)); g.torus((0,1.55,0),.42,.022,seg=32,sides=6); g.ball((0,1.93,0),.12,seg=10); m.add('root',g,gilt()); p=Sketch(); p.box((0,.92,.345),(.36,.4,.03)); m.add('root',p,'fff4dc',kind='paper',bevel=.01); t=Sketch(); [t.box((0,1.02-.09*k,.365),(.26-.05*(k%2),.03,.01)) for k in range(4)]; m.add('root',t,'4a3a5a',ao=0); e=Sketch(); e.box((.06,1.42,.46),(.32,.02,.24),(.5,.1,.1)); e.box((.55,.03,.35),(.34,.03,.24),(0,.6,0)); e.box((-.5,.03,.45),(.34,.03,.24),(0,-.4,0)); e.box((.72,.05,.02),(.34,.03,.24),(.1,1.6,.1)); m.add('root',e,'fff8ea',kind='paper'); w=Sketch(); [w.ball(c,.06,seg=8) for c in((.55,.05,.35),(-.5,.05,.45))]; m.add('root',w,'d9405a',ao=0); return m
+@piece('3','Decor5')
+def bench():
+    m=solo('Decor5','matte'); s=Sketch(); [s.box((0,.52,z),(1.9,.07,.15)) for z in(-.18,.0,.18)]; [s.box((0,y,-.33-.06*(y-.7)),(1.9,.15,.06),(-.15,0,0)) for y in(.78,1.0)]; m.add('root',s,lambda p,n:mix('7a4a4a','c98a6a',clamp(.5+.4*n.y+.4*nz((p.x*.5,p.y*3,p.z*3),2))),bevel=.025); f=Sketch()
+    for x in(-.8,.8): f.tube([(x,.0,.32,.05),(x,.5,.26,.045),(x,.5,-.28,.045),(x,1.12,-.42,.04)],8); f.tube([(x,.0,-.42,.05),(x,.5,-.26,.045)],8); f.tube([(x,.5,.26,.04),(x,.8,.3,.04),(x,.82,-.3,.04)],8); f.ball((x,.82,.31),.12,seg=10)
+    m.add('root',f,gilt('262b52','6876ad')); h=Sketch(); h.lathe([(.27,0),(.28,.025),(.16,.05),(.17,.16),(.12,.22),(0,.2)],(.52,.56,.02),(0,.3,.06),seg=24); m.add('root',h,'5f6a9a',kind='cloth'); b=Sketch(); b.torus((.52,.63,.02),.165,.022,seg=20,sides=5); m.add('root',b,'ffcf6b',kind='cloth'); n=Sketch(); n.sheet([[(-.62,.575,-.2),(-.62,.575,.2)],[(-.4,.62,-.2),(-.4,.62,.2)],[(-.16,.575,-.2),(-.16,.575,.2)],[(.0,.56,-.18),(.0,.56,.22)]]); m.add('root',n,'f4eeff',kind='paper',ao=.2); u=Sketch(); u.limb([(-.98,.06,.38,.03),(-.86,.5,.3,.075),(-.8,.86,.24,.035)],seg=10); m.add('root',u,'e0566c',kind='cloth',fuse=.03,smooth=2,tris=400); u=Sketch(); u.tube([(-.8,.86,.24,.02),(-.77,1.02,.22,.02),(-.7,1.08,.2,.02),(-.65,1.0,.18,.02)],6); m.add('root',u,gilt()); return m
+@piece('3','Far3')
+def tram():
+    m=solo('Far3','gloss'); s=Sketch(); s.box((0,1.15,0),(5.2,1.1,1.9)); m.add('root',s,lambda p,n:mix('a8283c','ea5a64',clamp(.4+.5*n.y+.3*n.z)),bevel=.18); s=Sketch(); s.box((0,2.15,0),(5.0,1.0,1.8)); m.add('root',s,'fff0d0',bevel=.14); s=Sketch(); s.box((0,2.85,0),(5.5,.34,2.1)); m.add('root',s,'39456f',bevel=.16); w=Sketch(); [w.box((x,2.18,0),(.68,.66,1.88)) for x in(-1.95,-1.17,-.39,.39,1.17,1.95)]; w.box((0,2.18,0),(5.06,.6,1.2)); m.add('root',w,'ffe28a',glow=.85,ao=0); g=Sketch(); g.box((0,1.66,0),(5.3,.09,1.98)); g.box((0,.66,0),(5.3,.09,1.98)); [g.ball((sx*2.62,1.15,sz*.55),.34,seg=14) for sx in(-1,1) for sz in(-1,1)]; g.tube([(0,3.0,0,.06),(.9,3.7,0,.05),(0,4.3,0,.05)],7); g.box((0,4.34,0),(.2,.08,1.7)); m.add('root',g,gilt()); k=Sketch(); [k.cone((x,.36,z),.2,.36,.36,(pi/2,0,0),seg=20) for x in(-1.7,-.9,.9,1.7) for z in(-.8,.8)]; k.box((0,.5,0),(4.4,.24,1.3)); m.add('root',k,gilt('2a2c4c','7f8ab8')); d=Sketch(); d.box((0,3.12,1.0),(1.5,.3,.08)); m.add('root',d,'241c34',ao=0); d=Sketch(); [d.box((-.5+.2*i,3.12,1.05),(.1,.16,.02)) for i in range(6)]; m.add('root',d,'ffd27a',glow=.9,ao=0); return m
+@piece('4','Decor4')
+def orrery():
+    m=solo('Decor4','metal'); s=Sketch(); s.lathe([(.44,0),(.44,.06),(.16,.16),(.07,.34),(.1,.6),(.05,.7),(.05,1.18),(0,1.2)],seg=22); [s.tube([(0,1.0+.08*k,0,.02),(cos(a)*r,1.0+.08*k,sin(a)*r,.02),(cos(a)*r,1.2+.04*k,sin(a)*r,.016)],6) for k,(a,r) in enumerate(((.5,.42),(2.5,.68),(4.4,.95)))]; m.add('root',s,gilt()); r=Sketch(); [r.torus((0,1.05+.07*k,0),q,.012,seg=48,sides=5) for k,q in enumerate((.42,.68,.95))]; m.add('root',r,gilt('6a5aa8','c9b8ff')); o=Sketch(); o.ball((0,1.35,0),.36,seg=22); m.add('root',o,'ffd36a',glow=.95,ao=0); p=Sketch(); p.ball((cos(.5)*.42,1.24,sin(.5)*.42),.15,seg=14); m.add('root',p,'ff8f7a',kind='gloss'); p=Sketch(); p.ball((cos(2.5)*.68,1.3,sin(2.5)*.68),.24,seg=18); m.add('root',p,lambda q,n:mix('4f8fd8','bfe6ff',.5+.5*sin(q.y*40)),kind='gloss'); p=Sketch(); p.ball((cos(4.4)*.95,1.36,sin(4.4)*.95),.2,seg=16); m.add('root',p,'d9b8ff',kind='gloss'); p=Sketch(); p.torus((cos(4.4)*.95,1.36,sin(4.4)*.95),.17,.022,(.4,0,.3),seg=24,sides=5); m.add('root',p,gilt()); return m
+@piece('4','Decor5')
+def moonlamp():
+    m=solo('Decor5','metal'); s=Sketch(); s.lathe([(.32,0),(.32,.08),(.12,.16),(.07,.4),(.06,.8),(0,.82)],seg=16); s.tube([(0,.7,0,.055),(-.05,1.4,0,.05),(.05,2.05,0,.045),(.35,2.4,0,.04),(.72,2.36,0,.036),(.84,2.12,0,.03),(.72,1.98,0,.022)],9); s.tube([(.7,2.36,0,.012),(.7,1.86,0,.012)],5); m.add('root',s,gilt('3a3080','8f80da')); c=Sketch(); out=[]
+    for k in range(17): a=pi*.5+pi*1.45*(k/16-.5)+pi/2; out.append((.34*cos(a),.34*sin(a)))
+    for k in range(17): a=pi*.5-pi*1.2*(k/16-.5)+pi/2; out.append((.12+.27*cos(a),.27*sin(a)))
+    c.plate(out,.16,(.74,1.54,0),(0,0,-.2)); m.add('root',c,'fff0b0',glow=.95,ao=0,bevel=.035); t=Sketch(); [t.plate([((.075 if k%2==0 else .032)*sin(tau*k/10),(.075 if k%2==0 else .032)*cos(tau*k/10)) for k in range(10)],.035,p,(0,.3*i,0)) for i,p in enumerate(((.42,1.95,.02),(.95,1.75,.02),(.5,1.2,.02)))]; m.add('root',t,'fff0a0',glow=1,ao=0); bd=Bed(1,3); [bd.star(cos(q)*.45,sin(q)*.45,.24+.05*(i%3),'star0') for i,q in enumerate((.2,1.1,2.3,3.4,4.6,5.5))]; bd.plant(m,{'star0':('cfe4ff',{'glow':.6}),'stem':('4a5aa8',{})}); return m
+@piece('4','Far3')
+def beacon():
+    m=solo('Far3','stone'); s=Sketch(); s.lathe([(1.5,0),(1.4,.4),(1.1,.7),(.78,4.4),(1.05,4.6),(1.05,4.8)],seg=26); m.add('root',s,lambda p,n:mix('3f3480','d8c8ff',1 if int(p.y*1.05+.35)%2 else .12),kind='stone'); g=Sketch(); g.torus((0,4.82,0),1.08,.06,seg=36,sides=6); [g.tube([(cos(tau*j/8)*1.02,4.8,sin(tau*j/8)*1.02,.03),(cos(tau*j/8)*1.02,5.15,sin(tau*j/8)*1.02,.03)],5) for j in range(8)]; g.torus((0,5.15,0),1.02,.035,seg=36,sides=5); m.add('root',g,gilt()); l=Sketch(); l.lathe([(.55,4.8),(.6,5.3),(.55,5.8)],seg=12); m.add('root',l,'fff0a0',glow=1,ao=0); r=Sketch(); r.lathe([(.85,5.75),(.6,6.15),(.2,6.5),(0,6.6)],seg=24); m.add('root',r,gilt('4a3d92','a99bea')); t=Sketch(); t.plate([((.5 if k%2==0 else .21)*sin(tau*k/10),(.5 if k%2==0 else .21)*cos(tau*k/10)) for k in range(10)],.16,(0,7.05,0)); m.add('root',t,'ffe27a',glow=.95,ao=0,bevel=.04); w=Sketch(); [w.ball((.25*(-1)**k,1.5+k*1.1,1.02-.12*k),(.3,.46,.2),seg=12) for k in range(3)]; m.add('root',w,'ffd98a',glow=.95,ao=0); d=Sketch(); d.ball((0,.62,1.25),(.7,1.3,.3),seg=16); m.add('root',d,'2a2058',kind='matte'); return m
+@piece('5','Decor4')
+def pinwheel():
+    m=solo('Decor4','paper'); s=Sketch(); s.tube([(0,0,0,.045),(0,1.75,0,.04)],6); m.add('root',s,lambda p,n:mix('e8556c','fffaf0',1 if (p.y*4)%1>.5 else 0),flat=True)
+    for i,c in enumerate(('8fb0f0','f2a0b8','ffd98a','a9d8c0')):
+        a=tau*i/4+.3; d=Vector((cos(a),sin(a),0)); w=Vector((-sin(a),cos(a),0)); o=Vector((0,1.75,.09)); f=Sketch(); f.sheet([[tuple(o)],[tuple(o+d*.42+w*.0),tuple(o+d*.36+w*.32+Vector((0,0,.13)))],[tuple(o+d*.78-w*.02),tuple(o+d*.55+w*.42+Vector((0,0,.05)))]]); f.sheet([[tuple(o+Vector((0,0,.05)))],[tuple(o+d*.36+w*.32+Vector((0,0,.13))),tuple(o+d*.2+w*.36+Vector((0,0,.1)))]]); m.add('root',f,lambda p,n,c=c:mix(c,'ffffff',.35*clamp(math.hypot(p.x,p.y-1.75))),flat=True,ao=.2)
+    h=Sketch(); h.ball((0,1.75,.16),.13,seg=10); m.add('root',h,'5a5aa0',kind='gloss'); b=Sketch(); [b.box((x,.12+.02*k,z),(.5,.04,.4),(0,k*.5,0)) for k,(x,z) in enumerate(((0,0),(.05,.03),(-.03,.05),(.02,-.03)))]; m.add('root',b,'fffdf6'); return m
+@piece('5','Decor5')
+def eraser():
+    m=solo('Decor5','matte'); s=Sketch(); s.box((.1,.36,0),(.62,.62,.72),(0,.3,.12)); m.add('root',s,'ff9fb4',bevel=.1); b=Sketch(); b.box((-.42,.31,.16),(.62,.68,.78),(0,.3,.12)); m.add('root',b,lambda p,n:mix('4a5ab0','8fa8f0',clamp(.5+.5*n.y)),bevel=.03,kind='paper'); b=Sketch(); b.box((-.42,.31,.16),(.2,.69,.79),(0,.3,.12)); m.add('root',b,'fffaf0',bevel=.02,kind='paper'); d=Sketch(); rr=random.Random(3); [d.tube([(x:=(.5+.7*rr.random()),.03,z:=(rr.random()-.5)*1.2,.03),(x+.1,.05,z+.06,.035),(x+.18,.03,z+.02,.02)],5) for _ in range(8)]; m.add('root',d,'e8a0b8',ao=.2); c=Sketch(); P=[(-.1,.02),(-.1,1.25),(.0,1.4),(.12,1.25),(.12,.3),(.03,.2),(-.03,.3),(-.03,1.05)]; c.tube([(-.75+x*1.5,y+.02,-.55,.035) for x,y in P],7); m.add('root',c,gilt('7a88b8','eaf0ff')); return m
+@piece('5','Far3')
+def paperboat():
+    m=solo('Far3','paper'); s=Sketch(); A=(-3.0,1.9,0); B_=(3.0,1.9,0)
+    for z in(-1,1): s.sheet([[A,B_],[(-1.6,.2,.12*z),(1.6,.2,.12*z)]]); s.sheet([[A],[(-1.5,1.35,1.05*z),(-1.6,.2,.12*z)]]); s.sheet([[(-1.5,1.35,1.05*z),(1.5,1.35,1.05*z)],[(-1.6,.2,.12*z),(1.6,.2,.12*z)]]); s.sheet([[B_],[(1.5,1.35,1.05*z),(1.6,.2,.12*z)]]); s.sheet([[(0,4.2,0)],[(-1.5,1.35,.9*z),(1.5,1.35,.9*z)]]); s.sheet([[(0,4.2,0)],[(1.5,1.35,.9*z),(1.55,1.35,0)]]); s.sheet([[(0,4.2,0)],[(-1.5,1.35,.9*z),(-1.55,1.35,0)]])
+    m.add('root',s,lambda p,n:mix('a9b4e0','ffffff',clamp(.55+.45*n.y+.35*n.x)),flat=True,ao=.4); f=Sketch(); f.tube([(0,4.1,0,.05),(0,5.2,0,.04)],6); m.add('root',f,'e8a42a'); f=Sketch(); f.sheet([[(0,5.2,0),(0,4.6,0)],[(.5,5.1,.12),(.5,4.62,.12)],[(1.0,4.88,0)]]); m.add('root',f,'e8556c',kind='cloth',ao=0); w=Sketch(); w.torus((0,.25,0),2.6,.07,seg=48,sides=6,squash=(1,.5)); w.torus((0,.2,0),3.4,.05,seg=48,sides=6,squash=(1,.5)); m.add('root',w,'8fb0f0',ao=0); return m
+@piece('6','Decor4')
+def windup():
+    m=solo('Decor4','metal'); s=Sketch(); N=90; s.tube([(cos(tau*5*k/N)*(.42-.1*k/N),.14+1.25*k/N,sin(tau*5*k/N)*(.42-.1*k/N),.05) for k in range(N+1)],7); m.add('root',s,gilt('8a5a4a','f0c0a0')); b=Sketch(); b.lathe([(.6,0),(.6,.1),(.5,.14),(0,.15)],seg=26); b.lathe([(.4,1.38),(.42,1.5),(.1,1.54),(.08,1.75),(0,1.75)],seg=22); m.add('root',b,'7c3040',kind='gloss'); k=Sketch(); [k.torus((x,2.0,0),.24,.065,(pi/2,0,0),seg=24,sides=8) for x in(-.27,.27)]; k.ball((0,2.0,0),.2,seg=12); k.tube([(0,1.6,0,.06),(0,2.0,0,.06)],8); m.add('root',k,gilt()); return m
+@piece('6','Decor5')
+def stamp():
+    m=solo('Decor5','gloss'); p=Sketch(); p.box((.12,.09,.1),(1.35,.16,.95),(0,.2,0)); m.add('root',p,gilt('5a5a78','c9cfe8'),bevel=.03); p=Sketch(); p.box((.12,.18,.1),(1.15,.05,.75),(0,.2,0)); m.add('root',p,'a8283c',bevel=.02,kind='cloth'); s=Sketch(); s.box((.05,.32,.08),(.8,.2,.5),(0,.25,.1)); m.add('root',s,'5a2a38',bevel=.04); h=Sketch(); h.lathe([(.12,.4),(.1,.6),(.16,.72),(.13,.86),(.24,1.12),(.26,1.3),(.16,1.44),(0,1.48)],(.03,0,.08),(0,0,.1),seg=24); m.add('root',h,lambda q,n:mix('7a3a30','d98a5a',clamp(.5+.5*n.y))); f=Sketch(); [f.box((-.8+.05*i,.02+.03*i,.45-.05*i),(.62,.02,.82),(0,.3+.25*i,0)) for i in range(4)]; m.add('root',f,'fffaf0',kind='paper'); r=Sketch(); r.torus((-.66,.125,.3),.17,.022,seg=22,sides=5); r.box((-.66,.13,.3),(.26,.015,.05),(0,.9,0)); m.add('root',r,'d9304a',ao=0,kind='paper'); return m
+@piece('6','Far3')
+def lastsand():
+    m=solo('Far3','gloss'); g=Sketch(); g.lathe([(1.35,.6),(1.5,1.3),(1.1,2.3),(.25,3.0),(.25,3.15),(1.1,3.85),(1.5,4.85),(1.35,5.5)],seg=36); m.add('root',g,lambda p,n:mix('e8a98a','fff0dc',.5+.5*n.y),glow=.18); s=Sketch(); s.lathe([(0,2.35),(.5,1.75),(1.25,1.05),(1.33,.62),(0,.6)],seg=28); m.add('root',s,'ffb93e',glow=.55,kind='matte'); s=Sketch(); s.lathe([(.05,3.0),(.05,2.3)],seg=6); s.lathe([(.2,3.2),(.42,3.4),(0,3.36)],seg=16); m.add('root',s,'ffd66a',glow=.7,ao=0); w=Sketch(); [w.lathe([(1.85,y-.25),(1.95,y),(1.85,y+.25),(0,y+.25)],seg=36) for y in(.3,5.8)]; w.lathe([(0,.05),(1.85,.05)],seg=36); m.add('root',w,gilt()); p=Sketch(); 
+    for j in range(5): a=tau*j/5+.2; p.lathe([(.1,.5),(.17,1.2),(.1,1.9),(.19,3.05),(.1,4.2),(.17,4.9),(.1,5.6)],(cos(a)*1.65,0,sin(a)*1.65),seg=10)
+    m.add('root',p,'7c3040'); return m
+
 def build(hour,shots=None):
     global HOUR,L
     HOUR=hour; L=LOOK[hour]; reset(); made=[]
     n=1+(['hub']+list('0123456')).index(hour)
-    jobs=[('IsleS',lambda:isle('IsleS',n,size=4.0)),('IsleM',lambda:isle('IsleM',n+20,size=6.2)),('Ring',lambda:isle('Ring',n+40,True,9.4)),('Slab',lambda:slab('Slab',seed=n)),('SlabMove',lambda:slab('SlabMove','move',n+3)),('SlabCrack',lambda:slab('SlabCrack','crack',n+5))]
+    jobs=[('IsleS',lambda:isle('IsleS',n,size=4.0)),('IsleF',lambda:isle('IsleF',n+20,size=6.2,far=True)),('IsleM',lambda:isle('IsleM',n+20,size=6.2)),('Ring',lambda:isle('Ring',n+40,True,9.4)),('Slab',lambda:slab('Slab',seed=n)),('SlabMove',lambda:slab('SlabMove','move',n+3)),('SlabCrack',lambda:slab('SlabCrack','crack',n+5))]
     jobs+=[(names[0],fn) for names,fn in PIECES.get(hour,[])]
+    if ONLY: jobs=[j for j in jobs if j[0] in ONLY or j[0]=='IsleM']
     x=0
     for name,fn in jobs:
-        m=fn(); big=name.startswith('Isle') or name=='Ring'
+        m=fn(); big=name.startswith('Isle') or name=='Ring'; print(name,flush=True)
         m.bake(20,.5 if big else (.8 if not name.startswith('Far') else 1.6),ground=name.startswith('Decor'))
         m.join(); o=[c for c in bpy.data.objects if c.parent==m.root and c.type=='MESH'][0]
         w=o.matrix_world.copy(); o.parent=None; o.name=name; o.data.name='land%s_%s'%(hour,name); bpy.data.objects.remove(m.root); made.append((name,o))
     print('land',hour,'triangles',sum(len(p.vertices)-2 for _,o in made for p in o.data.polygons),{n:sum(len(p.vertices)-2 for p in o.data.polygons) for n,o in made})
-    export(os.path.join(OUT,'land_%s.glb'%hour),[o for _,o in made])
+    if not ONLY: export(os.path.join(OUT,'land_%s.glb'%hour),[o for _,o in made])
     if shots:
         spots={'IsleM':(0,0,0,4.6),'IsleS':(-11,-1,-6,3.4),'Slab':(-5.6,.6,5,1),'SlabMove':(5.6,.6,5,1),'SlabCrack':(9.4,.9,3.4,1)}
-        far={'Far0':(-9,-1,-15,1.3),'Far1':(1,0,-18,1.3),'Far2':(10,-1,-15,1.3)}
+        far={'Far0':(-14,-1,-16,1.3),'Far1':(-4,0,-19,1.3),'Far2':(6,0,-19,1.3),'Far3':(15,-1,-16,1.3)}
         for name,o in made:
             if name in spots: x,y,z,k=spots[name]
             elif name in far: x,y,z,k=far[name]
-            elif name.startswith('Decor'): i=int(name[-1]); x,y,z,k=(-3.1+2.05*i,0,-1.7-.5*(i in(1,2)),1)
+            elif name.startswith('Decor'): i=int(name[-1]); x,y,z,k=(-4.6+1.85*i,0,-1.6-1.0*(i in(1,2,3,4)),1)
             else: o.hide_render=True; continue
             o.location=V((x,y,z)); o.scale=(k,k,k)
         lamp('SUN',(-6,9,7),3.6,'fff0d8',.12,(0,0,0)); lamp('AREA',(8,6,8),300,'ffb8a0',5)
