@@ -28,7 +28,8 @@ def two(fn):
     for s,k in((-1,'r'),(1,'l')): fn(s,k)
 def ink(accent='4a4478',lo=0.0,hi=1.6,deep='1c1730'):
     # Nearly black, with the accent soaking up from the hem and down the top.
-    return lambda p,n: mix(mix(deep,'393156',clamp(.35+.65*n.y)),accent,.55*(1-clamp((p.y-lo)/(hi-lo)))**2)
+    top=mix('443a78',accent,.35)
+    return lambda p,n: mix(mix(deep,top,clamp(.32+.68*n.y)),accent,.82*(1-clamp((p.y-lo)/(hi-lo)))**1.7)
 def bone(p,n): return mix('b9ab9c','fff8ea',clamp(.55+.5*n.y+.12*n.z))
 brass=lambda: gilt('7a4a26','f2c67c')
 
@@ -78,8 +79,15 @@ class Mask:
         if crack:
             P=[(self.w*x,self.h*y) for x,y in crack]; m.add(pv,Sketch().tube([(*self.at(x,y,.003),.011*(1-i/len(P))*self.h/.3+.003) for i,(x,y) in enumerate(P)],5),'4a3a50',ao=0)
 
-def cloak(m,pv,rows,paint,tears=9,depth=.12,seg=72,c=(0,0),squash=1.0,sway=.0,sharp=1.6,kind='cloth',seed=1,fold=.05,**k):
+def cloak(m,pv,rows,paint,tears=9,depth=.12,seg=72,c=(0,0),squash=1.0,sway=.0,sharp=1.6,kind='cloth',seed=1,fold=.05,ember=None,lining=None,**k):
     # rows: (radius,height,z shift) from the neck down; the hem is torn.
+    # ember: the hem is still burning down in this colour. lining: what shows
+    # in the tears.
+    if lining:
+        cloak(m,pv,[(r*.93,y-.02,z) for r,y,z in rows],lining,tears+2,depth*.7,seg,c,squash,sway,sharp,kind,seed+3,fold*.6)
+    if ember:
+        low=rows[-1][1]; old=paint; edge=lambda p: clamp((low+depth*.35-p.y)/(depth*1.1))
+        paint=lambda p,n: mix(old(p,n) if callable(old) else old,ember,edge(p)**1.3); k['glow']=lambda p,n: .62*edge(p)**2
     s=Sketch(); g=[]; n=len(rows)
     for j,(r,y,z) in enumerate(rows):
         t=j/(n-1); ring=[]
@@ -102,13 +110,31 @@ def claw(m,pv,p,s_,k=1.0,n=3,paint='d8cbb8',down=(0,-.13,.05)):
     for i in range(n):
         x=(i-(n-1)/2)*.075*k; a=Vector(p)+Vector((x,0,.02)); d=Vector(down)*k; m.add(pv,horn(curve(a,a+d*.6+Vector((x*.35,0,.05*k)),a+d+Vector((x*.1,0,-.0)),.032*k,.003,6),8),paint)
 
+def cog(m,pv,p,R,h,rot=(0,0,0),n=12,paint=None,hole=.42):
+    # A toothed wheel with a hub and a bright middle.
+    s=Sketch().lathe([(R*hole,-h/2),(R*.92,-h/2),(R,-h*.3),(R,h*.3),(R*.92,h/2),(R*hole,h/2),(R*hole,-h/2)],p,rot,n*4,wave=lambda a,y:1+.13*(1 if cos(a*n+.4)>.0 else -.35)); m.add(pv,s,paint or brass(),kind='metal')
+    for i in range(4): a=pi*i/4; m.add(pv,Sketch().box(p,(R*hole*2.1,h*.5,R*.1),tuple(rot)) if i%2==0 and 0 else Sketch().tube([(*(Vector(p)+turn(rot).to_3x3()@Vector((R*hole*1.05*cos(a+j),0,R*hole*1.05*sin(a+j)))),R*.06) for j in(0,pi)],8),paint or brass())
+    m.add(pv,Sketch().ball(p,(R*.36,)*3),brass())
+def chain(m,pv,pts,r=.045,paint=None):
+    P=[Vector(q) for q in pts]
+    for i,(a,b) in enumerate(zip(P,P[1:])):
+        d=(b-a).normalized(); c=(a+b)/2; yaw=math.atan2(d.x,d.z); m.add(pv,Sketch().torus(tuple(c),r,r*.3,(math.asin(clamp(-d.y,-1,1)),yaw,pi/2*(i%2)),12,5,(.72,1.25)),paint or brass())
+def book(m,pv,p,size,rot,cover,tilt=0):
+    w,h,d=size; M=Matrix.Translation(p)@turn(rot)
+    m.add(pv,Sketch().box(p,(w*.94,h*.7,d*.94),rot),lambda q,n: mix('d8c49c','fff6de',.6+.4*sin(q.y*110)),kind='paper')
+    for y in(-h*.42,h*.42): m.add(pv,Sketch().box(tuple(M@Vector((0,y,0))),(w,h*.16,d),rot),cover,bevel=.01,kind='cloth')
+    m.add(pv,Sketch().box(tuple(M@Vector((-w*.48,0,0))),(w*.07,h,d),rot),cover,bevel=.01,kind='cloth')
+
 def blot():
     # What is left of an alarm that nobody got up for.
     m=Model('blot'); b=m.pivot; b('body','root',(0,.5,0)); b('head','body',(0,.86,.05)); b('tail','body',(0,.62,-.42))
     two(lambda s,k:(b('arm_'+k,'body',(.4*s,.76,.08)),b('foot_'+k,'root',(.24*s,.3,0))))
     A='5a55c8'; body=ink(A,.15,1.2)
     s=Sketch().ball((0,.62,-.04),(1.0,.86,.92)).ball((0,.42,-.02),(.86,.52,.82)).ball((0,.95,-.06),(.74,.62,.7)); m.add('body',s,body,fuse=.035,smooth=6,tris=2600,kind='cloth')
-    cloak(m,'body',[(.36,.98,-.04),(.5,.8,-.04),(.56,.6,-.04),(.6,.42,-.04),(.66,.24,-.04)],body,9,.16,squash=.94,seed=2)
+    cloak(m,'body',[(.36,.98,-.04),(.5,.8,-.04),(.56,.6,-.04),(.6,.42,-.04),(.66,.24,-.04)],body,9,.16,squash=.94,seed=2,ember='b79cff',lining='8f6cf0')
+    # Mended at the back, twice, by somebody fond of it.
+    m.add('body',Sketch().ball((.2,.62,-.44),(.3,.28,.1),(0,2.75,.2)),'e88fc4',kind='cloth'); m.add('body',Sketch().ball((-.26,.44,-.45),(.24,.22,.1),(0,-2.7,-.3)),'6fd0e8',kind='cloth')
+    for i in range(6): a=tau*i/6; m.add('body',Sketch().ball((.2+.13*cos(a),.62+.12*sin(a),-.49+.02*cos(a)),(.03,.03,.03),seg=8),bone,ao=0)
     s=Sketch().limb([(0,.62,-.36,.2),(0,.6,-.62,.13),(.03,.78,-.82,.08),(.0,1.0,-.86,.03),(-.03,1.12,-.78,.008)]); m.add('tail',s,body,fuse=.022,smooth=5,tris=700,kind='cloth')
     s=Sketch().ball((0,1.0,.02),(.86,.78,.72)); m.add('head',s,body,kind='cloth')
     Mask((0,.98,.27),.4,.38,.2,lambda a:1+.05*sin(a*2+pi/2)*0-.10*clamp(-sin(a))*abs(cos(a))).build(m,'head',[(.15,-.03,.075,.135,.12)],A and '9d98ff')
@@ -122,8 +148,13 @@ def blot():
 def inkling():
     # A minute, or most of one.
     m=Model('inkling'); b=m.pivot; b('body','root',(0,.34,0)); b('head','body',(0,.5,.0)); two(lambda s,k:(b('foot_'+k,'root',(.14*s,.22,0)),b('arm_'+k,'body',(.3*s,.46,.05))))
-    body=ink('b0479a',.05,.9)
-    s=Sketch().ball((0,.52,0),(.78,.72,.74)).limb([(0,.8,-.04,.2),(.0,1.08,-.14,.1),(.06,1.28,-.12,.05),(.16,1.38,-.06,.012)]); m.add('head',s,body,fuse=.03,smooth=6,tris=1700,kind='cloth')
+    body=lambda p,n: mix(mix('4a1a6a','c04ac8',clamp(.3+.7*n.y)),'ff7ad0',.9*clamp((p.y-.95)*2.2)+.5*clamp((.3-p.y)*3))
+    s=Sketch().ball((0,.52,0),(.78,.72,.74)).limb([(0,.8,-.04,.2),(.0,1.08,-.14,.1),(.06,1.28,-.12,.05),(.16,1.38,-.06,.012)]); m.add('head',s,body,fuse=.03,smooth=6,tris=1700,kind='gloss',glow=lambda p,n:.55*clamp((p.y-1.05)*3))
+    # It never quite holds its shape: drips below, beads that fly off above.
+    s=Sketch()
+    for i in range(9): a=tau*i/9+.2; l=.1+.07*(i*5%3); s.limb([(.27*cos(a),.36,.25*sin(a),.075),(.3*cos(a),.3-l*.6,.28*sin(a),.05),(.31*cos(a),.27-l,.29*sin(a),.06)],10)
+    m.add('body',s,body,fuse=.022,smooth=2,tris=1500,kind='gloss')
+    for x,y,z,r in((.27,1.42,-.02,.075),(-.1,1.2,.12,.055),(.34,1.22,-.16,.045)): m.add('head',Sketch().ball((x,y,z),r*1.6,seg=14),'ff9be0',kind='gloss',glow=.6)
     Mask((0,.52,.2),.29,.27,.18).build(m,'head',[(.11,-.02,.055,.095,.1)],'ff9be0',ticks=8,crack=((-.3,.8),(-.2,.5),(-.4,.3)),pin=False)
     def side(s_,k):
         s=Sketch().limb([(.14*s_,.24,0,.07),(.15*s_,.1,.02,.055)],10).ball((.15*s_,.06,.06),(.15,.11,.24)); m.add('foot_'+k,s,body,fuse=.02,smooth=3,tris=300,kind='cloth')
@@ -136,7 +167,11 @@ def quill():
     two(lambda s,k:(b('arm_'+k,'body',(.24*s,1.2,.03)),b('foot_'+k,'root',(.12*s,.34,0)))); b('crest','head',(0,1.72,-.1))
     A='2fa39a'; body=ink(A,.1,1.3)
     cloak(m,'body',[(.13,1.36,0),(.25,1.24,0),(.29,1.08,0),(.25,.9,0),(.27,.76,0)],body,7,0,squash=.86,fold=.02)
-    cloak(m,'hem',[(.24,.92,0),(.29,.74,0),(.36,.52,-.02),(.44,.32,-.05),(.52,.14,-.08)],body,8,.2,squash=.9,seed=3,fold=.08)
+    cloak(m,'hem',[(.24,.92,0),(.29,.74,0),(.36,.52,-.02),(.44,.32,-.05),(.52,.14,-.08)],body,8,.2,squash=.9,seed=3,fold=.08,ember='7dfff0',lining='27b8b0')
+    # A satchel of other people's letters, and an inkwell at the hip.
+    m.add('body',Sketch().tube([(-.2,1.3,.14,.022),(0,1.08,.3,.022),(.26,.86,.1,.022)],8),'9a5a34',kind='cloth'); m.add('body',Sketch().tube([(-.2,1.3,.14,.022),(-.06,1.2,-.26,.022),(.26,.86,-.1,.022)],8),'9a5a34',kind='cloth')
+    for i,(x,y,r) in enumerate(((-.05,1.12,.075),(.1,1.05,.06),(.02,1.0,.055))): m.add('body',Sketch().lathe([(0,-.27),(r,-.27),(r,.27),(0,.27)],(x,y,-.33-.03*i),(0,0,1.05),18),lined(step=30),kind='paper'); m.add('body',Sketch().lathe([(r*1.08,-.035),(r*1.12,0),(r*1.08,.035)],(x,y,-.33-.03*i),(0,0,1.05),18),['e0445c','f2b33a','4a8ae0'][i],kind='cloth')
+    m.add('body',Sketch().lathe([(0,-.1),(.1,-.09),(.115,-.02),(.08,.05),(.05,.07),(.05,.11),(0,.11)],(.31,.8,.1),seg=20),'2fd0c4',kind='gloss',glow=.5); m.add('body',Sketch().torus((.31,.9,.1),.055,.016),brass())
     # A collar like an upturned page.
     s=Sketch(); g=[]
     for i in range(23):
@@ -182,7 +217,7 @@ def beetle():
         for a_,b_ in zip(g,g[1:]):
             for j in range(12): s.bm.faces.new((a_[j],b_[j],b_[j+1],a_[j+1]))
         bmesh.ops.remove_doubles(s.bm,verts=s.bm.verts,dist=1e-4)
-        m.add('shell_'+k,s,lambda p,n: mix(mix('171226','4d3f63',clamp(n.y*.9)),A,.7*clamp((.72-p.y)*3)),kind='gloss')
+        m.add('shell_'+k,s,lambda p,n: mix(mix(mix('251a66','2f8fb8',clamp((p.z+.7)*.8)),'9a7bff',clamp(n.y*.8-.1)),'ffb23c',.85*clamp((.74-p.y)*3)),kind='gloss')
         for v in(.38,.72):
             a=pi*.5*v; m.add('shell_'+k,Sketch().tube([(s_*(.035+.69*sin(pi*u)**.62*sin(a)),.52+.87*sin(pi*u)**.62*cos(a),-.12-.86*cos(pi*u),.02) for u in [.1+.8*i/18 for i in range(19)]],7),brass())
         # Horns like a pair of hour hands, for tossing.
@@ -203,7 +238,11 @@ def brute():
     two(lambda s,k:(b('arm_'+k,'body',(.62*s,1.28,.02)),b('foot_'+k,'root',(.26*s,.36,-.04))))
     A='d8503a'; body=ink('8a3040',.1,1.3)
     s=Sketch().ball((0,1.12,-.1),(1.5,.98,1.06)).ball((0,.72,-.06),(.96,.78,.82)).ball((.5,1.34,-.08),(.72,.6,.72)).ball((-.5,1.34,-.08),(.72,.6,.72)).ball((0,1.42,-.26),(.9,.66,.7)); m.add('body',s,body,fuse=.045,smooth=7,tris=3200,kind='cloth')
-    cloak(m,'body',[(.5,.86,-.05),(.54,.7,-.05),(.58,.52,-.05),(.64,.32,-.05)],lambda p,n: mix('5a2430','241a33',clamp((p.y-.3)*2)),8,.2,squash=.86,seed=4,fold=.06)
+    cloak(m,'body',[(.5,.86,-.05),(.54,.7,-.05),(.58,.52,-.05),(.64,.32,-.05)],lambda p,n: mix('a8303c','3a1c44',clamp((p.y-.3)*1.8)),8,.2,squash=.86,seed=4,fold=.06,ember='ff8a4a',lining='e0563a')
+    # A gear it no longer drives, and the chain that used to ring it.
+    cog(m,'body',(0,1.12,-.62),.4,.1,(pi/2+.12,0,0),11,gilt('7a4422','ffc46a')); m.add('body',Sketch().ball((0,1.12,-.68),(.2,.2,.1)),'ff8a4a',glow=.8,ao=0)
+    chain(m,'body',[(-.46,1.42,.36),(-.42,1.3,.41),(-.36,1.18,.44),(-.28,1.07,.46),(-.2,.97,.46),(-.1,.88,.45),(0,.83,.44)],.055)
+    chain(m,'body',[(.46,1.42,.36),(.42,1.3,.41),(.36,1.18,.44),(.28,1.07,.46),(.2,.97,.46),(.1,.88,.45),(0,.83,.44)],.055)
     # A mainspring, sprung, through the shoulders.
     P=[]; 
     for i in range(64): a=i/64*tau*2.6; r=.1+.42*(i/63); P.append((r*cos(a),1.56+r*sin(a)*.86,-.52-.06*sin(a),.03))
@@ -214,6 +253,8 @@ def brute():
     two(lambda s_,k: m.add('head',horn(curve((.18*s_,1.34,.46),(.4*s_,1.5,.52),(.42*s_,1.76,.44),.06,.006,9)),bone,kind='skin'))
     def side(s_,k):
         s=Sketch().ball((.66*s_,1.3,.02),(.6,.58,.6)).limb([(.7*s_,1.24,.02,.2),(.95*s_,.94,.12,.15),(.94*s_,.74,.24,.17)],14); m.add('arm_'+k,s,body,fuse=.035,smooth=5,tris=1500,kind='cloth')
+        m.add('arm_'+k,Sketch().lathe([(0,.36),(.17,.33),(.3,.22),(.355,.06),(.375,.0),(.34,-.0),(.26,.17),(0,.28)],(.7*s_,1.32,.02),(0,0,-.5*s_),36),gilt('8a4a26','ffcf7a'),kind='metal')
+        for i in range(7): a=tau*i/7; q=Vector((.7*s_,1.32,.02))+turn((0,0,-.5*s_)).to_3x3()@Vector((.355*cos(a),.09,.355*sin(a))); m.add('arm_'+k,Sketch().ball(tuple(q),(.06,.06,.06),seg=10),bone,ao=0)
         m.add('arm_'+k,Sketch().torus((.95*s_,.84,.18),.19,.05,(.35,0,0)),'7c4a2c',kind='cloth')
         bell(m,'arm_'+k,(.94*s_,.84,.24),.36,(.18,0,-.06*s_),gilt('6a3a22','e8ac62'),'ff7a4a')
         s=Sketch().limb([(.26*s_,.4,-.04,.16),(.27*s_,.16,-.02,.13)],12).ball((.27*s_,.09,.05),(.32,.2,.44)); m.add('foot_'+k,s,body,fuse=.028,smooth=4,tris=700,kind='cloth')
@@ -247,7 +288,7 @@ def knight():
     A='4a7fe0'; body=ink('3a4f98',.2,1.5)
     s=Sketch().lathe([(0,.86),(.2,.88),(.2,1.04),(.28,1.3),(.32,1.46),(.22,1.58),(.1,1.66),(0,1.68)],seg=36,squash=.8); m.add('body',s,body,kind='cloth')
     s=Sketch().lathe([(.215,1.04),(.3,1.28),(.345,1.44),(.33,1.5),(.2,1.55),(.19,1.5),(.27,1.42),(.2,1.1)],seg=36,squash=.86); m.add('body',s,lambda p,n: mix('56618c','dfe6fa',clamp(.45+.6*n.y+.2*n.z)),kind='metal')
-    cloak(m,'hem',[(.21,1.06,0),(.27,.9,0),(.34,.68,-.01),(.4,.46,-.03),(.46,.28,-.06)],lambda p,n: mix('26346e','4a62b8',clamp((p.y-.3)*1.3)) if p.z>.1 and abs(p.x)<.17 else body(p,n),8,.17,squash=.85,seed=5,fold=.07)
+    cloak(m,'hem',[(.21,1.06,0),(.27,.9,0),(.34,.68,-.01),(.4,.46,-.03),(.46,.28,-.06)],lambda p,n: mix('26346e','4a62b8',clamp((p.y-.3)*1.3)) if p.z>.1 and abs(p.x)<.17 else body(p,n),8,.17,squash=.85,seed=5,fold=.07,ember='9cc4ff',lining='5a8cff')
     m.add('body',Sketch().torus((0,1.05,0),.225,.04,squash=(1,.84)),brass())
     # Long torn cape behind.
     s=Sketch(); g=[]
@@ -257,7 +298,10 @@ def knight():
         g.append(row)
     for a_,b_ in zip(g,g[1:]):
         for j in range(11): s.bm.faces.new((a_[j],b_[j],b_[j+1],a_[j+1]))
-    m.add('hem',s,lambda p,n: mix('2c3f8c','6f93ee',clamp(1-(p.y-.2)*.9)),kind='cloth',ao=.5)
+    m.add('hem',s,lambda p,n: mix(mix('2c3f9c','5f8cff',clamp(1-(p.y-.2)*.9)),'ffd98a',1 if abs(abs(p.x)-(.26+.26*clamp((1.54-p.y)/1.3)))<.035 else 0),kind='cloth',ao=.5)
+    # A sun on its back, for want of one overhead.
+    m.add('hem',Sketch().lathe([(0,0),(.105,0),(.105,.03),(0,.045)],(0,1.0,-.37),(-pi/2-.22,0,0),26),brass())
+    for i in range(8): a=tau*i/8; m.add('hem',Sketch().box((.17*cos(a),1.0+.17*sin(a),-.375+.04*sin(a)),(.09,.035,.02),(0,0,a)),brass())
     m.add('head',Sketch().ball((0,1.84,-.03),(.44,.54,.46)),lambda p,n: mix('56618c','dfe6fa',clamp(.4+.6*n.y)),kind='metal')
     Mask((0,1.8,.1),.205,.31,.15,lambda a:1+.12*clamp(-sin(a))**5-.2*clamp(-sin(a))*abs(cos(a))).build(m,'head',[(.085,.04,.038,.1,-.22)],'a8c8ff',ticks=12,crack=((.4,.8),(.2,.5),(.45,.25)),pin=False)
     # Its crest is a pair of hands, stopped at ten to two.
@@ -285,7 +329,7 @@ def glass():
     m.add('sand',Sketch().lathe([(0,.8),(.21,.86),(.19,.95),(.06,1.05),(0,1.08)],seg=28),A,glow=.85)
     for k in range(5): a=tau*k/5+pi/2+tau/10; m.add('body',Sketch().tube([((.29+.03*sin(pi*i/8))*cos(a),.78+.74*i/8,-(.29+.03*sin(pi*i/8))*sin(a),.02) for i in range(9)],8),brass())
     for y in(.78,1.5): m.add('body',Sketch().torus((0,y,0),.29,.035),brass())
-    cloak(m,'hem',[(.29,.8,0),(.36,.66,0),(.46,.44,0),(.56,.24,0),(.66,.08,0)],body,10,.13,seed=6,fold=.07)
+    cloak(m,'hem',[(.29,.8,0),(.36,.66,0),(.46,.44,0),(.56,.24,0),(.66,.08,0)],body,10,.13,seed=6,fold=.07,ember='8dffd0',lining='35c79c')
     cloak(m,'body',[(.1,1.66,0),(.22,1.6,0),(.34,1.48,0),(.4,1.34,0),(.42,1.2,0)],body,8,.12,squash=.9,seed=2,fold=.05)
     # A nurse's veil, pinned high.
     s=Sketch().ball((0,1.86,-.05),(.5,.54,.5)).limb([(0,2.04,-.1,.2),(0,2.2,-.22,.12),(0,2.24,-.42,.05),(0,2.16,-.54,.012)]); m.add('head',s,lambda p,n: mix('cdbfae','fff8ec',clamp(.5+.5*n.y)),fuse=.026,smooth=6,tris=1500,kind='cloth')
@@ -326,7 +370,7 @@ def brolly():
     two(lambda s,k:(b('arm_'+k,'body',(.25*s,1.2,.03)),b('foot_'+k,'root',(.13*s,.34,0)))); b('canopy','arm_r',(-.12,2.34,.1))
     A='e9b63a'; body=ink('8a6320',.1,1.4)
     s=Sketch().lathe([(0,.66),(.25,.68),(.31,.86),(.3,1.06),(.24,1.24),(.12,1.36),(0,1.38)],seg=36,squash=.88); m.add('body',s,body,kind='cloth')
-    cloak(m,'hem',[(.25,.92,0),(.31,.76,0),(.38,.56,0),(.45,.36,-.02),(.52,.16,-.03)],body,8,.15,squash=.9,seed=7,fold=.06)
+    cloak(m,'hem',[(.25,.92,0),(.31,.76,0),(.38,.56,0),(.45,.36,-.02),(.52,.16,-.03)],body,8,.15,squash=.9,seed=7,fold=.06,ember='ffe07a',lining='e8953a')
     # A raincoat with a proper collar, buttoned to the top.
     s=Sketch().lathe([(.32,.8),(.36,.96),(.35,1.12),(.27,1.28),(.17,1.36),(.27,1.45),(.3,1.44),(.19,1.33)],seg=40,squash=.9); m.add('body',s,lambda p,n: mix('b87d1c','f6cd58',clamp((p.y-.8)*1.7)),kind='gloss')
     for y in(.88,1.02,1.16): m.add('body',Sketch().ball((0,y,.325-.05*(y>1.1)),(.055,.055,.03),seg=14),bone,ao=0)
@@ -369,6 +413,12 @@ def spiller():
     # The paper label is where the face is.
     Mask((0,.62,.47),.31,.28,.15,lambda a:1+.04*cos(4*a)).build(m,'body',[(.13,.0,.05,.09,.22)],'8fc0ff',ticks=12,crack=((.2,.85),(.1,.5),(.32,.2)),pin=True)
     m.add('body',Sketch().torus((0,1.05,0),.255,.035),brass()); m.add('body',Sketch().torus((0,.27,0),.5,.03),brass())
+    # The label says whose it is. The rest has run.
+    s=Sketch(); g=[]
+    for i in range(15): a=lerp_(-.62,.62,i/14)-pi/2; g.append([s.bm.verts.new(TO@Vector((.555*(1+.045*cos(a*4))*cos(a),.42+.4*v+.012*sin(i*2.3)*(v in(0,1)),.555*(1+.045*cos(a*4))*sin(a)))) for v in [j/6 for j in range(7)]])
+    for a_,b_ in zip(g,g[1:]):
+        for j in range(6): s.bm.faces.new((a_[j],b_[j],b_[j+1],a_[j+1]))
+    m.add('body',s,lambda p,n: mix('fff2d8','5a78e0',.8*clamp((.52-p.y)*7+.4*sin(p.x*30))) if p.y<.56 else ('fff2d8' if not(.62<p.y<.645 or .7<p.y<.725) or abs(p.x)>.22 else '3a3f8a'),kind='paper',ao=.3)
     # Ink climbing out over the rim.
     s=Sketch()
     for a,l in((.4,.34),(1.5,.5),(2.7,.28),(3.9,.42),(5.1,.3)): s.limb([(.18*cos(a),1.24,.18*sin(a),.07),(.32*cos(a),1.22,.32*sin(a),.06),(.37*cos(a),1.18-l*.5,.37*sin(a),.045),(.5*cos(a),1.02-l,.5*sin(a),.06)],10)
@@ -443,7 +493,7 @@ def worm():
     # Half past three. It has read everything, and it did not care for the middles.
     m=Model('worm'); b=m.pivot; b('body','root',(0,.3,0)); b('head','body',(0,1.36,.08)); b('crest','head',(0,1.78,-.12))
     two(lambda s,k: b('arm_'+k,'body',(.38*s,.86,.12)))
-    A='e29a4a'; ring=lambda p,n: mix(mix('4a2438','d9785c',clamp(.4+.5*n.y+.35*n.z)),'ffd9a0',.75*clamp((n.z-.35)*1.6)*(1 if (p.y*5.2)%1>.22 else .3))
+    A='e29a4a'; ring=lambda p,n: mix(mix('8a3458','ff9468',clamp(.45+.5*n.y+.3*n.z)),'ffd9a0',.75*clamp((n.z-.35)*1.6)*(1 if (p.y*5.2)%1>.22 else .3))
     s=Sketch()
     for i,(y,z,r) in enumerate(((-.14,-.06,.52),(.1,-.04,.54),(.36,-.02,.51),(.6,.0,.47),(.83,.02,.43),(1.04,.04,.38))): s.ball((0,y,z),(2*r,r*1.05,2*r))
     m.add('body',s,ring,fuse=.03,smooth=2,tris=2600,kind='skin')
@@ -457,6 +507,10 @@ def worm():
         a=tau*i/15; d=Vector((cos(a),0,sin(a))); q=Vector((-sin(a),0,cos(a))); w=.17; r0,r1=.3,.66; y=1.12
         fold(m,'body',[(Vector((0,y,.04))+d*r0-q*w*.5,Vector((0,y+.13,.04))+d*r1-q*w,Vector((0,y+.03,.04))+d*r1*.97+q*w*.7),(Vector((0,y,.04))+d*r0-q*w*.5,Vector((0,y+.03,.04))+d*r1*.97+q*w*.7,Vector((0,y,.04))+d*r0+q*w*.5)],lined(step=24),.022)
     m.add('body',Sketch().torus((0,1.07,.04),.38,.05),'8a3a4a',kind='cloth')
+    # What it means to get to next, strapped on behind.
+    book(m,'body',(.03,.52,-.56),(.5,.13,.34),(pi/2-.12,0,.08),'3f7ab8'); book(m,'body',(-.02,.54,-.7),(.42,.11,.3),(pi/2-.12,0,-.12),'e0a53a'); book(m,'body',(.03,.55,-.81),(.34,.1,.26),(pi/2-.12,0,.2),'5aa06a')
+    for x in(-.14,.14): m.add('body',Sketch().tube([(x,.84,-.42,.022),(x,.82,-.72,.022),(x,.74,-.9,.022),(x,.4,-.9,.022),(x,.26,-.6,.022)],8),'7c3a2c',kind='cloth')
+    s=Sketch().plate([(-.05,0),(.05,0),(.05,-.4),(0,-.32),(-.05,-.4)],.02,(.02,.38,-.92),(.25,0,.1)); m.add('body',s,'e0445c',kind='cloth')
     # A nightcap.
     s=Sketch().limb([(0,1.8,-.0,.3),(0,1.98,-.1,.2),(.12,2.1,-.26,.11),(.34,2.06,-.38,.05)]); m.add('crest',s,lambda p,n: mix('6a4a9a','f0e0c8',1 if int(p.y*13+p.x*3)%2 else 0),fuse=.028,smooth=5,tris=900,kind='cloth'); m.add('crest',Sketch().torus((0,1.79,.0),.33,.055,(-.1,0,0)),bone,kind='cloth'); m.add('crest',Sketch().ball((.4,2.0,-.42),.16),bone,kind='cloth')
     def side(s_,k): s=Sketch().limb([(.38*s_,.86,.12,.09),(.58*s_,.78,.26,.06),(.52*s_,.7,.46,.07)],12); m.add('arm_'+k,s,ring,fuse=.02,smooth=4,tris=500,kind='skin'); claw(m,'arm_'+k,(.52*s_,.68,.5),s_,.8)
@@ -501,7 +555,7 @@ def snuffer():
     two(lambda s,k: b('arm_'+k,'body',(.27*s,1.42,.03))); b('flame','arm_l',(.5,1.36,.46))
     A='c86fd0'; body=ink('5a3a9a',.05,1.5)
     cloak(m,'body',[(.13,1.62,0),(.28,1.52,0),(.35,1.34,0),(.32,1.1,0),(.3,.92,0)],body,7,0,squash=.86,fold=.03)
-    cloak(m,'hem',[(.28,1.06,0),(.33,.86,0),(.42,.58,-.02),(.54,.3,-.05),(.68,.05,-.08)],body,11,.2,squash=.92,seed=4,fold=.09)
+    cloak(m,'hem',[(.28,1.06,0),(.33,.86,0),(.42,.58,-.02),(.54,.3,-.05),(.68,.05,-.08)],body,11,.2,squash=.92,seed=4,fold=.09,ember='e79bff',lining='9a4ad0')
     cloak(m,'body',[(.12,1.66,0),(.3,1.58,0),(.42,1.44,0),(.46,1.3,0)],lambda p,n: mix('d9b06a','6a4a9a',clamp((p.y-1.32)*6)),9,.07,squash=.88,seed=2,fold=.04)
     m.add('head',Sketch().ball((0,1.82,-.02),(.46,.56,.46)),body,kind='cloth')
     Mask((0,1.78,.1),.21,.29,.15,lambda a:1+.1*clamp(-sin(a))**4-.16*clamp(-sin(a))*abs(cos(a))).build(m,'head',[(.085,.02,.05,.05,0)],'e79bff',ticks=12,crack=((.3,.9),(.1,.55),(.34,.25)),pin=False)
@@ -562,6 +616,12 @@ def metronome():
     for i in range(9): t=i/9; m.add('body',Sketch().box((0,.84+.78*t,.424-.183*t),((.3-.16*t)*(1 if i%2 else .6),.016,.012),(-.23,0,0)),'6a2a3a',ao=0)
     Mask((0,.53,.44),.32,.24,.12,lambda a:1+.03*cos(4*a)).build(m,'body',[(.13,.02,.052,.08,-.34)],'ff9aa8',ticks=12,crack=((.4,.85),(.2,.5),(.42,.2)),pin=True)
     m.add('head',Sketch().lathe([(.3,1.6),(.33,1.63),(.3,1.7),(.16,1.78),(.05,1.8),(0,1.8)],seg=60,squash=.82,wave=boxy(5.0)),brass(),kind='metal'); bell(m,'head',(0,2.06,0),.2,inner='ff9a8a')
+    # The works, seen from behind: a fretted plate with something red in it.
+    m.add('body',Sketch().lathe([(0,0),(.2,0),(.22,.03),(.17,.05),(0,.03)],(0,.8,-.42),(-pi/2+.24,0,0),36),brass()); m.add('body',Sketch().ball((0,.8,-.44),(.3,.3,.06)),A,glow=.7,ao=0)
+    for i in range(6): a=pi*i/6; m.add('body',Sketch().box((0,.8,-.475),(.36,.022,.02),(.24,0,a)),brass(),ao=0)
+    cog(m,'body',(.17,.5,-.52),.13,.05,(pi/2+.2,0,0),9); cog(m,'body',(-.14,.47,-.53),.17,.05,(pi/2+.2,0,0),11)
+    for sx in(-1,1):
+        for sz in(-1,1): m.add('body',Sketch().tube([(.55*sx,.36,.45*sz,.03),(.47*sx,.66,.385*sz,.03),(.33*sx,1.22,.27*sz,.028),(.22*sx,1.62,.18*sz,.026)],8),brass())
     # Swings, and means it.
     m.add('needle',Sketch().tube([(0,.6,.5,.02),(0,2.22,.5,.014)],8),chrome(),kind='metal'); m.add('needle',Sketch().plate([(-.16,-.1),(-.11,.12),(.11,.12),(.16,-.1)],.1,(0,1.62,.51)),A,bevel=.02,kind='gloss',glow=.3); m.add('needle',Sketch().ball((0,2.24,.5),.09),brass())
     m.add('body',Sketch().tube([(.52,.62,0,.03),(.72,.62,0,.03)],8),brass()); two(lambda s_,k: m.add('body',Sketch().torus((.8,.62,.09*s_),.08,.026,(0,0,pi/2),20,8),brass()))

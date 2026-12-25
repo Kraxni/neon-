@@ -132,6 +132,8 @@ class Model:
         if kind is None: kind='metal' if metallic(paint) else getattr(self,'kind','matte')
         me=bpy.data.meshes.new(name or 'piece')
         bmesh.ops.recalc_face_normals(sketch.bm,faces=sketch.bm.faces)
+        # A closed shape with a turned-in collar can come back inside out.
+        if all(e.is_manifold for e in sketch.bm.edges) and sketch.bm.calc_volume(signed=True)<0: bmesh.ops.reverse_faces(sketch.bm,faces=sketch.bm.faces)
         sketch.bm.to_mesh(me); sketch.bm.free()
         o=bpy.data.objects.new(name or 'piece',me); bpy.context.scene.collection.objects.link(o)
         def mod(t,**k):

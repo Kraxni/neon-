@@ -18,7 +18,6 @@ void vertex(){
 }
 
 void fragment(){
-	if(!FRONT_FACING) NORMAL = -NORMAL;
 	if(finish==17 && -VERTEX.z < view_arm-.51){
 		float dist = length(VERTEX.xy+vec2(0.,1.));
 		if(dist<1.65 || -VERTEX.z<1.16) discard;

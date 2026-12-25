@@ -30,7 +30,6 @@ void vertex(){
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 void fragment(){
-	if(!FRONT_FACING) NORMAL=-NORMAL;
 	if(finish==26 && distance(world.xz,vec2(192.,-35.))>14.997) discard;
 	vec3 hero = (VIEW_MATRIX*vec4(spirit_pos+vec3(.0,1.,.0),1.)).xyz;
 	float depth = max(.1,-hero.z);

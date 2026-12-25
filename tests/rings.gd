@@ -33,6 +33,7 @@ func run():
 	g.saga.end_scene()
 	g.saga.arena = g.saga.world.arenas[0]
 	for role in NAMES: honest(role)
+	for role in [0,8,9]: solid(role)
 	for hour in 7: ring(hour)
 	print("%d ring checks, %d failed"%[checks,failed])
 	g.free()
@@ -111,6 +112,31 @@ func honest(role):
 		tally[within][1] += int(hit)
 	check(tally[false][0]>=2 and tally[false][1]==0,"%s never hits outside its mark (%d of %d)"%[NAMES[role],tally[false][1],tally[false][0]])
 	check(tally[true][0]>=2 and tally[true][1]>=tally[true][0]-1,"%s hits inside its mark (%d of %d)"%[NAMES[role],tally[true][1],tally[true][0]])
+
+# Nobody walks through anybody, and nobody gets stuck on anybody either.
+func solid(role):
+	var c = g.saga.arena.center
+	g.battle.clear()
+	g.saga.spills.clear()
+	g.saga.wave = 0
+	g.saga.place_hero(c+Vector3(.12,0,3))
+	var f = g.saga.summon([0,0,role,2])
+	f.lift = 0
+	f.dropping = false
+	f.position = c
+	var near = 99.0
+	for i in 150:
+		g.saga.wave_delay = 9
+		g.health = 5
+		g.invincible = 1
+		f.state = "rest"
+		f.timer = 99
+		f.position = Vector3(c.x,f.position.y,c.z)
+		g.speed = Vector3.FORWARD*6
+		g.player.position += Vector3.FORWARD*.1
+		g._physics_process(1/60.0)
+		near = minf(near,Map.flat(g.player.position-f.position).length())
+	check(near>f.radius*.6,"nobody walks through the %s (%.2f of %.2f)"%[NAMES[role],near,f.radius])
 
 func ring(hour):
 	g.battle.clear()

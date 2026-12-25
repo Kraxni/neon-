@@ -3,3 +3,4 @@ build/
 
 # The first prototype generated this locally before it used tracked UIDs.
 /grove.gd.uid
+__pycache__/
