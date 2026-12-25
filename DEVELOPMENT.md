@@ -151,6 +151,7 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/resident.gd` | The seven enemies that belong to one hour each |
 | `game/stagecraft.gd` | What each champion's ring does: clock hands, book, traffic, crossed out days |
 | `game/story_sound.gd` | Score layers and spoken syllables, `audio/story` |
+| `game/sound.gd` | Music and effects of the whole game. `game/audio.gd` is the same script under its old name and is no longer loaded: it stays only because Git refuses to pull over a copy that somebody has edited by accident |
 | `tools/blender/` | `cast`, `husks`, `bosses`, `arms`, `lands`, `flora`, `props`, `rides` and `pages`, all built on `forge.py` (Blender 5.3 Python module) |
 
 A jump clears about 4.2 m and rises 1.5 m. The second Wind jump roughly doubles the rise. Story arenas register in `Map.arenas` from index `STORY_BASE`, so enemies, warnings and guardian patterns work there unchanged. Champion stamina and phrases are in `saga.BOSSES`.
