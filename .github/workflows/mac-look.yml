@@ -5,25 +5,33 @@ on:
 permissions:
   contents: read
 jobs:
-  look:
-    runs-on: macos-latest
-    timeout-minutes: 25
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Build
-        run: |
+      - run: |
           R=https://github.com/godotengine/godot/releases/download/4.8-stable
-          curl -fsSL --retry 4 -o g.zip $R/Godot_v4.8-stable_macos.universal.zip && unzip -q g.zip -d "$HOME" && rm g.zip
+          curl -fsSL --retry 4 -o g.zip $R/Godot_v4.8-stable_linux.x86_64.zip && unzip -q g.zip -d /tmp && rm g.zip
           curl -fsSL --retry 4 -o t.tpz $R/Godot_v4.8-stable_export_templates.tpz
-          to="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"; mkdir -p "$to"
+          to="$HOME/.local/share/godot/export_templates/4.8.stable"; mkdir -p "$to" build/mac; touch build/.gdignore
           unzip -qj t.tpz templates/macos.zip templates/version.txt -d "$to" && rm t.tpz
-          G="$HOME/Godot.app/Contents/MacOS/Godot"; mkdir -p build/mac; touch build/.gdignore
-          perl -pi -e 's|^(renderer/rendering_method=.*)|$1\ntextures/vram_compression/import_etc2_astc=true|' project.godot
-          "$G" --headless --import --path . > /dev/null 2>&1
-          "$G" --headless --path . --export-release macOS build/mac/Elementa-Mac.zip 2>&1 | tail -3
+          G=/tmp/Godot_v4.8-stable_linux.x86_64
+          sed -i 's|^renderer/rendering_method=.*|&\ntextures/vram_compression/import_etc2_astc=true|' project.godot
+          $G --headless --import --path . > /dev/null 2>&1
+          $G --headless --path . --export-release macOS build/mac/Elementa-Mac.zip 2>&1 | tail -3
+      - uses: actions/upload-artifact@v4
+        with: { name: Mac-try, path: build/mac, if-no-files-found: error, retention-days: 1 }
+  look:
+    needs: pack
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: Mac-try }
       - name: Look
         run: |
-          mkdir look && ditto -x -k build/mac/Elementa-Mac.zip look && cd look
+          mkdir look && ditto -x -k Elementa-Mac.zip look && cd look
           file Elementa.app/Contents/MacOS/Elementa; codesign -dv Elementa.app 2>&1 | head; sw_vers
           (Elementa.app/Contents/MacOS/Elementa --write-movie "$PWD/a.png" --fixed-fps 30 --quit-after 75 > log.txt 2>&1; echo "exit $?" >> log.txt) & 
           p=$!; for i in $(seq 240); do kill -0 $p 2>/dev/null || break; sleep 1; done; pkill -x Elementa || true
