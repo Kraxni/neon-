@@ -4,7 +4,7 @@ extends SceneTree
 ## and the loose ends of hats, capes and wings. Run after sculpting:
 ##   godot --headless --path . -s tools/flesh.gd [names]
 const Flesh = preload("res://game/flesh.gd")
-const FACE = ["mouth","eye","brow","jaw","key","hand","blade","monocle","sand","foot","shell","hat"]
+const FACE = ["mouth","eye","brow","jaw","key","hand","blade","monocle","sand","foot","shell","hat","rapier"]
 const DIR = "res://art/story/"
 
 func _init():
@@ -115,9 +115,11 @@ func knit(shape):
 		arrays[Mesh.ARRAY_BONES] = bones
 		arrays[Mesh.ARRAY_WEIGHTS] = weights
 		arrays[Mesh.ARRAY_CUSTOM0] = held
-		var mesh = ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_HALF<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		mesh.surface_set_material(0,n.mesh.surface_get_material(0))
+		# With plainer versions for whoever stands further away.
+		var draft = ImporterMesh.new()
+		draft.add_surface(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},n.mesh.surface_get_material(0),key,Mesh.ARRAY_CUSTOM_RGBA_HALF<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		draft.generate_lods(25,60,[])
+		var mesh = draft.get_mesh()
 		out.parts[key] = mesh
 		out.binds[key] = names
 	var err = ResourceSaver.save(out,DIR+"soft/"+shape+".res",ResourceSaver.FLAG_COMPRESS)

@@ -31,7 +31,7 @@ def lanterns(m,head,p,w,h,glow_,lean=.0):
 
 def visage(h,wide=.58,jaw=.46,chin=.17,deep=.60,drop=0,cheek=1,neck=.42):
     # A face with bones in it: brow, cheeks, jaw and chin, then a neck.
-    s=Sketch().ball(h+Vector((0,.085,-.02)),(wide,.56,deep),seg=40).ball(h+Vector((0,-.06,.02)),(wide*.94,.40,deep*.90),seg=40)
+    s=Clay(.075).ball(h+Vector((0,.085,-.02)),(wide,.56,deep),seg=40).ball(h+Vector((0,-.06,.02)),(wide*.94,.40,deep*.90),seg=40)
     for sg in(-1,1): s.ball(h+Vector((.135*sg*wide/.58,-.075,.145)),(.22*cheek,.17*cheek,.17))
     s.ball(h+Vector((0,-.17-drop*.5,.05)),(jaw,.30+drop*.4,deep*.74)).ball(h+Vector((0,-.275-drop,.15)),(chin,.13,.15))
     return s.limb([(0,h.y-neck,-.02,.090),(0,h.y-.20,-.03,.095)])
@@ -54,7 +54,8 @@ def blush(m,h,x,y,z,color):
 
 def nose(sk,h,y,size,length,droop=0,z=.26,wings=1,tip=.52):
     # Bridge, tip and two wings, fused into the face.
-    sk.limb([(0,h.y+y+size*1.9,z-.02,size*.34),(0,h.y+y+size*.6,z+length*.55,size*.40),(0,h.y+y-droop,z+length,size*tip)],12)
+    sk.k=.06; sk.limb([(0,h.y+y+size*1.9,z-.02,size*.34),(0,h.y+y+size*.6,z+length*.55,size*.40),(0,h.y+y-droop,z+length,size*tip)],12)
+    sk.k=.045
     for s in(-1,1): sk.ball((size*.42*s*wings,h.y+y-droop*.4-size*.12,z+length*.5),(size*.62*wings,size*.55,size*.7))
     return sk
 
@@ -212,10 +213,10 @@ def bombazine():
     fur=lambda p,n:mix('80666f','b0949c',.5+.5*n.y)
     # Trousers and belly first; everything else is worn over them.
     egg=[((0,.95,0),(1.62,1.56,1.38)),((0,1.4,-.02),(1.34,.96,1.12)),((0,.55,0),(1.52,.92,1.32))]
-    s=Sketch()
+    s=Clay(.10)
     for c_,z_ in egg: s.ball(c_,z_)
-    m.add('body',s,lambda p,n:mix(mix('4a3a3a','8a6a55',.5+.5*n.y),'2b5273',cl((p.y-.60)*30)),fuse=.045,smooth=9,tris=5200)
-    m.add('body',Sketch().ball((0,.88,.2),(1.22,1.38,1.24)).ball((0,1.35,.2),(.92,.72,1.0)),lambda p,n:mix('e5c48f','fff0cf',.5+.5*n.y),fuse=.045,smooth=8,tris=3500)
+    m.add('body',s,lambda p,n:mix(mix('4a3a3a','8a6a55',.5+.5*n.y),'2b5273',cl((p.y-.60)*30)),step=.024,tris=5200)
+    m.add('body',Clay(.10).ball((0,.88,.2),(1.22,1.38,1.24)).ball((0,1.35,.2),(.92,.72,1.0)),lambda p,n:mix('e5c48f','fff0cf',.5+.5*n.y),step=.020,tris=5000)
     def girth(y):
         a=b=.30
         for c_,z_ in egg:
@@ -246,20 +247,20 @@ def bombazine():
     for sg in(-1,1): m.add('body',Sketch().plate([(0,.02),(.24*sg,.10),(.31*sg,-.12),(.20*sg,-.20),(.24*sg,-.28),(.06*sg,-.52)],.05,(.27*sg,1.66,.575),(-.30,.36*sg,0)),'4f8db0',bevel=.022)
     for sg in(-1,1):
         # Boots that have been resoled more often than most countries.
-        m.add('body',Sketch().ball((.42*sg,.15,.24),(.58,.30,.80)).ball((.42*sg,.22,.02),(.50,.44,.50)),lambda p,n:mix('4a2a2a','8d5a48',max(0,n.y)),fuse=.03,smooth=5,tris=1500,kind='gloss')
+        m.add('body',Clay(.09).ball((.42*sg,.15,.24),(.58,.30,.80)).ball((.42*sg,.22,.02),(.50,.44,.50)),lambda p,n:mix('4a2a2a','8d5a48',max(0,n.y)),step=.016,tris=2600,kind='gloss')
         m.add('body',Sketch().ball((.42*sg,.045,.22),(.62,.10,.86)),'2c1a22',ao=.4); m.add('body',Sketch().torus((.42*sg,.36,.0),.225,.055,(.05,0,0),seg=30),leather)
         for k in range(3): m.add('body',Sketch().tube([(.42*sg-.10,.275-.045*k,.36+.085*k,.013),(.42*sg,.300-.045*k,.39+.085*k,.013),(.42*sg+.10,.275-.045*k,.36+.085*k,.013)],6),'ffe6b0',ao=0)
         # Pockets that bulge.
         q=cloth(.17 if sg>0 else .83,.60,.035); r=(-.02,(1.05)*sg,0)
-        m.add('body',Sketch().ball(q,(.36,.30,.12),r).box(q+Vector((0,-.01,0)),(.30,.24,.08),r),coat,fuse=.02,smooth=4,tris=600); m.add('body',Sketch().box(q+turn(r)@Vector((0,.125,.030)),(.38,.10,.075),(r[0]-.20,r[1],0)),'6fb0d0',bevel=.028); m.add('body',Sketch().ball(q+turn(r)@Vector((0,.095,.085)),(.065,.065,.045),r,14),gilt())
+        m.add('body',Clay(.03).ball(q,(.36,.30,.12),r).box(q+Vector((0,-.01,0)),(.30,.24,.08),r,.03),coat,step=.012,tris=1200); m.add('body',Sketch().box(q+turn(r)@Vector((0,.125,.030)),(.38,.10,.075),(r[0]-.20,r[1],0)),'6fb0d0',bevel=.028); m.add('body',Sketch().ball(q+turn(r)@Vector((0,.095,.085)),(.065,.065,.045),r,14),gilt())
         a=Vector((.76*sg,1.38,.05)); n='arm_l' if sg<0 else 'arm_r'; m.pivot(n,'body',a)
-        m.add(n,Sketch().ball(a,(.44,.46,.46)).limb([(a.x,a.y,a.z,.21),(a.x+.15*sg,a.y-.30,a.z+.05,.195),(a.x+.20*sg,a.y-.55,a.z+.15,.180)]),coat,fuse=.03,smooth=6,tris=2200)
+        m.add(n,Clay(.08).ball(a,(.44,.46,.46)).limb([(a.x,a.y,a.z,.21),(a.x+.15*sg,a.y-.30,a.z+.05,.195),(a.x+.20*sg,a.y-.55,a.z+.15,.180)]).op(lambda p,d,a=a,sg=sg:d+.010*np.maximum(0,np.sin((p[1]-a.y+.35*(p[0]*sg-a.x*sg))*34))**2*np.exp(-((p[1]-a.y+.30)/.13)**2)),coat,step=.0125,tris=4200,even=6)
         # Elbow patches, deep cuffs and a glint of button.
         m.add(n,Sketch().ball((a.x+.255*sg,a.y-.30,a.z-.045),(.20,.27,.22),(0,0,.25*sg)),leather,ao=.4)
         w=Vector((a.x+.205*sg,a.y-.60,a.z+.175)); r=(.30,0,.08*sg)
         m.add(n,Sketch().lathe([(.165,-.10),(.225,-.095),(.243,.085),(.225,.115),(.17,.10)],w,r,seg=40),lambda p,n_:mix('4f8db0','8cc6e0',.5+.5*n_.y)); m.add(n,Sketch().torus(w+turn(r)@Vector((0,-.085,0)),.226,.017,r,seg=40,sides=8),gilt())
         for k in(-1,1): m.add(n,Sketch().ball(w+Vector((.238*sg,.045*k,.03)),(.05,.055,.055),seg=12),gilt())
-        m.add(n,fingers(Sketch(),a.x+.215*sg,a.y-.765,a.z+.235,sg,1.78,.34,3,1.40,.80),fur,fuse=.018,smooth=4,tris=2300,kind='skin')
+        m.add(n,fingers(Clay(.035),a.x+.215*sg,a.y-.765,a.z+.235,sg,1.80,.34,3,1.46,.80),fur,step=.0095,tris=3400,kind='skin',even=8)
     # Belt, buckle, waistcoat buttons.
     m.add('body',Sketch().torus((0,.80,.0),.845,.070,seg=72,squash=(1.035,.875)),leather); m.add('body',Sketch().torus((0,.80,-.0),.862,.018,seg=72,sides=8,squash=(1.035,.875)),'e6b06a',ao=0)
     m.add('body',Sketch().torus((0,.80,.80),.135,.036,(pi/2,0,0),squash=(1.15,.95)),gilt()); m.add('body',Sketch().box((.02,.80,.81),(.17,.035,.035)),gilt(),bevel=.01)
@@ -268,7 +269,7 @@ def bombazine():
     m.add('body',b,gilt())
     # On his back: a pack, a bedroll, a rolled map, a kettle, and a lantern for places the kettle won't go.
     P=Vector((0,1.10,-.93)); lean=(.10,0,0)
-    m.add('body',Sketch().box(P,(.86,.74,.34),lean).ball(P+Vector((0,-.10,-.10)),(.80,.62,.40)),leather,fuse=.034,smooth=7,tris=2600,kind='skin'); m.add('body',Sketch().box(P+Vector((0,.24,-.185)),(.80,.30,.10),(.24,0,0)),lambda p,n:mix('8a4c28','d08d50',.5+.5*n.y),bevel=.045,sub=1,kind='skin')
+    m.add('body',Clay(.06).box(P,(.86,.74,.34),lean,.09).ball(P+Vector((0,-.10,-.10)),(.80,.62,.40)),leather,step=.017,tris=3600,kind='skin'); m.add('body',Sketch().box(P+Vector((0,.24,-.185)),(.80,.30,.10),(.24,0,0)),lambda p,n:mix('8a4c28','d08d50',.5+.5*n.y),bevel=.045,sub=1,kind='skin')
     for sg in(-1,1):
         m.add('body',Sketch().box(P+Vector((.24*sg,.02,-.265)),(.075,.62,.03),(.10,0,0)),'5a2f1c',bevel=.010); m.add('body',Sketch().torus(P+Vector((.24*sg,.03,-.287)),.050,.013,(pi/2+.1,0,0),seg=20,sides=7),gilt())
         m.add('body',Sketch().ball(P+Vector((.47*sg,-.14,-.02)),(.24,.36,.28)),leather,kind='skin')
@@ -280,7 +281,7 @@ def bombazine():
         m.add('body',Sketch().torus((.30*sg,roll.y,roll.z),.184,.022,(0,0,pi/2),seg=30,sides=8),'5a2f1c'); sp=[(.568*sg,roll.y+.020*k**1.0*sin(k*1.15),roll.z+.020*k*cos(k*1.15),.011) for k in[q/3 for q in range(23)]]; m.add('body',Sketch().tube(sp,6),'7d2436',ao=0)
     mp=[Vector((-.52,.74,-1.00)),Vector((-.70,1.92,-.86))]; m.add('body',Sketch().tube([(*mp[0],.075),(*mp[1],.075)],18),'fff0cc',kind='paper'); m.add('body',Sketch().tube([(*(mp[1]+Vector((-.001,.006,0))),.050),(*(mp[1]+Vector((-.002,.012,0))),.050)],16),'b89a70',ao=0)
     for t in(.30,.78): m.add('body',Sketch().torus(mp[0].lerp(mp[1],t),.079,.012,(-.12,0,.15),seg=20,sides=7),'c9434f')
-    k_=P+Vector((.52,-.42,-.10)); m.add('body',Sketch().ball(k_,(.27,.24,.27)).ball(k_+Vector((0,-.08,0)),(.29,.12,.29)),lambda p,n:mix('6a7690','c4d0e4',.5+.5*n.y),fuse=.016,smooth=4,tris=700,kind='metal'); m.add('body',Sketch().tube([(k_.x+.11,k_.y,k_.z,.030),(k_.x+.19,k_.y+.05,k_.z,.022),(k_.x+.215,k_.y+.12,k_.z,.016)],10),'8f9cb6',kind='metal')
+    k_=P+Vector((.52,-.42,-.10)); m.add('body',Clay(.05).ball(k_,(.27,.24,.27)).ball(k_+Vector((0,-.08,0)),(.29,.12,.29)),lambda p,n:mix('6a7690','c4d0e4',.5+.5*n.y),step=.010,tris=1400,kind='metal'); m.add('body',Sketch().tube([(k_.x+.11,k_.y,k_.z,.030),(k_.x+.19,k_.y+.05,k_.z,.022),(k_.x+.215,k_.y+.12,k_.z,.016)],10),'8f9cb6',kind='metal')
     m.add('body',Sketch().torus(k_+Vector((0,.13,0)),.095,.012,(pi/2,0,0),seg=22,sides=7),gilt()); m.add('body',Sketch().ball(k_+Vector((0,.125,0)),.05,seg=12),gilt())
     q=P+Vector((-.44,-.52,-.14)); m.add('body',Sketch().lathe([(0,-.12),(.085,-.12),(.10,-.09),(.10,.06),(.07,.10),(0,.10)],q,seg=22),'ffd98a',glow=.9,ao=0); m.add('body',Sketch().lathe([(.05,.09),(.115,.09),(.07,.16),(.02,.19),(0,.19)],q,seg=22).torus(q+Vector((0,-.115,0)),.098,.018,seg=22,sides=8),gilt())
     for k in range(4): m.add('body',Sketch().tube([(q.x+.102*cos(k*pi/2+.4),q.y-.11,q.z+.102*sin(k*pi/2+.4),.009),(q.x+.102*cos(k*pi/2+.4),q.y+.09,q.z+.102*sin(k*pi/2+.4),.009)],6),'8a5a2a',ao=0)
@@ -288,138 +289,148 @@ def bombazine():
     m.add('body',Sketch().box((-.99,.66,-.12),(.22,.46,.60),(0,.12,.06)),leather,bevel=.07,sub=1,kind='skin'); m.add('body',Sketch().box((-1.085,.77,-.12),(.075,.30,.64),(0,.12,.05)),lambda p,n:mix('8a4c28','d08d50',.5+.5*n.y),bevel=.035,kind='skin')
     m.add('body',Sketch().ball((-1.135,.66,-.12),(.06,.10,.10)),gilt()); m.add('body',Sketch().box((-.97,.92,-.05),(.03,.20,.32),(.18,.12,.10)),'fff4dc',bevel=.006,kind='paper')
     # Head.
-    skin=lambda p,n: mix(mix('7f646d','a88b92',max(0,min(1,(p.y-1.5)/.9))),'c9aeb2',max(0,n.y)*.3)
-    s=Sketch().ball(h,(1.24,1.0,1.08)).ball(h+Vector((0,-.22,.04)),(1.12,.72,1.02)).ball(h+Vector((0,-.05,.3)),(.8,.6,.62))
-    for sg in(-1,1): s.ball(h+Vector((.40*sg,-.10,.32)),(.34,.32,.34)).limb([(.10*sg,h.y+.30,.50,.055),(.28*sg,h.y+.33,.48,.065),(.44*sg,h.y+.27,.38,.05)],12)
-    m.add('head',s,skin,fuse=.032,smooth=8,tris=4800,kind='skin',mold=marks(((.25,h.y+.14,.62),(.17,.16,.20),(0,0,-.050))))
-    s=Sketch()
-    for sg in(-1,1): s.ball(h+Vector((.2*sg,-.17,.54)),(.46,.38,.38))
-    m.add('head',s,lambda p,n:mix('a98a91','d6bcbf',.5+.5*n.y),fuse=.025,smooth=5,tris=2000,kind='skin')
-    m.add('head',Sketch().ball(h+Vector((0,.02,.68)),(.27,.19,.2)),lambda p,n:mix('3f2734','7d5563',max(0,n.y)),kind='gloss')
+    skin=lambda p,n: mix(mix('8a6876','b8949e',max(0,min(1,(p.y-1.5)/.9))),'dcbcc2',max(0,n.y)*.3)
+    import sculpt as q
+    def head(p):
+        x,y,z=(p[i]-h[i] for i in range(3)); o=(np.abs(x),y,z); u=(x,y,z)
+        d=q.smin(q.egg(u,(0,0,0),(.62,.50,.54)),q.egg(u,(0,-.22,.04),(.57,.37,.51)),.16); d=q.smin(d,q.egg(o,(.40,-.13,.30),(.19,.18,.19)),.12)
+        d=q.smin(d,q.egg(o,(.185,-.155,.50),(.215,.180,.205)),.06); d=q.smin(d,q.egg(o,(.25,.150,.435),(.150,.160,.110)),.07)
+        d=q.smin(d,q.egg(o,(.605,.06,-.06),(.062,.135,.125)),.045); return q.smax(d,-q.egg(o,(.665,.055,-.02),(.035,.075,.070)),.03)
+    pad=lambda p:max(0,1-((abs(p.x)-.19)**2/.055+(p.y-h.y+.165)**2/.042))
+    m.form('head',head,((-.75,1.28,-.52),(.75,2.52,.95)),.0145,9500,lambda p,n:mix(mix(skin(p,n),'e9cfd0',cl(pad(p)*1.6)*cl((p.z-.42)*6)),'e79a9c',cl(1-((p.y-h.y-.055)**2+(p.z-.085)**2)/.0075)*cl((abs(p.x)-.60)*40)*.7),kind='skin',ao=.6,drawn=True); faced(m,(.25,.150,.45))
+    m.add('head',Sketch().ball(h+Vector((0,.035,.685)),(.285,.200,.21),seg=44),lambda p,n:mix('3f2734','7d5563',max(0,n.y)),kind='gloss')
     for sg in(-1,1):
-        e=h+Vector((.60*sg,.06,-.06)); m.add('head',Sketch().ball(e,(.12,.26,.24),(0,.3*sg,.25*sg)),skin,kind='skin'); m.add('head',Sketch().ball(e+Vector((.034*sg,-.01,.035)),(.08,.13,.11),(0,.3*sg,.25*sg)),'d6a0a4',kind='skin',ao=.5)
-        m.add('head',Sketch().tube([(.2*sg,1.68,.62,.075),(.23*sg,1.5,.68,.066),(.24*sg,1.32,.7,.045),(.235*sg,1.2,.69,.012)],12),lambda p,n:mix('fff4d6','e6cf9c',max(0,(1.7-p.y))))
+        m.add('head',Sketch().tube([(.2*sg,1.68,.62,.078),(.215*sg,1.58,.66,.074),(.23*sg,1.47,.685,.065),(.24*sg,1.34,.70,.050),(.24*sg,1.24,.70,.030),(.237*sg,1.19,.69,.010)],18),lambda p,n:mix('fff4d6','e6cf9c',max(0,(1.7-p.y))),kind='gloss')
         # A moustache with ambitions.
-        mo=Sketch()
-        for k,(l,dy,r) in enumerate([(.70,.16,.092),(.56,.02,.080),(.40,-.10,.066)]):
-            x0=.045*sg; y0=h.y-.115-.05*k; mo.tube([(x0+sg*l*t,y0+dy*t*t+.05*t**5-.09*sin(pi*t),h.z+.70-.36*t*t,r*(1-t)**.55*(1 if t>.02 else .8)+.006) for t in[i/12 for i in range(13)]],12)
-        m.add('head',mo,lambda p,n:mix('dccbb2','fffaf0',.5+.5*n.y),fuse=.013,smooth=2,tris=1900,ao=.6)
+        mo=Clay(.030)
+        for k,(l,dy,r) in enumerate([(.74,.17,.104),(.58,.02,.088),(.42,-.10,.070)]):
+            x0=.040*sg; y0=h.y-.110-.052*k; mo.tube([(x0+sg*l*t,y0+dy*t*t+.05*t**5-.09*sin(pi*t),h.z+.705-.36*t*t,r*(1-t)**.55*(1 if t>.02 else .85)+.010) for t in[i/12 for i in range(13)]])
+        mo.op(lambda p,d:d+.0065*q.crease((p[1]-h.y+.30*np.abs(p[0]))*62,2)*q.ramp(.06,.16,np.abs(p[0])))
+        m.add('head',mo,lambda p,n:mix('dccbb2','fffaf0',.5+.5*n.y),step=.0088,tris=5200,ao=.5,even=3,kind='matte')
     # Pith helmet with band, badge and goggles nobody asked about.
     hat=lambda p,n:mix('b98a4b','f0cd8a',.5+.5*n.y); r=(-.1,0,0); T=turn(r); H=h+Vector((0,.47,-.05))
-    m.add('head',Sketch().lathe([(.58,-.08),(.575,.06),(.52,.25),(.38,.41),(.18,.49),(0,.5)],H,r,seg=56),hat)
-    m.add('head',Sketch().lathe([(.52,.0),(.80,-.085),(.845,-.095),(.835,-.050),(.55,.05)],h+Vector((0,.44,-.03)),r,seg=56,wave=lambda a,y:1+(.05*max(0,-sin(a)) if y<-.04 else 0)),hat)
+    m.add('head',Sketch().lathe([(.58,-.08),(.575,.06),(.52,.25),(.38,.41),(.18,.49),(0,.5)],H,r,seg=96),hat)
+    m.add('head',Sketch().lathe([(.52,.0),(.80,-.085),(.845,-.095),(.835,-.050),(.55,.05)],h+Vector((0,.44,-.03)),r,seg=96,wave=lambda a,y:1+(.05*max(0,-sin(a)) if y<-.04 else 0)),hat)
     for k in range(6): a=tau*k/6+.52; m.add('head',Sketch().tube([(*(H+T@Vector((R_*cos(a)*1.012,y_+.006,R_*sin(a)*1.012))),.0085) for R_,y_ in((.575,.06),(.555,.15),(.52,.25),(.455,.335),(.38,.41),(.18,.49))],6),'a87a3c',ao=0)
     m.add('head',Sketch().lathe([(.582,-.015),(.602,.0),(.592,.110),(.570,.120)],H,r,seg=56),'7a4030'); m.add('head',Sketch().ball(H+T@Vector((0,.51,0)),(.13,.09,.13)),gilt())
     m.add('head',Sketch().tube([(.50,h.y+.60,-.22,.012),(.66,h.y+.78,-.32,.030),(.74,h.y+.96,-.40,.034),(.74,h.y+1.10,-.46,.004)],10),lambda p,n:mix('e8505b','ffb35a',cl((p.y-h.y-.62)*2.2)),ao=.2)
     for sg in(-1,1):
         m.add('head',Sketch().torus(h+Vector((.17*sg,.62,.54)),.13,.035,(pi/2-.3,0,0)),gilt())
         m.add('head',Sketch().ball(h+Vector((.17*sg,.62,.53)),(.24,.24,.09),(-.3,0,0)),'8fe3f2',glow=.35,ao=0,kind='gloss')
-    eyes(m,'head',(.25,.15,.45),.135,'3f7f9f',look=.1)
-    lids(m,.135,.159,.0837,'9a7d86',.14,-.14,line='4a3038')
     m.pivot('monocle','head',h+Vector((.25,.15,.57)))
     m.add('monocle',Sketch().torus(h+Vector((.25,.15,.57)),.165,.022,(pi/2,0,0)),gilt(),ao=0)
     m.add('monocle',Sketch().tube([(.41,2.0,.64,.01),(.52,1.8,.6,.01),(.5,1.6,.62,.01)],6),'ffc85e',ao=0)
-    brow(m,'head',(.26,.35,.53),.34,.055,'fff4dd',arch=.16)
-    mouths(m,'head',(0,-.4,.62),.3)
-    m.bake(reach=.55,skip=MOUTHS); m.join(MOUTHS); return m
+    for sg,n in((-1,'brow_l'),(1,'brow_r')):
+        o=h+Vector((.265*sg,.325,.520)); b=Clay(.026)
+        for lift,far,fat in((0,.17,.050),(.034,.225,.042),(.060,.150,.036)): b.tube([(o.x+sg*lerp(-.155,far,t),o.y+lift*t+.055*sin(pi*t*.95),o.z+.02-.17*t*t,fat*(.60+.6*sin(pi*min(1,t*1.10)))*(1-.72*t**3)) for t in[k/8 for k in range(9)]])
+        m.pivots[n][0].location=V(o-h); m.pivots[n]=(m.pivots[n][0],o); m.add(n,b,lambda p,n_:mix('e2cfae','fffaf0',.5+.5*n_.y),tris=1800,step=.0068,ao=.15,kind='matte',even=6)
+    m.bake(reach=.55); m.join(); return m
 
 def dome(R,H,y=0,n=9,lip=0):
     # The profile of a hat, a pauldron or a shell: a quarter of a round.
     return ([(R-lip,y)] if lip else [])+[(R*cos(pi/2*i/n),y+H*sin(pi/2*i/n)) for i in range(n)]+[(0,y+H)]
 
+def faced(m,at):
+    # Empty joints where art/face.gdshaderinc draws the eyes and the brows.
+    h=m.pivots['head'][1]
+    for sg,n in((-1,'l'),(1,'r')): m.pivot('eye_'+n,'head',h+Vector((at[0]*sg,at[1],at[2]))); m.pivot('brow_'+n,'head',h+Vector((at[0]*sg,at[1]+.12,at[2])))
+
 def nettle():
-    m=base('nettle',(0,1.42,.22)); h=Vector((0,1.42,.22))
-    skin=lambda p,n:mix(mix('6f9a40','a9d068',max(0,min(1,p.y/1.6))),'d6ee9c',max(0,n.y)*.4)
-    # Shell: a domed back, scales that follow its curve, and a gilt rim.
-    c=Vector((0,.82,-.2)); tip=(-1.15,0,0); R=turn(tip); wide=1.18; SR,SH=.56,.42
-    high=lambda r:SH*max(0,1-(r/SR)**2)**.5
-    m.add('body',Sketch().lathe([(0,-.05)]+dome(SR,SH,-.0,12,.05),c,tip,seg=64,squash=wide),lambda p,n:mix('2c4a28','56803d',.5+.5*n.y))
-    for ring,cnt,rad,size in((0,1,0,.19),(1,6,.29,.175),(2,12,.465,.125)):
-        for j in range(cnt):
-            a=tau*(j+.5*(ring%2))/cnt; x,z=rad*cos(a),rad*sin(a)
-            up=Vector((x/SR**2,high(rad)/SH**2,z/SR**2/wide)).normalized()
-            q=Vector((0,1,0)).rotation_difference(up).to_matrix().to_4x4()
-            mm=R@Matrix.Translation(Vector((x,high(rad),z*wide)))@q@Matrix.Rotation(-pi/2,4,'X')@Matrix.Rotation(-a,4,'Z')
-            pl=Sketch(); hexa=[(size*cos(tau*k/6),size*sin(tau*k/6)) for k in range(6)]; rows=[]
-            for k_,lift in((1.03,-.03),(1.0,.012),(.95,.03),(.66,.040),(.6,.030),(.3,.036)): rows.append([c+mm@Vector((x_*k_,y_*k_,lift)) for x_,y_ in hexa+hexa[:1]])
-            rows.append([c+mm@Vector((0,0,.038))]); pl.sheet(rows); bmesh.ops.remove_doubles(pl.bm,verts=pl.bm.verts,dist=.0004)
-            m.add('body',pl,(lambda t:lambda p,n:mix(mix('5f9146','86b34f',t),'d2e07c',max(0,min(1,n.y*.55+.25))))((j*5+ring*2)%7/6),sub=1)
-    m.add('body',Sketch().torus(c+R@Vector((0,.0,0)),.57,.06,tip,seg=48,sides=10,squash=(1,wide)),gilt())
-    m.add('body',Sketch().ball((0,.72,.12),(.82,.98,.66)).ball((0,.5,.1),(.84,.6,.72)),lambda p,n:mix(mix('d9b56a','fbeeb8',.5+.5*n.y),'c79a55',.42*max(0,sin(p.y*31))**6),fuse=.024,smooth=8,tris=3400)
-    # Tabard, sash and a medal for every noon she can remember.
-    m.add('body',Sketch().lathe([(.43,.56),(.445,.49),(.46,.42),(.48,.31),(.5,.2),(.52,.16),(.48,.16),(.41,.5)],(0,.08,.06),wave=lambda a,y:1+.035*sin(a*12)*(1 if y<.4 else 0),seg=96,squash=.92),lambda p,n:mix('7a1f38','c9434f',max(0,min(1,(p.y-.2)*2.2))),kind='cloth')
-    m.add('body',Sketch().torus((0,.63,.07),.44,.045,seg=44,sides=9,squash=(1,.92)),gilt())
-    m.add('body',Sketch().ball((0,.63,.49),(.2,.17,.07),seg=18),gilt()); m.add('body',Sketch().ball((0,.63,.525),(.1,.085,.05),seg=14),'e8505b',kind='gloss')
-    m.add('body',Sketch().tube([(-.40,1.13,.12,.05),(-.33,1.07,.28,.052),(-.2,1.0,.41,.052),(-.05,.92,.475,.052),(.1,.82,.485,.052),(.24,.73,.45,.052),(.36,.64,.34,.05),(.40,.56,.16,.045)],10),'ee4a58',kind='cloth')
-    for x,y,z in((-.19,.93,.455),(-.04,.845,.51),(.11,.755,.515)):
-        m.add('body',Sketch().torus((x,y,z),.052,.016,(pi/2,x*1.2,0),seg=18,sides=6),gilt()); m.add('body',Sketch().ball((x,y,z),(.1,.1,.05),seg=14),'ffe27a',kind='metal')
+    """Dame Nettle. Forty summers of noon: a champion's head, a shell with a story in every plate."""
+    import sculpt as q
+    m=base('nettle',(0,1.44,.22)); h=Vector((0,1.44,.22)); cl=lambda x:max(0,min(1,x))
+    skin=lambda p,n:mix(mix('6f9e3e','b2d86c',cl(p.y/1.6)),'d9f0a2',max(0,n.y)*.35)
+    ax=lambda p:(np.abs(p[0]),p[1],p[2])
+    # Shell: one dome whose plates are pressed into it, and a gilt rim.
+    c=Vector((0,.84,-.2)); tip=(-1.15,0,0); R=np.array(turn(tip).to_3x3()); wide=1.18
+    seeds=np.array([(0,0)]+[(.275*cos(tau*k/6),.275*sin(tau*k/6)) for k in range(6)]+[(.545*cos(tau*(k+.5)/12),.545*sin(tau*(k+.5)/12)) for k in range(12)])
+    inner=lambda p:tuple(sum(R[i,j]*(p[i]-c[i]) for i in range(3)) for j in range(3))
+    def plates(u,w): d=np.sqrt((u[...,None]-seeds[:,0])**2+(w[...,None]-seeds[:,1])**2); o=np.sort(d,-1); return (o[...,1]-o[...,0])*.5,d.argmin(-1)
+    def shell(p):
+        x,y,z=inner(p); e,_=plates(x,z/wide); d=q.egg((x,y,z),(0,-.05,0),(.585,.50,.585*wide)); return q.smax(d-.030*q.ramp(.0,.040,e)-.014*q.ramp(.055,.085,e)+.010*q.ramp(.10,.15,e),-.04-y,.03)
+    def scutes(p,n):
+        x,y,z=inner(p); e,k=plates(np.array([x]),np.array([z/wide])); e=float(e[0]); t=((int(k[0])*5)%7)/6
+        return mix('213d22',mix(mix(mix('4c8040','74a848',t),'a8cf62',cl((e-.05)/.05)),'d8e88c',.35*max(0,n.y)),cl((e-.004)/.022))
+    m.form('body',shell,((-.75,.02,-1.0),(.75,1.75,.35)),.0125,9000,scutes,kind='gloss',ao=.7,even=3)
+    m.add('body',Sketch().torus(c+Vector(R@np.array((0,-.03,0))),.585,.060,tip,seg=72,sides=12,squash=(1,wide)),gilt())
+    trunk=lambda p:q.smin(q.egg(p,(0,.74,.11),(.420,.52,.350)),q.egg(p,(0,.50,.10),(.445,.33,.375)),.10)
+    m.form('body',lambda p:trunk(p)+.0075*q.crease((p[1]-.02)*pi/.165,5)*(p[2]>.1),((-.56,.1,-.36),(.56,1.36,.60)),.0105,5200,lambda p,n:mix(mix('dcb86c','fff2c4',.5+.5*n.y),'c79a55',.30*max(0,-sin((p.y-.02)*tau/.165+1.2))**5),kind='skin',ao=.6)
+    # Her colours, wrapped from the shoulder to the hip and following her all the way round.
+    way=(.74,.67); band=lambda p,w=0:q.smax(q.smax(np.abs(trunk(p)-.013)-.0125,np.abs((p[0])*way[0]+(p[1]-.825)*way[1])-.058-w,.008),q.smax(p[1]-1.16,.665-p[1],.01),.004)
+    m.form('body',band,((-.62,.42,-.42),(.62,1.28,.66)),.0085,4200,lambda p,n:mix('b32940','ff6a68',.5+.5*n.y),kind='cloth',ao=.5,even=4)
+    pleat=lambda a,y:1+.045*cos(a*14)*cl((.47-y)*3.2)
+    rows=[(.425,.59),(.445,.52),(.465,.42),(.490,.31),(.518,.20),(.532,.135),(.515,.130),(.470,.31),(.41,.52)]
+    m.add('body',Sketch().lathe(rows,(0,.08,.06),wave=pleat,seg=168,squash=.92),lambda p,n:mix('7a1f38','d9485a',cl((p.y-.18)*2.4)),kind='cloth')
+    m.add('body',Sketch().tube([(.531*pleat(tau*i/168,.135)*cos(tau*i/168),.212,.06+.531*.92*pleat(tau*i/168,.135)*sin(tau*i/168),.0145) for i in range(169)],8,False),gilt(),ao=.3)
+    m.add('body',Sketch().torus((0,.655,.075),.445,.043,seg=72,sides=12,squash=(1,.90)),gilt())
+    m.add('body',Sketch().ball((0,.655,.478),(.215,.185,.080),seg=36),gilt()); m.add('body',Sketch().ball((0,.655,.516),(.105,.090,.052),seg=26),'ff5964',kind='gloss')
+    for x in(-.155,.0,.150):
+        o=Vector([float(v) for v in q.settle(lambda p:trunk(p)-.030,np.array([[x,.825-x*way[0]/way[1],.47]],'float32'),24)[0]]); m.add('body',Sketch().torus(o,.047,.0135,(pi/2-.12,x*1.4,0),seg=30,sides=9),gilt()); m.add('body',Sketch().ball(o,(.088,.088,.045),(0,x*1.4,0),seg=22),'ffe27a',kind='metal')
     for sg in(-1,1):
-        m.add('body',Sketch().ball((.25*sg,.11,.16),(.36,.24,.5)).limb([(.24*sg,.34,.05,.15),(.25*sg,.13,.08,.16)]),skin,fuse=.018,smooth=7,tris=2000)
-        t=Sketch()
-        for k in(-1,0,1): t.ball((.25*sg+.09*k,.07,.4),(.08,.07,.09),seg=12)
-        m.add('body',t,'f3e6bd')
-        a=Vector((.44*sg,1.0,.1)); n='arm_l' if sg<0 else 'arm_r'; m.pivot(n,'body',a)
-        m.add(n,Sketch().limb([(a.x,a.y,a.z,.13),(a.x+.1*sg,a.y-.24,a.z+.06,.105),(a.x+.09*sg,a.y-.42,a.z+.2,.1)]),skin,fuse=.017,smooth=7,tris=1700)
-        if sg<0: m.add(n,fingers(Sketch(),a.x+.09*sg,a.y-.475,a.z+.235,sg,1.22,.34,3,1.50,.86),skin,fuse=.012,smooth=3,tris=1900)
+        m.add('body',Clay(.07).ball((.255*sg,.115,.17),(.37,.25,.50)).limb([(.24*sg,.38,.05,.155),(.255*sg,.15,.08,.165)]).op(lambda p,d:q.smax(d,.004-p[1],.02)),skin,tris=2600,kind='skin')
+        for k in(-1,0,1): m.add('body',Sketch().ball((.255*sg+.098*k,.072,.392-.022*abs(k)),(.082,.080,.085),(-.25,.35*k,0),seg=20),lambda p,n:mix('d9c08a','fff8dc',.5+.5*n.y),kind='gloss')
+        a=Vector((.45*sg,1.02,.1)); n='arm_l' if sg<0 else 'arm_r'; m.pivot(n,'body',a)
+        m.add(n,Clay(.05).limb([(a.x,a.y,a.z,.135),(a.x+.1*sg,a.y-.24,a.z+.06,.112),(a.x+.09*sg,a.y-.42,a.z+.2,.100)]),skin,tris=2000,kind='skin')
+        if sg<0: m.add(n,fingers(Clay(.022),a.x+.09*sg,a.y-.475,a.z+.235,sg,1.26,.34,3,1.56,.84),skin,tris=3000,step=.0065,kind='skin',even=8)
         # Two plates to a shoulder, the lower one lined with her colours.
-        for k,(rad,hi,dy,tilt) in enumerate(((.215,.15,-.115,-.62),(.245,.235,-.075,-.30))):
-            at=(a.x+.035*sg,a.y+.04+dy,a.z); m.add(n,Sketch().lathe(dome(rad,hi,0,7,.03),at,(0,0,tilt*sg),seg=36),gilt('b06a24','ffe795') if k else gilt('96501f','f2bd58'))
-            m.add(n,Sketch().torus(at,rad,.022,(0,0,tilt*sg),seg=36,sides=7),'c9434f' if k else '8a2f45')
-        m.add(n,Sketch().ball((a.x+.035*sg+.075*sg,a.y+.19,a.z),.06,seg=12),'ffe27a',kind='metal')
-        m.add(n,Sketch().lathe([(.105,-.07),(.125,-.05),(.14,.05),(.125,.065),(.1,.05)],(a.x+.095*sg,a.y-.35,a.z+.16),(.75,0,.05*sg),seg=26),gilt())
+        for k,(rad,hi,dy,tilt) in enumerate(((.225,.15,-.120,-.62),(.258,.245,-.075,-.30))):
+            at=(a.x+.035*sg,a.y+.04+dy,a.z); m.add(n,Sketch().lathe(dome(rad,hi,0,16,.03),at,(0,0,tilt*sg),seg=60),gilt('b06a24','ffe795') if k else gilt('96501f','f2bd58'))
+            m.add(n,Sketch().torus(at,rad,.021,(0,0,tilt*sg),seg=60,sides=10),'e0505e' if k else '9c3348')
+        m.add(n,Sketch().ball((a.x+.035*sg+.078*sg,a.y+.205,a.z),.062,seg=22),'ffe27a',kind='metal')
+        m.add(n,Sketch().lathe([(.108,-.075),(.130,-.055),(.136,.0),(.148,.055),(.132,.072),(.1,.055)],(a.x+.095*sg,a.y-.35,a.z+.16),(.75,0,.05*sg),seg=44),gilt())
     # Her rapier: slim, bright, basket hilt. It turns in the fist, so that she can lower it.
     a=m.pivots['arm_r'][1]; g=a+Vector((.09,-.46,.32)); d=Vector((.46,.62,.60)).normalized(); m.pivot('rapier','arm_r',g)
     pt=lambda t,r:(*(g+d*t),r)
-    m.add('rapier',Sketch().tube([pt(.1,.03),pt(.6,.024),pt(1.1,.016),pt(1.32,.003)],10),'fff6da',glow=.2,ao=0,kind='metal')
-    m.add('arm_r',fist(Sketch().limb([(a.x+.09,a.y-.40,a.z+.19,.095),(*(g+Vector((.055,.0,-.045))),.080)],14),g-d*.055,d,(.8,.35,-.45),1.18,3,1.45),skin,fuse=.012,smooth=3,tris=2100)
-    m.add('rapier',Sketch().tube([pt(-.16,.035),pt(.08,.035)],10).ball(g-d*.18,.09,seg=14),'7a2f3c')
+    m.add('rapier',Sketch().tube([pt(.1,.030),pt(.6,.024),pt(1.1,.016),pt(1.32,.003)],14),'fff6da',glow=.2,ao=0,kind='metal')
+    m.add('arm_r',fist(Clay(.022).limb([(a.x+.09,a.y-.40,a.z+.19,.098),(*(g+Vector((.055,.0,-.045))),.084)]),g-d*.055,d,(.8,.35,-.45),1.20,3,1.48),skin,tris=3200,step=.0065,kind='skin',even=8)
+    m.add('rapier',Sketch().tube([pt(-.16,.035),pt(.08,.035)],14).ball(g-d*.18,.09,seg=22),'7a2f3c')
     e=Vector((0,1,0)).rotation_difference(d).to_euler('YXZ')
-    m.add('rapier',Sketch().lathe([(.0,.02),(.07,.03),(.14,.0),(.165,-.03),(.17,-.06),(.155,-.06),(.12,-.01),(0,.0)],g+d*.1,(e.x,e.y,e.z)),gilt())
-    m.add('head',Sketch().limb([(0,1.02,.08,.17),(0,1.24,.15,.15)]),skin,smooth=3,fuse=.018,tris=1000)
-    s=Sketch().ball(h,(.68,.60,.68),seg=36).ball(h+Vector((0,-.1,.18)),(.52,.34,.44)).ball(h+Vector((0,-.03,.34)),(.3,.24,.22))
-    m.add('head',s,lambda p,n:mix(skin(p,n),'e2efae',max(0,min(.75,(h.y-.04-p.y)*4))),fuse=.016,smooth=10,tris=5000)
-    m.add('head',Sketch().ball(h+Vector((-.05,-.0,.445)),.03,seg=10).ball(h+Vector((.05,-.0,.445)),.03,seg=10),'41591f',ao=0)
-    # A few freckles, from forty summers at noon.
-    for sg in(-1,1):
-        for x,y,z,r in((.262,-.02,.215,.045),(.292,.035,.155,.034),(.285,-.065,.18,.03)): m.add('head',Sketch().ball(h+Vector((x*sg,y,z)),(r*.5,r,r),(0,-.55*sg,0),9),'7fae48',ao=0)
+    m.add('rapier',Sketch().lathe([(.0,.02),(.07,.03),(.14,.0),(.165,-.03),(.17,-.06),(.155,-.06),(.12,-.01),(0,.0)],g+d*.1,(e.x,e.y,e.z),seg=48),gilt())
+    # Head and neck are one skin, with a blunt beak and two brows' worth of eye.
+    def head(p):
+        x,y,z=p; o=ax(p); d=q.smin(q.egg(p,(0,1.485,.165),(.380,.340,.355)),q.egg(p,(0,1.345,.350),(.285,.185,.285)),.15); d=q.smin(d,q.egg(o,(.185,1.355,.265),(.175,.165,.200)),.11)
+        d=q.smin(d,q.egg(o,(.172,1.515,.405),(.118,.118,.100)),.055); d=q.smin(d,q.chain(p,[(0,.98,.03,.185),(0,1.18,.10,.165),(0,1.34,.16,.17)],.05),.09)
+        # The upper beak rests on the lower one.
+        return d-.011*np.exp(-((y-1.352)/.030)**2)*q.ramp(.30,.46,z)+.006*q.crease((y-1.05)*26,3)*q.ramp(1.24,1.16,y)
+    m.form('head',head,((-.50,.80,-.26),(.50,1.90,.72)),.0095,9500,lambda p,n:mix(skin(p,n),'eaf5b8',.80*cl((1.40-p.y)*5)*cl((p.z-.05)*4)),kind='skin',ao=.45,even=14,drawn=True); faced(m,(.172,.072,.31))
     # Laurelled helm, pushed back so that her forehead shows, with a plume.
-    lean=(-.34,0,0); H=h+Vector((0,.115,-.075)); T=turn(lean)
-    m.add('head',Sketch().lathe(dome(.365,.315,0,11,.04),H,lean,seg=48),gilt('b8741f','ffeaa0'))
-    m.add('head',Sketch().torus(H,.367,.034,lean,seg=48,sides=9),'c9434f')
-    m.add('head',Sketch().tube([(*(H+T@Vector((0,.02+.30*sin(t)+.022,.365*cos(t)))),.028) for t in[pi*k/18+.02 for k in range(18)]],10),gilt('a5641c','ffd76a'))
-    for j in range(9):
-        t=j/8; a_=lerp(.62,2.75,t); q=H+T@Vector((0,.30*sin(a_)+.12+.05*sin(pi*t),.40*cos(a_)))
-        m.add('head',Sketch().ball(q,(.10+.06*sin(pi*t),.36-.06*t,.17),(pi/2-a_-.34,0,0),16),mix('ff6f66','b3213f',t),kind='cloth')
+    lean=(-.36,0,0); H=h+Vector((0,.150,-.085)); T=turn(lean); M=np.array(T.to_3x3())
+    m.add('head',Sketch().lathe(dome(.402,.335,0,22,.04),H,lean,seg=80),gilt('b8741f','ffeaa0'))
+    m.add('head',Sketch().torus(H,.404,.036,lean,seg=80,sides=12),'d8475a',kind='cloth')
+    m.add('head',Sketch().tube([(*(H+T@Vector((0,.02+.32*sin(t)+.022,.402*cos(t)))),.030) for t in[pi*k/36+.01 for k in range(36)]],14),gilt('a5641c','ffd76a'))
+    def plume(p):
+        x,y,z=(sum(M[i,j]*(p[i]-H[i]) for i in range(3)) for j in range(3)); y=y-.03; a_=np.arctan2(y,z); r=np.hypot(y,z); t=q.sat((a_-.50)/2.45); up=np.maximum(0,np.sin(pi*t))
+        f=np.abs(np.cos((a_-.50)*pi/2.45*9.5)); out_=.395+.265*up**.75+.022*f**.7+.05*t; d=q.smax(np.abs(x)-(.030+.052*up**.6)*(1-.35*q.ramp(.42,.66,r))+.012*(1-f)**1.5,q.smax(r-out_,.33-r,.02),.045)
+        return q.smax(d,q.smax(.50-a_,a_-2.98,.05)*r,.03)
+    lo,hi=np.array(H)-(.16,.12,.80),np.array(H)+(.16,.82,.62)
+    m.form('head',plume,(lo,hi),.0095,5200,lambda p,n:mix(mix('a81e3c','ff5a55',cl((p.y-H.y-.22)*2.2)),'ffa07c',.40*max(0,n.y)),kind='cloth',ao=.55,even=4)
     for sg in(-1,1):
         for k in range(5):
             # Each leaf lies back along the helm and lifts a little at the tip.
             b=lerp(.62,2.0,k/4); out=Vector((sin(b)*sg,.24,cos(b))).normalized(); back=Vector((cos(b)*sg,.42,-sin(b))).normalized(); side=out.cross(back)
-            root=H+T@(Vector((sin(b)*sg*.352,.085,cos(b)*.352))); lf=Sketch()
+            root=H+T@(Vector((sin(b)*sg*.388,.090,cos(b)*.388))); lf=Sketch()
             for face_ in(1,-1):
                 rows=[]
-                for u in range(5):
-                    t=u/4; w=.047*sin(pi*min(1,t*.93+.05))**.8; mid=root+T@(back*(.215*t-.03)+out*(.012+.035*t*t))
-                    rows.append([mid-T@side*w,mid+T@out*(.014*face_),mid+T@side*w])
+                for u in range(13):
+                    t=u/12; w=.052*sin(pi*min(1,t*.95+.05))**.8; mid=root+T@(back*(.235*t-.03)+out*(.012+.040*t*t))
+                    rows.append([mid+T@(side*w*v+out*(.017*face_*(1-v*v)**.5)) for v in(-1,-.8,-.45,0,.45,.8,1)])
                 lf.sheet(rows)
             bmesh.ops.remove_doubles(lf.bm,verts=lf.bm.verts,dist=.0004)
-            m.add('head',lf,'fff0b0' if k%2 else 'ffe08a',sub=1,ao=.35,kind='metal')
-    eyes(m,'head',(.17,.05,.27),.092,'9a6a1c',oval=1.02,pupil=.55)
-    # Heavy lids: she has seen better.
-    for sg,n in((-1,'eye_l'),(1,'eye_r')):
-        q=m.pivots[n][1]; m.add(n,Sketch().ball(q+Vector((0,.054,.004)),(.206,.115,.155),seg=22),'94bd55',ao=.2,kind='skin')
+            m.add('head',lf,'fff0b0' if k%2 else 'ffe08a',ao=.35,kind='metal')
     # Eyebrows that arrive in a room before she does.
     for sg,n in((-1,'brow_l'),(1,'brow_r')):
-        q=h+Vector((.19*sg,.178,.272)); m.pivot(n,'head',q); b=Sketch()
-        for lift,far,fat in((0,.17,.040),(.022,.235,.034),(.05,.20,.026)):
-            b.limb([(q.x+sg*lerp(-.115,far,t),q.y+lift*t+.045*sin(pi*t*.9)+.05*t*t,q.z+.02-.20*t*t-.02*t,fat*(.62+.6*sin(pi*min(1,t*1.15)))*(1-.62*t*t)) for t in[k/6 for k in range(7)]],14)
-        m.add(n,b,lambda p,n_:mix('dcdcea','ffffff',.5+.5*n_.y),fuse=.0105,smooth=3,tris=700,ao=.15,kind='cloth')
-    mouths(m,'head',(0,-.122,.412),.24,wrap=1.25)
-    m.bake(reach=.4,skip=MOUTHS); m.join(MOUTHS); return m
+        o=h+Vector((.19*sg,.200,.292)); b=Clay(.018)
+        for lift,far,fat in((0,.185,.043),(.030,.262,.037),(.066,.225,.028)):
+            b.tube([(o.x+sg*lerp(-.118,far,t),o.y+lift*t+.050*sin(pi*t*.9)+.05*t*t,o.z+.045-.22*t*t-.02*t,fat*(.62+.6*sin(pi*min(1,t*1.15)))*(1-.80*t*t)) for t in[k/8 for k in range(9)]])
+        m.pivots[n][0].location=V(o-h); m.pivots[n]=(m.pivots[n][0],o)
+        m.add(n,b,lambda p,n_:mix('d5d8ec','ffffff',.5+.5*n_.y),tris=2000,step=.0055,ao=.15,kind='matte',even=6)
+    m.bake(reach=.4); m.join(); return m
 
 def tock():
     m=base('tock',(0,1.46,.04)); h=Vector((0,1.46,.04))
     wood=lambda p,n:mix(mix('8c4a2c','c9804a',.5+.5*sin(p.y*17+2.2*sin(p.x*5+p.z*3))*.35+.2),'eeb074',max(0,n.y)*.4)
-    m.add('body',Sketch().lathe([(0,.14),(.24,.16),(.44,.32),(.52,.58),(.5,.84),(.38,1.08),(.22,1.2),(0,1.24)],squash=.92,seg=48),wood)
+    import sculpt as q
+    m.add('body',Sketch().lathe([(max(0,float(a_)),float(b_)) for a_,b_ in q.curve([(0,.14),(.24,.16),(.44,.32),(.52,.58),(.5,.84),(.38,1.08),(.22,1.2),(0,1.24)],44)],squash=.92,seg=80),wood)
     m.add('body',Sketch().torus((0,.3,0),.45,.035,squash=(1,.92)).torus((0,1.06,0),.4,.035,squash=(1,.92)),'ffc85e')
     m.add('body',Sketch().lathe([(0,0),(.34,0),(.34,.05),(0,.06)],(0,.7,.44),(pi/2,0,0),seg=48),'fff6df',ao=.4)
     m.add('body',Sketch().torus((0,.7,.462),.35,.045,(pi/2,0,0),seg=48),gilt())
@@ -435,9 +446,9 @@ def tock():
     for sg in(-1,1): k.torus((.17*sg,.8,-.76),.14,.045,(pi/2,0,0))
     m.add('key',k,gilt())
     for sg in(-1,1):
-        f=Sketch().tube([(.2*sg,.24,.05,.045),(.21*sg,.06,.07,.04)],8)
+        f=Clay(.035).limb([(.2*sg,.24,.05,.045),(.21*sg,.06,.07,.04)])
         for d in(-1,0,1): f.limb([(.21*sg,.05,.08,.04),(.21*sg+.11*d,.035,.27-.03*abs(d),.028)],10)
-        m.add('body',f,'ffb23e',fuse=.018,smooth=3,tris=700)
+        m.add('body',f,lambda p,n:mix('e88a24','ffc85a',.5+.5*n.y),step=.009,tris=1500,even=6)
         a=Vector((.47*sg,1.0,.0)); n='arm_l' if sg<0 else 'arm_r'; m.pivot(n,'body',a)
         def feather(base,ang,ln,wd,lift,col,tip,k=0):
             # A vane with a quill down the middle, bowed round the barrel.
@@ -450,9 +461,13 @@ def tock():
         for j in range(6): t=j/5; feather(b_+Vector((.004*sg*j,-.10,-.13+.045*j)),lerp(-.30,.42,t),lerp(.60,.40,t**1.4),.094,.004+.009*j,mix('4a2038','7a2f48',t),mix('b34a58','ff9a5c',t))
         for j in range(5): t=j/4; feather(b_+Vector((.02*sg,-.02,-.12+.055*j)),lerp(-.22,.34,t),lerp(.34,.26,t),.084,.032+.007*j,'7a2f48',mix('d8645c','ffb066',t))
         feather(b_+Vector((.03*sg,-.06,.12)),.95,.26,.050,.050,'8f3a4c','ffc878')
-        m.add(n,Sketch().ball(a+Vector((.030*sg,-.03,0)),(.22,.28,.42)).ball(a+Vector((.045*sg,-.10,.02)),(.17,.22,.38)),lambda p,n_:mix('6a2a42','c25a58',.5+.5*n_.y),fuse=.018,smooth=5,tris=900)
-    s=Sketch().ball(h,(.86,.76,.78)).ball(h+Vector((0,-.18,.0)),(.7,.5,.66))
-    m.add('head',s,lambda p,n:mix(mix('b5623a','e79a5c',max(0,min(1,(p.y-1.1)/.7))),'ffd9a0',max(0,min(1,(n.z-.55)*1.6))),fuse=.026,smooth=6,tris=3500)
+        m.add(n,Clay(.06).ball(a+Vector((.030*sg,-.03,0)),(.22,.28,.42)).ball(a+Vector((.045*sg,-.10,.02)),(.17,.22,.38)),lambda p,n_:mix('6a2a42','c25a58',.5+.5*n_.y),step=.010,tris=1800)
+    def head(p):
+        x,y,z=(p[i]-h[i] for i in range(3)); u=(x,y,z); o=(np.abs(x),y,z); d=q.smin(q.egg(u,(0,0,0),(.440,.390,.395)),q.egg(u,(0,-.18,0),(.365,.265,.345)),.14)
+        # The two dished rounds an owl looks out of, and a ball of an eye in each.
+        d=q.smin(d,q.egg(o,(.205,.020,.285),(.235,.235,.105)),.05); return q.smin(d,q.egg(o,(.210,.030,.330),(.165,.165,.098)),.025)
+    dish=lambda p:min(1,max(0,1.25-((abs(p.x)-.205)**2+(p.y-h.y-.02)**2)**.5/.235)*5)
+    m.form('head',head,((-.52,.96,-.44),(.52,1.92,.56)),.0115,8200,lambda p,n:mix(mix(mix('a5502f','d98a4e',max(0,min(1,(p.y-1.1)/.7))),'ffdca6',dish(p)*max(0,min(1,(p.z-.18)*6))*.85),'ffe9c4',max(0,n.y)*.15),kind='skin',ao=.55,drawn=True); faced(m,(.21,.030,.36))
     # The cuckoo-house roof he left home in, shingled.
     for sg in(-1,1):
         for r in range(4):
@@ -469,15 +484,17 @@ def tock():
     m.add('head',Sketch().ball(h+Vector((0,.395,.335)),(.115,.115,.03),seg=20),'ffe9a0',glow=.75,ao=0); m.add('head',Sketch().torus(h+Vector((0,.395,.335)),.062,.016,(pi/2,0,0),seg=24,sides=8),gilt())
     m.add('head',Sketch().box(h+Vector((.27,.50,-.12)),(.14,.40,.14)),'9c5a48',bevel=.02); m.add('head',Sketch().box(h+Vector((.27,.71,-.12)),(.18,.05,.18)),'c4776a',bevel=.018)
     for sg in(-1,1):
-        m.add('head',Sketch().torus(h+Vector((.21*sg,.03,.36)),.2,.036,(pi/2,.12*sg,0)),gilt())
+        m.add('head',Sketch().torus(h+Vector((.21*sg,.03,.362)),.192,.034,(pi/2,.12*sg,0),seg=64,sides=14),gilt())
     m.add('head',Sketch().tube([(-.05,h.y+.07,.44,.022),(.05,h.y+.07,.44,.022)],8),'ffc85e')
-    eyes(m,'head',(.21,.03,.32),.165,'e8783a',oval=1.0,pupil=.5,look=.18,flat=.5)
-    brow(m,'head',(.23,.27,.36),.24,.03,'6b2f49',arch=.14)
-    bill=lambda y0,y1,z0,z1,r0,hook:[(0,lerp(y0,y1,t)+hook*sin(pi*t),lerp(z0,z1,t),r0*(1-t**2.1)**.75+.008) for t in[i/11 for i in range(12)]]
-    m.add('head',Sketch().tube(bill(h.y-.085,h.y-.185,.33,.625,.108,.028),20),lambda p,n:mix('e8862c','ffcf63',.5+.5*n.y),kind='gloss')
+    # Two tufts that rise and fall with every number he worries about.
+    for sg,n in((-1,'brow_l'),(1,'brow_r')):
+        o=h+Vector((.225*sg,.262,.420)); b=Clay(.018)
+        for lift,far,fat in((-.050,.120,.034),(-.022,.160,.030),(.010,.125,.023)): b.tube([(o.x+sg*lerp(-.115,far,t),o.y+lift*t+.045*sin(pi*t*.9),o.z+.035-.12*t*t,fat*(.55+.65*sin(pi*min(1,t*1.12)))*(1-.80*t*t)) for t in[k/8 for k in range(9)]])
+        m.pivots[n][0].location=V(o-h); m.pivots[n]=(m.pivots[n][0],o); m.add(n,b,lambda p,n_:mix('4c1f38','a34a5c',.5+.5*n_.y),tris=1500,step=.0055,ao=.15,kind='matte',even=6)
+    bill=lambda y0,y1,z0,z1,r0,hook:[(0,lerp(y0,y1,t)+hook*sin(pi*t),lerp(z0,z1,t),r0*(1-t**2.1)**.75+.008) for t in[i/19 for i in range(20)]]
+    m.add('head',Sketch().tube(bill(h.y-.085,h.y-.185,.33,.625,.108,.028),28),lambda p,n:mix('e8862c','ffcf63',.5+.5*n.y),kind='gloss')
     m.pivot('jaw','head',h+Vector((0,-.18,.36)))
-    m.add('jaw',Sketch().tube(bill(h.y-.19,h.y-.225,.32,.535,.080,-.016),18),'d9742a',kind='gloss')
-    m.add('head',Sketch().ball(h+Vector((.33,-.13,.26)),(.16,.09,.08),(0,.6,0)).ball(h+Vector((-.33,-.13,.26)),(.16,.09,.08),(0,-.6,0)),'ff9c7a',ao=0)
+    m.add('jaw',Sketch().tube(bill(h.y-.19,h.y-.225,.32,.535,.080,-.016),26),'d9742a',kind='gloss')
     m.bake(reach=.4); m.join(); return m
 
 def person(name,tall=2.28):
@@ -501,17 +518,17 @@ def vesper():
     for i in range(3): b.ball((0,1.6-.17*i,.345),(.06,.06,.04))
     m.add('body',b,'fff0b0',glow=.8,ao=0)
     # A loosely tied cravat.
-    m.add('body',Sketch().ball((0,1.835,.30),(.10,.085,.075)).ball((-.075,1.83,.285),(.15,.10,.06),(0,-.3,.25)).ball((.075,1.83,.285),(.15,.10,.06),(0,.3,-.25)).ball((-.03,1.74,.315),(.075,.17,.035),(0,0,-.12)).ball((.035,1.73,.31),(.075,.15,.035),(0,0,.16)),lambda p,n:mix('e8703f','ffc58a',.5+.5*n.y),fuse=.011,smooth=3,tris=1200)
+    m.add('body',Clay(.022).ball((0,1.835,.30),(.10,.085,.075)).ball((-.075,1.83,.285),(.15,.10,.06),(0,-.3,.25)).ball((.075,1.83,.285),(.15,.10,.06),(0,.3,-.25)).ball((-.03,1.74,.315),(.075,.17,.035),(0,0,-.12)).ball((.035,1.73,.31),(.075,.15,.035),(0,0,.16)),lambda p,n:mix('e8703f','ffc58a',.5+.5*n.y),step=.0058,tris=2200,even=5)
     for sg in(-1,1):
         m.add('body',Sketch().plate([(0,.12),(.2*sg,.17),(.27*sg,-.05),(.16*sg,-.12),(.2*sg,-.22),(.03*sg,-.62)],.045,(.09*sg,1.78,.27),(-.12,.3*sg,0)),'7346a8',bevel=.016)
         a=Vector((.33*sg,1.76,0)); n='arm_l' if sg<0 else 'arm_r'; m.pivot(n,'body',a)
         sleeve=lambda p,n_:mix('7346a8','3b2a72',max(0,min(1,(p.y-1.0)/.8)))
-        m.add(n,Sketch().ball(a,(.28,.28,.29)).limb([(a.x,a.y,a.z,.135),(a.x+.13*sg,a.y-.4,a.z+.02,.112),(a.x+.12*sg,a.y-.70,a.z+.15,.118)]),sleeve,fuse=.02,smooth=5,tris=2000)
+        m.add(n,Clay(.05).ball(a,(.28,.28,.29)).limb([(a.x,a.y,a.z,.135),(a.x+.13*sg,a.y-.4,a.z+.02,.112),(a.x+.12*sg,a.y-.70,a.z+.15,.118)]),sleeve,step=.0095,tris=2800)
         # Turned-back cuffs with the sunset inside.
         w=Vector((a.x+.12*sg,a.y-.735,a.z+.165))
         m.add(n,Sketch().lathe([(.10,-.075),(.150,-.070),(.158,.035),(.150,.055),(.128,.05),(.10,-.02)],w,(.35,0,.02*sg),seg=36),lambda p,n_:mix('ff9a6b','ffd09a',.5+.5*n_.y))
         m.add(n,Sketch().ball(w+Vector((.150*sg,.0,.0)),(.04,.05,.05)),'fff0b0',glow=.6,ao=0)
-        m.add(n,fingers(Sketch(),a.x+.12*sg,a.y-.87,a.z+.215,sg,1.12,.30,4,.95,1.08),lambda p,n_:mix('9c86c6','d6c6ee',.5+.5*n_.y),fuse=.0098,smooth=2,tris=2200,kind='skin')
+        m.add(n,fingers(Clay(.018),a.x+.12*sg,a.y-.87,a.z+.215,sg,1.14,.30,4,.98,1.06),lambda p,n_:mix('9c86c6','d6c6ee',.5+.5*n_.y),step=.0056,tris=3200,kind='skin',even=6)
         # Cape halves: night at the shoulders, embers at the hem, sunset within.
         c=Vector((.2*sg,1.84,-.2)); pn='cape_'+n[-1]; m.pivot(pn,'body',c)
         def cloth(u,v,z=0):
@@ -546,45 +563,37 @@ def vesper():
         m.add('body',Sketch().sheet(rows),lambda p,n_,col=col:mix(col[0],col[1],max(0,min(1,(p.y-1.85)*4))),shade='cloth')
     # The face: long, with a nose, and shadows it has earned.
     skin=lambda p,n:mix('8a76b8','c4b2e4',max(0,min(1,(p.y-1.84)/.5+.18*n.z)))
-    s=visage(h,.56,.40,.17,.60,.045,.95); nose(s,h,-.075,.080,.070,.014,.262,1.1)
-    s.limb([(-.17,h.y+.115,.205,.035),(-.07,h.y+.135,.25,.032),(.07,h.y+.135,.25,.032),(.17,h.y+.115,.205,.035)],12)
-    m.add('head',s,skin,fuse=.0135,smooth=9,tris=5600,kind='skin',ao=.30,
-        mold=marks(((.135,h.y+.01,.26),(.075,.075,.14),(0,0,-.040)),((.21,h.y-.165,.16),(.07,.07,.10),(-.022,0,-.018)),((0,h.y-.262,.26),(.05,.018,.08),(0,0,-.010)),((.06,h.y-.20,.27),(.03,.09,.08),(0,0,-.004))))
-    blush(m,h,.196,-.105,.205,'c98fc4')
-    # Tired eyes, half shut, with the shadow of a long day beneath them.
-    lanterns(m,'head',(.130,.006,.224),.062,.098,'b48cff')
-    lids(m,.062,.098,.025,'a08cce',.24,-.13,.34,line='4a3a86',low=.07)
-    m.kind='matte'
-    for sg in(-1,1): m.add('head',Sketch().tube([(sg*(.082+.105*t),h.y-.083-.024*sin(pi*t)+.022*t,.258-.052*t*t,.0095*sin(pi*min(1,t+.06))**.5+.0015) for t in[i/9 for i in range(10)]],8),'7a66ac',ao=0,kind='skin')
+    s=visage(h,.57,.42,.17,.60,.035,.98); nose(s,h,-.080,.080,.066,.014,.262,1.0)
+    for sg in(-1,1): s.ball(h+Vector((.130*sg,.006,.222)),(.170,.235,.105),k=.05)
+    m.form('head',s,None,.0082,9000,skin,kind='skin',ao=.30,drawn=True); faced(m,(.130,.006,.224))
     hair=lambda p,n:mix(mix('2b1e60','6e50b8',max(0,min(1,.35+.65*n.y))),'a884e0',max(0,min(.7,(1.98-p.y)*1.3)))
     # Hair: parted under the hat, waved past the ears and long down the back.
-    s=Sketch().ball(h+Vector((0,.11,-.075)),(.66,.58,.56)).ball(h+Vector((0,-.12,-.17)),(.58,.66,.36)).ball(h+Vector((0,-.40,-.215)),(.46,.50,.22))
+    s=Clay(.026).ball(h+Vector((0,.11,-.075)),(.66,.58,.56)).ball(h+Vector((0,-.12,-.17)),(.58,.66,.36)).ball(h+Vector((0,-.40,-.215)),(.46,.50,.22))
     rows=[]
     for k in range(17):
         a=lerp(-1.95,1.95,k/16); row=[]; long_=.70-.16*abs(a)/1.95+.05*(k%3)
         for q_ in range(15):
             t=q_/14; R=.27+.09*sin(pi*min(.5,t*1.6))-.05*t*t; wv=.030*sin(t*7.5+k*.9)*t
-            row.append((R*sin(a)*(1-.22*t)+wv,h.y+.26-(long_+.12)*t,-.075-(R-.03)*cos(a)-.035*t+.03*sin(t*5+k)*t*(1 if k%2 else -1)*.6,(.060+.008*(k%2))*(1-t**4)**.7*min(1,.45+t*4)+.006))
+            row.append((R*sin(a)*(1-.22*t)+wv,h.y+.26-(long_+.12)*t,-.075-(R-.03)*cos(a)-.035*t+.03*sin(t*5+k)*t*(1 if k%2 else -1)*.6,(.058+.008*(k%2))*(1-t**4)**.7*min(1,.45+t*4)+.012))
         rows.append(row)
     for sg in(-1,1):
         for k in range(3):
-            rows.append([((.17+.13*min(1,t*2.2)-.01*t+.040*k+.035*sin(t*6.2+k)*t)*sg,h.y+.29-.02*k-(.66-.05*k)*t,.215-.095*k-.09*t+.03*sin(t*6.2+k)*t,(.050+.006*k)*(1-t**3)**.6*min(1,.4+t*4)+.006) for t in[i/14 for i in range(15)]])
-    m.add('head',strands(s,rows,10),hair,fuse=.0145,smooth=3,tris=7600,ao=.7)
+            rows.append([((.17+.13*min(1,t*2.2)-.01*t+.040*k+.035*sin(t*6.2+k)*t)*sg,h.y+.29-.02*k-(.66-.05*k)*t,.215-.095*k-.09*t+.03*sin(t*6.2+k)*t,(.050+.006*k)*(1-t**3)**.6*min(1,.4+t*4)+.012) for t in[i/14 for i in range(15)]])
+    m.add('head',strands(s,rows,10),hair,step=.0098,tris=10500,ao=.7,even=3)
     for sg in(-1,1):
         # A moustache that droops in proportion to the evening.
-        for k,(l,dr,up,r) in enumerate(((.235,.105,.075,.030),(.17,.125,.03,.022))):
-            m.add('head',Sketch().tube([(.006*sg+sg*l*t,h.y-.148-.018*k-.010*sin(pi*t)-dr*t*t+up*t**5,.318-.012*k-.100*t*t,r*(1-t)**.55+.004) for t in[i/11 for i in range(12)]],10),hair,ao=.3)
-    m.add('head',Sketch().ball(h+Vector((0,-.335,.205)),(.075,.10,.06)).ball(h+Vector((0,-.385,.205)),(.04,.09,.035)),hair,fuse=.010,smooth=2,tris=500,ao=.3)
+        mo=Clay(.012)
+        for k,(l,dr,up,r) in enumerate(((.240,.105,.080,.034),(.175,.125,.03,.026))): mo.tube([(.004*sg+sg*l*t,h.y-.150-.018*k-.010*sin(pi*t)-dr*t*t+up*t**5,.326-.010*k-.100*t*t,r*(1-t)**.55+.006) for t in[i/11 for i in range(12)]])
+        m.add('head',mo,hair,step=.0052,tris=1800,ao=.3,even=5)
+    m.add('head',Clay(.025).ball(h+Vector((0,-.335,.200)),(.080,.10,.07)).ball(h+Vector((0,-.390,.200)),(.045,.10,.045)),hair,step=.006,tris=900,ao=.3)
     # Hat brim like a horizon; the first star of night pinned to the band.
     H=h+Vector((0,.275,-.03)); r=(-.10,0,.07)
     m.add('head',Sketch().lathe([(.28,.02),(.46,-.012),(.58,.02),(.645,.072),(.625,.088),(.50,.034),(.28,.06)],H,r,seg=72),hair and (lambda p,n:mix('2b1e60','6e50b8',max(0,n.y)*.8)))
-    m.add('head',Sketch().lathe([(.29,.0),(.275,.2),(.285,.42),(.325,.60),(.315,.635),(.27,.64),(.16,.605),(0,.59)],H,r,seg=56),lambda p,n:mix('31246a','5f43b4',max(0,min(1,(p.y-2.6)*1.6))))
+    m.add('head',Sketch().lathe([(.29,.0),(.275,.2),(.285,.42),(.325,.60),(.315,.635),(.27,.64),(.16,.605),(0,.59)],H,r,seg=84),lambda p,n:mix('31246a','5f43b4',max(0,min(1,(p.y-2.6)*1.6))))
     m.add('head',Sketch().lathe([(.298,.03),(.315,.045),(.305,.145),(.288,.155)],H,r,seg=56),'ff9a6b',glow=.35)
     q=H+Vector((.15,.22,.325)); star=[((.13 if i%2==0 else .052)*sin(tau*i/10),(.13 if i%2==0 else .052)*cos(tau*i/10)) for i in range(10)]
     m.add('head',Sketch().plate(star,.05,q,(0,.45,.2)),'fff6cc',glow=1,ao=0,bevel=.01)
-    brow(m,'head',(.135,.150,.270),.155,.026,'33246c',arch=.16)
-    mouths(m,'head',(0,-.222,.268),.115,lip='4a2a63',wrap=.9)
-    grow(m,1.32); m.bake(reach=.45,skip=MOUTHS); m.join(MOUTHS); return m
+    grow(m,1.32); m.bake(reach=.45); m.join(); return m
 
 def grow(m,k):
     # Tall people keep storybook proportions.
@@ -677,19 +686,19 @@ def almanac():
     for sg in(-1,1):
         a=Vector((.27*sg,1.80,0)); n='arm_l' if sg<0 else 'arm_r'; m.pivot(n,'body',a)
         # Leg-of-mutton sleeves, tight from the elbow down.
-        puff=Sketch().ball(a+Vector((.035*sg,-.005,0)),(.30,.31,.31)); rows=[]
+        puff=Clay(.012).ball(a+Vector((.035*sg,-.005,0)),(.30,.31,.31)); rows=[]
         for j in range(9):
             t_=tau*j/9; rows.append([(a.x+.035*sg+(.045+.125*sin(pi*t))*cos(t_)*1.0,a.y+.155-.36*t,a.z+(.045+.125*sin(pi*t))*sin(t_),.034*sin(pi*(.12+.76*t))) for t in[i/9 for i in range(10)]])
-        m.add(n,strands(puff,rows),suit,fuse=.014,smooth=3,tris=2600)
-        m.add(n,Sketch().limb([(a.x+.03*sg,a.y-.12,a.z,.110),(a.x+.14*sg,a.y-.42,a.z+.0,.092),(a.x+.1*sg,a.y-.76,a.z+.205,.078)],18),suit,fuse=.017,smooth=7,tris=1500)
+        m.add(n,strands(puff,rows),suit,step=.0076,tris=4200,even=4)
+        m.add(n,Clay(.03).limb([(a.x+.03*sg,a.y-.12,a.z,.110),(a.x+.14*sg,a.y-.42,a.z+.0,.092),(a.x+.1*sg,a.y-.76,a.z+.205,.078)],18),suit,step=.0085,tris=2000)
         m.add(n,Sketch().torus((a.x+.062*sg,a.y-.185,a.z+.0),.112,.018,(0,0,.32*sg),seg=30,sides=8),'b3263f')
         # Cuffs of paper, cut like teeth.
         w=Vector((a.x+.108*sg,a.y-.745,a.z+.193)); m.add(n,Sketch().lathe([(.070,-.055),(.112,.045),(.128,.105),(.116,.100),(.090,.03),(.062,-.04)],w,(.5,0,.1*sg),seg=36,wave=lambda a_,y:1+(.10*(1 if sin(a_*9)>0 else -1) if y>.09 else 0)),'fff8f0',kind='paper')
         hand_=lambda p,n_,y0=a.y-1.02:mix(mix('b7a4c0','f4e8f0',.5+.5*n_.y),'2a1d4a',cl((y0-p.y)/.06))
-        if sg<0: m.add(n,fingers(Sketch(),a.x+.1*sg,a.y-.885,a.z+.262,sg,1.10,.26,4,.80,1.32),hand_,fuse=.0088,smooth=2,tris=2400,kind='skin')
+        if sg<0: m.add(n,fingers(Clay(.014),a.x+.1*sg,a.y-.885,a.z+.262,sg,1.10,.26,4,.86,1.26),hand_,step=.0050,tris=3400,kind='skin',even=5)
     # The shears, always open by a day.
     a=m.pivots['arm_r'][1]+Vector((.1,-.96,.34)); m.pivot('blade_a','arm_r',a); m.pivot('blade_b','arm_r',a); T=turn((.9,0,0)); d_=T@Vector((0,1,0))
-    m.add('arm_r',fist(Sketch(),a-d_*.115+Vector((.0,.03,-.012)),d_,(.9,.35,-.1),1.02,4,.80),lambda p,n_:mix('b7a4c0','f4e8f0',.5+.5*n_.y),fuse=.0088,smooth=2,tris=2200,kind='skin')
+    m.add('arm_r',fist(Clay(.014),a-d_*.115+Vector((.0,.03,-.012)),d_,(.9,.35,-.1),1.02,4,.80),lambda p,n_:mix('b7a4c0','f4e8f0',.5+.5*n_.y),step=.0050,tris=3000,kind='skin',even=5)
     m.add('arm_r',Sketch().limb([(a.x,a.y+.17,a.z-.125,.052),(a.x+.045,a.y-.03,a.z-.08,.050)],14),'cbbad2',kind='skin')
     for s_,n in((-1,'blade_a'),(1,'blade_b')):
         d=.15*s_; r=(.9,0,d); M=turn(r)
@@ -699,14 +708,10 @@ def almanac():
     m.add('arm_r',Sketch().ball(a+T@Vector((0,0,.03)),(.066,.066,.05)),gilt())
     # The face: powder, cheekbones and a very fine nose, on rather more neck than usual.
     skin=lambda p,n:mix('9a84ac','e6d2dc',cl((p.y-2.02)/.42+.20*n.z))
-    s=visage(h,.53,.35,.105,.58,.070,.92,.50); nose(s,h,-.080,.060,.082,.016,.262,.72,.34); ears(s,h,.262,-.015,.080)
-    s.limb([(-.18,h.y+.120,.19,.030),(-.06,h.y+.115,.25,.026),(.06,h.y+.115,.25,.026),(.18,h.y+.120,.19,.030)],12)
-    m.add('head',s,lambda p,n:mix(skin(p,n),'7c5288',.70*cl(1-((abs(p.x)-.13)**2+(p.y-h.y-.02)**2*1.1)**.5/.115)*cl((p.z-.1)*8)),fuse=.013,smooth=8,tris=5600,kind='skin',ao=.35,
-        mold=marks(((.130,h.y+.012,.26),(.080,.066,.14),(0,0,-.046)),((.200,h.y-.170,.165),(.070,.085,.11),(-.046,0,-.034)),((.235,h.y+.13,.12),(.06,.08,.10),(-.018,0,0)),((0,h.y-.258,.26),(.04,.016,.08),(0,0,-.008))))
+    s=visage(h,.53,.36,.115,.58,.060,.95,.50); nose(s,h,-.080,.060,.076,.014,.262,.72,.34); ears(s,h,.262,-.015,.080)
+    for sg in(-1,1): s.ball(h+Vector((.122*sg,.004,.222)),(.165,.150,.100),k=.045)
+    m.form('head',s,None,.0078,9000,skin,kind='skin',ao=.32,drawn=True); faced(m,(.122,.004,.226))
     for sg in(-1,1): m.add('head',Sketch().ball(h+Vector((.268*sg,-.085,.012)),(.038,.038,.038),seg=14).tube([(.268*sg,h.y-.095,.012,.006),(.268*sg,h.y-.15,.012,.012),(.268*sg,h.y-.185,.012,.002)],7),'d8324c',kind='gloss',ao=0)
-    # Pale eyes with pinprick pupils that miss nothing.
-    eyes(m,'head',(.122,.000,.226),.078,'c22444',white='f4e9e4',oval=.80,pupil=.20,flat=.52,disc=.46)
-    lids(m,.078,.0624,.0406,'8a5f92',.30,.34,line='2a1233',low=.12)
     # Half-moon spectacles, worn low so she can look over them.
     g=Sketch()
     for sg in(-1,1):
@@ -719,11 +724,11 @@ def almanac():
     hair=lambda p,n:mix(mix('3a0f2a','93294a',cl(.30+.70*n.y)),'f4e6ec',cl(1-abs(p.x-.120+.07*cl((p.y-h.y-.2)*5))/.026)*cl((p.z-.0)*14))
     cap=lambda a,y,k=1:Vector((.288*k*sin(a)*max(0,1-((y-h.y-.095)/.300)**2)**.5,y,-.045+.300*k*cos(a)*max(0,1-((y-h.y-.095)/.300)**2)**.5))
     line=lambda a:h.y+np.interp(abs(a),[0,.55,1.05,1.45,1.75,2.3,pi],[.232,.215,.130,.060,-.020,-.170,-.215])
-    s=Sketch().ball(h+Vector((0,.115,-.085)),(.560,.53,.50)).ball(h+Vector((0,-.03,-.100)),(.49,.46,.36)); rows=[]
+    s=Clay(.011).ball(h+Vector((0,.115,-.085)),(.560,.53,.50)).ball(h+Vector((0,-.03,-.100)),(.49,.46,.36)); rows=[]
     for k in range(30):
         a=tau*(k+.5)/30-pi; y0=line(a); rows.append([(*(cap(a*(1-.0*t),lerp(y0,crown,t**.8),1.0)+Vector((0,.012*sin(pi*t),-.05*t*t))),.0275*(1-.35*t)*min(1,.5+t*5)) for t in[i/11 for i in range(12)]])
     rows.append([(*(cap(a,line(a))+Vector((0,.012,0))),.024) for a in[lerp(-pi,pi,i/72) for i in range(73)]])
-    m.add('head',strands(s,rows),hair,fuse=.0115,smooth=2,tris=7200,ao=.6)
+    m.add('head',strands(s,rows),hair,step=.0074,tris=10500,ao=.6,even=3)
     # A bun of confiscated days, tied like a parcel.
     B=h+Vector((0,.385,-.10)); y=0
     m.add('head',Sketch().lathe([(.17,-.03),(.185,.0),(.16,.03),(0,.03)],B,seg=30),hair)
@@ -744,9 +749,7 @@ def almanac():
     m.add('head',Sketch().tube([(*(q-d*.36),.003),(*(q-d*.27),.013),(*(q+d*.30),.012),(*(q+d*.80),.004)],7),'e9dcc6',ao=0)
     for i in range(15): t=i/14; c=q+d*(.26+.58*t)+up*(.10*t*t); w=.080*sin(pi*(t*.86+.10))**.7*(.80 if i%4==3 else 1); rows.append([c+up*w*.75-d*w*.5,c,c-up*w-d*w*.5])
     m.add('head',Sketch().sheet(rows),lambda p,n:mix('2a1f52','6f5cc0',.5+.5*n.y),shade='cloth',kind='cloth',ao=0)
-    brow(m,'head',(.128,.135,.276),.155,.0135,'3a0f2a',arch=.30)
-    mouths(m,'head',(0,-.212,.262),.105,lip='a11f3c',inside='4a1230',teeth=True,wrap=.9,smile=.03)
-    grow(m,1.32); m.bake(reach=.4,skip=MOUTHS); m.join(MOUTHS); return m
+    grow(m,1.32); m.bake(reach=.4); m.join(); return m
 
 def morning():
     """The Morning. The other half of the correspondence: round, freckled and wide awake."""
@@ -777,12 +780,12 @@ def morning():
     skin=lambda p,n:mix('8e4a34','de9c72',cl((p.y-1.84)/.6+.1*n.z))
     for sg in(-1,1):
         a=Vector((.29*sg,1.71,0)); n='arm_l' if sg<0 else 'arm_r'; m.pivot(n,'body',a)
-        m.add(n,Sketch().limb([(a.x,a.y,a.z,.095),(a.x+.14*sg,a.y-.38,a.z+.02,.080),(a.x+.1*sg,a.y-.74,a.z+.2,.066)],18),lambda p,n_:mix('8e4a34','cf8a62',.5+.5*n_.y),fuse=.017,smooth=7,tris=1300,kind='skin')
+        m.add(n,Clay(.03).limb([(a.x,a.y,a.z,.095),(a.x+.14*sg,a.y-.38,a.z+.02,.080),(a.x+.1*sg,a.y-.74,a.z+.2,.066)],18),lambda p,n_:mix('8e4a34','cf8a62',.5+.5*n_.y),step=.0085,tris=1800,kind='skin')
         # Sleeves pushed up to the elbow: she has been awake for hours.
-        puff=Sketch().ball(a+Vector((.03*sg,-.03,0)),(.31,.33,.31)).limb([(a.x+.05*sg,a.y-.12,a.z,.130),(a.x+.115*sg,a.y-.30,a.z+.012,.112)],16)
-        m.add(n,puff,lambda p,n_:mix('ffc7a4','fff3dc',.5+.5*n_.y),fuse=.016,smooth=5,tris=1800)
+        puff=Clay(.05).ball(a+Vector((.03*sg,-.03,0)),(.31,.33,.31)).limb([(a.x+.05*sg,a.y-.12,a.z,.130),(a.x+.115*sg,a.y-.30,a.z+.012,.112)],16)
+        m.add(n,puff,lambda p,n_:mix('ffc7a4','fff3dc',.5+.5*n_.y),step=.0098,tris=2600)
         for k in range(2): m.add(n,Sketch().torus((a.x+(.118+.012*k)*sg,a.y-.31-.034*k,a.z+.014),.104-.004*k,.022,(.05,0,.30*sg),seg=30,sides=8),'fff6e4')
-        m.add(n,fingers(Sketch(),a.x+.1*sg,a.y-.84,a.z+.242,sg,1.08,.30,4,1.02,1.0),lambda p,n_:mix('8e4a34','dc9a72',.5+.5*n_.y),fuse=.0098,smooth=2,tris=2200,kind='skin')
+        m.add(n,fingers(Clay(.018),a.x+.1*sg,a.y-.84,a.z+.242,sg,1.10,.30,4,1.04,1.0),lambda p,n_:mix('8e4a34','dc9a72',.5+.5*n_.y),step=.0056,tris=3200,kind='skin',even=6)
         # Rays for a cape: broad, soft and lit from inside.
         pn='cape_'+n[-1]; c=Vector((.12*sg,1.76,-.16)); m.pivot(pn,'body',c)
         for k in range(6):
@@ -791,20 +794,9 @@ def morning():
                 t=i/10; w=(.050+.060*sin(pi*min(1,t*1.02))**.8)*(1 if t<.97 else .25); q=Vector((c.x+sg*(.05*k+far*t),c.y+.02-ln*t,c.z-.045-.012*k-.36*sin(t*1.45)+.05*k*t)); rows.append([q+Vector((-w,0,.020*t)),q+Vector((0,0,-.020)),q+Vector((w,0,.020*t))])
             m.add(pn,Sketch().sheet(rows),lambda p,n_,k=k:mix(mix('ff8f7a','ffd27a',cl(p.y/1.0)),'fff3cc',cl((p.y-.9)/.8)),glow=lambda p,n_:.28+.25*cl(1-p.y),ao=.35,shade='cloth')
     # A round face with a short wide nose and the whole summer across it.
-    s=visage(h,.61,.52,.20,.60,-.022,1.12); nose(s,h,-.075,.088,.046,-.006,.272,1.32,.56); ears(s,h,.300,-.03,.090)
-    s.limb([(-.075,h.y-.198,.262,.020),(-.03,h.y-.190,.275,.022),(.03,h.y-.190,.275,.022),(.075,h.y-.198,.262,.020)],12).limb([(-.06,h.y-.232,.262,.022),(0,h.y-.240,.274,.026),(.06,h.y-.232,.262,.022)],12)
-    m.add('head',s,skin,fuse=.0135,smooth=9,tris=5600,kind='skin',ao=.28,mold=marks(((.145,h.y+.01,.26),(.085,.080,.14),(0,0,-.034)),((.05,h.y-.215,.28),(.09,.012,.08),(0,0,-.006))))
-    blush(m,h,.212,-.108,.205,'ee7358')
-    fr=Sketch(); random.seed(4)
-    for sg in(-1,1):
-        for x,y,z in((.105,-.070,.297),(.135,-.095,.292),(.165,-.066,.272),(.155,-.128,.276),(.195,-.082,.248),(.120,-.128,.294),(.075,-.092,.304)): fr.ball(h+Vector((x*sg+.006*sg*(sg>0),y,z-.0105)),(.016,.016,.012),seg=8)
-    m.add('head',fr,'7e3a28',ao=0,kind='skin')
-    eyes(m,'head',(.135,.012,.222),.088,'f0a02c',white='fffaf0',oval=1.12,pupil=.50,flat=.56)
-    lids(m,.088,.0986,.0493,'b86c4c',.05,-.02,line='5a2a24',low=.03)
-    for sg,n in((-1,'eye_l'),(1,'eye_r')):
-        # Three lashes at the outer corner.
-        q=m.pivots[n][1]; m.add(n,Sketch().tube([(q.x+.070*sg,q.y+.056,q.z+.030,.008),(q.x+.106*sg,q.y+.088,q.z+.018,.002)],6).tube([(q.x+.082*sg,q.y+.036,q.z+.022,.008),(q.x+.118*sg,q.y+.056,q.z+.008,.002)],6).tube([(q.x+.052*sg,q.y+.074,q.z+.036,.008),(q.x+.080*sg,q.y+.114,q.z+.028,.002)],6),'5a2a24',ao=0)
-    m.kind='matte'
+    s=visage(h,.61,.53,.20,.60,-.022,1.12); nose(s,h,-.080,.084,.042,-.006,.272,1.20,.56); ears(s,h,.300,-.03,.090)
+    for sg in(-1,1): s.ball(h+Vector((.135*sg,.014,.222)),(.205,.230,.110),k=.05)
+    m.form('head',s,None,.0085,9000,skin,kind='skin',ao=.28,drawn=True); faced(m,(.135,.014,.224)); m.kind='matte'
     # Ears with a small sun in each.
     for sg in(-1,1):
         q=h+Vector((.318*sg,-.115,.035)); e=Sketch().ball(q,(.055,.055,.030),seg=16)
@@ -813,10 +805,10 @@ def morning():
     hair=lambda p,n:mix(mix('ff7f8e','ffb14e',cl((p.y-1.74)*2.2)),'ffe9a0',cl((p.y-2.16)*1.5+.45*n.y))
     # Hair like the first clouds: a parting, then ringlets that go pink where
     # the light has not reached them yet.
-    s=Sketch().ball(h+Vector((0,.125,-.075)),(.69,.60,.62)).ball(h+Vector((0,-.10,-.17)),(.62,.58,.40))
+    s=Clay(.030).ball(h+Vector((0,.125,-.075)),(.69,.60,.62)).ball(h+Vector((0,-.10,-.17)),(.62,.58,.40))
     for sg in(-1,1):
         for k,(x,y,z,d) in enumerate(((.075,.300,.185,.17),(.18,.275,.175,.185),(.27,.200,.135,.19),(.325,.105,.075,.18))): s.ball(h+Vector((x*sg,y,z)),d)
-    m.add('head',s,hair,fuse=.018,smooth=5,tris=3200,glow=.14,ao=.6)
+    m.add('head',s,hair,step=.0105,tris=5200,glow=.14,ao=.6)
     curls=Sketch(); n_=21
     for k in range(n_):
         a=lerp(-2.05,2.05,k/(n_-1)); ln=(.64-.13*abs(a)/2.05+.05*(k%3)); R=.335+.025*(k%2); fat=.052+.008*((k*7)%3)/2
@@ -835,15 +827,13 @@ def morning():
     ry=Sketch()
     for k in range(22):
         a=tau*k/22; f=.14+.07*(k%2); ry.plate([(-.040,.0),(.040,.0),(0,f)],.018,H+T@Vector((.725*cos(a),-.004,.725*sin(a))),tuple((T@Matrix.Rotation(-a+pi/2,4,'Y')@Matrix.Rotation(pi/2,4,'X')).to_euler('YXZ')))
-    m.add('head',ry,'ffd766',glow=.55,ao=0,bevel=.005)
+    m.add('head',ry,'ffd766',glow=.55,ao=0,bevel=.005,kind='matte')
     # Three daisies, still wet.
     for a,z,k in((.55,.10,1.0),(.92,.085,.8),(.20,.075,.72)):
         q=H+T@Vector((.345*sin(a+.35),.06,.345*cos(a+.35))); o=(T@Vector((sin(a+.35),.12,cos(a+.35)))).normalized(); x_=o.cross(Vector((0,1,0))).normalized(); y_=x_.cross(o); fl=Sketch()
         for j in range(8): b_=tau*j/8; c=q+(x_*cos(b_)+y_*sin(b_))*.050*k+o*.012; fl.ball(c,(.055*k,.055*k,.026*k),seg=10)
         m.add('head',fl,'fffdf4',ao=.2); m.add('head',Sketch().ball(q+o*.022,.048*k,seg=12),'ffb02e',ao=0)
-    brow(m,'head',(.142,.170,.262),.140,.022,'d07a34',arch=.26)
-    mouths(m,'head',(0,-.205,.292),.155,lip='8f2f34',wrap=.9,smile=.30)
-    grow(m,1.32); m.bake(reach=.45,skip=MOUTHS); m.join(MOUTHS); return m
+    grow(m,1.32); m.bake(reach=.45); m.join(); return m
 
 ALL=dict(wick=wick,bombazine=bombazine,nettle=nettle,tock=tock,vesper=vesper,almanac=almanac,morning=morning)
 def show(m,mouth='mouth_rest'):

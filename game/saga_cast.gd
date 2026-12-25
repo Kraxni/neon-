@@ -42,6 +42,23 @@ const GAIT = {"nettle":[9.5,.055,.085,.05],"bombazine":[7.4,.075,.13,.02],"tock"
 const LIPS = {"rest":Vector4(.046,0,.62,0),"grin":Vector4(.084,.62,1.0,0),"round":Vector4(.036,.62,0,1),"open":Vector4(.062,1.0,.5,0),"sad":Vector4(.050,0,-1.0,0)}
 # How much the eyes smile with it.
 const ARCH = {"happy":1.0,"soft":.35,"sly":.25,"proud":.7}
+# The faces that art/face.gdshaderinc draws: see there for what each one means.
+# "wide" and "talk" stretch the shapes of the mouth; the rest are uniforms.
+const FACES = {
+	"nettle":{"front":.12,"eye":Vector4(.172,.075,.092,.096),"pupil":Vector4(.74,.42,.10,-.04),"iris":Color("e09a26"),"lid":Color("9cc65a"),"cover":Vector4(.36,.16,.06,.0085),"ink":Color("24331a"),
+		"bite":Vector4(-.118,1.5,.0055,0),"lip":Color("35491f"),"throat":Color("5b1f30"),"tongue":Color("f0828a"),"cheek":Vector4(.250,-.075,.060,.040),"blush":Color("ff9a62",.42),
+		"dots":[Vector3(.040,.012,.0135),Vector3(.262,.010,.0135),Vector3(.292,-.030,.0105),Vector3(.236,-.026,.0085)],"dot_ink":Color("4c7030")},
+	"bombazine":{"front":.15,"eye":Vector4(.25,.150,.118,.132),"pupil":Vector4(.76,.46,.08,0),"iris":Color("3f9cc4"),"lid":Color("a37d8a"),"cover":Vector4(.17,-.12,.04,.0105),"ink":Color("33202c"),
+		"bite":Vector4(-.415,2.1,.006,0),"lip":Color("5a2f3c"),"throat":Color("4a1a2c"),"tongue":Color("f0808a"),"cheek":Vector4(.365,-.030,.070,.045),"blush":Color("f08a90",.60)},
+	"tock":{"front":.18,"eye":Vector4(.21,.030,.158,.158),"pupil":Vector4(.72,.46,.16,0),"iris":Color("f08a34"),"lid":Color("b8643c"),"cover":Vector4(.05,0,.0,.010),"ink":Color("35182a"),"lip":Color(0,0,0,0),"cheek":Vector4(.330,-.165,.045,.028),"blush":Color("ff8a70",.75)},
+	"vesper":{"front":.05,"eye":Vector4(.130,.006,.068,.100),"lantern":1.0,"iris":Color("b89aff"),"lid":Color("a492d2"),"cover":Vector4(.22,-.13,.05,.0062),"ink":Color("20163f"),
+		"stroke":Vector4(.135,.158,.070,.0125),"bow":4.0,"lean_brow":-.42,"brow_ink":Color("33246c"),"bite":Vector4(-.226,1.0,.0055,0),"lip":Color("4a2a63"),"throat":Color("341448"),"tongue":Color("d070a0"),"cheek":Vector4(.200,-.100,.050,.028),"blush":Color("e08cc8",.62)},
+	"almanac":{"front":.05,"eye":Vector4(.122,.004,.072,.060),"pupil":Vector4(.54,.24,.05,.10),"white":Color("fbf2ee"),"iris":Color("d22a4c"),"lid":Color("9c6ca6"),"cover":Vector4(.24,.26,.10,.0070),"ink":Color("2a1233"),"lashes":.030,
+		"stroke":Vector4(.128,.138,.072,.0088),"bow":8.0,"brow_ink":Color("3a0f2a"),"bite":Vector4(-.212,.86,.0085,1),"lip":Color("b8203f"),"throat":Color("4a1230"),"tongue":Color("e0607a"),"cheek":Vector4(.176,-.105,.050,.032),"blush":Color("e87a9a",.34)},
+	"morning":{"front":.05,"eye":Vector4(.135,.014,.084,.097),"pupil":Vector4(.80,.46,.06,0),"iris":Color("ee8a22"),"lid":Color("c07a56"),"cover":Vector4(.06,-.05,.02,.0072),"ink":Color("4a1f1e"),"lashes":.030,
+		"stroke":Vector4(.142,.176,.060,.0125),"bow":6.0,"lean_brow":-.14,"brow_ink":Color("c8702c"),"bite":Vector4(-.205,1.25,.0060,0),"lip":Color("8f2f34"),"throat":Color("5b1830"),"tongue":Color("f0707c"),"cheek":Vector4(.212,-.108,.056,.034),"blush":Color("ff8660",.50),
+		"dots":[Vector3(.105,-.082,.0062),Vector3(.135,-.108,.0068),Vector3(.168,-.086,.0058),Vector3(.155,-.138,.0062),Vector3(.198,-.112,.0058),Vector3(.115,-.140,.0055),Vector3(.072,-.100,.0055)],"dot_ink":Color("8c4128",.9)},
+}
 var kit
 var game
 static var skins = {}
@@ -69,6 +86,17 @@ static func fire(wing=false):
 			mat.set_shader_parameter("tip",Color("ffb27a"))
 		skins[key] = mat
 	return skins[key]
+
+static func face(who):
+	if not skins.has("face_"+who):
+		var mat = skin().duplicate()
+		mat.shader = load("res://art/visage.gdshader")
+		for key in FACES[who]:
+			var v = FACES[who][key]
+			if key=="dots": v = v+range(8-v.size()).map(func(_i): return Vector3.ZERO)
+			mat.set_shader_parameter(key,PackedVector3Array(v) if v is Array else v)
+		skins["face_"+who] = mat
+	return skins["face_"+who]
 
 # The same clay for a figure that brings its own painted texture.
 static func painted(texture):
@@ -168,12 +196,17 @@ class Figure extends Node3D:
 					fire.append(n)
 			skin.set_instance_shader_parameter("face",1.0)
 			skin.extra_cull_margin = 1.0
+		elif load("res://game/saga_cast.gd").FACES.has(shape_of(who)):
+			skin = joints.head_mesh
+			skin.material_override = load("res://game/saga_cast.gd").face(shape_of(who))
 		for n in head.find_children("*","MeshInstance3D",true,false):
 			var box = global_transform.affine_inverse()*n.global_transform*n.get_aabb() if is_inside_tree() else n.get_aabb()
 			if String(n.name).begins_with("ribbon"): continue
 			crown = maxf(crown,box.end.y-(global_transform.affine_inverse()*head.global_position).y)
 		say("rest")
-		sinew.wear("nettle" if who=="shadow" else who,joints)
+		sinew.wear(shape_of(who),joints)
+
+	static func shape_of(name): return "nettle" if name=="shadow" else name
 
 	func say(id):
 		shape = id
@@ -234,16 +267,20 @@ class Figure extends Node3D:
 			hue = tone
 			for n in fire: n.set_instance_shader_parameter("wash",hue)
 		skin.set_instance_shader_parameter("flare",Vector4(flare.x,flare.y,flare.z,burn))
-		# The face, with every change drawn between one shape and the next.
+		express(dt)
+		joints.tail.rotation = Vector3(.22*sin(clock*1.7)+.1,0,.16*sin(clock*1.2+1))
+
+	# The face, with every change drawn between one shape and the next.
+	func express(dt):
+		var kind = load("res://game/saga_cast.gd")
 		var said = kind.LIPS.get(shape,kind.LIPS.rest)
 		if mood in ["sad","scared","angry"]: said.z = minf(said.z,-.55)
 		lips = lips.lerp(said,1-exp(-dt*24))
-		arch = lerpf(arch,kind.ARCH.get(mood,0.0),k)
+		arch = lerpf(arch,kind.ARCH.get(mood,0.0),1-exp(-dt*7))
 		gaze = gaze.lerp(Vector2(clampf(glance.y*1.4,-1,1)+.5*sin(clock*.61)*float(sin(clock*.37)>.3),.35*sin(clock*.43)),1-exp(-dt*6))
 		skin.set_instance_shader_parameter("mouth",lips)
-		skin.set_instance_shader_parameter("look",Vector4(eyes[0].scale.y*(1-.45*arch*float(mood=="happy")),arch,gaze.x,gaze.y))
+		skin.set_instance_shader_parameter("look",Vector4(eyes[0].scale.y*(1-.45*arch*float(mood=="happy" and who=="wick")),arch,gaze.x,gaze.y))
 		skin.set_instance_shader_parameter("brow",Vector4(brows[1].rotation.z,brows[1].position.y-rest.brow_r.y,1.0+.5*arch,0))
-		joints.tail.rotation = Vector3(.22*sin(clock*1.7)+.1,0,.16*sin(clock*1.2+1))
 
 	func tick(dt,gap=Vector3.ZERO):
 		if still: return
@@ -331,6 +368,7 @@ class Figure extends Node3D:
 				joints.blade_a.rotation.x = -snip*.5
 				joints.blade_b.rotation.x = snip*.5
 				joints.ribbon.rotation.z = .12*sin(clock*1.7)
+		if skin and who!="wick": express(dt)
 		for i in 2:
 			sinew.fold[i] = bent[i][0] if bent else .28+.5*speak*(.5+.5*sin(clock*(4.7+.6*i)+i*2))+.04*breath
 			sinew.tuck[i] = bent[i][1] if bent else .12

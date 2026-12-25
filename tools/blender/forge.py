@@ -45,7 +45,7 @@ class Sketch:
     def ball(self,p,size,rot=(0,0,0),seg=0):
         # size is the full extent on each axis; small things need fewer sides
         s=(size,)*3 if isinstance(size,(int,float)) else size
-        seg=seg or max(10,min(24,round(9+max(s)*34)))
+        seg=seg or max(12,min(40,round(12+max(s)*44)))
         m=TO@Matrix.Translation(p)@turn(rot)@Matrix.Diagonal((s[0]/2,s[1]/2,s[2]/2,1))
         return self._put(lambda b: bmesh.ops.create_uvsphere(b,u_segments=seg,v_segments=max(8,seg*2//3),radius=1)['verts'],m@Matrix.Rotation(pi/2,4,'X'))
     def sheet(self,rows):
@@ -91,7 +91,7 @@ class Sketch:
             if sum((ring[0].co-v.co).length for v in ring)>1e-5: self.bm.faces.new(ring[::-1] if flip else ring)
         return self
     def torus(self,p,R,r,rot=(0,0,0),seg=0,sides=0,squash=(1,1)):
-        seg=seg or max(16,min(40,round(14+R*56))); sides=sides or max(6,min(10,round(5+r*90)))
+        seg=seg or max(20,min(72,round(20+R*80))); sides=sides or max(8,min(14,round(7+r*110)))
         m=TO@Matrix.Translation(p)@turn(rot); rings=[]
         for i in range(seg):
             a=tau*i/seg; c=Vector((cos(a)*R*squash[0],0,sin(a)*R*squash[1])); d=Vector((cos(a),0,sin(a)))
@@ -121,6 +121,39 @@ class Sketch:
         if cap: self.bm.faces.new(rings[0][::-1]); self.bm.faces.new(rings[-1])
         return self
 
+class Clay:
+    """The same strokes as a Sketch, but they flow into one another: a shape for
+    Model.form, k wide at every join. ops may cut or press the whole of it."""
+    def __init__(self,k=.03,*ops): self.k=k; self.parts=[]; self.ops=list(ops)
+    def put(self,f,lo,hi,k=None): self.parts.append((f,np.array(lo,'float32'),np.array(hi,'float32'),k)); return self
+    def ball(self,p,size,rot=(0,0,0),seg=0,k=None):
+        from sculpt import egg
+        s=np.array((size,)*3 if isinstance(size,(int,float)) else size,'float64')/2; R=np.array(turn(rot).to_3x3()); c=np.array(p,'float64'); e=np.abs(R)@s
+        return self.put(lambda q:egg([sum(R[i,j]*(q[i]-c[i]) for i in range(3)) for j in range(3)],(0,0,0),s),c-e,c+e,k)
+    def limb(self,pts,seg=0,k=None):
+        from sculpt import chain
+        P=np.array(pts,'float64'); return self.put(lambda q:chain(q,pts,.01),(P[:,:3]-P[:,3:]).min(0),(P[:,:3]+P[:,3:]).max(0),k)
+    def tube(self,pts,sides=0,cap=True,k=None,n=0):
+        from sculpt import curve,wire
+        P=curve(pts,n or max(24,len(pts)*4)); R=np.maximum(.0008,P[:,3]); return self.put(lambda q:wire(q,P[:,:3],R),(P[:,:3]-R[:,None]).min(0),(P[:,:3]+R[:,None]).max(0),k)
+    def box(self,p,size,rot=(0,0,0),r=.02,k=None):
+        s=np.array(size,'float64')/2-r; R=np.array(turn(rot).to_3x3()); c=np.array(p,'float64'); e=np.abs(R)@(s+r)
+        def f(q):
+            a=[np.abs(sum(R[i,j]*(q[i]-c[i]) for i in range(3)))-s[j] for j in range(3)]; return np.sqrt(sum(np.maximum(x,0)**2 for x in a))+np.minimum(0,np.maximum(np.maximum(a[0],a[1]),a[2]))-r
+        return self.put(f,c-e,c+e,k)
+    def op(self,f): self.ops.append(f); return self
+    def reach(self,pad=.03): return np.min([a for _,a,_,_ in self.parts],0)-pad,np.max([b for _,_,b,_ in self.parts],0)+pad
+    def __call__(self,p):
+        from sculpt import smin
+        shape=np.shape(p[0]); p=tuple(np.asarray(q,'float32').ravel() for q in p); out=None
+        for f,lo,hi,k in self.parts:
+            # Far from a stroke only the way to its box is measured.
+            k=self.k if k is None else k; away=np.sqrt(sum(np.maximum(0,np.maximum(lo[i]-p[i],p[i]-hi[i]))**2 for i in range(3))); near=away<max(.02,k*1.2); d=away+1e-4
+            if near.any(): d[near]=f(tuple(q[near] for q in p))
+            out=d.astype('float32') if out is None else smin(out,d,k)
+        for f in self.ops: out=f(p,out)
+        return out.reshape(shape)
+
 class Model:
     """A named tree of pivots, each holding finished and painted meshes."""
     def __init__(self,name):
@@ -134,8 +167,9 @@ class Model:
         if parent is not None:
             po,pw=self.pivots[parent]; o.parent=po; o.location=V(world-pw)
         return o
-    def add(self,pivot,sketch,paint,fuse=0,smooth=0,bevel=0,sub=0,tris=0,glow=0,flat=False,name=None,ao=1.0,shade=None,kind=None,face=None,mold=None):
+    def add(self,pivot,sketch,paint,fuse=0,smooth=0,bevel=0,sub=0,tris=0,glow=0,flat=False,name=None,ao=1.0,shade=None,kind=None,face=None,mold=None,step=0,even=12):
         if kind is None: kind='metal' if metallic(paint) else getattr(self,'kind','matte')
+        if isinstance(sketch,Clay): return self.form(pivot,sketch,None,step or .010,tris or 3000,paint,glow,kind,ao,name,shade,even,mold)
         me=bpy.data.meshes.new(name or 'piece')
         bmesh.ops.recalc_face_normals(sketch.bm,faces=sketch.bm.faces)
         # A closed shape with a turned-in collar can come back inside out.
@@ -177,11 +211,13 @@ class Model:
             if l.name!='UVMap': ev.uv_layers.remove(l)
         uv.data.foreach_set('uv',[k,.5]*len(ev.loops))
         return o
-    def form(self,pivot,shape,box,step,tris,paint,glow=0,kind='matte',ao=1.0,name=None,shade=None,even=10):
+    def form(self,pivot,shape,box,step,tris,paint,glow=0,kind='matte',ao=1.0,name=None,shade=None,even=10,mold=None,drawn=False):
         # One unbroken skin from a shape in sculpt.py. The full mesh is ironed
         # first, and the light copy borrows its slopes, so no facet or dent shows.
         from sculpt import carve,settle,solid,data,apply,TO as flip,cKDTree
-        v,t=carve(shape,box[0],box[1],step); o=solid(name or 'form',settle(shape,v,1),t)
+        lo,hi=box or shape.reach(step*3); v,t=carve(shape,lo,hi,step); v=settle(shape,v,1)
+        if mold: v=np.array([mold(Vector(q)) for q in v.tolist()],'float32')
+        o=solid(name or 'form',v,t)
         if even: apply(o,'SMOOTH',factor=.5,iterations=even)
         full,_=data(o); k=len(o.data.vertices); n=np.empty(k*3,'float32'); o.data.vertices.foreach_get('normal',n); n=n.reshape(-1,3)
         if len(t)>tris: apply(o,'DECIMATE',ratio=tris/len(t))
@@ -189,7 +225,7 @@ class Model:
         far,near=cKDTree(full).query(v,k=6); far=1/(far+1e-4)**2; m=(n[near]*far[...,None]).sum(1); m/=np.linalg.norm(m,axis=1)[:,None]
         me.vertices.foreach_set('co',(flip(v)-np.array(k,'float32')).astype('float32').ravel()); me.update(); me.normals_split_custom_set_from_vertices(m.tolist())
         o.parent=pv; self.parts.append(dict(o=o,w=w,paint=paint,glow=glow,ao=ao,shade=shade,pivot=pivot,name=name))
-        me.uv_layers.new(name='UVMap').data.foreach_set('uv',[(KINDS.index(kind)+.5)/8,.5]*len(me.loops)); return o
+        me.uv_layers.new(name='UVMap').data.foreach_set('uv',[(KINDS.index(kind)+.5)/8,0.0 if drawn else .5]*len(me.loops)); return o
     def bake(self,rays=40,reach=.7,ground=False,skip=()):
         # Occlusion is shared by every part except those that move or swap.
         verts,polys=[],[]
