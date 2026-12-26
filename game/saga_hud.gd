@@ -337,13 +337,20 @@ func introduce(h):
 	h.draw_rect(Rect2(0,0,1280,bar),Color.BLACK)
 	h.draw_rect(Rect2(0,720-bar,1280,bar),Color.BLACK)
 	var age = game.camera.sitter.age
-	var lit = smoothstep(1.35,1.75,age)*smoothstep(0,.4,game.camera.sitter.over-age)
-	if lit<=0 or saga.boss==null: return
-	var name_ = saga.boss.guardian.name_tag
+	var fallen = game.camera.sitter.fallen
+	var due = .35 if fallen else 1.35
+	var lit = smoothstep(due,due+.4,age)*smoothstep(0,.4,game.camera.sitter.over-age)
+	if lit<=0: return
+	var name_ = game.camera.sitter.title
 	var p = Vector2(96,590)
 	h.words(name_,p+Vector2(2,3),58,Color(0,0,0,.55*lit),false,h.display)
-	h.words(name_,p,58,Color(h.PAPER,lit),false,h.display)
+	# Crossed off, in the same stroke that breaks it.
+	var struck = smoothstep(1.24,1.42,age) if fallen else 0.0
+	h.words(name_,p,58,Color(h.PAPER.lerp(h.DIM,struck),lit),false,h.display)
 	var long = h.measure(name_,58,h.display)
+	if fallen:
+		if struck>0: h.draw_line(p+Vector2(-14,-14),p+Vector2(-14+(long+30)*struck,-20),Color(h.GOLD,lit),3.2,true)
+		return
 	h.draw_line(p+Vector2(2,20),p+Vector2(2+long*smoothstep(1.4,2.1,age),20),Color(h.GOLD,.8*lit),1.6,true)
 
 # The dark closes in to one lamp's worth of light, or the clock face does.

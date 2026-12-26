@@ -40,12 +40,14 @@ void fragment() {
 		// Water: glass with light running through it, breaking at the edge.
 		float web = abs(noise(vec2(s*1.6-old*2.4,h*6.0))-.5)+abs(noise(vec2(s*2.9+9.0,h*11.0+old*2.0))-.5)*.6;
 		float vein = smoothstep(.13,.02,web);
-		float foam = smoothstep(.70+.24*noise(vec2(s*4.0,2.0)),.99,h+.10*old);
+		float foam = smoothstep(.60+.26*noise(vec2(s*4.0,2.0)),.97,h+.10*old);
+		// It breaks up behind the edge, and the bits catch the light.
+		float spray = smoothstep(.70,.86,noise(vec2(s*9.0-old*3.0,h*20.0)))*smoothstep(.15,.6,h)*smoothstep(0.0,.3,old);
 		float body = smoothstep(.0,.30,h)*smoothstep(old*1.2-.2,old*1.2+.15,h*.8+grain*.4);
-		col = mix(vec3(.02,.13,.24),tint*.80,smoothstep(.25,1.0,h));
-		col = mix(col,vec3(.86,1.0,1.0),clamp(vein*.75+foam,0.0,1.0));
-		cover = body*mix(.46,.85,foam);
-		glow = body*mix(.50,1.0,max(foam,vein*.7));
+		col = mix(vec3(.03,.30,.50),tint*1.02,smoothstep(.15,.85,h));
+		col = mix(col,vec3(.90,1.0,1.0),clamp(vein*.8+foam+spray,0.0,1.0));
+		cover = body*mix(.58,.90,foam);
+		glow = body*mix(.80,1.0,max(max(foam,spray),vein*.8));
 	} else if (kind<2.5) {
 		// Root: a torn leaf, light through its skin, a rib and a thorned edge.
 		float saw = fract(s*.62);

@@ -133,10 +133,26 @@ void fragment() {
 		hand = max(max(hand,leaf(-q,.70,.040)),smoothstep(.075,.055,r));
 		alpha = max(max(rim,ticks),hand)*smoothstep(0.0,.4,out_);
 	} else if (kind==9) {
-		// Ink spat.
-		float lobes = .52+.26*pow(abs(sin(a*2.5+seed*20.0)),3.0)+.12*sin(a*7.0+seed*8.0);
-		alpha = smoothstep(lobes,lobes-.06,r)*smoothstep(0.0,.3,out_);
-		col = tint.rgb+.55*smoothstep(.2,.1,length(p-vec2(-.18,-.22)));
+		// Ink, spat: one thick drop still letting go of two smaller ones.
+		float far_ = .34+.42*age;
+		float turn = seed*6.2832;
+		vec2 c1 = vec2(cos(turn),sin(turn))*far_;
+		vec2 c2 = vec2(cos(turn+2.4+seed),sin(turn+2.4+seed))*far_*.92;
+		float d0 = length(p*vec2(1.0,.92))-.40*(1.0-.35*age);
+		float d1 = length(p-c1)-.17*(1.0-.4*age);
+		float d2 = length(p-c2)-.11*(1.0-.4*age);
+		// Thick stuff: near things pull together before they touch.
+		float k = .20*(1.0-.7*age);
+		float h1 = clamp(.5+.5*(d1-d0)/k,0.0,1.0);
+		float d = mix(d1,d0,h1)-k*h1*(1.0-h1);
+		float h2 = clamp(.5+.5*(d2-d)/k,0.0,1.0);
+		d = mix(d2,d,h2)-k*h2*(1.0-h2);
+		alpha = smoothstep(.03,-.02,d)*smoothstep(0.0,.3,out_);
+		// Round, wet, lit from above: a bright bead and a violet underside.
+		float round_ = clamp(-d/.34,0.0,1.0);
+		col = mix(tint.rgb*1.5+vec3(.05,.03,.10),tint.rgb*.75,smoothstep(0.0,.55,round_));
+		col += vec3(.75,.74,.95)*smoothstep(.13,.05,length((p-vec2(-.13,-.17))*vec2(1.0,1.5)));
+		col += vec3(.16,.12,.30)*smoothstep(.30,.0,round_)*smoothstep(-.1,.6,p.y);
 	} else if (kind==10) {
 		// Spark, hottest at the head.
 		float w = pow(UV.y,.0)*(1.0-UV.y)*.9+.04;

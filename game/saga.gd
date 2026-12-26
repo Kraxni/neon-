@@ -661,7 +661,7 @@ func tick_owed(dt):
 	tonic_rest = maxf(0,tonic_rest-dt)
 	if arena and wave_delay<=0: fight_time += dt
 	if report:
-		report.left -= dt
+		if game.camera.sitter==null: report.left -= dt
 		if report.left<=0: report = null
 
 func floor_mesh(index):
@@ -699,6 +699,7 @@ func on_kill(foe):
 			figure.reparent(self)
 			foe.remove_meta("figure")
 			farewells.append(figure)
+			if outing==null: game.camera.present(foe.position,GRAND.get(who,3.4)*.92,3.1,who,true)
 
 # Three times beaten in the same ring, the next try starts a little kinder. Never on Fierce.
 func helping():
@@ -802,7 +803,7 @@ func crown_champion(foe):
 	if not sheets.has(sheet):
 		sheets[sheet] = {}
 		# Looked in the face once. After that you know each other.
-		game.camera.present(foe.position,GRAND.get(arena.boss,3.4),2.75)
+		game.camera.present(foe.position,GRAND.get(arena.boss,3.4),2.75,arena.boss)
 	foe.guardian.keep_score(sheets[sheet])
 	game.sound.play_song(true)
 	ring_trick = preload("res://game/stagecraft.gd").new()
@@ -1112,7 +1113,10 @@ func tick(dt):
 	var facing_one = is_instance_valid(boss) and boss.hp>0
 	frame_fight(facing_one)
 	tick_owed(dt)
-	margin_time = maxf(0,margin_time-dt)
+	# Words wait until there is a page to read them on.
+	if game.camera.sitter:
+		if game.message_time>0: game.message_time += dt
+	else: margin_time = maxf(0,margin_time-dt)
 	letter_time = maxf(0,letter_time-dt)
 	if held>0:
 		held = maxf(0,held-dt)

@@ -169,6 +169,20 @@ func presented():
 	s.enter_arena(a)
 	while s.boss==null and not s.understudies.is_empty(): s.admit(true)
 	check(g.camera.sitter==null,"a second try goes straight to the fight")
+	if s.boss:
+		s.boss.phase = s.boss.guardian.phase_count-1
+		s.boss_phase = s.boss.phase
+		s.boss.hp = 1
+		s.boss.dazed = 0
+		s.boss.guardian.watching = false
+		s.boss.take_hit(9999,s.boss.weak,Vector3.FORWARD)
+		ticks(10)
+		check(g.camera.sitter!=null and g.camera.sitter.fallen and g.camera.sitter.title==a.boss,"and one more look when it falls")
+		var words = g.message_time
+		ticks(40)
+		check(g.message_time>=words-.05,"what there is to say waits for that")
+		ticks(170)
+		check(g.camera.sitter==null and s.farewells.is_empty(),"then it is in pieces, and the lens is back")
 	s.arena = null
 	if s.boss: s.boss.queue_free()
 	g.battle.enemies.clear()

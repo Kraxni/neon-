@@ -239,7 +239,10 @@ func urn(p,form,yaw,k=1.0):
 	node.position = p
 	node.rotation.y = yaw
 	for n in node.get_children():
-		if n is GeometryInstance3D: n.visibility_range_end = 60.0
+		if n is GeometryInstance3D:
+			n.visibility_range_end = 60.0
+			# Too low to hide anybody, so it is never cut open for the lens.
+			n.set_instance_shader_parameter("veil",-1.0)
 	jars.append(prop("urn",p+Vector3.UP*.45,{"node":node,"form":form,"foot":p,"size":k,"count":jars.size()}))
 
 func jars_on(plat,rim):

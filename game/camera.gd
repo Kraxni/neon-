@@ -49,7 +49,7 @@ var crowd = Vector3.ZERO
 var spread = 0.0
 var room = 0.0
 # Whoever is being looked at instead of the hero, for as long as it takes to
-# learn its name: {p, tall, age, over, from}.
+# learn its name, or to see it go: {p, tall, age, over, from, title, fallen}.
 var sitter = null
 var portrait = 0.0
 # Seconds since the player last turned the lens. It only helps when left alone.
@@ -85,12 +85,12 @@ func punch(dir,amount):
 	kick_speed += dir*amount*9.0
 	squeeze = maxf(squeeze,amount)
 
-func present(p,tall,seconds):
+func present(p,tall,seconds,title,fallen=false):
 	if still_view: return
 	var from = (focus-p)*Vector3(1,0,1)
 	from = from.normalized()
 	if from==Vector3.ZERO: from = Vector3.BACK
-	sitter = {"p":p,"tall":tall,"age":0.0,"over":seconds,"from":from}
+	sitter = {"p":p,"tall":tall,"age":0.0,"over":seconds,"from":from,"title":title,"fallen":fallen}
 
 # Low, close and drifting: a figure is only this big from down here.
 func sit(dt):
@@ -102,7 +102,8 @@ func sit(dt):
 		return
 	portrait = smoothstep(0,.42,sitter.age)*smoothstep(0,.5,left)
 	var t = sitter.age/sitter.over
-	var way = sitter.from.rotated(Vector3.UP,lerpf(.62,.22,t))
+	# Beside whoever did it, when it falls: both of them belong in that picture.
+	var way = sitter.from.rotated(Vector3.UP,lerpf(.98,.72,t) if sitter.fallen else lerpf(.62,.22,t))
 	var eye = sitter.p+way*sitter.tall*lerpf(2.2,1.95,t)+Vector3.UP*sitter.tall*.22
 	var at = sitter.p+Vector3.UP*sitter.tall*.57
 	var there_ = Basis.looking_at(at-eye)

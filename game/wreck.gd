@@ -40,10 +40,15 @@ static func cut(shape):
 	var root = load(DIR%shape).instantiate()
 	var out = []
 	for n in root.find_children("*","MeshInstance3D",true,false):
-		var verts = n.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var made = n.mesh.surface_get_arrays(0)
+		var verts = made[Mesh.ARRAY_VERTEX]
+		# A flame or an eye has light of its own, and needs none from the break.
+		var lit = 0
+		if made[Mesh.ARRAY_COLOR]:
+			for c in made[Mesh.ARRAY_COLOR]: lit += int(c.a<.55)
 		var box = n.mesh.get_aabb()
 		var name_ = String(n.name)
-		out.append({"joint":name_.substr(0,name_.rfind("__")),"at":n.position,"mesh":n.mesh,"hull":hull(verts),"size":box.size.length(),"face":false})
+		out.append({"joint":name_.substr(0,name_.rfind("__")),"at":n.position,"mesh":n.mesh,"hull":hull(verts),"size":box.size.length(),"own":lit>verts.size()*.45})
 	root.free()
 	# Whatever is lightest is let go first when the room is full.
 	out.sort_custom(func(a,b): return a.size>b.size)
@@ -114,6 +119,7 @@ func fall_apart(shape,joints,size,push,where,opts={}):
 		skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part.size*scale_>.45 and not game.low else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if opts.has("wash"): skin.set_instance_shader_parameter("wash",opts.wash)
 		var hot = 0.0 if opts.has("dark") else opts.get("glow",1.0)
+		if part.own: hot = minf(hot,.24)
 		skin.set_instance_shader_parameter("flash",.85*hot)
 		skin.set_instance_shader_parameter("ember",HOT*hot)
 		body.add_child(skin)
