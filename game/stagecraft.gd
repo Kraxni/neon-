@@ -147,7 +147,7 @@ func sweep(dt):
 		if int(h.age*60)%3==0:
 			for s in [0,PI]:
 				var tip = center+Vector3.RIGHT.rotated(Vector3.UP,h.angle+s)*(radius-1.2)
-				game.flair.add(game.flair.PUFF,tip+Vector3.UP*.3,"9fe8ff",.3,.3,Vector3.UP,1.4,1)
+				game.flair.add(game.flair.PUFF,tip+Vector3.UP*.3,"c7ecf7",.3,.3,Vector3.UP,1.4,1)
 		game.saga.duo.all(brushed.bind(h))
 		if h.left>0: continue
 		if h.back:
@@ -185,9 +185,9 @@ func close_book(delay,side):
 	act.mark = print_on(act.node,4,{"axis":Vector2(axis.x,axis.z),"cell":radius})
 	act.plate = act.node.get_child(act.node.get_child_count()-1)
 	var cover = kit.node(act.node,Vector3(0,.2,0))
-	box(cover,Vector3(radius*.5,0,0),Vector3(radius,.28,radius*1.62),"6e2440",0)
-	box(cover,Vector3(radius*.5,-.2,0),Vector3(radius*.94,.18,radius*1.52),"fff0d2",0)
-	for k in 8: box(cover,Vector3(radius*.5,-.31,-radius*.6+k*radius*.17),Vector3(radius*.74,.02,.09),"b99ad0",0)
+	box(cover,Vector3(radius*.5,0,0),Vector3(radius,.28,radius*1.62),"6b4553",0)
+	box(cover,Vector3(radius*.5,-.2,0),Vector3(radius*.94,.18,radius*1.52),"fff3db",0)
+	for k in 8: box(cover,Vector3(radius*.5,-.31,-radius*.6+k*radius*.17),Vector3(radius*.74,.02,.09),"beafca",0)
 	act.cover = cover
 	cover.rotation.z = 2.3
 	game.sound.cue_at("shift",center,.5,-3)
@@ -208,7 +208,7 @@ func turn_page(act,_dt):
 		act.spent = true
 		thud(center,.55)
 		game.flair.puff(center+act.axis*radius*.45,14,8.0,"fff0dc",.8)
-		game.battle.pulse(center+act.axis*radius*.4+Vector3.UP*.4,"fff0d2",radius*1.4)
+		game.battle.pulse(center+act.axis*radius*.4+Vector3.UP*.4,"fff3db",radius*1.4)
 		for k in 9: game.burst(center+act.axis*radius*randf_range(.2,.9)+Vector3(randf_range(-3,3),.5,randf_range(-3,3)),"fff3dc",7,4)
 		strike(func(v): return v.dot(act.axis)>.15,2.2)
 	return act.age>SHUT+.3
@@ -239,7 +239,7 @@ func road(angle,offset):
 	piece(car,"Barrel",Vector3(0,1.55,-.1),Vector3.ONE*.8,Vector3(PI/2,0,0))
 	for s in [-1,1]:
 		for z in [-.75,1.2]: piece(car,"Wheel",Vector3(.86*s,.5,z),Vector3.ONE*1.05)
-		box(car,Vector3(.42*s,1.0,1.42),Vector3(.32,.32,.08),"fff6b0")
+		box(car,Vector3(.42*s,1.0,1.42),Vector3(.32,.32,.08),"fff8c0")
 	act.car = car
 	car.hide()
 
@@ -272,7 +272,7 @@ func drive(act,_dt):
 		if foe.hp<=0 or foe in act.hurt or not inside.call(foe.position-center): continue
 		act.hurt.append(foe)
 		foe.blasted(90 if foe.guardian else 60,ahead)
-		game.burst(foe.position+Vector3.UP,"ffd27a",14,4)
+		game.burst(foe.position+Vector3.UP,"ffdb95",14,4)
 	act.plate.visible = u<.75
 	act.spent = u>.8
 	return u>=1

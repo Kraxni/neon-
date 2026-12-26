@@ -64,6 +64,8 @@ var left = []
 # What came out from between the minutes. Each does its finder good.
 var returned = []
 var endings = []
+# The very last page is open.
+var finale = false
 # Best runs by hour, wagers won, the champions' round, and the coat on the hook.
 var trials = {}
 var dares = []
@@ -245,6 +247,7 @@ func neutral():
 
 func enter(index,resume=false):
 	reading = null
+	finale = false
 	margin_time = 0
 	letter_time = 0
 	held = 0
@@ -254,7 +257,8 @@ func enter(index,resume=false):
 	drop_cuts()
 	company.reset()
 	level = index
-	if index==LAST and not "hold" in bonds: bonds.append("hold")
+	# Past midnight there is one minute left, and it answers to you.
+	if index>=5 and not "hold" in bonds: bonds.append("hold")
 	flags = {}
 	checkpoint = ""
 	earned = 0
@@ -438,7 +442,7 @@ func pay(amount,p):
 	wallet += amount
 	earned += amount
 	game.sound.cue("seed",randf_range(1.35,1.55),-14)
-	game.battle.pulse(p,"8ef6ff",1.3)
+	game.battle.pulse(p,"ffe6b4",1.1)
 
 # The first three of an hour keep the numbers they have always had.
 func post(hour,i): return hour*3+i if i<3 else 21+hour
@@ -608,7 +612,7 @@ func settle_up(part):
 	game.heal()
 	game.battle.numbers.append({"pos":game.player.position+Vector3.UP*2.8,"text":"Took it back","life":.95,"strong":true})
 	game.sound.cue("back",1.0,-9)
-	game.flair.add(game.flair.RING,game.player.position+Vector3.UP,"8ef6ff",.5,.4,Vector3.ZERO,3.6,0)
+	game.flair.add(game.flair.RING,game.player.position+Vector3.UP,"d8dff0",.5,.4,Vector3.ZERO,3.6,0)
 
 # Hearts from clever tricks. In a ring they come now and then, not all the time.
 var tonic_rest = 0.0
@@ -908,6 +912,7 @@ func finish_story(kind):
 	if not kind in endings: endings.append(kind)
 	chosen = kind
 	save()
+	finale = true
 	var last = Script_.ENDINGS[kind]
 	open_page(last[0],last[1],"stone",complete)
 
@@ -1230,10 +1235,14 @@ func use(item):
 			else: complete()
 		"stone": read_stone(item.id)
 		"kin": company.choose(item.who)
-		"last_letter": read_letter(LETTERS,func(): bonds.append("last_letter") if not "last_letter" in bonds else null)
+		"last_letter": read_letter(LETTERS,keep_last)
 		"rope": finish_story("gold" if corners==15 else "back")
 		"way": finish_story("keep")
 		_: secrets.use(item)
+
+func keep_last():
+	if not "last_letter" in bonds: bonds.append("last_letter")
+	save()
 
 func interact():
 	if flight or arena: return
@@ -1302,12 +1311,12 @@ func fitting(dt):
 	game.spirit.animate(dt,Vector3.ZERO,0,0)
 	game.camera.follow(dt,game.player.position+Map.flat(view.x).normalized()*1.15,0,false,false)
 
-const HORIZON = {-1:"9a8c98",0:"c28a6e",1:"94bfb6",2:"cbb47c",3:"8593b0",4:"4d4988",5:"ebe7ec",6:"b8674a"}
+const HORIZON = {-1:"9a8c98",0:"c28a6e",1:"94bfb6",2:"cbb47c",3:"8593b0",4:"504e74",5:"ebe7ec",6:"b8674a"}
 const ZENITH = {-1:"22253f",0:"41374a",1:"1c4858",2:"3a4c44",3:"232b47",4:"0c0b26",5:"a9adc2",6:"2a1524"}
-const AMBIENT = {-1:"b9b6cc",0:"cdbcc2",1:"b4d2d2",2:"c8ccb4",3:"aebad8",4:"9a92dc",5:"d8d8e6",6:"d0aca8"}
+const AMBIENT = {-1:"b9b6cc",0:"cdbcc2",1:"b8cece",2:"c6c8b8",3:"b0b9cc",4:"9d99bc",5:"d8d8e6",6:"d0aca8"}
 
 # Colour, strength, height and turn of the light, cloud cover, size of the disc.
-const LAMPS = {-1:["ffdcb4",1.02,-34,-34,.62,.075],0:["ffc89a",1.10,-24,-38,.70,.13],1:["e4fff4",1.02,-58,-22,.52,.10],2:["ffe6b0",1.12,-24,-44,.50,.12],3:["c4d0f0",.84,-46,-30,.92,.045],4:["cfc8ff",1.04,-42,-36,.44,.12],5:["ffffff",.72,-56,-24,.60,.09],6:["ffb486",1.10,-20,-40,.80,.16]}
+const LAMPS = {-1:["ffdcb4",1.02,-34,-34,.62,.075],0:["ffc89a",1.10,-24,-38,.70,.13],1:["e4fff4",1.02,-58,-22,.52,.10],2:["ffe6b0",1.12,-24,-44,.50,.12],3:["c4d0f0",.84,-46,-30,.92,.045],4:["d2cff0",1.04,-42,-36,.44,.12],5:["ffffff",.72,-56,-24,.60,.09],6:["ffb486",1.10,-20,-40,.80,.16]}
 
 # Bring the hour's own lamp down for a quiet moment, and back up again.
 func house_lights(k):

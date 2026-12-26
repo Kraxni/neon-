@@ -88,7 +88,7 @@ def knot(p):
     side=leaf((x,y,z),[(.012,1.222,-.226,.032,.024),(.055,1.226,-.222,.044,.027),(.100,1.228,-.200,.046,.022),(.14,1.228,-.165,.038,.014)],(.45,0,-1)); return smin(loop,side,.005)
 RIBBON=1.20; TAIL=-.200
 def ribbon(p):
-    x,y,z=fold(p); t=(TAIL-z)/RIBBON; u=x-(.034+.036*ramp(.0,.14,t)); w=(.034+.030*ramp(.0,.16,t)+.010*ramp(.3,1,t)); near=ramp(.42,.02,t)
+    x,y,z=fold(p); t=(TAIL-z)/RIBBON; u=x-(.034+.054*ramp(.0,.16,t)); w=(.034+.030*ramp(.0,.16,t)+.010*ramp(.3,1,t)); near=ramp(.42,.02,t)
     h=1.226-.010*ramp(.10,.0,t)+.0090*near*np.cos(u*130)+.0045*np.sin(u*44+t*4)*(1-near)-.35*u*u
     # The end has been caught in a great many doors.
     s=np.where(p[0]<0,2.1,0.0); torn=.085*np.abs(np.sin(u*46+s))**1.5+.050*np.abs(np.sin(u*101+s*2))**2+.07*np.sign(p[0])*.5; end=(t-.985+torn)*RIBBON; side=.006*np.abs(np.sin(t*31+s))**3*ramp(.4,1,t)

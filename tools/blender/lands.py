@@ -29,12 +29,12 @@ def clamp(x): return max(0,min(1,x))
 R=random.Random(4)
 # What still grows along the path in each hour, and how often it is sown.
 FLORA={
- '0':dict(star=['ff9a5a'],wheat=['8a6a5c'],n=(3,9)),
- '1':dict(star=['bff4e6','f0c8d8'],cap=['6fb8b0'],n=(9,4)),
- '2':dict(cap=['d8cfa8','a88a6a'],star=['e8f08a'],n=(9,4)),
- '3':dict(wheat=['a8b4c8'],star=['d0c8ff'],n=(12,3)),
- '4':dict(star=['cfe4ff','ffe0a0'],cap=['6f7cf0'],n=(9,3)),
- '6':dict(wheat=['c8965a'],star=['ffbe6a'],n=(14,2))}
+ '0':dict(spire=['c98256'],wheat=['8a6a5c'],n=(3,9)),
+ '1':dict(spire=['b6d6ca','c0a8b0'],cap=['7fa8a2'],n=(7,4)),
+ '2':dict(cap=['b8ac88','8c745c'],spire=['c8c684'],n=(6,5)),
+ '3':dict(wheat=['a8b0be'],spire=['aeaec6'],n=(12,3)),
+ '4':dict(spire=['b4bed2','cdbb90'],cap=['7a7ea4'],n=(8,3)),
+ '6':dict(wheat=['c8965a'],spire=['cf9a58'],n=(14,2))}
 def sow(m,size,seed,lim,arena,far):
     """Grass and flowers, thick in some places and absent in others."""
     if HOUR in ('5','hub'): return
@@ -50,7 +50,7 @@ def sow(m,size,seed,lim,arena,far):
         spots.append((x,z)); h=(.2+.24*clamp(thick*2.2)) if rim else .13+.12*rr.random()
         if dry: h*=1.15
         bed.tuft(x,z,h,6 if rim else 5,.042 if not dry else .03,.1)
-    kinds=[k for k in ('daisy','tulip','star','cap','wheat') if k in fl]
+    kinds=[k for k in ('spire','cap','wheat') if k in fl]
     if spots and not far:
         for i,num in enumerate(fl['n']):
             kind=kinds[min(i,len(kinds)-1)]
@@ -60,19 +60,17 @@ def sow(m,size,seed,lim,arena,far):
                     u=x+(rr.random()-.5)*.5/size; v=z+(rr.random()-.5)*.5/size; r=math.hypot(u,v)
                     if r>.985 or r<lo: continue
                     lot=kind+str(rr.randrange(len(fl[kind])))
-                    if kind=='daisy': bed.daisy(u,v,.17+.16*rr.random(),lot)
-                    elif kind=='tulip': bed.tulip(u,v,.2+.14*rr.random(),lot)
-                    elif kind=='star': bed.star(u,v,.18+.18*rr.random(),lot)
+                    if kind=='spire': bed.spire(u,v,.20+.18*rr.random(),lot)
                     elif kind=='cap': bed.cap(u,v,.1+.12*rr.random(),.15+.12*rr.random(),lot)
                     else: bed.wheat(u,v,.42+.22*rr.random(),lot)
     for i in range(0 if far else int(3.4*size)):
         a=rr.random()*tau; d=(lo if not arena else .95)+(.98-lo)*rr.random(); bed.pebble(cos(a)*d,sin(a)*d,.1+.13*rr.random())
     top=lambda p,n:mix(L['turf2'],mix(L['turf'],L['leaf'][1 if len(L['leaf'])>1 else 0],.45),clamp(p.y*size*3.1+.12))
-    paints={'grass':(top,{}),'stem':(mix(L['turf2'],L['leaf'][0],.55),{}),'heart':(fl.get('heart','ffd46a'),{'glow':.15}),'stalk':('fff2dc',dict(soft=False,kind='skin')),'spots':('fff8ea',dict(soft=False,kind='skin')),
+    paints={'grass':(top,{}),'stem':(mix(L['turf2'],L['leaf'][0],.55),{}),'stalk':('b9ad98',dict(soft=False,kind='skin')),
         'pebble':(lambda p,n:mix(L['rock2'],L['path'],clamp(.35+.6*n.y)),dict(soft=False,kind='stone'))}
     for k in kinds:
         for i,c in enumerate(fl[k]):
-            paints[k+str(i)]=((lambda p,n,c=c:mix(c,'fff8ee',.25*clamp(n.y))),dict(soft=False,kind='gloss',glow=.35 if HOUR=='4' else 0) if k=='cap' else {'glow':.62 if k=='star' else 0})
+            paints[k+str(i)]=((lambda p,n,c=c:mix(c,'fff8ee',.25*clamp(n.y))),dict(soft=False,kind='gloss',glow=.12 if HOUR=='4' else 0) if k=='cap' else {'glow':.30 if k=='spire' else 0})
     bed.plant(m,paints)
 def relics(m,seed,size,D,lip,radius):
     """What the rock closed over: bells, drums of columns, the hands of clocks."""
@@ -283,17 +281,6 @@ def rocks(m,seed,n=5,spread=.6,size=.4):
     for i in range(n):
         a=rr.random()*tau; d=spread*rr.random(); z=size*(.5+rr.random()); s.ball((cos(a)*d,z*.25,sin(a)*d),(z*1.3,z,z*1.1),(rr.random(),rr.random()*6,0),seg=9)
     m.add('root',s,lambda p,n:mix(L['rock2'],L['rock'],clamp(.4+.6*n.y)),flat=True,kind='stone')
-def flowers(m,seed,cols,n=9,spread=.55):
-    rr=random.Random(seed); st=Sketch(); pet=[Sketch() for _ in cols]; c=Sketch()
-    for i in range(n):
-        a=rr.random()*tau; d=spread*math.sqrt(rr.random()); h=.25+.35*rr.random(); x,z=cos(a)*d,sin(a)*d; st.tube([(x,0,z,.018),(x*1.15,h,z*1.15,.012)],5)
-        k=pet[i%len(cols)]; x*=1.15; z*=1.15
-        for j in range(5): b=tau*j/5+i; k.ball((x+.075*cos(b),h+.02,z+.075*sin(b)),(.11,.04,.08),(0,-b,.3),seg=8)
-        c.ball((x,h+.035,z),.07,seg=8)
-        for sgn in(-1,1): st.ball((x+.07*sgn,h*.4,z),(.15,.03,.07),(0,rr.random()*3,.5*sgn),seg=6)
-    m.add('root',st,lambda p,n:mix(L['turf2'],L['leaf'][0],.6),ao=.3,kind='leaf')
-    for k,col in zip(pet,cols): m.add('root',k,lambda p,n,col=col:mix(col,'fff6e8',.3*clamp(n.y)),ao=.3,kind='leaf')
-    m.add('root',c,'ffd46a',ao=0,glow=.2)
 
 # ---- What is left standing -------------------------------------------------
 def worn(seed=0,dust=.75,deep=.9):

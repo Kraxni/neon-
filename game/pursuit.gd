@@ -85,7 +85,7 @@ func make():
 		"press":
 			# A head of steam behind, and a hammer hung over every plate.
 			for i in 22:
-				var n = kit.part(body,"orb",Vector3(sin(i*2.4)*3.2,-.4+i%5*1.05,cos(i*1.9)*1.3+1.2),Vector3.ONE,["fff3e2","ffe3cc","f6d3bf"][i%3],0)
+				var n = kit.part(body,"orb",Vector3(sin(i*2.4)*3.2,-.4+i%5*1.05,cos(i*1.9)*1.3+1.2),Vector3.ONE,["fff3e2","ffe9d6","f6daca"][i%3],0)
 				n.set_meta("rest",n.position)
 				n.set_meta("big",1.5+.35*(i%4))
 				parts.append(n)
@@ -94,7 +94,7 @@ func make():
 				add_child(n)
 				n.position = plat.p+Vector3.UP*5.4
 				piece(n,"RidePiston",Vector3.ZERO,Vector3(1.55,1.3,1.55))
-				var ring = kit.part(self,"thread",plat.p+Vector3.UP*.08,Vector3(3.0,6,3.0),"ff6a3d",1)
+				var ring = kit.part(self,"thread",plat.p+Vector3.UP*.08,Vector3(3.0,6,3.0),"ff8864",1)
 				ring.hide()
 				extras.append({"node":n,"plat":plat,"ring":ring,"fall":0.0,"y":5.4,"down":false})
 		"shelves":
@@ -108,7 +108,7 @@ func make():
 			parts.append(piece(body,"RideTome",Vector3(0,.5,0),1.2))
 		"dark":
 			for i in 5:
-				var n = kit.part(body,"disc",Vector3.DOWN*(.25+i*.8),Vector3(60-i*4,.3,60-i*4),["1a1340","140f34","0f0b28","0a071d","060412"][i],0)
+				var n = kit.part(body,"disc",Vector3.DOWN*(.25+i*.8),Vector3(60-i*4,.3,60-i*4),["2b273e","222032","1a1827","13111c","0b0a11"][i],0)
 				n.visibility_range_end = 200
 				parts.append(n)
 			for i in 16:
@@ -286,8 +286,8 @@ func ruin(plat):
 	plat.ruin = .001
 	plat.on = false
 	game.sound.cue_at("cobble",plat.p,randf_range(.6,.8),-3)
-	for k in 5: game.battle.mote(plat.p+Vector3(randf_range(-1.4,1.4),0,randf_range(-1.4,1.4)),"fff2e2" if kind!="dark" else "6a5aa8",Vector3(randf_range(-2,2),randf_range(1,5),randf_range(-1,3)),.16,.8)
-	if kind=="eraser": game.flair.puff(plat.p,7,3.0,"ffd4de",.6)
+	for k in 5: game.battle.mote(plat.p+Vector3(randf_range(-1.4,1.4),0,randf_range(-1.4,1.4)),"fff2e2" if kind!="dark" else "847ca3",Vector3(randf_range(-2,2),randf_range(1,5),randf_range(-1,3)),.16,.8)
+	if kind=="eraser": game.flair.puff(plat.p,7,3.0,"ffdde5",.6)
 	for e in extras:
 		if e.plat==plat and e.fall==0:
 			e.fall = .001
@@ -371,7 +371,7 @@ func show_front(dt):
 					e.node.position.y = e.plat.p.y-.4-9*pow(e.fall-.42,2)
 					if e.fall-dt<=.42:
 						game.sound.cue_at("plate",e.plat.p,.5,1)
-						for k in 9: game.battle.mote(e.plat.p+Vector3(randf_range(-2,2),.6,randf_range(-1.5,1.5)),["c9505c","3f8d9c","dca03f","fff2dc"][k%4],Vector3(randf_range(-3,3),randf_range(3,8),randf_range(-4,2)),.24,1.0)
+						for k in 9: game.battle.mote(e.plat.p+Vector3(randf_range(-2,2),.6,randf_range(-1.5,1.5)),["c96872","689097","dcac5e","fff2dc"][k%4],Vector3(randf_range(-3,3),randf_range(3,8),randf_range(-4,2)),.24,1.0)
 		"dark":
 			body.position = Vector3(hero.x,front,hero.z)
 			for i in range(5,parts.size()):
@@ -384,7 +384,7 @@ func show_front(dt):
 			body.position = Vector3(hero.x*.5+O.x*.5+x,floor_+.15+.35*absf(sin(age*6.2)),front+2.3)
 			body.rotation = Vector3(-.10,.16*cos(age*3.1),-.14*cos(age*3.1))
 			if state=="run" and int(age*26)!=int((age-dt)*26):
-				game.battle.mote(body.position+Vector3(randf_range(-3,3),0,-2.4),["ffb3c2","fff2f4","ff9fb4"][randi()%3],Vector3(randf_range(-4,4),randf_range(2,6),randf_range(-1,5)),.2,.9)
+				game.battle.mote(body.position+Vector3(randf_range(-3,3),0,-2.4),["ffc2ce","fff2f4","ffb2c3"][randi()%3],Vector3(randf_range(-4,4),randf_range(2,6),randf_range(-1,5)),.2,.9)
 
 # The height of the nearest floor to a given line across the way.
 func level_at(z):

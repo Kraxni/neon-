@@ -67,7 +67,7 @@ func build(atelier):
 
 # Lens and film. Each hour of the story is printed a little differently, and
 # the journey keeps the look it always had.
-const PRINTS = {-1:[1.08,.98],0:[1.08,1.0],1:[1.07,.98],2:[1.07,.98],3:[1.08,.96],4:[1.08,1.02],5:[1.10,.86],6:[1.10,1.0]}
+const PRINTS = {-1:[1.09,.88],0:[1.09,.94],1:[1.08,.84],2:[1.08,.84],3:[1.09,.86],4:[1.09,.84],5:[1.10,.82],6:[1.11,.92]}
 func grade(tone=null):
 	var env = environment
 	var on = tone!=null

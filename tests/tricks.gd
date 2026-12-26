@@ -19,14 +19,11 @@ func check(ok,msg):
 func tick(n=1):
 	for i in n:
 		g._physics_process(1/60.0)
-		if g.mode=="talk": s.end_scene()
 		g.health = 5
 		g.invincible = 1
 
 func enter(hour):
 	s.enter(hour)
-	s.end_scene()
-	for k in s.Script_.SCENES: s.flags["seen:"+k] = true
 	w = s.world
 	w.storm = null
 

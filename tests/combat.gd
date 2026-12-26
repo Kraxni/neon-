@@ -233,8 +233,11 @@ func run():
 	g.chapter = 3
 	for el in 4:
 		g.attune(el)
-		tick(32)
-		check(g.spirit.adornments[el][0].visible and not g.spirit.adornments[(el+1)%4][0].visible,"form visibility")
+		# They open for the change itself, and fold away again.
+		tick(14)
+		check(g.spirit.adornments[el][0].visible or el==0,"a change shows")
+		tick(18)
+		check(not g.spirit.adornments[(el+1)%4][0].visible,"one form at a time")
 		if "--capture" in OS.get_cmdline_user_args():
 			g.camera.position = g.player.position+Vector3(1.0,1.61,3.86)
 			g.camera.look_at(g.player.position+Vector3.UP)

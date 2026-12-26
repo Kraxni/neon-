@@ -34,30 +34,24 @@ class Bed:
         self.lot(lot).tube([(*self.at(x,z,(0,-.02,0)),r*k),(*self.at(x,z,(lean[0]*.4,h*.55,lean[1]*.4)),r*k),(*self.at(x,z,top),r*k*.8)],4,cap=False); return top
     def dot(self,x,z,c,d,lot,seg=7,flat=.7):
         k=self.k; self.lot(lot).ball(self.at(x,z,c),(d*k,d*k*flat,d*k),seg=seg)
-    def daisy(self,x,z,h,lot,petals=6,l=.1,w=.045,tip=.25,heart='heart'):
-        a=self.rr.random()*tau; c=self.stem(x,z,h,(.06*cos(a),.06*sin(a)))
-        for j in range(petals): self.petal(x,z,c,a+tau*j/petals,l,w,tip,lot)
-        self.dot(x,z,(c[0],c[1]+.012,c[2]),.075,heart)
-        for s in (0,2.6): self.blade(x,z,a+s,h*.5,h*.35,.03,'stem')
-    def tulip(self,x,z,h,lot,l=.13):
-        a=self.rr.random()*tau; c=self.stem(x,z,h,(.03*cos(a),.03*sin(a)))
-        for j in range(5): self.petal(x,z,(c[0],c[1]-.02,c[2]),a+tau*j/5,l*.42,.055,2.6,lot)
-        for s in (0,3.1): self.blade(x,z,a+s,h*.8,h*.4,.04,'stem')
-    def cap(self,x,z,h,d,lot,spots='spots'):
-        # A mushroom.
-        k=self.k; y=self.floor(x,z); a=self.rr.random()*tau
-        self.lot('stalk').lathe([(d*.2*k,-.02*k),(d*.15*k,h*.5*k),(d*.17*k,h*k)],(x,y,z),seg=7)
-        self.lot(lot).lathe([(d*.12*k,h*.92*k),(d*.5*k,h*.94*k),(d*.47*k,(h+d*.2)*k),(d*.28*k,(h+d*.38)*k),(0,(h+d*.44)*k)],(x,y,z),seg=10)
-        for j in range(4): self.lot(spots).ball((x+cos(a+j*1.7)*d*.33*k,y+(h+d*.33)*k,z+sin(a+j*1.7)*d*.33*k),(d*.15*k,d*.07*k,d*.15*k),seg=6)
+    def cap(self,x,z,h,d,lot):
+        # An inkcap: a thin stalk, and a narrow bell with a ragged hem.
+        k=self.k; y=self.floor(x,z); h*=1.7; d*=.62
+        self.lot('stalk').lathe([(d*.13*k,-.02*k),(d*.09*k,h*.5*k),(d*.10*k,h*k)],(x,y,z),seg=6)
+        self.lot(lot).lathe([(d*.30*k,h*.70*k),(d*.50*k,h*.72*k),(d*.44*k,h*.90*k),(d*.27*k,h*1.10*k),(d*.10*k,h*1.22*k),(0,h*1.25*k)],(x,y,z),seg=10,wave=lambda b,y:1+.05*cos(b*5+x*40))
     def wheat(self,x,z,h,lot='ear'):
         a=self.rr.random()*tau; l=h*.22; c=self.stem(x,z,h,(l*cos(a),l*sin(a)),.011)
         for j in range(4): self.lot(lot).ball(self.at(x,z,(c[0]*(1+.12*j),c[1]-.02+.055*j,c[2]*(1+.12*j))),(.055*self.k,.08*self.k,.055*self.k),(0,0,0),seg=5)
     def fern(self,x,z,h,lot='grass',n=5):
         for i in range(n):
             a=tau*i/n+self.rr.random()*.5; self.blade(x,z,a,h*(.7+.4*self.rr.random()),h*.9,.09,lot)
-    def star(self,x,z,h,lot='star',d=.11):
-        a=self.rr.random()*tau; c=self.stem(x,z,h,(.07*cos(a),.07*sin(a)))
-        for j in range(5): self.petal(x,z,c,a+tau*j/5,d,.035,.45,lot)
+    def spire(self,x,z,h,lot):
+        # A leaning stalk with shut buds up one side of it. None of them has opened yet.
+        h*=1.75; a=self.rr.random()*tau; l=h*.20; c=self.stem(x,z,h,(l*cos(a),l*sin(a)),.009); n=5+self.rr.randrange(3)
+        for j in range(n):
+            t=.52+.50*j/(n-1); s=.92-.55*j/(n-1); b=a+(j%2-.5)*2.2; o=t*t*l; q=(cos(a)*o,h*t,sin(a)*o)
+            for w in (0,2.1,4.2): self.petal(x,z,(q[0]+cos(b)*.020,q[1]-.01,q[2]+sin(b)*.020),b+w,.030*s,.020*s,2.6,lot)
+        for s in (0,2.6): self.blade(x,z,a+s,h*.42,h*.26,.020,'stem')
     def pebble(self,x,z,d,lot='pebble'):
         self.lot(lot).ball(self.at(x,z,(0,d*.12,0)),(d*1.3*self.k,d*.75*self.k,d*self.k),(0,self.rr.random()*6,0),seg=7)
     def plant(self,m,paints):

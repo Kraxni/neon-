@@ -75,7 +75,7 @@ func setup(world,kind_name,tag,ring,from,to,text):
 	if kind=="lift":
 		for i in 4:
 			var a = TAU*(i+.5)/4
-			for k in [-1,1]: kit.part(self,"box",c+Vector3(sin(a)*(arena.radius+.7)+k*.16,24,cos(a)*(arena.radius+.7)),Vector3(.1,52,.22),"d8a24e",0).visibility_range_end = 200
+			for k in [-1,1]: kit.part(self,"box",c+Vector3(sin(a)*(arena.radius+.7)+k*.16,24,cos(a)*(arena.radius+.7)),Vector3(.1,52,.22),"d8ad6a",0).visibility_range_end = 200
 	if kind=="traffic":
 		hazard = Node3D.new()
 		add_child(hazard)
@@ -137,7 +137,7 @@ func tick(dt):
 		var way = Vector3(0,0,30) if kind=="traffic" else Vector3(0,-22,0)
 		var a = randf()*TAU
 		var from = c+(Vector3(randf_range(-14,14),randf_range(.5,7),-24) if kind=="traffic" else Vector3(sin(a)*13,20,cos(a)*13))
-		game.flair.add(game.flair.LINE,from,"dfe8ff" if kind=="traffic" else "ffe2b0",.05,1.1,way,.3,.1,0,20)
+		game.flair.add(game.flair.LINE,from,"dfe8ff" if kind=="traffic" else "ffe8c0",.05,1.1,way,.3,.1,0,20)
 	if not game.camera.still_view and game.mode=="play": game.camera.shake = maxf(game.camera.shake,.012)
 	if saga.arena==arena: danger(dt)
 	elif saga.has(id) and game.mode=="play":
@@ -163,7 +163,7 @@ func danger(dt):
 		hazard.position.z += dt*19
 		var z = hazard.position.z-c.z
 		if z>-20 and int(age*12)!=int((age-dt)*12):
-			for k in 5: game.flair.add(game.flair.LINE,c+Vector3((k-2)*3.2,.15,z+9),"ff5a4a",.05,.3,Vector3.ZERO,1,0,0,9)
+			for k in 5: game.flair.add(game.flair.LINE,c+Vector3((k-2)*3.2,.15,z+9),"ff7b6e",.05,.3,Vector3.ZERO,1,0,0,9)
 		var hero = game.player.position.z-c.z
 		if was<=hero+.35 and z>=hero-.35 and game.spirit.position.y<.72: 
 			if game.invincible<=0 and game.dash<=0:
@@ -186,7 +186,7 @@ func danger(dt):
 			pull = .001
 			game.sound.cue("warn",.8,-4)
 			if hazard.get_child_count()<2:
-				var ring = kit.part(hazard,"thread",Vector3.ZERO,Vector3(4.6,8,4.6),"ff5a4a",1)
+				var ring = kit.part(hazard,"thread",Vector3.ZERO,Vector3(4.6,8,4.6),"ff7b6e",1)
 				ring.top_level = true
 			hazard.get_child(1).global_position = c+h+Vector3.UP*.14
 			hazard.get_child(1).show()
@@ -202,7 +202,7 @@ func danger(dt):
 			game.sound.cue("plate",.45,3)
 			game.camera.shake = maxf(game.camera.shake,.2)
 			game.flair.puff(p,12,5.0,"fff0dc",.7)
-			game.battle.pulse(p+Vector3.UP*.2,"ff9a6b",9.0)
+			game.battle.pulse(p+Vector3.UP*.2,"ffae89",9.0)
 			ring.hide()
 			if Map.flat(game.player.position-p).length()<2.3 and game.spirit.position.y<1.6 and game.invincible<=0 and game.dash<=0:
 				hits += 1

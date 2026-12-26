@@ -6,9 +6,9 @@ const LANGUAGES = {"en":"English","fr":"Français"}
 const BOOKS = {"fr":preload("res://game/tongue_fr.gd").LINES}
 # Sentences built around a name. {} is the name, itself translated.
 const MOULDS = {"fr":[
-	["Talk to ","","Parler à {}"],["Enter ","","Entrer : {}"],["This crystal wants ","","Ce cristal veut : {}"],
+	["The bell calls: ","","La cloche appelle : {}"],["Take the ","","Prendre : {}"],["Enter ","","Entrer : {}"],["This crystal wants ","","Ce cristal veut : {}"],
 	["This crystal wants ",".","Ce cristal veut : {}"],
-	[""," is keeping something for you","{} garde quelque chose pour toi"],[""," returns in a later hour","{} : dans une heure prochaine"],
+	[""," returns in a later hour","{} : dans une heure prochaine"],
 	["Cross to ","","Va vers : {}"],["Switch to "," first","Passe d’abord à : {}"],["Switch to ","","Passe à : {}"],["Use ","","Utilise : {}"],
 	[""," awakened","{} : éveil"],["Release ","","Relâche {}"],[""," ready","{} : prêt"],["Find ","","Trouve : {}"],
 	[""," verse","{} couplet"],["Play ","","Joue : {}"],["Attune ","","Accorder : {}"],[""," mastery","{} : maîtrise"],

@@ -11,12 +11,12 @@ const HINTS = ["Choose the height and distance behind the spirit.","Adjust camer
 	"Mute the whole game without losing your mix.","Adjust the score, including its combat rhythm.",
 	"Adjust the world, menus, footsteps and attack cues.","Reverse vertical camera movement on mouse and stick.",
 	"Turn off the brief pause on strong hits and perfect dodges.","Free look: move the mouse to look, left click strikes, right click casts.",
-	"Choose the language of the whole game.","Gentle: more hearts, slower blows, sword hits heal. Balanced: heavy blows cost two hearts. Fierce: faster, and no help.",
+	"Choose the language of the whole game.","Gentle: more flames, slower blows, sword hits heal. Balanced: heavy blows cost two flames. Fierce: faster, and no help.",
 	"Let the gamepad shake on hits, parries and explosions.","Makes letters and carvings easier to read.",
 	"Adds bright outlines and shapes, so no danger is told by colour alone.","Turn shadows off to gain a lot of speed.",
 	"Softens jagged edges. Costs some speed.","A lower limit keeps the computer cool and quiet.","Stops the picture from tearing.",
 	"Play on the whole screen.","Give every action the key you like.",
-	"When needed: hearts, tools and tasks show up as they change, or when you stand still."]
+	"When needed: flames, tools and tasks show up as they change, or when you stand still."]
 # Settings drawn as four small bars.
 const MIXES = [MUSIC,NOISES]
 const RATES = [0,30,60,120]

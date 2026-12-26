@@ -154,7 +154,7 @@ func coins(x0,y0,z0,x1,y1,z1,n,arch=0.0):
 		var t = float(i)/maxf(1,n-1)
 		var p = O+Vector3(x0,y0,z0).lerp(Vector3(x1,y1,z1),t)+Vector3.UP*(.75+arch*sin(PI*t))
 		var node = kit.node(self,p)
-		for s in [-1,1]: kit.part(node,"needle",Vector3.UP*.1*s,Vector3(.29,.2,.29),"8ef6ff",1,Vector3(PI if s<0 else 0.0,0,0))
+		for s in [-1,1]: kit.part(node,"needle",Vector3.UP*.13*s,Vector3(.17,.26,.17),"ffe6b4",1,Vector3(PI if s<0 else 0.0,0,0))
 		prop("coin",p,{"node":node})
 
 func letter(index,x,y,z):
@@ -249,9 +249,9 @@ func updraft(x,y,z,r,height,need=""):
 	var p = O+Vector3(x,y,z)
 	var node = kit.node(self,p)
 	for j in 6:
-		var ring = kit.part(node,"line",Vector3.UP*j,Vector3(r*2,2,r*2),"d9c8ff",1)
+		var ring = kit.part(node,"line",Vector3.UP*j,Vector3(r*2,2,r*2),"d2d8e6",1)
 		ring.name = "Ring%d"%j
-	kit.add("Windrose",p+Vector3.UP*.1,Vector3(r*.7,r*.7,1),"b48cf0",0,Vector3(PI/2,0,0))
+	kit.add("Windrose",p+Vector3.UP*.1,Vector3(r*.7,r*.7,1),"8d94ac",0,Vector3(PI/2,0,0))
 	prop("updraft",p,{"need":need,"node":node,"r":r,"height":height})
 
 # Pneumatic post. Parcels, letters and small spirits only.
@@ -363,22 +363,22 @@ func flagpost(flag,x,y,z,r):
 func door(index,x,y,z,angle):
 	var p = O+Vector3(x,y,z)
 	var open = index<=saga.done
-	var tint = ["ffb7a0","ffe272","e89a55","8fa6e8","a07af0","e8e2ff","ff7f94"][index]
+	var tint = ["8a5546","64827e","76794e","64728e","454062","c9c2c8","6e3035"][index]
 	var facing = Basis(Vector3.UP,-angle)
 	put("Door",p,Vector3.ONE,"",-angle)
 	var ajar = .75 if open else 0.0
 	var leaf = p+facing*(Vector3(-.88,0,.02)+Basis(Vector3.UP,-ajar)*Vector3(.88,0,0))
-	put("DoorDye",leaf,Vector3.ONE,tint if open else "6b6280",-angle-ajar)
+	put("DoorDye",leaf,Vector3.ONE,tint if open else "57525e",-angle-ajar)
 	put("DoorKnob",leaf,Vector3.ONE,"",-angle-ajar)
-	if open: kit.add("box",p+facing*Vector3(0,1.5,-.07),Vector3(1.74,2.8,.03),Color(tint).lightened(.35).to_html(false),1,Vector3(0,-angle,0))
+	if open: kit.add("box",p+facing*Vector3(0,1.5,-.07),Vector3(1.74,2.8,.03),Color(saga.HORIZON[index]).lightened(.22).to_html(false),1,Vector3(0,-angle,0))
 	# Each clock face shows the hour behind the door.
 	var node = kit.node(self,p+Vector3.UP*3.72)
 	node.rotation.y = -angle
 	var hour = [6.0,12.0,3.5,5.0,11.98,1.0,11.999][index]
 	for hand in [[hour/12.0,.2,.06],[fposmod(hour,1.0),.31,.04]]:
 		var a = hand[0]*TAU
-		kit.part(node,"box",Vector3(sin(a)*hand[1]*.5,cos(a)*hand[1]*.5,.17),Vector3(hand[2],hand[1],.03),"3b2348",0,Vector3(0,0,-a))
-	if open: game.effects.halo(node,Vector3.DOWN*2.2,3.6,tint)
+		kit.part(node,"box",Vector3(sin(a)*hand[1]*.5,cos(a)*hand[1]*.5,.17),Vector3(hand[2],hand[1],.03),"2a2632",0,Vector3(0,0,-a))
+	if open: game.effects.halo(node,Vector3.DOWN*2.2,3.6,saga.HORIZON[index])
 	for k in 5: put("Tile",p+facing*Vector3(.12*sin(k*2.3),.02,1.75+k*1.02),Vector3(1.25-.05*k,1,.86),look.path if k%2 else look.trim,-angle+.09*sin(k*3.1))
 	prop("door",p,{"index":index})
 
@@ -408,13 +408,13 @@ func tower():
 	var node = kit.node(self,O+Vector3.UP*4.1)
 	fix(node,"TowerHead")
 	prop("sign",O+Vector3.UP*4.1,{"node":node})
-	# The figure over the bell keeps account of the corners.
+	# Four corners, and the bell in the inside they make. It keeps account of them.
 	var figure = preload("res://game/simplex.gd").new()
 	add_child(figure)
-	figure.position = O+Vector3.UP*7.0
+	figure.position = O+Vector3.UP*4.6
 	figure.found = saga.corners
 	figure.fifth = float(saga.corners==15)
-	figure.build(1.7)
+	figure.build(3.1,.028)
 	prop("figure",figure.position,{"node":figure})
 
 func lectern(x,y,z):

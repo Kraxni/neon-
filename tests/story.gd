@@ -1,6 +1,6 @@
 extends SceneTree
 ## godot --headless --script res://tests/story.gd
-## Plays The Missing Tuesday from the title menu to its last scene. Movement,
+## Plays The Fifth Corner from the title menu to the end of the day. Movement,
 ## jumps, blade and interaction all go through real key events; a small planner
 ## reads the live platform records. Uses an isolated, temporary profile.
 const Map = preload("res://game/chart.gd")
@@ -12,7 +12,6 @@ var checks = 0
 var failed = 0
 var held = []
 var path = "user://story-%s.cfg"%Time.get_ticks_usec()
-var spoken = 0
 var trace_log = false
 
 func _initialize(): call_deferred("run")
@@ -50,23 +49,24 @@ func tick(n=1):
 		g.camera.heading = 0
 		g.camera.yaw = 0
 		g._physics_process(1.0/60.0)
-		if g.mode=="talk":
-			hold([])
-			while g.mode=="talk":
-				if s.asking(): answer()
-				else: press(KEY_ENTER)
-				spoken += 1
+	# Nothing in this story opens by itself.
+	if g.mode=="read" and not reader:
+		check(false,"a page opened that nobody asked for")
+		s.shut_page()
 
-# Which answer to give: the first one, unless a test asks for something else.
-var want = {}
-func answer():
-	var list = s.options()
-	check(list.size()>=2,"a question offers a real choice")
-	var pick = 0
-	for i in list.size():
-		if want.has(list[i][1]): pick = i
-	while g.slot!=pick: press(KEY_S)
-	press(KEY_ENTER)
+# Set while a page is being read on purpose.
+var reader = false
+func leaf(open):
+	reader = true
+	open.call()
+	tick(2)
+	check(g.mode=="read","a page opens when it is asked for")
+	for i in 40:
+		if g.mode!="read": break
+		press(KEY_ENTER)
+		if g.mode=="read": tick(2)
+	check(g.mode!="read","and shuts again")
+	reader = false
 
 func toward(p,slack=.16):
 	var gap = Map.flat(p-g.player.position)
@@ -492,11 +492,50 @@ func detours(index):
 				walk(item.p,.5)
 				tick(4)
 				check(not item.on,"letter %d can be picked up"%item.index)
+			if item.kind=="corner" and w.over(last,item.p):
+				walk(item.p,1.4)
+				tick(150)
+				check((s.corners>>item.el)&1==1,"corner %d is given up on foot"%item.el)
 	w.route = main
 	s.flags = before
 	check(s.level_falls-slips<=6,"the detours of hour %d are fair (%d falls)"%[index,s.level_falls-slips])
 	check(range(4).all(func(i): return (s.letters>>s.post(index,i))&1),"all four letters of hour %d found on foot"%index)
 	s.level_falls = slips
+	stand_at(w.spawn,Vector3.FORWARD)
+	tick(10)
+
+# What is done here for some other hour: a wrong element first, then the right one.
+func seeds(index):
+	for item in w.props.duplicate():
+		if item.kind!="relic": continue
+		stand_at(item.p+Vector3(0,0,1.7),Vector3.FORWARD)
+		g.chapter = 3
+		g.attune((item.el+1)%4,false)
+		press(KEY_F)
+		tick(2)
+		check(not item.el in s.left,"the wrong element does nothing in hour %d"%index)
+		g.attune(item.el,false)
+		press(KEY_F)
+		tick(2)
+		check(item.el in s.left and item.el in s.read("left",[]),"the right one is remembered")
+		g.chapter = s.power()
+		g.attune(g.chapter,false)
+	stand_at(w.spawn,Vector3.FORWARD)
+	tick(10)
+
+# Every stone, by walking up to it and asking.
+func stones(index):
+	var list = w.props.filter(func(q): return q.kind=="stone")
+	check(list.size()>=3,"%d stones in hour %d"%[list.size(),index])
+	for item in list:
+		var at = w.footing(item.p,item.p.y+.4)
+		if at==null: at = w.route[0].plat
+		var spot_ = w.nearest(at,item.p+(at.p-item.p)*Vector3(1,0,1)*(1.5/maxf(1.5,Map.flat(at.p-item.p).length())),.5)
+		stand_at(spot_,Map.flat(item.p-spot_).normalized())
+		tick(1)
+		var found = w.usable()
+		check(not found.is_empty() and found[0]==item,"stone %s can be read"%item.id)
+		if not found.is_empty(): leaf(func(): press(KEY_F))
 	stand_at(w.spawn,Vector3.FORWARD)
 	tick(10)
 
@@ -523,7 +562,6 @@ func drive(steer):
 		pilot.s = s
 	pilot.call(steer)
 	g._physics_process(1/60.0)
-	while g.mode=="talk": press(KEY_ENTER)
 	g.health = maxi(g.health,3)
 
 func ridden(ride):
@@ -582,8 +620,10 @@ func pursued(chase):
 
 func play_chapter(index):
 	w = s.world
-	check(s.level==index and g.mode in ["play","talk"],"hour %d begins"%index)
+	check(s.level==index and g.mode=="play","hour %d begins"%index)
 	tick(60)
+	stones(index)
+	seeds(index)
 	between(index)
 	detours(index)
 	for r in w.route.duplicate():
@@ -645,6 +685,10 @@ func play_chapter(index):
 						if s.rooted and s.flight==null: break
 						tick()
 				"finish": walk(item.p,1.0)
+				"rope":
+					stand_at(item.p+Vector3(0,0,1.8),Vector3.FORWARD)
+					tick(2)
+					leaf(func(): press(KEY_F))
 		tick(2)
 	hold([])
 	for i in 400:
@@ -817,7 +861,7 @@ func mechanics():
 	g.player.position = home+Vector3(30,0,0)
 	tick(110)
 	check(g.health==1,"a fall never takes the last heart")
-	# A Fusewick batted into a husk hurts the husk, not the hero.
+	# A fuse batted into a husk hurts the husk, not the hero.
 	Map.arenas.append({"center":home,"radius":9.0,"rank":0,"mesh":null})
 	var index = Map.STORY_BASE+Map.arenas.size()-1
 	stand_at(home,Vector3.FORWARD)
@@ -828,7 +872,7 @@ func mechanics():
 	g.health = 5
 	press(KEY_H)
 	tick(45)
-	check(husk.hp<full and g.health==5,"a batted Fusewick explodes among the husks")
+	check(husk.hp<full and g.health==5,"a batted fuse explodes among the husks")
 	g.battle.clear()
 	g.quiet = true
 	Map.arenas.pop_back()
@@ -909,7 +953,7 @@ func resume():
 	s.done = 1
 	s.enter(1)
 	w = s.world
-	for f in ["coolant","bombs2","seen:arrive2"]: s.flags[f] = true
+	for f in ["coolant","bombs2"]: s.flags[f] = true
 	for item in w.props:
 		if item.kind=="lantern" and item.id=="press": s.light(item)
 	s.wallet = 33
@@ -944,7 +988,6 @@ func run():
 	press(KEY_ENTER)
 	check(s.active and s.level==0,"story starts from the menu")
 	tick(3)
-	check(spoken>0,"the prologue is spoken")
 	# Each hour can run in its own process: -- --hour=3. Without it, all seven.
 	var only = -1
 	for a in OS.get_cmdline_user_args():
@@ -959,18 +1002,22 @@ func run():
 	if "--two" in OS.get_cmdline_user_args(): s.duo.join(-1)
 	if only>0:
 		s.done = only
+		# Whatever was left behind in the hours before.
+		s.left = [0,1,2,3].filter(func(el): return el<only)
 		s.enter(only)
+	elif only==0:
+		s.left = [3]
+		s.enter(0)
 	for i in (range(7) if only<0 else [only]):
-		var began = spoken
 		play_chapter(i)
 		if g.mode!="tally": break
-		print("%s: %.0f s of play, %d falls, %d seconds, %d lines"%[Text.CHAPTERS[i].name,s.level_time,s.level_falls,s.earned,spoken-began])
+		print("%s: %.0f s of play, %d falls, %d seconds"%[Text.CHAPTERS[i].name,s.level_time,s.level_falls,s.earned])
 		check(s.done==i+1 and s.read("done",0)==i+1,"hour %d saved"%i)
 		check(s.level_falls<=8,"hour %d is fair (%d falls)"%[i,s.level_falls])
 		while g.slot>0: press(KEY_UP)
 		press(KEY_ENTER)
 		tick(3)
-		check(s.level==s.HUB and g.mode=="play","back in the Waiting Room")
+		check(s.level==s.HUB and g.mode=="play","back on the landing")
 		if i==0: hub()
 		if i==6 or only>=0: continue
 		for item in s.world.props:
@@ -983,7 +1030,7 @@ func run():
 		check(s.level==i+1,"the next door opens")
 	if only>=0 and only<6: return finish()
 	check(s.done==7,"the story ends")
-	check(s.flags.has("seen:epilogue_back"),"the epilogue follows the choice")
+	check(s.endings.size()==1,"in one of its three ways")
 	conclusions()
 	queue()
 	var seen = s.wallet
@@ -1000,63 +1047,36 @@ func run():
 	check(s.wallet==seen and s.done==7 and s.level==s.HUB,"story progress reloads")
 	finish()
 
-# Every way for Tuesday to end, and what each of them needs.
+# Every way for the day to end, and what each of them needs.
 func conclusions():
-	s.enter(6)
-	s.bonds = ["hold"]
-	s.letters = 0
-	want = {"end:gold":true}
-	s.play("final7",s.decide)
-	tick(3)
-	check(not "gold" in s.endings and s.chosen=="back" and g.mode=="tally","a minute cannot be made out of nothing")
-	s.enter(6)
-	s.bonds = ["hold","nettle","tock","bombazine","vesper","self"]
-	s.letters = 31
-	check(s.minute()==60,"five friends and five letters make sixty seconds")
-	s.play("final7",s.decide)
-	tick(3)
-	check("gold" in s.endings and g.mode=="tally","the new minute")
-	s.to_hub()
-	tick(3)
-	check(s.has("seen:epilogue_gold") and s.world.props.any(func(q): return q.kind=="person" and q.who=="morning"),"Morning and Evening meet")
-	s.enter(6)
-	want = {"end:keep":true}
-	s.play("final7",s.decide)
-	tick(3)
-	check("keep" in s.endings,"Tuesday can be kept")
-	s.to_hub()
-	tick(3)
-	check(s.has("seen:epilogue_keep"),"and it is Tuesday again")
-	want = {}
+	for q in [["rope",7,"back"],["rope",15,"gold"],["way",15,"keep"]]:
+		s.endings = []
+		s.corners = q[1]
+		s.enter(6)
+		w = s.world
+		for a in w.arenas: s.flags[a.id] = true
+		var item = w.props.filter(func(p): return p.kind==q[0])[0]
+		stand_at(item.p+Vector3(0,0,1.6),Vector3.FORWARD)
+		tick(2)
+		check(g.mode=="play","the end waits to be chosen")
+		leaf(func(): press(KEY_F))
+		check(s.endings==[q[2]] and s.chosen==q[2] and g.mode=="tally","%s with %d corners is the ending %s"%q)
+		while g.slot>0: press(KEY_UP)
+		press(KEY_ENTER)
+		tick(3)
+		check(s.level==s.HUB and s.done==7 and not s.finale,"and the landing is still there")
 
 func finish():
-	# Past thirty falls Wick is allowed to mumble the figure.
-	check(g.sound.speech.unread.keys().filter(func(q): return not RegEx.create_from_string("\\d").search(q)).is_empty(),"somebody has no voice for: "+str(g.sound.speech.unread.keys()))
 	print("%d checks, %d failed"%[checks,failed])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	quit(int(failed>0))
 
 func hub():
 	w = s.world
-	s.keeps = [0,1,2,3]
-	for who in ["nettle","tock","bombazine"]:
-		if not w.props.any(func(q): return q.kind=="person" and q.who==who): continue
-		while s.owed_to(who)>=0:
-			var i = s.owed_to(who)
-			for item in w.props:
-				if item.kind=="person" and item.who==who: s.use(item)
-			check(i in s.returned and s.flags.has("seen:keep%d"%i),"lost thing %d goes home to %s"%[i,who])
-			for k in 900:
-				if g.mode=="play": break
-				tick()
-	check(s.returned.size()>0 and s.read("returned",[]).size()==s.returned.size(),"thanks are remembered")
-	s.keeps = []
-	s.returned = []
-	for item in w.props.duplicate():
-		if item.kind=="person":
-			s.use(item)
-			check(g.mode=="talk","talk to "+item.who)
-			tick()
+	var list = w.props.filter(func(q): return q.kind=="stone")
+	check(list.size()==3,"three stones on the landing")
+	for item in list: leaf(func(): s.use(item))
+	for item in w.props.filter(func(q): return q.kind=="kin"): check(s.company.knows(item.who),"nobody stands here before their hour")
 	s.wallet = 60
 	for item in w.props:
 		if item.kind=="shop": s.use(item)
@@ -1074,7 +1094,7 @@ func queue():
 	var a = w.arenas[0]
 	stand_at(a.center,Vector3.FORWARD)
 	tick(3)
-	check(s.arena==a,"the Endless Queue opens")
+	check(s.arena==a,"the ring at the end of the landing opens")
 	for i in 600:
 		if s.queue_best>=3: break
 		tick(3)

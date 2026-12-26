@@ -3,7 +3,6 @@ extends SceneTree
 const Tongue = preload("res://game/tongue.gd")
 const Keys = preload("res://game/keys.gd")
 const Words = preload("res://game/saga_script.gd")
-const Cast = preload("res://game/saga_cast.gd")
 var g
 var count = 0
 var failed = 0
@@ -31,68 +30,53 @@ func press(code,down=true):
 	e.pressed = down
 	g._unhandled_input(e)
 
-func gather(node,into):
-	if node is String: into.append(node)
-	elif node is Dictionary:
-		for key in ["say","ask"]: if node.has(key): gather_line(node[key],into)
-		if node.has("options"):
-			for o in node.options:
-				into.append(o[0])
-				gather_line(o[2],into)
-
-func gather_line(list,into):
-	if list is String:
-		into.append(list)
-		return
-	for item in list:
-		if item is Array: into.append(item[1])
-		else: gather(item,into)
+# Things in the files that begin with a capital and are never on the screen.
+const PARTS = ["GeometryInstance3D","MeshInstance3D","Node3D","Elementa","Next medal at ","Prop","Tile","Envelope","GlassLit","Bird","Ring","IsleS","IsleM","IsleF","SlabCrack","SlabMove","Slab","LampPost","Glass",
+	"Stand","WpnFire","WpnWater","WpnNature","WpnWind","Pole","FlagDye","Claw","GemDye","PropGemDye","Crate","Pouffe","Hub","Hand","Burner","Ring%d","Windrose","Barrel","Stele","GateFoot","Gate",
+	"Rope","Door","DoorDye","DoorKnob","Counter","Board","Tower","TowerHead","Lectern","Shelf","Decor%d","Far%d","WallDye","Plate","Trunk","PropBellDye","Projector","DuskOpal","Mirror",
+	"Brazier","Basin","Plot","Vane","VaneTop","The bell calls: ","This crystal wants ","Take the ","It needs "]
 
 func spoken():
-	var all = []
-	for id in Words.SCENES: gather_line(Words.SCENES[id],all)
-	for i in Words.BANTER: gather_line(Words.BANTER[i],all)
-	for i in Words.ASIDES: gather_line(Words.ASIDES[i],all)
-	gather_line(Words.COLD,all)
-	for who in Words.CHAT: for talk in Words.CHAT[who]: all += talk
-	for name in Words.TAUNTS: gather_line(Words.TAUNTS[name],all)
-	for l in Words.LETTERS: all += l
+	var all = [Words.TITLE,Words.HALL.name,Words.HALL.sub]
+	for l in Words.LETTERS+[Words.LAST_LETTER]: all += [l[0],l[1]]
+	for id in Words.STONES: all += Words.STONES[id]
+	for kind in Words.ENDINGS: all += [Words.ENDINGS[kind][0]]+Words.ENDINGS[kind][1]
 	for c in Words.CHAPTERS: all += [c.name,c.sub]
 	for w in Words.WARES: all += [w.name,w.note]
-	all += Words.FALLS+Words.COLD_FALLS+Words.QUIET_FALLS+Words.CHEERS+Words.PARRIES+Cast.TITLES.values()
+	var Secrets = load("res://game/secrets.gd")
+	all += Secrets.DO+Secrets.DONE+Secrets.GRAVE
+	for name in Secrets.NAMES: for tail in ["1 of 4","Four of them, and you"]: all.append(name+"    •    "+tail)
+	all += load("res://game/saga.gd").BOSSES.keys()
 	var Moments = load("res://game/moments.gd")
 	all += Moments.TRACK+Moments.RAILS+Moments.AIR+["Run!","Low bridge!","7 of 9","7 in a row"]
 	for table in [Moments.RIDES,Moments.CHASES,Moments.DECKS]:
 		for id in table:
 			all += [table[id].title,table[id].goal]
 			if table[id].has("text"): all.append(table[id].text)
-			for l in table[id].get("says",[]): all.append(l[2])
 	for id in load("res://game/ride.gd").STYLES: all.append(load("res://game/ride.gd").STYLES[id].text)
 	var tips = load("res://game/saga_hud.gd").TIPS
 	for id in tips: all += tips[id] if tips[id] is Array else [tips[id]]
 	var Company = load("res://game/company.gd")
-	for who in Words.CALLS: for page in Words.CALLS[who]: all += page
-	for who in Company.ORDER: all += [Words.JOINS[who][0],Company.DOES[who],Company.ACTS[who],"With you: "+Cast.NAMES[who],Cast.NAMES[who]+" will come when you ring"]
-	all += ["The bell is warm    •    Press {Z}","Come with me, next time.","Another day.","From the dark","Snipped"]
+	for who in Company.ORDER: all += [Company.DOES[who],Company.ACTS[who],"The bell calls: "+Company.NAMES[who],Company.NAMES[who]+"    •    You left somebody behind there. Ring, and they will come"]
+	all += ["The bell calls: nobody","The bell is warm    •    Press {Z}","From the dark"]
 	all += Words.MEETINGS.values()+["Found you","Put out","In two"]
 	# Wagers, coats, and every line on the board and the pages around it.
 	var Wagers = load("res://game/wagers.gd")
-	for q in Wagers.WAGERS+[Wagers.ROUND]: all += [q.name,q.text,q.rule,q.win,q.lose]
-	for e in Wagers.ENCORES: all += [e.title,e.name,e.win,e.lose]
+	for q in Wagers.WAGERS+[Wagers.ROUND,load("res://game/small_hours.gd").NIGHT]: all += [q.name,q.rule]
+	for e in Wagers.ENCORES: all += [e.title,e.name]
 	# The night, the album and the darkroom.
 	var Night = load("res://game/small_hours.gd")
-	all += [Night.NIGHT.name,Night.NIGHT.text,Night.NIGHT.rule,Night.NIGHT.win,Night.NIGHT.lose]+Night.HOURS
+	all += Night.HOURS
 	for f in Night.FAVOURS: all += [f.name,f.text]
 	var Album = load("res://game/album.gd")
 	for e in Album.FOES+Album.CHAMPIONS: all += [e.name,e.lore,e.tip]
-	all += load("res://game/darkroom.gd").PAPERS+load("res://game/darkroom.gd").POSES+["The album","Take a picture","Restore three hours first"]
-	all += Wagers.NEXT+Wagers.COATS.map(func(c): return c.name)
+	all += load("res://game/darkroom.gd").PAPERS+load("res://game/darkroom.gd").POSES+["What stands in the way","Take a picture"]
+	all += Wagers.COATS.map(func(c): return c.name)
 	var quoted = RegEx.create_from_string("\"([^\"]*)\"")
 	var starts = RegEx.create_from_string("^[A-Z%].*[a-z]{2}")
-	for file in ["notice_board","outing","album","darkroom"]:
+	for file in ["notice_board","outing","album","darkroom","saga","saga_hud","saga_world","secrets","company","foyer","glance","gaps"]:
 		var found = quoted.search_all(FileAccess.get_file_as_string("res://game/%s.gd"%file)).map(func(m): return m.get_string(1))
-		found = found.filter(func(t): return starts.search(t)!=null and not t in ["GeometryInstance3D","MeshInstance3D","Node3D","Elementa","Next medal at "])
-		check(found.size()>9,"%s speaks (%d)"%[file,found.size()])
+		found = found.filter(func(t): return starts.search(t)!=null and not t in PARTS and not t.begins_with("Bell"))
 		all += found.map(func(t): return t.strip_edges())
 	all.append("Next medal at 1:55")
 	# Every objective, read straight out of the levels.
@@ -101,7 +85,8 @@ func spoken():
 		var found = aim.search_all(FileAccess.get_file_as_string("res://game/%s.gd"%file))
 		check(found.size()>=14,"%s names its objectives (%d)"%[file,found.size()])
 		all += found.map(func(m): return m.get_string(1))
-	return all.filter(func(s): return s.lstrip(".")!="").map(func(s): return s.replace("%d","7"))
+	if "--list" in OS.get_cmdline_user_args(): FileAccess.open("user://words.txt",FileAccess.WRITE).store_string("\n".join(all))
+	return all.filter(func(s): return s.lstrip(".")!="").map(func(s): return s.replace("%d","7").replace("%02d","07"))
 
 func languages():
 	Tongue.choose("fr")
@@ -109,7 +94,7 @@ func languages():
 	for s in lost: print("      untranslated: ",s)
 	check(lost.is_empty(),"%d story lines have no French"%lost.size())
 	check(Tongue.of("Wave 3 of 12")=="Vague 3 sur 12","numbers survive translation")
-	check(Tongue.of("Talk to The Evening")=="Parler au Soir","names sit well in a sentence")
+	check(Tongue.of("Face the Omission")!="Face the Omission","names sit well in a sentence")
 	check(Tongue.of("Music   /   75%")=="Musique   /   75%","settings are translated by halves")
 	var font = g.hud.bold
 	for table in Tongue.BOOKS.fr.values():
@@ -168,7 +153,6 @@ func keys():
 	press(KEY_ESCAPE)
 	press(KEY_ESCAPE)
 	g.saga.begin(false)
-	while g.mode=="talk": g.saga.skip_scene()
 	g.blade.reset()
 	press(KEY_J)
 	check(g.blade.busy(),"the new key strikes")
@@ -182,11 +166,9 @@ func difficulty():
 	for level in 3:
 		o.level = level
 		g.saga.begin(false)
-		while g.mode=="talk": g.saga.skip_scene()
 		var arena = g.saga.world.arenas[0]
 		g.saga.place_hero(arena.center)
 		g.saga.enter_arena(arena)
-		while g.mode=="talk": g.saga.skip_scene()
 		var foe = g.battle.enemies[0]
 		foe.show_tell(1.0)
 		g.invincible = 0

@@ -15,7 +15,6 @@ func run():
 	g.set_physics_process(false)
 	s = g.saga
 	s.begin(false)
-	while g.mode=="talk": press(KEY_ENTER)
 	s.done = 7
 	s.arms = [0,1,2,3]
 	s.bonds = ["hold","met_board"]
@@ -81,19 +80,16 @@ func board():
 	check(g.slot==s.board.RUSH,"all the way round")
 	press(KEY_ESCAPE)
 	check(g.mode=="play","and left")
-	# The first night is talked about before it begins, and only the first.
 	s.night = {}
 	s.open_board()
 	g.slot = s.board.NIGHT
 	press(KEY_ENTER)
-	check(g.mode=="talk" and s.outing==null and s.night.get("open",false),"a word before the first night")
-	while g.mode=="talk": press(KEY_ENTER)
 	check(g.mode=="play" and s.outing!=null and s.outing.kind=="night","and then it begins")
 	s.come_back()
 	s.open_board()
 	g.slot = s.board.NIGHT
 	press(KEY_ENTER)
-	check(g.mode=="play" and s.outing!=null,"never twice")
+	check(g.mode=="play" and s.outing!=null,"and again")
 
 func ring_up():
 	for i in 500:
@@ -233,11 +229,9 @@ func whole_night():
 	press(KEY_ENTER)
 	check(g.mode=="play" and s.outing!=o and s.outing.beaten==0 and s.outing.gifts.is_empty(),"another night starts from nothing")
 	press(KEY_ESCAPE)
-	while g.menu_items()[g.slot]!="Back to the board": press(KEY_DOWN)
+	while g.menu_items()[g.slot]!="Back to the tallies": press(KEY_DOWN)
 	press(KEY_ENTER)
-	check(g.mode=="talk" and s.outing==null and s.night.get("won",false),"somebody asks about the chair")
-	while g.mode=="talk": press(KEY_ENTER)
-	check(g.mode=="board" and g.slot==s.board.NIGHT,"or not")
+	check(g.mode=="board" and s.outing==null and g.slot==s.board.NIGHT,"back at the slab")
 	press(KEY_ESCAPE)
 	s.open_board()
 	check(g.mode=="board","once")
@@ -333,7 +327,7 @@ func album():
 	check(g.mode=="play" and s.outing and s.outing.kind=="encore" and s.outing.hour==1,"an encore is asked for in the album")
 	home()
 	press(KEY_ESCAPE)
-	while g.menu_items()[g.slot]!="The album": press(KEY_DOWN)
+	while g.menu_items()[g.slot]!="What stands in the way": press(KEY_DOWN)
 	press(KEY_ENTER)
 	check(g.mode=="album" and not a.willing(19),"the album can be looked at anywhere")
 	press(KEY_ESCAPE)
@@ -384,8 +378,6 @@ func remembered():
 	var file = ConfigFile.new()
 	file.load(path)
 	s.begin(true)
-	while g.mode=="talk": press(KEY_ENTER)
 	check(s.night.get("count",0)==12 and s.encores.size()==7 and s.tamed.get("0",0)==9,"all of it is remembered")
 	s.begin(false)
-	while g.mode=="talk": press(KEY_ENTER)
 	check(s.night.is_empty() and s.encores.is_empty() and s.tamed.is_empty(),"and none of it in a new story")

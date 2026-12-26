@@ -35,7 +35,7 @@ jobs:
               echo "::error::$name failed (exit $code)"; grep -E "FAIL|ERROR|failed|failures" "$name.log" | head -20; failed=1
             else echo "$name: $(grep -E 'checks|failures|ticks' "$name.log" | tail -1)"; fi
           }
-          for suite in run combat options fights rings tricks duo voices journey night tale company; do play "$suite" -s "tests/$suite.gd"; done
+          for suite in run combat options fights rings tricks duo journey night tale company; do play "$suite" -s "tests/$suite.gd"; done
           for hour in 0 1 2 3 4 5 6; do play "hour$hour" -s tests/story.gd -- "--hour=$hour"; done
           for hour in 0 1 2 3 4 5 6; do play "two$hour" -s tests/story.gd -- "--hour=$hour" --two; done
           for hour in 0 1 2 3 4 5 6; do play "outings$hour" -s tests/outings.gd -- "--hour=$hour"; done

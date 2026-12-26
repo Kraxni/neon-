@@ -4,10 +4,10 @@ extends "res://game/saga_acts.gd"
 const LOOKS = {
 	-1:{"turf":"535873","trim":"4a4460","rock":"44465f","path":"83859b","stones":["565873","6d7088"],"leaf":["6a6f8c","8f8798"],"slab":"767a92","weak":"6a6478","ghost":"9fb4d0","glow":"ffcf8a","banner":"7a5a6c"},
 	0:{"turf":"857478","trim":"5a4a50","rock":"54474f","path":"a2918d","stones":["6e5f64","84746f"],"leaf":["9c6450","c98a5e"],"slab":"96847f","weak":"7e6c70","ghost":"d8b8a0","glow":"ff9a5a","banner":"9c4a38"},
-	1:{"turf":"549089","trim":"3f5f66","rock":"43697a","path":"97b8ae","stones":["547a80","6b9492"],"leaf":["5fa89a","a8d0b8"],"slab":"84a8a2","weak":"6a8a8c","ghost":"a8ece0","glow":"9ff0e0","banner":"2f6a72"},
-	2:{"turf":"74854c","trim":"564d3e","rock":"625c4c","path":"a49b7e","stones":["6e6854","857d64"],"leaf":["7d8a46","b0a052"],"slab":"968d70","weak":"7e765e","ghost":"d8dca0","glow":"e8f08a","banner":"6e7a3a"},
-	3:{"turf":"687b92","trim":"434c66","rock":"4d5873","path":"9dabbd","stones":["5c6a84","74839c"],"leaf":["7488a0","a8b4c8"],"slab":"8a99ae","weak":"6c7890","ghost":"c4d4f4","glow":"d0c8ff","banner":"5f6796"},
-	4:{"turf":"4b4886","trim":"5a4a70","rock":"332f60","path":"7772aa","stones":["464276","5a5690"],"leaf":["5a56a0","8a70b0"],"slab":"68639a","weak":"565080","ghost":"a7a2ff","glow":"ffe0a0","banner":"8a6a3c"},
+	1:{"turf":"6b8c84","trim":"3f5f66","rock":"43697a","path":"97b8ae","stones":["547a80","6b9492"],"leaf":["5fa89a","a8d0b8"],"slab":"84a8a2","weak":"6a8a8c","ghost":"a8ece0","glow":"9ff0e0","banner":"2f6a72"},
+	2:{"turf":"7d8260","trim":"564d3e","rock":"625c4c","path":"a49b7e","stones":["6e6854","857d64"],"leaf":["7d8a46","b0a052"],"slab":"968d70","weak":"7e765e","ghost":"d8dca0","glow":"e8f08a","banner":"6e7a3a"},
+	3:{"turf":"727d8c","trim":"434c66","rock":"4d5873","path":"9dabbd","stones":["5c6a84","74839c"],"leaf":["7488a0","a8b4c8"],"slab":"8a99ae","weak":"6c7890","ghost":"c4d4f4","glow":"d0c8ff","banner":"5f6796"},
+	4:{"turf":"5b596e","trim":"544a5c","rock":"3a384e","path":"807e98","stones":["4c4a62","62607a"],"leaf":["5a56a0","8a70b0"],"slab":"68639a","weak":"565080","ghost":"a7a2ff","glow":"ffe0a0","banner":"8a6a3c"},
 	5:{"turf":"dcd8dd","trim":"7c7688","rock":"b9b4c0","path":"e6e2e5","stones":["b4afbc","cfcad4"],"leaf":["efeaea","c8c2cc"],"slab":"e0dce0","weak":"c8c2cc","ghost":"d8e4f8","glow":"d0e4ff","banner":"2c2836"},
 	6:{"turf":"846156","trim":"55302f","rock":"563f47","path":"b0917a","stones":["6e4e48","8a6a5a"],"leaf":["b0784a","d8a860"],"slab":"a08068","weak":"80645a","ghost":"f0c8a8","glow":"ffbe6a","banner":"6a2028"}}
 const FOYER = -2
@@ -48,6 +48,7 @@ func hall():
 func foyer():
 	hall()
 	w.tower()
+	w.put("Tile",w.O+Vector3(1.9,.17,4.36),Vector3(1.9,4.6,1.05),w.look.path,.06)
 	for q in [["hall1",-7.4,2.6],["hall2",7.4,2.6]]: w.stone(q[0],q[1],0,q[2],-signf(q[1])*.55)
 
 func hub():

@@ -6,7 +6,7 @@ const World = preload("res://game/saga_world.gd")
 const Levels = preload("res://game/saga_levels.gd")
 const Map = preload("res://game/chart.gd")
 const PAGES = ["title","story","story_confirm","stories","bonus"]
-const SEAT = .60
+const SEAT = -.22
 const STEP = Vector3(1.9,0,4.7)
 var saga
 var game
@@ -83,7 +83,7 @@ func film():
 	var c = game.camera
 	c.fov = 40
 	var way = .5*sin(clock*.10)
-	c.position = World.O+Vector3(1.1+way,1.55+.08*sin(clock*.17),13.6)
-	c.look_at(World.O+Vector3(-.35+way*.3,3.05,0))
+	c.position = World.O+Vector3(-1.2+way,1.75+.08*sin(clock*.17),14.6)
+	c.look_at(World.O+Vector3(-3.0+way*.3,3.25,0))
 	RenderingServer.global_shader_parameter_set("view_arm",0.0)
 	RenderingServer.global_shader_parameter_set("story_floor",0.0)

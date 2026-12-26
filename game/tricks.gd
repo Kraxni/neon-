@@ -7,7 +7,7 @@ const Map = preload("res://game/chart.gd")
 const PANS = 1.05
 const LIFT = 1.9
 const FLIP = .16
-const INKS = ["ff8a7a","7fc4ff"]
+const INKS = ["ffa195","b7daf7"]
 var w
 var kit
 var leaf = 0
@@ -52,7 +52,7 @@ func frame(wide,deep,rim,thick=.12):
 func pan(plat,wide,deep):
 	ride(plat,func():
 		tiles("SlabMove",wide,deep)
-		frame(wide+.16,deep+.16,"e0a94e",.16))
+		frame(wide+.16,deep+.16,"e0b46b",.16))
 	plat.weight = 0.0
 
 # Two pans on one beam: whoever stands on this one lifts the other.
@@ -60,17 +60,17 @@ func couple(a,b):
 	var mid = (a.base+b.base)*.5
 	var side = -1.0 if mid.x-w.O.x>.2 else 1.0
 	var foot = mid+Vector3(side*(maxf(a.size.x,b.size.x)+absf(a.base.x-b.base.x)*.5+.7),0,0)
-	kit.add("disc",foot+Vector3.DOWN*2.2,Vector3(1.3,.3,1.3),"b9743c",40)
-	kit.add("box",foot+Vector3.DOWN*.2,Vector3(.2,4.0,.2),"e0a94e",40)
-	kit.add("orb",foot+Vector3.UP*1.95,Vector3.ONE*.5,"ff9d8a",40)
+	kit.add("disc",foot+Vector3.DOWN*2.2,Vector3(1.3,.3,1.3),"b98255",40)
+	kit.add("box",foot+Vector3.DOWN*.2,Vector3(.2,4.0,.2),"e0b46b",40)
+	kit.add("orb",foot+Vector3.UP*1.95,Vector3.ONE*.5,"ffb1a1",40)
 	var arm = kit.node(w,foot+Vector3.UP*1.72)
 	var reach = absf(a.base.z-b.base.z)*.5
-	kit.part(arm,"box",Vector3.ZERO,Vector3(.16,.2,reach*2+.3),"e0a94e",40).set_instance_shader_parameter("wash",Color("e0a94e"))
+	kit.part(arm,"box",Vector3.ZERO,Vector3(.16,.2,reach*2+.3),"e0b46b",40).set_instance_shader_parameter("wash",Color("e0b46b"))
 	var cords = []
 	for plat in [a,b]:
 		for s in [-1,1]:
 			var cord = kit.part(w,"box",Vector3.ZERO,Vector3(.06,1,.06),"ffffff",40)
-			cord.set_instance_shader_parameter("wash",Color("a8705a"))
+			cord.set_instance_shader_parameter("wash",Color("a87b6a"))
 			cords.append([cord,plat,Vector3(side*(plat.size.x-.1),.05,s*plat.size.y*.7),signf(plat.base.z-mid.z)])
 	pairs.append({"a":a,"b":b,"tilt":0.0,"ay":a.base.y,"by":b.base.y,"arm":arm,"reach":reach,"cords":cords})
 
@@ -96,9 +96,9 @@ func weigh(pair,dt):
 
 func belt(plat,wide,deep):
 	ride(plat,func():
-		kit.add("box",Vector3.DOWN*.16,Vector3(wide-.2,.32,deep),"5f4a4c",40)
-		for s in [-1,1]: kit.add("box",Vector3(s*(wide*.5-.08),.0,0),Vector3(.16,.4,deep+.1),"e2a052",40)
-		for s in [-1,1]: kit.add("box",Vector3(0,-.14,s*(deep*.5)),Vector3(wide-.1,.3,.24),"c9713c",40))
+		kit.add("box",Vector3.DOWN*.16,Vector3(wide-.2,.32,deep),"5f4e50",40)
+		for s in [-1,1]: kit.add("box",Vector3(s*(wide*.5-.08),.0,0),Vector3(.16,.4,deep+.1),"e2ad6f",40)
+		for s in [-1,1]: kit.add("box",Vector3(0,-.14,s*(deep*.5)),Vector3(wide-.1,.3,.24),"c98358",40))
 	var way = plat.flow.normalized()
 	var along = absf(way.z)>absf(way.x)
 	var span = deep if along else wide
@@ -112,7 +112,7 @@ func belt(plat,wide,deep):
 				var yaw = (.72*s if along else PI/2+.72*s)*1.0
 				if along and way.z>0: yaw = -yaw
 				if not along and way.x>0: yaw = PI/2-.72*s
-				kit.add("box",q,Vector3(.8,.05,.2),"ffe08a",40,Vector3(0,yaw,0)))
+				kit.add("box",q,Vector3(.8,.05,.2),"ffe6a1",40,Vector3(0,yaw,0)))
 
 func run_belt(plat):
 	plat.train.position = plat.flow.normalized()*(fposmod(w.clock*plat.flow.length()+.6,1.2)-.6)
@@ -151,12 +151,12 @@ func balloon(plat,wide,deep):
 	ride(plat,func():
 		tiles("SlabMove",wide,deep)
 		for s in [-1,1]:
-			for q in [-1,1]: kit.add("box",Vector3(s*(wide*.5+.12),1.0,q*deep*.32),Vector3(.05,2.1,.05),"f3e6c8",40,Vector3(0,0,-s*.12)))
+			for q in [-1,1]: kit.add("box",Vector3(s*(wide*.5+.12),1.0,q*deep*.32),Vector3(.05,2.1,.05),"f3e9d1",40,Vector3(0,0,-s*.12)))
 	plat.bags = []
 	for s in [-1,1]:
 		var bag = ride(plat,func():
-			kit.add("orb",Vector3.UP*.75,Vector3(1.5,1.8,1.5),["ff8f5a","6fc3e8"][int(s>0)],40)
-			kit.add("needle",Vector3.DOWN*.2,Vector3(.35,.5,.35),"ffe67a",40))
+			kit.add("orb",Vector3.UP*.75,Vector3(1.5,1.8,1.5),["ffa57b","a4cee1"][int(s>0)],40)
+			kit.add("needle",Vector3.DOWN*.2,Vector3(.35,.5,.35),"ffeb95",40))
 		bag.position = Vector3(s*(wide*.5+.35),2.2,0)
 		plat.bags.append(bag)
 
@@ -172,7 +172,7 @@ func rise(plat,dt):
 # --- Nearly midnight: starlight -------------------------------------------
 
 func star(plat,wide,deep):
-	ride(plat,func(): glass(wide,deep,"a7a2ff","ffe9a8"))
+	ride(plat,func(): glass(wide,deep,"cbc8f7","ffedb9"))
 	plat.on = false
 	plat.glow = 0.0
 
@@ -181,9 +181,9 @@ func lamp(id,x,y,z,seconds):
 	var p = w.O+Vector3(x,y,z)
 	w.put("Claw",p)
 	var node = kit.node(w,p)
-	w.fix(node,"GemDye",Vector3.ZERO,.95,"8f8ab8")
-	var lit = kit.part(node,"PropGemDye",Vector3.ZERO,Vector3.ONE*1.05,"fff0b0",1)
-	var halo = w.game.effects.halo(node,Vector3.ZERO,3.6,"ffe9a8")
+	w.fix(node,"GemDye",Vector3.ZERO,.95,"9e9bb2")
+	var lit = kit.part(node,"PropGemDye",Vector3.ZERO,Vector3.ONE*1.05,"fff3c0",1)
+	var halo = w.game.effects.halo(node,Vector3.ZERO,3.6,"ffedb9")
 	stars[id] = w.prop("star",p,{"id":id,"node":node,"flame":lit,"glow":halo,"time":0.0,"limit":seconds,"lit":false})
 	return stars[id]
 
@@ -191,7 +191,7 @@ func kindle(item):
 	item.time = item.limit
 	item.lit = true
 	w.game.sound.cue_at("chime",item.p,1.5,-4)
-	w.game.burst(item.p,"ffe9a8",22,3.2)
+	w.game.burst(item.p,"ffedb9",22,3.2)
 
 func burn(item,dt):
 	var was = item.time

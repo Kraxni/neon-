@@ -17,10 +17,9 @@ func check(ok,msg):
 		printerr("FAILED: ",msg)
 		failed += 1
 
-func tick(n=1,talk=true):
+func tick(n=1):
 	for i in n:
 		g._physics_process(1/60.0)
-		if talk and g.mode=="talk": s.end_scene()
 
 func key(code,down=true):
 	var e = InputEventKey.new()
@@ -46,8 +45,6 @@ func hold(code,down):
 
 func enter(hour):
 	s.enter(hour)
-	s.end_scene()
-	for k in s.Script_.SCENES: s.flags["seen:"+k] = true
 	s.world.storm = null
 	tick(2)
 
@@ -69,7 +66,6 @@ func run():
 	s.begin(false)
 	s.arms = [0,1,2,3]
 	s.done = 6
-	s.end_scene()
 	enter(0)
 	var one = g.player
 	var alone = g.get_child_count()
@@ -293,12 +289,12 @@ func helping():
 func scenes():
 	tick(3)
 	d.put(g.player.position+Vector3(0,0,9),Vector3.FORWARD)
-	s.speak([["wick","Hello."],["wick","Goodbye."]])
-	tick(2,false)
-	check(g.mode=="talk" and d.hero(1).position.distance_to(g.player.position)<3,"both are there when people talk")
-	s.end_scene()
+	s.read_letter(3)
 	tick(2)
-	check(g.mode=="play" and d.on and d.hero(1).visible,"and afterwards")
+	check(g.mode=="read" and d.hero(1).visible,"a page is open for both")
+	s.shut_page()
+	tick(2)
+	check(g.mode=="play" and d.on and d.hero(1).visible,"and shut for both")
 
 func places():
 	for hour in [1,2,3,4,5,6,-1,0]:

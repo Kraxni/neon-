@@ -5,7 +5,7 @@ extends Node3D
 ## been found the figure turns like anything else; afterwards it turns through
 ## itself, which is what a thing looks like when it also turns in time.
 const TINT = ["ff8a4a","62c0dc","9ccf6a","b8a4f0","fff2d4"]
-const UNLIT = Color("6d7090")
+const UNLIT = Color("9a9db4")
 const S5 = 2.2360679775
 const CORNERS = [[1,1,1,-1/S5],[1,-1,-1,-1/S5],[-1,1,-1,-1/S5],[-1,-1,1,-1/S5],[0,0,0,4/S5]]
 var found = 0

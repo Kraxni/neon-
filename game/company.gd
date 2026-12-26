@@ -491,5 +491,5 @@ func greet():
 	# Whoever is new comes first. The pause menu brings an old favourite back.
 	chosen = fresh.back()
 	charge = maxf(charge,.6)
-	if game.mode=="play": game.shout(NAMES[fresh.back()]+"    •    you left somebody behind there. Ring, and they will come",5.0)
+	if game.mode=="play": game.shout(NAMES[fresh.back()]+"    •    You left somebody behind there. Ring, and they will come",5.0)
 	saga.save()

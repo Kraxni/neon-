@@ -30,7 +30,6 @@ func run():
 	g.saga.done = 6
 	g.saga.arms = [0,1,2,3]
 	g.saga.enter(0)
-	g.saga.end_scene()
 	g.saga.arena = g.saga.world.arenas[0]
 	for role in NAMES: honest(role)
 	for role in [0,8,9]: solid(role)
@@ -87,7 +86,6 @@ func honest(role):
 		var last = f
 		for i in 420:
 			g.saga.wave_delay = 9
-			if g.mode=="talk": g.saga.end_scene()
 			g.health = 5
 			g.invincible = 0
 			g._physics_process(1/60.0)
@@ -141,7 +139,6 @@ func solid(role):
 func ring(hour):
 	g.battle.clear()
 	g.saga.enter(hour)
-	g.saga.end_scene()
 	var last = null
 	for a in g.saga.world.arenas:
 		check(g.flair.bits.custom_aabb.has_point(a.center),"hour %d: effects reach the ring at %s"%[hour,a.center])
@@ -162,9 +159,6 @@ func ring(hour):
 			var round_ = Vector3.BACK.rotated(Vector3.UP,seen*.012)*lerpf(3.0,last.radius-1.2,.5+.5*sin(seen*.019))
 			g.player.position = Vector3(last.center.x,g.player.position.y,last.center.z)+round_
 		g._physics_process(1/60.0)
-		while g.mode=="talk":
-			if s.asking(): s.choose(0)
-			else: s.skip_scene()
 		if s.boss==null or s.boss.dropping or s.boss.hp<=0: continue
 		seen += 1
 		if seen<120: continue

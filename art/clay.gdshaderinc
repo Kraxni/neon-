@@ -82,7 +82,7 @@ void fragment() {
 	// Scenery is decoded a little deeper than people: full colour in the ground,
 	// room above it for the sun, and a pale hero stands out against it.
 	vec3 col = pow(dye.rgb,vec3(scenery ? 1.95 : 1.62));
-	col = max(vec3(0.0),mix(vec3(dot(col,vec3(.3,.55,.15))),col,scenery ? 1.10 : .92));
+	col = max(vec3(0.0),mix(vec3(dot(col,vec3(.3,.55,.15))),col,scenery ? .74 : .92));
 	float body = max(col.r,max(col.g,col.b));
 	col *= 1.0+.75*(1.0-smoothstep(.04,.4,body));
 	// A wash with no alpha dyes the whole piece; with alpha it only tints it.

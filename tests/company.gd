@@ -1,9 +1,8 @@
 extends SceneTree
-## The bell: who answers it and when, what each friend does once they are here,
+## The bell: who answers it and when, what each of you does once they are here,
 ## and that nobody is left standing about afterwards.
 const PATH = "user://test-company.cfg"
 const Map = preload("res://game/chart.gd")
-const Words = preload("res://game/saga_script.gd")
 var checks = 0
 var failed = 0
 var g
@@ -20,11 +19,6 @@ func _initialize(): run.call_deferred()
 func ticks(n):
 	for i in n:
 		g._physics_process(1/60.0)
-		while g.mode=="talk": quiet()
-
-func quiet():
-	if g.saga.asking(): g.saga.choose(g.saga.options().size()-1)
-	else: g.saga.skip_scene()
 
 func ring():
 	g.saga.arena = g.saga.world.arenas[0]
@@ -67,17 +61,16 @@ func run():
 	g.options.level = 1
 	g.saga.begin(false)
 	c = g.saga.company
-	while g.mode=="talk": quiet()
 	who()
 	bell()
-	nettle()
-	tock()
-	bombazine()
-	vesper()
-	almanac()
+	ember()
+	tide()
+	gale()
+	root_()
+	fifth()
 	goodbye()
 	last()
-	asking()
+	choosing()
 	keys()
 	print("%d company checks, %d failed"%[checks,failed])
 	g.sound.stop_all()
@@ -94,25 +87,17 @@ func who():
 		s.done = n
 		s.level = 0
 		had.append(c.friends())
-	check(had[0].is_empty() and had[1]==["nettle"] and had[2]==["nettle","tock"],"the first two join one hour at a time")
-	check(had[4]==["nettle","tock","bombazine"],"Bombazine will run once he has read his own note")
-	check(had[5]==["vesper"],"while the others are lost only the Evening can hear it")
-	check(had[7].size()==5,"after the end everybody comes")
-	s.done = 5
-	s.level = 5
-	s.flags["seen:nettle6"] = true
-	check(c.friends()==["nettle","vesper"],"whoever has been found can hear it again")
-	s.flags.clear()
-	for q in c.ORDER:
-		check(Words.CALLS[q].size()>=2 and Words.JOINS.has(q) and c.DOES.has(q),"%s knows what to say"%q)
+	check(had[0].is_empty() and had[1]==["ember"] and had[2]==["ember","tide"],"one stays behind in every corner that is passed")
+	check(had[4]==["ember","tide","root","gale"] and had[6]==had[4],"four of them, and no more until the end")
+	check(had[7]==c.ORDER,"and the fifth afterwards")
+	for q in c.ORDER: for table in [c.NAMES,c.ACTS,c.DOES,c.STAY,c.TINT,c.ARMS]: check(table.has(q),"%s is complete"%q)
 
 func bell():
 	g.saga.done = 7
 	g.saga.arms = [0,1,2,3]
 	for q in c.ORDER: g.saga.bonds.append("bell:"+q)
 	g.saga.enter(1)
-	while g.mode=="talk": quiet()
-	c.chosen = "nettle"
+	c.chosen = "ember"
 	c.charge = 0
 	c.fill(.5)
 	check(c.charge==0,"nothing warms the bell outside a fight")
@@ -126,27 +111,22 @@ func bell():
 	check(is_equal_approx(c.charge,c.PARRY),"a parry warms it")
 	c.fill(2)
 	check(c.charge==1 and c.ready(),"and it fills to the brim")
-	for actor in g.saga.world.arenas:
-		if actor.actor=="nettle": check(false,"hour two has no duel with Nettle")
-	g.saga.arena.actor = "nettle"
-	check(c.now()!="nettle" and c.now()!="","you cannot ring for whoever you are fighting")
-	g.saga.arena.actor = ""
 	f.hp = 0
 
-func nettle():
+func ember():
 	ring()
-	c.chosen = "nettle"
+	c.chosen = "ember"
 	var f = foe(5,0,-3.2)
 	check(c.ring() and c.charge==0,"the bell rings once")
 	check(not c.ring(),"and not again while somebody is here")
-	check(until(func(): return c.here("nettle"),60),"she steps out of the door")
+	check(until(func(): return c.here("ember"),60),"the one who was steps out")
 	ticks(20)
-	check(Map.flat(c.node.position-g.player.position).length()<3.2,"she stands by you")
+	check(Map.flat(c.node.position-g.player.position).length()<3.2,"and stands by you")
 	var hp = g.health
 	g.invincible = 0
 	g.hurt_player(Vector3.FORWARD,f)
-	check(g.health==hp and c.blows==1,"the first blow is hers")
-	check(f.dazed>0 or f.daze>0 or f.stagger>0,"and she answers it")
+	check(g.health==hp and c.blows==1,"the first blow does not reach you")
+	check(f.dazed>0 or f.daze>0 or f.stagger>0,"and is answered")
 	g.invincible = 0
 	g.hurt_player(Vector3.FORWARD,f)
 	check(g.health==hp and c.blows==0,"so is the second")
@@ -154,89 +134,89 @@ func nettle():
 	var full = f.hp
 	g.hurt_player(Vector3.FORWARD,f)
 	check(g.health<hp,"the third is yours")
-	check(until(func(): return f.hp<full or not is_instance_valid(f),120),"she leaves with a lunge")
-	check(until(func(): return c.part=="",240),"and goes home")
-	check(c.node==null and c.door==null,"taking the door with her")
+	check(until(func(): return f.hp<full or not is_instance_valid(f),120),"a lunge on the way out")
+	check(until(func(): return c.part=="",240),"and back")
+	check(c.node==null,"leaving nothing standing")
 
-func tock():
+func tide():
 	ring()
-	c.chosen = "tock"
+	c.chosen = "tide"
 	foe(5,0,-4)
 	c.ring()
-	check(until(func(): return c.here("tock"),60) and is_equal_approx(g.saga.flow(),c.SLOW),"the minute stretches")
+	check(until(func(): return c.here("tide"),60) and is_equal_approx(g.saga.flow(),c.SLOW),"the minute stretches")
 	g.saga.held = 1.0
 	check(g.saga.flow()<.1,"a held minute still holds")
 	g.saga.held = 0.0
 	check(until(func(): return c.part=="",560) and g.saga.flow()==1.0,"and lets go")
 
-func bombazine():
+func gale():
 	ring()
-	c.chosen = "bombazine"
+	c.chosen = "gale"
 	var a = foe(5,0,-3.0)
 	var b = foe(5,.6,-6.0)
 	var hp = a.hp+b.hp
 	g.health = 1
 	g.battle.surge = 0
 	c.ring()
-	check(until(func(): return c.part=="leave",420),"he delivers")
+	check(until(func(): return c.part=="leave",420),"there and back")
 	check((a.hp if is_instance_valid(a) else 0)+(b.hp if is_instance_valid(b) else 0)<hp,"through whoever was in the way")
-	check(g.health==2 and g.battle.surge>=.5,"with a heart for the last one, and a parcel")
+	check(g.health==2 and g.battle.surge>=.5,"with a flame for the last one")
 	ring()
 	foe(5,0,-3.0)
 	g.health = 4
 	c.ring()
 	until(func(): return c.part=="leave",420)
-	check(g.health==4,"no free hearts otherwise")
+	check(g.health==4,"no free flames otherwise")
 
-func vesper():
+func root_():
 	ring()
-	c.chosen = "vesper"
+	c.chosen = "root"
 	var f = foe(5,0,-2.2)
 	c.ring()
-	check(until(func(): return c.here("vesper"),60),"the light goes")
+	check(until(func(): return c.here("root"),60),"the light goes")
 	f.timer = 0
 	f.state = "rest"
 	g.saga.turns.reset()
 	check(not g.saga.turns.may(f),"nobody starts anything in the dark")
 	check(c.weight(f)>2 and is_equal_approx(c.weight(f),1.25),"the first blow from the dark is the heavy one")
-	check(until(func(): return c.part=="",560),"he gives it back")
-	check(g.saga.direction.wanted==1.0 and c.weight(f)==1.0,"all of it")
+	check(until(func(): return c.part=="",560),"it comes back")
+	check(g.saga.lamp_goal==1.0 and c.weight(f)==1.0,"all of it")
 	g.saga.turns.reset()
-	ticks(40)
-	check(g.saga.turns.may(f) or g.saga.turns.held[0],"and the talking starts again")
+	var before = g.saga.turns.spoken
+	check(until(func(): return g.saga.turns.spoken>before,240),"and they begin again")
 
-func almanac():
+func fifth():
 	ring()
-	c.chosen = "almanac"
+	c.chosen = "fifth"
 	var f = foe(5,0,-4)
 	f.show_tell(4.0)
 	g.battle.bolt(g.player.position+Vector3(0,1,-8),Vector3.BACK,2,true,.5)
 	c.ring()
-	check(until(func(): return c.touched.has("cut"),120),"she finds the place")
+	check(until(func(): return c.touched.has("cut"),120),"it finds the place")
 	check(not is_instance_valid(f) or f.hp<=0 or f.state!="tell" and f.stun>1,"and takes the blow out of it")
 	check(g.battle.shots.all(func(q): return not q.enemy or q.left<=0),"with everything in the air")
 	until(func(): return c.part=="",240)
 
-# A scene, a death or the last foe never leaves anybody behind.
+# A page, a death or the last foe never leaves anybody behind.
 func goodbye():
 	var s = g.saga
 	ring()
-	c.chosen = "tock"
+	c.chosen = "tide"
 	foe(5,0,-4)
 	c.ring()
 	ticks(40)
-	s.speak([["wick","Look up! Six o’clock’s lit! That’s one stitch back in."]])
-	check(c.part=="" and c.node==null and s.flow()==1.0,"a scene sends them home")
-	while g.mode=="talk": quiet()
+	s.read_letter(0)
+	check(c.part=="" and c.node==null and s.flow()==1.0,"opening a page sends them back")
+	s.shut_page()
 	ring()
-	c.chosen = "vesper"
+	c.chosen = "root"
 	foe(5,0,-4)
 	c.ring()
 	ticks(40)
 	s.respawn()
-	check(c.part=="" and c.node==null and s.direction.wanted==1.0,"so does starting again")
+	check(c.part=="" and c.node==null and s.lamp_goal==1.0,"so does starting again")
 	ring()
-	c.chosen = "nettle"
+	c.chosen = "ember"
 	var f = foe(5,0,-4)
 	c.ring()
 	ticks(40)
@@ -249,7 +229,6 @@ func goodbye():
 func last():
 	var s = g.saga
 	s.enter(s.LAST)
-	while g.mode=="talk": quiet()
 	ring()
 	c.charge = 0
 	foe(5,0,-4)
@@ -260,36 +239,29 @@ func last():
 		came.append(c.who)
 		until(func(): return c.part=="",900)
 		if g.battle.enemies.is_empty(): foe(5,0,-4)
-	check(came==["tock","bombazine","nettle"],"in the order they promised")
+	check(came==["tide","gale","ember"],"always in that order")
 	c.last_light({"hp":10,"maximum":100})
-	check(until(func(): return c.who=="vesper",60),"and the Evening lets the dark in at the end")
+	check(until(func(): return c.who=="root",60),"and the dark at the end")
 	c.reset()
 
-func asking():
+func choosing():
 	var s = g.saga
 	s.enter(s.HUB)
-	while g.mode=="talk": quiet()
-	c.chosen = "nettle"
-	var tockman = s.world.props.filter(func(q): return q.kind=="person" and q.who=="tock")
-	check(not tockman.is_empty(),"Tock is in the Waiting Room")
-	s.chat(tockman[0])
-	while g.mode=="talk" and not s.asking(): s.advance()
-	check(s.asking() and s.options().size()==2,"he can be asked along")
-	s.choose(0)
-	while g.mode=="talk": s.advance()
-	check(c.chosen=="tock","and says yes")
-	s.chat(tockman[0])
-	check(s.lines.size()==1,"nobody is asked twice")
-	while g.mode=="talk": s.advance()
+	c.chosen = "ember"
+	var kin = s.world.props.filter(func(q): return q.kind=="kin")
+	check(kin.size()==5,"all of you stand round the bell (%d)"%kin.size())
+	for item in kin:
+		s.use(item)
+		check(c.chosen==item.who and g.mode=="play","%s is asked without a word"%item.who)
+	c.chosen = "tide"
 	g.mode = "pause"
-	check(g.menu_items()[1]=="With you: Tock","the pause page says who it is")
-	g.activate(g.menu_items()[1])
-	check(c.chosen=="bombazine" and g.mode=="pause","and changes it")
+	check(g.menu_items()[2]=="The bell calls: Tide","the pause page says who it is")
+	g.activate(g.menu_items()[2])
+	check(c.chosen=="root" and g.mode=="pause","and changes it")
 	c.charge = .4
 	s.save()
 	s.begin(true)
-	check(c.chosen=="bombazine" and is_equal_approx(c.charge,.4),"and the page remembers")
-	while g.mode=="talk": quiet()
+	check(c.chosen=="root" and is_equal_approx(c.charge,.4),"and the page remembers")
 
 func keys():
 	var Keys = load("res://game/keys.gd")

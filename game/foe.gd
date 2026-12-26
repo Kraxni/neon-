@@ -122,14 +122,15 @@ func furthest(mesh):
 func is_husk(): return true
 
 func crown_it():
-	for n in model.find_children("*","MeshInstance3D",true,false): n.set_instance_shader_parameter("wash",Color(1.0,.86,.55))
+	for n in model.find_children("*","MeshInstance3D",true,false): n.set_instance_shader_parameter("wash",Color(.80,.72,.66))
 	var face = FACES[role]
 	var top = kit.node(joints.head,Vector3(0,face[2] if face.size()>2 else face[0]+(.62 if role in [0,8,12] else .46),0)-rests.body-rests.head)
-	kit.part(top,"hoop",Vector3.ZERO,Vector3(.52,.7,.52),"ffcf5a",.35)
-	for i in 5:
-		var a = TAU*i/5
-		kit.part(top,"needle",Vector3(sin(a)*.24,.14,cos(a)*.24),Vector3(.11,.34,.11),"ffdf7a",.35)
-	game.battle.numbers.append({"pos":position+Vector3.UP*3,"text":"Working late","life":1.4,"strong":true})
+	# A broken ring of ticks: one for every time round.
+	kit.part(top,"line",Vector3.ZERO,Vector3(.62,.62,.62),"d9a25a",.6)
+	for i in 9:
+		var a = TAU*i/12
+		kit.part(top,"box",Vector3(sin(a)*.34,.02,cos(a)*.34),Vector3(.022,.022,.13 if i%3==0 else .07),"efcf94",.6,Vector3(0,a,0))
+	game.battle.numbers.append({"pos":position+Vector3.UP*3,"text":"Once too often","life":1.4,"strong":true})
 
 # Somebody under an open umbrella.
 func covered():

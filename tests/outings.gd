@@ -14,7 +14,6 @@ func run():
 	g.set_physics_process(false)
 	s = g.saga
 	s.begin(false)
-	while g.mode=="talk": press(KEY_ENTER)
 	s.done = 7
 	s.arms = [0,1,2,3]
 	s.bonds = ["hold"]
@@ -39,14 +38,12 @@ func finish():
 func home():
 	s.outing = null
 	s.enter(s.HUB)
-	while g.mode=="talk": press(KEY_ENTER)
 
 # --- The book itself ---------------------------------------------------------
 
 func contents(h):
 	s.outing = null
 	s.enter(h)
-	while g.mode=="talk": press(KEY_ENTER)
 	var ids = []
 	for item in s.world.props:
 		if item.kind in ["slider","beam","echo","trace"] and not item.id in ids: ids.append(item.id)
@@ -361,9 +358,7 @@ func notices():
 	if trace_log: print("board at ",spot-w.O," hero ",g.player.position-w.O," use ",w.usable())
 	press(KEY_F)
 	tick(3)
-	check("met_board" in s.bonds,"the board opens, after a word from Tock (%s)"%g.mode)
-	if g.mode=="talk":
-		while g.mode=="talk": press(KEY_ENTER)
+	check(g.mode=="board","the slab opens (%s)"%g.mode)
 	check(g.menu_items().size()==33 and g.slot==0,"every notice has a place")
 	press(KEY_RIGHT)
 	press(KEY_DOWN)
@@ -383,7 +378,7 @@ func notices():
 	check(s.outing!=null and s.outing.card.id==Book.of(0)[0].id,"Enter takes the notice")
 	tick(3)
 	press(KEY_ESCAPE)
-	check(g.mode=="pause" and "Back to the board" in g.menu_items() and not "Return to lantern" in g.menu_items(),"an outing can be paused")
+	check(g.mode=="pause" and "Back to the tallies" in g.menu_items() and not "Return to lantern" in g.menu_items(),"an outing can be paused")
 	press(KEY_ESCAPE)
 	check(g.mode=="play","and picked up again")
 	press(KEY_ESCAPE)
@@ -392,7 +387,7 @@ func notices():
 	press(KEY_ENTER)
 	check(g.mode=="play" and s.outing!=first and s.outing.card==first.card and s.outing.time<.1,"and started over")
 	press(KEY_ESCAPE)
-	while g.menu_items()[g.slot]!="Back to the board": press(KEY_DOWN)
+	while g.menu_items()[g.slot]!="Back to the tallies": press(KEY_DOWN)
 	press(KEY_ENTER)
 	check(g.mode=="board" and s.outing==null and s.level==s.HUB and g.slot==1,"back to the board, at the same notice")
 	press(KEY_ESCAPE)
@@ -450,7 +445,6 @@ func coats():
 	for q in Book.of(2): s.dares.append(q.id)
 	check(Outing.wardrobe(s)==[0,3],"three marks make a coat")
 	s.open_board()
-	while g.mode=="talk": press(KEY_ENTER)
 	g.slot = s.board.HOOKS
 	press(KEY_ENTER)
 	check(g.mode=="coats","the hooks are behind the board")
@@ -465,7 +459,6 @@ func coats():
 	press(KEY_ESCAPE)
 	check(g.mode=="play" and g.spirit.materials.BellCoat.get_shader_parameter("dye").is_equal_approx(Color(Book.COATS[3].tint[0])),"and it stays on")
 	s.enter(0)
-	while g.mode=="talk": press(KEY_ENTER)
 	check(g.spirit.materials.BellCoat.get_shader_parameter("dye").is_equal_approx(Color(Book.COATS[3].tint[0])),"in every hour")
 	for h in 7:
 		s.trials[str(h)] = {"time":60.0,"splits":{}}

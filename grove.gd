@@ -791,8 +791,8 @@ func menu_items():
 		"bonus": return (["Continue","New journey"] if exists else ["Begin journey"])+["Field notes","Back to title"]
 		"pause":
 			if saga.active:
-				if saga.outing: return ["Resume","The album","Take a picture","Controls","Settings","Start again","Back to the board","Save and return to title","Quit game"]
-				var list = ["Resume","The album","Take a picture","Controls","Settings","Return to lantern"]
+				if saga.outing: return ["Resume","What stands in the way","Take a picture","Controls","Settings","Start again","Back to the tallies","Save and return to title","Quit game"]
+				var list = ["Resume","What stands in the way","Take a picture","Controls","Settings","Return to lantern"]
 				if saga.level>=0: list.append("Back to the landing")
 				list.insert(1,"What you have found")
 				if not saga.company.friends().is_empty(): list.insert(2,saga.company.card())
@@ -1040,10 +1040,10 @@ func _unhandled_input(e):
 			elif mode=="story_confirm": activate("Keep my story")
 			elif mode=="shop": activate("Step away")
 			elif mode=="smith": activate("Back to the slab")
-			elif mode=="board": activate("Leave the board")
-			elif mode=="coats": activate("Back to the board")
-			elif mode=="result": activate("Back to the board")
-			elif mode=="album": activate("Close the album")
+			elif mode=="board": activate("Step away")
+			elif mode=="coats": activate("Back to the tallies")
+			elif mode=="result": activate("Back to the tallies")
+			elif mode=="album": activate("Close the page")
 			elif mode=="letters": activate("Put them away")
 			return
 		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot = (slot+1)%choices.size()

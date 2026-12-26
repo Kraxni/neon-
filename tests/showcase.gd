@@ -491,8 +491,6 @@ func moments():
 	saga.done = 6
 	for hour in 7:
 		saga.enter(hour)
-		for k in saga.Script_.SCENES: saga.flags["seen:"+k] = true
-		saga.end_scene()
 		for thing in saga.world.runs+saga.world.props.filter(func(q): return q.kind=="mount"):
 			var chase = not thing is Dictionary
 			var id = thing.id
@@ -501,7 +499,6 @@ func moments():
 			for i in 330:
 				pilot.call("flee" if chase else "steer")
 				game._physics_process(1/60.0)
-				if game.mode=="talk": saga.end_scene()
 				game.health = maxi(game.health,3)
 			if not chase and thing.ride.has_method("steer") and not thing.ride.on or chase and saga.pursuit!=thing:
 				printerr("The moment ",id," is not under way")
@@ -518,7 +515,6 @@ func pair():
 	var saga = game.saga
 	var duo = saga.duo
 	saga.enter(3)
-	saga.end_scene()
 	game.fading = 0
 	game.mode = "invite"
 	await capture("two_invite")
@@ -562,12 +558,8 @@ func story_sound_check(monitor):
 	game.saga.done = 6
 	for level in range(-1,7):
 		game.saga.enter(level)
-		while game.mode=="talk":
-			if game.saga.asking(): game.saga.choose(0)
-			else: game.saga.skip_scene()
 		for i in 150: game.sound.mix(1.0/60,game)
 		monitor.clear_buffer()
-		game.sound.story.say("wick",-13)
 		await create_timer(.45).timeout
 		var data = monitor.get_buffer(monitor.get_frames_available())
 		var peak = 0.0

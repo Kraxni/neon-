@@ -1,9 +1,11 @@
 extends "res://tests/outings.gd"
 ## godot --headless --path . -s tests/tale.gd
-## The story as a story: every branch of every scene can be read to its end, what
-## was chosen comes back later, Wick keeps the distance she has been given a
-## reason for, and small talk is only made by people who are there.
+## The story as something to be found: every stone and every envelope is there
+## once, can be read, fits its page in both languages, and is kept. What is done
+## in one hour shows in another. The day ends in one of three ways.
 const Words = preload("res://game/saga_script.gd")
+const Tongue = preload("res://game/tongue.gd")
+const Secrets = preload("res://game/secrets.gd")
 
 func run():
 	path = "user://tale-%s.cfg"%Time.get_ticks_usec()
@@ -13,191 +15,219 @@ func run():
 	g.set_physics_process(false)
 	s = g.saga
 	s.begin(false)
-	while g.mode=="talk": press(KEY_ENTER)
-	s.arms = [0,1,2,3]
-	branches()
-	quarrel(true)
-	quarrel(false)
-	letter()
-	form()
-	asides()
-	company()
 	shape()
+	pages()
+	places()
+	pocket()
+	kept()
+	sown()
+	corners()
+	figures()
+	endings()
+	saved()
 	finish()
 
-# Says a scene through, taking the options in the order given.
-func hear(id,picks=[]):
-	var said = []
-	var asked = 0
-	s.play(id)
-	for guard in 200:
-		if g.mode!="talk" or s.lines.is_empty(): break
-		if s.asking():
-			s.choose(picks[asked] if asked<picks.size() else 0)
-			asked += 1
-			continue
-		said.append(s.lines[s.line][1])
-		s.shown = 9999
-		s.advance()
-	check(g.mode!="talk","%s comes to an end"%id)
-	return said
-
-func tags(list,out):
-	for item in list:
-		if not item is Dictionary: continue
-		for k in ["if","unless"]: if item.has(k): out[item[k]] = true
-		if item.has("say"): tags(item.say,out)
-	return out
-
-func branches():
-	for id in Words.SCENES:
-		if id=="final7": continue
-		var known = tags(Words.SCENES[id],{}).keys()
-		for mask in 1<<known.size():
-			for pick in 2:
-				s.enter(6)
-				s.lines = []
-				g.mode = "play"
-				s.done = 7
-				s.bonds = ["hold"]
-				for i in known.size(): if mask>>i&1: s.bonds.append(known[i])
-				s.play(id)
-				s.after = Callable()
-				if id in Words.PASSING:
-					check(g.mode=="play" and not s.asides.is_empty() and s.asides.all(func(q): return q is Array),"%s is said while you play"%id)
-					s.asides = []
-					continue
-				if g.mode!="talk":
-					check(false,"%s has nothing to say to %s"%[id,s.bonds])
-					continue
-				var heard = 0
-				while g.mode=="talk" and heard<200:
-					heard += 1
-					if s.asking(): s.choose(pick)
-					else:
-						s.shown = 9999
-						s.advance()
-				check(heard<200,"%s ends, way %d.%d"%[id,mask,pick])
-
-func at(level,done,bonds):
-	s.done = done
-	s.bonds = bonds.duplicate()
-	for i in done: s.bonds.append("hub%d"%i)
-	s.enter(level)
-	while g.mode=="talk": s.skip_scene() if not s.asking() else s.choose(0)
-
-# Told at once she sulks early and comes round early. Found out, she goes later and further.
-func quarrel(tell):
-	s.done = 4
-	s.bonds = ["hub1","hub2","hub3"]
-	s.enter(s.HUB)
-	check(g.mode=="talk" and s.asleep,"she sleeps through the first of it")
-	s.wake()
-	s.lines = []
-	g.mode = "play"
-	check(s.apart()==0,"nobody has quarrelled yet")
-	hear("hub4",[1 if tell else 0])
-	check(not s.asleep,"and she is awake again afterwards")
-	check(("told" in s.bonds)==tell and ("hid" in s.bonds)!=tell,"the choice is remembered")
-	check(s.apart()==(2 if tell else 0),"in the Waiting Room she keeps her distance")
-	s.enter(4)
-	check(s.apart()==(2 if tell else 0),"and on the stairs")
-	tick(60)
-	var far = Map.flat(s.wick.position-g.player.position).length()
-	check((far>2.4)==tell,"she is %.1f m away"%far)
-	s.bark_rest = 0
-	s.bark_time = 0
-	s.on_parry()
-	if tell: check(s.bark_time<=0,"she does not cheer")
-	var said = hear("mid5")
-	check(s.apart()==(0 if tell else 2),"halfway up it turns round")
-	check(said.any(func(q): return "ONE MINUTE LONG" in q)!=tell,"mid5 fits what she knows")
-	tick(90)
-	far = Map.flat(s.wick.position-g.player.position).length()
-	check((far>2.4)!=tell,"now %.1f m away"%far)
-	if not tell:
-		s.chills = 0
-		s.bark_rest = 0
-		s.bark_time = 0
-		s.small_talk()
-		check(s.bark_text==Words.COLD[0][1] or s.bark_text==load("res://game/tongue.gd").of(Words.COLD[0][1]),"small talk goes cold")
-		hear("say_dark4")
-		check(s.apart()==1,"the dark brings her as near as your hands")
-	said = hear("ending",[0,0])
-	check(said.any(func(q): return "on your shoulder again" in q)!=tell,"she only comes back if she was gone")
-	check(not s.wick.visible and s.has("torn"),"and then she is gone")
-	said = hear("fall7")
-	check(said.any(func(q): return "woke me up to tell me" in q)==tell,"she remembers who told her")
-	s.lines = []
-	g.mode = "play"
-
-func letter():
-	for carried in [false,true]:
-		at(3,3,["hub3"])
-		hear("bomb4",[1 if carried else 0])
-		check(("carried" in s.bonds)==carried and ("bombazine" in s.bonds)!=carried,"who has the letter")
-		var said = hear("rescue5")
-		check(said.any(func(q): return "MY round" in q)==carried,"and he comes back for it")
-
-func form():
-	at(6,6,[])
-	s.wallet = 100
-	hear("hub2",[0])
-	check(s.wallet==160 and "signed" in s.bonds,"sixty seconds for a signature")
-	var said = hear("hub4",[0])
-	check(said.any(func(q): return "humming" in q),"and it costs a tune")
-	hear("arrive7",[0])
-	check(s.wallet==100 and "self" in s.bonds and not "signed" in s.bonds,"it can be torn up")
-	s.bonds = []
-	hear("hub2",[1])
-	check("self" in s.bonds and s.wallet==100,"or never signed")
-
-func asides():
-	at(0,7,[])
-	w = s.world
-	var here = s.world.props.filter(func(q): return q.kind=="scene" and (q.id in Words.PASSING or Words.ASIDES.has(q.id.trim_prefix("say_"))))
-	check(here.size()>=6,"some things are said in passing (%d)"%here.size())
-	for item in here:
-		s.asides = []
-		s.bark_time = 0
-		s.bark_rest = 0
-		if item.need!="": s.flags[item.need] = true
-		stand_at(item.p,Vector3.FORWARD)
-		for i in 5:
-			if g.mode!="play": break
-			tick(1)
-		check(g.mode=="play" and s.has("seen:"+item.id) and s.bark_time>0,"%s does not stop anybody"%item.id)
-
-func company():
-	at(5,5,[])
-	for i in 8:
-		s.bark_rest = 0
-		s.bark_time = 0
-		s.small_talk()
-	check(s.bark_who=="vesper","only the Evening talks before the others are found")
-	s.flags["seen:tock6"] = true
-	s.bark_rest = 0
-	s.bark_time = 0
-	s.small_talk()
-	check(s.bark_who=="tock","then Tock does")
-
-# Lines a person can read in one look, and no one voice filling the play.
+# What is written, and how much of it.
 func shape():
-	var count = {}
-	var all = []
-	for id in Words.SCENES: weigh(Words.SCENES[id],all)
-	var long = []
-	for item in all:
-		count[item[0]] = count.get(item[0],0)+1
-		if item[1].length()>190: long.append(item[1])
-	check(long.is_empty(),"nobody makes a speech: %s"%[long])
-	check(count.wick<all.size()*.33,"Wick has %d lines of %d"%[count.wick,all.size()])
-	var posed = all.filter(func(q): return q.size()>3 and q[3]!="").size()
-	print("%d lines, %d with a gesture of their own, %s"%[all.size(),posed,count])
+	check(Words.CHAPTERS.size()==7 and Words.LETTERS.size()==28 and Words.STONES.size()==24 and Words.ENDINGS.size()==3,"seven hours, 28 letters, 24 stones, three ends")
+	var hands = {"A":0,"B":0}
+	var once = {}
+	for q in Words.LETTERS+[Words.LAST_LETTER]:
+		hands[q[2]] += 1
+		check(not once.has(q[1]),"no letter is sent twice")
+		once[q[1]] = true
+	check(hands.A>=10 and hands.B>=10,"two hands wrote them (%d, %d)"%[hands.A,hands.B])
+	for id in Words.STONES: check(Words.STONES[id].size()<=5,"stone %s is short"%id)
+	# Nobody has a name, and nobody speaks.
+	var said = str(Words.LETTERS)+str(Words.STONES)+str(Words.ENDINGS)
+	for name in ["Wick","Nettle","Tock","Bombazine","Vesper","Almanac","Tuesday"]: check(not name in said,"%s is gone"%name)
+	check(not "TITLES" in s.cast.get_script().get_script_constant_map(),"there is no cast")
 
-func weigh(list,out):
-	for item in list:
-		if item is Dictionary:
-			if item.has("say"): weigh(item.say,out)
-			for o in item.get("options",[]): weigh(o[2],out)
-		else: out.append(item)
+# Every page, open, in both languages, in both sizes: inside its frame.
+func pages():
+	var hud = s.page
+	for lang in ["en","fr"]:
+		Tongue.choose(lang)
+		for large in [false,true]:
+			g.options.large = large
+			for id in Words.STONES: check(tall(hud,Words.STONES[id],"")<=322,"stone %s fits (%s)"%[id,lang])
+			for kind in Words.ENDINGS: check(tall(hud,Words.ENDINGS[kind][1],Words.ENDINGS[kind][0])<=322,"ending %s fits (%s, %d)"%[kind,lang,tall(hud,Words.ENDINGS[kind][1],Words.ENDINGS[kind][0])])
+			for q in Words.LETTERS+[Words.LAST_LETTER]: check(long(hud,q)<=322,"letter %s fits (%s, %d)"%[q[0],lang,long(hud,q)])
+	Tongue.choose("en")
+	g.options.large = false
+
+func tall(hud,rows,title):
+	var px = 40 if g.options.large else 34
+	while px>24 and hud.stature(g.hud,rows,title,px,960)>484: px -= 1
+	check(px>=27,"and can be read (%d)"%px)
+	return hud.stature(g.hud,rows,title,px,960)*.5+76
+func long(hud,q):
+	var big = g.options.large
+	var px = (29 if big else 25) if q[2]=="A" else (33 if big else 29)
+	var rows = hud.fold(g.hud.say(q[1]),hud.HANDS[q[2]],px,588).size()
+	return rows*px*(1.72 if q[2]=="A" else 1.42)*.5+84
+
+# Where they are. Stones stand by the way, envelopes lie off it.
+func places():
+	var found = {}
+	var stones = {}
+	for hour in range(-1,7):
+		s.done = 7
+		s.enter(hour)
+		check(g.mode=="play" and s.reading==null,"hour %d says nothing by itself"%hour)
+		tick(90)
+		check(g.mode=="play","nor after a while")
+		for item in s.world.props:
+			if item.kind=="letter":
+				check(not found.has(item.index),"letter %d lies in one place"%item.index)
+				found[item.index] = hour
+			if item.kind=="stone":
+				check(Words.STONES.has(item.id) and not stones.has(item.id),"stone %s stands in one place"%item.id)
+				stones[item.id] = hour
+		for kind in ["person","talk","actor"]: check(not s.world.props.any(func(q): return q.kind==kind),"nobody is standing about in hour %d"%hour)
+	check(found.size()==28 and stones.size()==24,"all of them are somewhere (%d, %d)"%[found.size(),stones.size()])
+
+# An envelope goes into the pocket, and waits.
+func pocket():
+	s.letters = 0
+	s.enter(0)
+	var item = s.world.props.filter(func(q): return q.kind=="letter")[0]
+	s.place_hero(item.p)
+	tick(6)
+	check(not item.on and (s.letters>>item.index)&1==1 and g.mode=="play","picking up a letter does not open it")
+	check(s.letter_time>0,"but it can be read")
+	s.place_hero(s.world.spawn)
+	tick(2)
+	reader = true
+	press(KEY_F)
+	tick(2)
+	check(g.mode=="read" and s.reading.look==Words.LETTERS[item.index][2],"on the interact key")
+	var clock = s.level_time
+	tick(20)
+	check(s.level_time==clock,"the hour waits meanwhile")
+	press(KEY_ESCAPE)
+	tick(2)
+	check(g.mode=="play" and s.letter_time==0,"and away it goes")
+	reader = false
+	press(KEY_F)
+	tick(2)
+	check(g.mode=="play","read once, it is on its own page")
+
+# The page where everything stays.
+func kept():
+	press(KEY_ESCAPE)
+	var n = g.menu_items().find("What you have found")
+	check(g.mode=="pause" and n>=0,"the pause page leads to it")
+	g.slot = n
+	press(KEY_ENTER)
+	check(g.mode=="letters","and it opens")
+	check(g.menu_items().size()==57,"fifty-six places")
+	for code in [KEY_RIGHT,KEY_DOWN,KEY_LEFT,KEY_UP]: for i in 30:
+		press(code)
+		check(g.slot==56 or s.page.holds(g.slot)!=null,"no dead places")
+	press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	check(g.mode=="play","and out again")
+	# The last one only comes when all the others have.
+	s.letters = (1<<27)-1
+	s.enter(s.HUB)
+	check(not s.world.props.any(func(q): return q.kind=="last_letter"),"twenty-seven are not enough")
+	s.letters = (1<<28)-1
+	s.enter(s.HUB)
+	var last = s.world.props.filter(func(q): return q.kind=="last_letter")
+	check(last.size()==1,"the last envelope lies on the landing")
+	s.use(last[0])
+	check(g.mode=="read" and not "last_letter" in s.bonds,"it is opened")
+	s.shut_page()
+	check("last_letter" in s.bonds and s.page.holds(49).have,"and kept")
+
+# Four things done for no reason, and what has become of them.
+const PAIRS = [[0,0,4],[1,1,5],[2,2,6],[3,3,0]]
+func sown():
+	for q in PAIRS:
+		s.left = []
+		s.corners = 0
+		s.enter(q[2])
+		var way = s.world.plats.size()
+		check(s.world.props.any(func(p): return p.kind in ["grave","bird"]),"element %d: something is missing in hour %d"%[q[0],q[2]])
+		check(s.world.props.any(func(p): return p.kind=="corner" and p.el==q[0]),"and somebody stands out of reach")
+		s.enter(q[1])
+		var relic = s.world.props.filter(func(p): return p.kind=="relic")
+		check(relic.size()==1 and relic[0].el==q[0],"hour %d has something to be done"%q[1])
+		if relic.is_empty(): continue
+		g.chapter = 3
+		g.attune((q[0]+2)%4,false)
+		s.use(relic[0])
+		check(s.left.is_empty() and s.margin!="","it wants its own element")
+		g.attune(q[0],false)
+		s.use(relic[0])
+		check(s.left==[q[0]] and s.margin==Secrets.DONE[q[0]],"and takes it")
+		s.use(relic[0])
+		check(s.left.size()==1,"once")
+		s.enter(q[2])
+		check(s.world.plats.size()>way and not s.world.props.any(func(p): return p.kind in ["grave","bird"]),"hour %d has changed (%d, %d)"%[q[2],way,s.world.plats.size()])
+
+func corners():
+	s.left = [0,1,2,3]
+	s.corners = 0
+	for q in PAIRS:
+		s.enter(q[2])
+		var one = s.world.props.filter(func(p): return p.kind=="corner")
+		check(one.size()==1,"somebody is waiting in hour %d"%q[2])
+		var plat = s.world.footing(one[0].p,one[0].p.y+.5)
+		check(plat!=null,"on firm ground")
+		s.place_hero(s.world.nearest(plat,one[0].p+Vector3(1.4,0,0),.5))
+		for i in 330: tick()
+		check((s.corners>>q[0])&1==1 and not one[0].on,"and gives up their corner")
+		s.enter(q[2])
+		check(not s.world.props.any(func(p): return p.kind=="corner"),"and is not there twice")
+	check(s.corners==15 and s.secrets.whole(),"four corners")
+	s.enter(s.HUB)
+	check(s.world.props.filter(func(p): return p.kind=="kin").size()==5,"five of you on the landing")
+
+# You, further along: near enough to see, never near enough to speak to.
+func figures():
+	var seen = 0
+	for hour in 7:
+		s.enter(hour)
+		for item in s.world.props.filter(func(q): return q.kind=="self" and not q.far):
+			var plat = s.world.footing(item.p,item.p.y+.5)
+			check(plat!=null,"a figure in hour %d stands on something"%hour)
+			if plat==null: continue
+			var near = s.world.nearest(plat,item.p+Vector3(0,0,2.6),.4)
+			s.place_hero(near)
+			for a in s.world.arenas: s.flags[a.id] = true
+			for i in 400:
+				if not item.on: break
+				tick()
+			check(not item.on and g.mode=="play","and is gone when somebody comes close (hour %d)"%hour)
+			seen += 1
+	check(seen>=5,"%d of them on the way"%seen)
+
+func endings():
+	for q in [["rope",0,"back"],["rope",14,"back"],["rope",15,"gold"],["way",0,"keep"],["way",15,"keep"]]:
+		s.endings = []
+		s.corners = q[1]
+		s.enter(6)
+		for a in s.world.arenas: s.flags[a.id] = true
+		var item = s.world.props.filter(func(p): return p.kind==q[0])[0]
+		var hands = s.world.props.filter(func(p): return p.kind=="gathered").size()
+		check(hands==(4 if q[1]==15 else 0),"%d hands on the rope"%hands)
+		s.use(item)
+		check(g.mode=="read" and s.finale and s.reading.title==Words.ENDINGS[q[2]][0],"%s with %d is %s"%q)
+		press(KEY_ENTER)
+		press(KEY_ENTER)
+		check(g.mode=="tally" and s.endings==[q[2]] and s.done==7,"then the day is over")
+		s.to_hub()
+		check(not s.finale and g.mode=="play","and the landing is quiet")
+
+func saved():
+	s.left = [1,3]
+	s.corners = 10
+	s.letters = 77
+	s.bonds.append("stone:ash1")
+	s.save()
+	s.begin(true)
+	check(s.left==[1,3] and s.corners==10 and s.letters==77 and "stone:ash1" in s.bonds and "keep" in s.endings,"everything is remembered")
+	s.begin(false)
+	check(s.left.is_empty() and s.corners==0 and s.letters==0 and s.endings.is_empty(),"and a new day knows nothing of it")

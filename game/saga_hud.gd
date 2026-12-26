@@ -84,16 +84,22 @@ func reading(h):
 		var tint = Color(h.PEARL,.72*smoothstep(0,.5,r.age-saga.written()))
 		h.words("A   Close" if game.pad else "Enter   Close",Vector2(640,694),17,tint)
 
+func stature(h,rows,title,px,width):
+	var sum = rows.reduce(func(t,row): return t+fold(h.say(row),h.display,px,width-190).size(),0)
+	return (sum+.46*(rows.size()-1))*px*1.24+(76.0 if title!="" else 0.0)
+
 # Words cut in stone come up one line at a time, the way they were cut.
 func carving(h,mid,title,rows,age,width,large=true):
 	var px = (40 if game.options.large else 34) if large else 23
+	# What says more is cut smaller.
+	while large and px>24 and stature(h,rows,title,px,width)>484: px -= 1
 	var step = px*1.24
 	var lines = []
 	for i in rows.size():
 		for line in fold(h.say(rows[i]),h.display,px,width-190): lines.append([line,i])
 		lines.append(["",i])
 	lines.pop_back()
-	var tall = lines.reduce(func(t,q): return t+(step if q[0]!="" else step*.46),0.0)+(76.0 if title!="" else 0.0)
+	var tall = stature(h,rows,title,px,width)
 	var w = width*.5
 	var q = tall*.5+(76 if large else 34)
 	var show = smoothstep(0,.45,age)
