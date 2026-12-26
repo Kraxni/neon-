@@ -5,6 +5,7 @@ Pieces are modelled at real size with their base at y=0, except isles, which
 have a walkable top of radius 1 at y=0 and are scaled by the game.
 """
 import sys, os
+import numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from forge import *
 from flora import Bed,foliage
@@ -16,8 +17,8 @@ LOOK={
  '1':dict(turf='549089',turf2='32646c',rock='43697a',rock2='1f3444',path='97b8ae',path2='648a8d',trim='3f5f66',leaf=['5fa89a','a8d0b8'],glow='9ff0e0'),
  '2':dict(turf='74854c',turf2='4a5e3c',rock='625c4c',rock2='302f30',path='a49b7e',path2='776f5a',trim='564d3e',leaf=['7d8a46','b0a052'],glow='e8f08a'),
  '3':dict(turf='687b92',turf2='455570',rock='4d5873',rock2='252b42',path='9dabbd',path2='707d94',trim='434c66',leaf=['7488a0','a8b4c8'],glow='d0c8ff'),
- '4':dict(turf='4b4886',turf2='302e62',rock='332f60',rock2='16152f',path='7772aa',path2='504c82',trim='5a4a70',leaf=['5a56a0','8a70b0'],glow='ffe0a0'),
- '5':dict(turf='dcd8dd',turf2='b2adb9',rock='b9b4c0',rock2='585464',path='e6e2e5',path2='bcb6c3',trim='7c7688',leaf=['efeaea','c8c2cc'],glow='d0e4ff'),
+ '4':dict(turf='57586c',turf2='3a3a4c',rock='3f3e4e',rock2='1d1c28',path='807f92',path2='585769',trim='554b5a',leaf=['63637c','8d8296'],glow='ffe0a0'),
+ '5':dict(turf='bdb9c4',turf2='8f8a9a',rock='9a95a4',rock2='4a4656',path='c3bfca',path2='9a94a4',trim='68627a',leaf=['dcd7dc','aaa4b2'],glow='d0e4ff'),
  '6':dict(turf='846156',turf2='5a4342',rock='563f47',rock2='271c28',path='b0917a',path2='80645a',trim='55302f',leaf=['b0784a','d8a860'],glow='ffbe6a')}
 OLD_BRASS=('3a342c','a2926c')
 PIECES={}; HOUR='0'; L=LOOK['0']; ONLY=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else []
@@ -725,6 +726,56 @@ def _():
     g=Sketch(); [g.box((0,.9+1.24*i,1.16-.12*i),(.24,.6,.05)) for i in range(4)]; m.add('root',g,L['glow'],glow=.85,ao=0,kind='gloss'); return m
 @piece('6','Far3')
 def _(): m=solo('Far3'); ring(m,2.7,.55,(3.6,4.9),7,rot=(0,.2,.1)); hand(m,3.6,3,(-.05,.2,.5),(-.2,1.6,.2),.3); return m
+@piece('6','Elder')
+def _():
+    # What came of one seed. y=0 is the height of the two slabs that it holds; they lie at x=-2.2 and 2.2, z=3.4.
+    m=solo('Elder'); rr=random.Random(11); s=Clay(.17); tops=[]
+    for j in range(5):
+        a=tau*j/5+.3*sin(j*2); pts=[]
+        for i in range(11):
+            t=i/10; b=a+3.6*t+.35*sin(t*7+j); q=1.30-1.0*t+.65*max(0,t-.62); y=-3.2+13.4*t; pts.append((cos(b)*q+.9*sin(t*3.4),y,sin(b)*q-.4*sin(t*4),(.58-.24*t)*(1+.12*sin(t*9+j*2))))
+        s.tube(pts); tops.append((pts[-1],b))
+        # Below, every strand lets go and feels about for a floor.
+        d=[]; e=a-.5
+        for i in range(7): t=i/6; q=1.1+1.5*t*(1-.35*t)+.3*sin(t*5+j); d.append((cos(e+.9*t)*q,-3.0-(5.2+1.7*(j%3))*t,sin(e+.9*t)*q,.60*(1-t)**.8+.035))
+        s.tube(d)
+    for x in (-1,1):
+        s.tube([(x*.4,-3.0,.3,.62),(x*1.5,-2.5,1.7,.50),(x*2.2,-1.75,3.3,.42),(x*2.7,-1.15,4.9,.26),(x*2.5,-.15,5.35,.10)])
+        s.tube([(x*.4,-2.6,-.2,.62),(x*2.6,-2.3,-.5,.48),(x*4.6,-1.75,.4,.38),(x*6.4,-1.7,1.6,.26),(x*7.6,-2.1,2.2,.12)])
+        s.tube([(x*1.4,-2.6,-.6,.34),(x*3.4,-3.2,-1.5,.24),(x*5.0,-3.0,-1.2,.17),(x*6.2,-3.5,-.6,.07)])
+    # A hollow in it, as deep as an hour.
+    s.op(lambda q,d:np.maximum(d,-(np.sqrt((q[0]/.42)**2+((q[1]-3.3)/1.05)**2+((q[2]-1.25)/.75)**2)-1)*.42))
+    dark,pale=mix('2c2628',L['rock2'],.35),'9a8a76'; h=Sketch()
+    for i in range(26):
+        a=i*2.4; q=.9+1.5*rr.random(); y=-3.2-1.6*rr.random(); l=1.5+4.2*rr.random(); h.tube([(cos(a)*q*.7,y+.5,sin(a)*q*.7,.09),(cos(a)*q,y-l*.35,sin(a)*q,.055),(cos(a+.3)*q*1.15,y-l*.7,sin(a+.3)*q*1.15,.03),(cos(a)*q*1.1,y-l,sin(a)*q*1.1,.006)],5)
+    bark=lambda p,n:mix(mix(dark,pale,clamp(.40+.75*nz((p.x*5,p.y*.7,p.z*5),1.5,3)+.30*n.y)),mix(L['turf2'],'5f6a4c',.75),.75*clamp(n.y*1.3-.35)*clamp(.5+1.5*nz((p.x,p.y,p.z),1.3,8)))
+    m.form('root',s,None,.13,5200,bark,0,'stone',1.0,even=3)
+    m.add('root',h,bark,kind='stone',ao=.6)
+    w=Sketch(); ends=[]
+    for (x,y,z,r),b in tops:
+        for k,(o,u) in enumerate(((.0,.55),(.9,.28))): twig(w,(x,y-.25,z),(cos(b+.5+o),u,sin(b+.5+o)),5.0-1.1*k,r*(1.0-.22*k),2,rr,.62,.16,ends,.66)
+    m.add('root',w,bark,kind='stone',ao=.8)
+    blobs=[]
+    for x,y,z,d in ends:
+        if all((Vector((x,y,z))-Vector(q[:3])).length>.95 for q in blobs): blobs.append((x,y+.1,z,1.5+1.1*rr.random()))
+    # Leaves lie in drifts, thin at the rim, and trail where nothing has cut them back.
+    lots=[Sketch() for _ in range(3)]; low=Sketch()
+    for x,y,z,k in blobs:
+        for i in range(int(66*k)):
+            a=rr.random()*tau; q=k*math.sqrt(rr.random()); h=.42*k*(1-(q/k)**2)*(rr.random()**.6)-.10*q; d=Vector((cos(a+rr.uniform(-.8,.8)),-.25-.55*rr.random(),sin(a+rr.uniform(-.8,.8)))).normalized(); w=d.cross(Vector((0,1,0))).normalized(); l=rr.uniform(.34,.62); c=Vector((x+cos(a)*q,y+h,z+sin(a)*q))
+            lots[i%3].sheet([[tuple(c-d*l*.5)],[tuple(c-w*l*.21),tuple(c+w*l*.21)],[tuple(c+d*l*.25-w*l*.17),tuple(c+d*l*.25+w*l*.17)],[tuple(c+d*l*.62)]])
+        for i in range(int(3*k)):
+            a=rr.random()*tau; q=k*(.45+.5*rr.random()); l=1.2+2.6*rr.random()**2; o=Vector((x+cos(a)*q,y-.05,z+sin(a)*q)); low.tube([(o.x,o.y,o.z,.018),(o.x+.06,o.y-l*.5,o.z,.014),(o.x,o.y-l,o.z+.05,.006)],3,cap=False)
+            for n in range(int(l/.17)):
+                b=n*2.4+a; u=o-Vector((0,.17*n+.1,0)); d=Vector((cos(b)*.6,-.8,sin(b)*.6)); w=Vector((-sin(b),0,cos(b))); low.sheet([[tuple(u)],[tuple(u+d*.13-w*.045),tuple(u+d*.13+w*.045)],[tuple(u+d*.30)]])
+    mid=Vector((0,10.5,0)); up=lambda q:tuple(((q-mid).normalized()*.5+Vector((0,.75,0))).normalized())
+    for i,k in enumerate(lots): m.add('root',k,lambda p,n,i=i:mix(mix('2b3a36','59664c',.25+.3*i),'b4b086',clamp((p.y-9.5)/7.5)*(.35+.3*i)),kind='leaf',ao=.45,face=up)
+    m.add('root',low,lambda p,n:mix('35463e','8f9870',clamp((p.y-7)/6)),kind='leaf',ao=.2,face=up)
+    g=Sketch(); c=Sketch()
+    for i,q in enumerate(blobs):
+        if i%2: continue
+        l=.9+1.5*rr.random(); a=(q[0]+.3,q[1]-q[3]*.25,q[2]+.2); c.tube([(*a,.022),(a[0],a[1]-l,a[2],.016)],4); g.ball((a[0],a[1]-l-.16,a[2]),(.22,.36,.22),seg=9)
+    m.add('root',c,dark,ao=0); m.add('root',g,'f0e6a8',glow=.8,ao=0,kind='gloss'); return m
 # ---- The landing --------------------------------------------------------------
 @piece('hub','Decor0')
 def _(): m=solo('Decor0'); vigil(m,12,12); return m
@@ -768,6 +819,7 @@ def build(hour,shots=None):
         for name,o in made:
             if name in spots: x,y,z,k=spots[name]
             elif name in far: x,y,z,k=far[name]
+            elif name=='Elder': x,y,z,k=0,2,-9,.62
             elif name.startswith('Decor'): i=int(name[-1]); x,y,z,k=(-4.6+1.85*i,0,-1.6-1.0*(i in(1,2,3,4)),1)
             else: o.hide_render=True; continue
             o.location=V((x,y,z)); o.scale=(k,k,k)

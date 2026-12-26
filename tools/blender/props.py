@@ -227,6 +227,18 @@ def Rope(m):
 def Clapper(m):
     s=S(); s.torus((0,1.9,0),.12,.035,(pi/2,0,0),16,6); s.lathe([(.05,1.8),(.06,1.0),(.11,.6),(.26,.36),(.3,.18),(.22,.04),(.1,-.06),(0,-.08)],seg=18); m.add('root',s,brass(),kind='metal')
 
+@piece
+def Needle(m):
+    """A minute, on its way down, point first."""
+    s=S(); s.plate([(-.045,.62),(.045,.62),(.05,.10),(.17,-.02),(.15,-.16),(.06,-.30),(0,-.86),(-.06,-.30),(-.15,-.16),(-.17,-.02),(-.05,.10)],.05); m.add('root',s,EDGE,bevel=.014,kind='metal')
+    s=S(); s.torus((0,.76,0),.13,.030,(pi/2,0,0),20,7); s.torus((0,-.09,0),.115,.020,(pi/2,0,0),20,6); m.add('root',s,brass(),kind='metal')
+    for z in(-1,1): s=S(); s.tube([(0,.54,.034*z,.010),(0,.10,.034*z,.012)],6); s.tube([(0,-.24,.034*z,.020),(0,-.50,.032*z,.017),(0,-.84,.010*z,.004)],6); m.add('root',s,'ff4458',glow=.95,ao=0)
+@piece
+def Splash(m):
+    """What a spiller throws: a fistful of ink that has not decided on a shape."""
+    c=Clay(.16); c.ball((0,0,0),(.40,.36,.40)); c.ball((.16,.13,-.14),(.25,.23,.25)); c.ball((-.18,-.05,-.12),(.23,.22,.24)); c.ball((.03,.05,-.40),(.17,.16,.22)); c.ball((-.04,.10,-.66),(.09,.09,.12))
+    m.add('root',c,lambda p,n: mix('0a0c1c','3a4a96',clamp(n.y*.7+.1)**2),kind='gloss',step=.03,tris=700); s=S(); s.ball((.26,.34,-.52),.045,seg=8); s.ball((-.22,.20,-.62),.06,seg=8); s.ball((.08,-.10,-.88),.04,seg=8); m.add('root',s,'10142c',kind='gloss')
+
 if __name__=='__main__':
     reset(); objs=[]; only=[a for a in sys.argv[1:] if a in[f.__name__ for f in made]]
     for fn in made:

@@ -6,7 +6,7 @@ extends RefCounted
 
 # Seconds for gold, silver and bronze.
 const TIMES = [[155,205,280],[185,245,335],[170,225,310],[160,210,290],[190,250,345],[215,285,390],[210,280,385]]
-# What stands in the way of a run and has nothing to do with running. In a
+# What you have met of a run and has nothing to do with running. In a
 # time trial all of this has already been solved.
 const PUZZLES = [
 	["crates","dewfire","tiles0","tray0"],

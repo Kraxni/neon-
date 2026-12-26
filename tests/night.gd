@@ -327,7 +327,7 @@ func album():
 	check(g.mode=="play" and s.outing and s.outing.kind=="encore" and s.outing.hour==1,"an encore is asked for in the album")
 	home()
 	press(KEY_ESCAPE)
-	while g.menu_items()[g.slot]!="What stands in the way": press(KEY_DOWN)
+	while g.menu_items()[g.slot]!="What you have met": press(KEY_DOWN)
 	press(KEY_ENTER)
 	check(g.mode=="album" and not a.willing(19),"the album can be looked at anywhere")
 	press(KEY_ESCAPE)

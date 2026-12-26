@@ -8,6 +8,8 @@ const FOLIAGE = preload("res://art/foliage.gdshader")
 const LIBRARIES = [preload("res://art/isle_meshes.glb"),preload("res://art/husk_meshes.glb"),preload("res://art/west_meshes.glb"),preload("res://art/crossings.glb"),preload("res://art/tidevault.glb")]
 const CLAY = 40
 # The same clay underfoot, kept quieter than whoever fights on it.
+const POOL = 42
+const FALLS = 43
 const TREAD = 41
 const LIT = 1
 const TURF = 2
@@ -76,6 +78,12 @@ func material(tint, mode):
 		clay.set_shader_parameter("swell",.035)
 		if mode==TREAD: clay.set_shader_parameter("tread",1.0)
 		materials[key] = clay
+	if not materials.has(key) and mode in [POOL,FALLS]:
+		var water = ShaderMaterial.new()
+		water.shader = preload("res://art/pool.gdshader")
+		water.set_shader_parameter("falling",mode==FALLS)
+		water.set_shader_parameter("dye",Color(tint))
+		materials[key] = water
 	if not materials.has(key):
 		var mat = ShaderMaterial.new()
 		mat.shader = FOLIAGE if mode in [8,9,10,11,23] else PAINT

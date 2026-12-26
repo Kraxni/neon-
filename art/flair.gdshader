@@ -45,13 +45,13 @@ void fragment() {
 	float alpha = 0.0;
 	float out_ = 1.0-age;
 	if (kind==0) {
-		// Painted smoke: round lobes, lit from above, thinning from the rim in.
-		float lobes = .74+.09*sin(a*3.0+seed*9.0)+.07*sin(a*5.0-seed*17.0);
-		float soft = r/lobes+(fbm(p*2.6+seed*20.0)-.5)*.5*age;
-		float left_ = 1.0-smoothstep(.35,1.0,age)*.95;
-		alpha = smoothstep(left_,left_-.10,soft)*(1.0-.35*age);
-		float light = smoothstep(-.8,.6,-(UV.y*2.0-1.0)+.25*sin(a*3.0+seed*9.0)*r);
-		col = mix(tint.rgb*vec3(.86,.82,.90),min(tint.rgb*1.06+.05,vec3(1.0)),light);
+		// Dust: torn by its own turning, thick at the heart, gone at the rim.
+		vec2 q = p*1.5+seed*19.0;
+		float torn = fbm(q+vec2(fbm(q*1.3+age*1.1),fbm(q*1.3+4.7-age*.9))*1.4);
+		float body = smoothstep(1.0,.12,r+(torn-.5)*.9);
+		alpha = body*(.55+.75*torn)*smoothstep(0.0,.06,age+.02)*pow(out_,.85);
+		float light = smoothstep(-.7,.7,(1.0-UV.y*2.0)+(torn-.5)*1.4);
+		col = tint.rgb*mix(vec3(.62,.58,.68),vec3(1.08,1.05,1.0),light);
 	} else if (kind==1) {
 		// Soft light.
 		alpha = pow(max(0.0,1.0-r),2.2)*out_;

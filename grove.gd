@@ -456,11 +456,11 @@ func hit_effect(p,damage,el,strong,victim=0):
 			if label.get("victim",-1)!=victim or label.life<(.24 if saga.active else .423) or (label.get("school",-1)!=1 and not saga.active): continue
 			if saga.active: label.life = .54
 			label.amount += int(damage)
-			label.text = str(label.amount)+("!" if strong else "")
+			label.text = str(label.amount)+("!" if strong and not saga.active else "")
 			combined = true
 			break
 	if not combined:
-		battle.numbers.append({"pos":p+Vector3(randf_range(-.35,.35),.62,0),"text":str(int(damage))+("!" if strong else ""),"life":.54,"strong":strong,"victim":victim,"amount":int(damage),"school":el})
+		battle.numbers.append({"pos":p+Vector3(randf_range(-.35,.35),.62,0),"text":str(int(damage))+("!" if strong and not saga.active else ""),"life":.54,"strong":strong,"victim":victim,"amount":int(damage),"school":el})
 	if strong:
 		hit_pause = maxf(hit_pause,.032)
 		options.shake(.32,.12,.09)
@@ -791,8 +791,8 @@ func menu_items():
 		"bonus": return (["Continue","New journey"] if exists else ["Begin journey"])+["Field notes","Back to title"]
 		"pause":
 			if saga.active:
-				if saga.outing: return ["Resume","What stands in the way","Take a picture","Controls","Settings","Start again","Back to the tallies","Save and return to title","Quit game"]
-				var list = ["Resume","What stands in the way","Take a picture","Controls","Settings","Return to lantern"]
+				if saga.outing: return ["Resume","What you have met","Take a picture","Controls","Settings","Start again","Back to the tallies","Save and return to title","Quit game"]
+				var list = ["Resume","What you have met","Take a picture","Controls","Settings","Return to lantern"]
 				if saga.level>=0: list.append("Back to the landing")
 				list.insert(1,"What you have found")
 				if not saga.company.friends().is_empty(): list.insert(2,saga.company.card())

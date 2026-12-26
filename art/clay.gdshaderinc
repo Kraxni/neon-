@@ -7,9 +7,6 @@ uniform bool textured = false;
 uniform sampler2D picture : filter_linear_mipmap_anisotropic, repeat_enable;
 // Relief for each material, painted by tools/surfaces.py: slope, tone, polish.
 #include "relief.gdshaderinc"
-#ifdef VISAGE
-#include "face.gdshaderinc"
-#endif
 uniform float depth = 1.0;
 uniform float swell = 0.0;
 uniform float key_gain = 1.0;
@@ -76,9 +73,6 @@ void fragment() {
 	// into black creases. Decode gently and keep a little body in dark dyes.
 	vec4 dye = textured ? vec4(texture(picture,UV).rgb,1.0) : paint;
 	float wet = 0.0;
-#ifdef VISAGE
-	if (drawn>.5 && local.z>front) dye = visage(local,dye,wet);
-#endif
 	// Scenery is decoded a little deeper than people: full colour in the ground,
 	// room above it for the sun, and a pale hero stands out against it.
 	vec3 col = pow(dye.rgb,vec3(scenery ? 1.95 : 1.62));

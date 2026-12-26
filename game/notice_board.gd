@@ -33,7 +33,7 @@ func items(mode):
 		"board":
 			var list = []
 			for i in 28: list.append("notice%d"%i)
-			return list+["notice28","notice29","What stands in the way","Coats","Step away"]
+			return list+["notice28","notice29","What you have met","Coats","Step away"]
 		"coats":
 			var list = []
 			for i in Book.COATS.size(): list.append("coat%d"%i)
@@ -77,7 +77,7 @@ func activate(choice):
 		else: game.sound.cue("warn",1.4,-12)
 		return true
 	match choice:
-		"What stands in the way": album.open(game.mode)
+		"What you have met": album.open(game.mode)
 		"Coats":
 			game.mode = "coats"
 			game.slot = saga.coat
@@ -163,7 +163,7 @@ func board(h):
 		var bright = game.slot==RUSH+i
 		h.hitboxes.append(Rect2(p-Vector2(wide*.5-2,21),Vector2(wide-4,42)))
 		if bright: h.lit(p,wide+30,42)
-		h.words([Book.ROUND.name,Night.NIGHT.name,"What stands in the way","Coats","Step away"][i],p+Vector2(0,7),24,h.GLOW if bright else (h.PAPER if i>1 or ready(RUSH+i) else h.DIM),true,h.display,0,wide-26)
+		h.words([Book.ROUND.name,Night.NIGHT.name,"What you have met","Coats","Step away"][i],p+Vector2(0,7),24,h.GLOW if bright else (h.PAPER if i>1 or ready(RUSH+i) else h.DIM),true,h.display,0,wide-26)
 
 func coin(h,p,r,medal):
 	h.circle(p,r+2.5,h.NIGHT)

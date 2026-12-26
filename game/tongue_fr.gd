@@ -352,7 +352,7 @@ const LINES = {
 	"What was left out when the world was put back. It has the shape of whatever you did not mention.":"Ce qu’on a oublié en remontant le monde. Elle a la forme de ce que tu n’as pas dit.",
 	"It goes round once in the time you need to become it.":"Elle fait un tour dans le temps qu’il te faut pour devenir elle.",
 	"Step off the dotted line before the blades close. They always come last, and they always leave it open":"Quitte le pointillé avant que les lames se ferment. Elles viennent toujours en dernier, et la laissent à découvert",
-	"What stands in the way":"Ce qui barre la route",
+	"What you have met":"Ce que tu as croisé",
 	"Everything you have fought, and what it cannot do":"Tout ce que tu as combattu, et ce qui lui échappe",
 	"As You Woke":"Au réveil",
 	"Ash":"Cendre",

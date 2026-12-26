@@ -59,9 +59,11 @@ func rain_at(point,delay,source=null):
 	var ground = Map.on_land(index,center+Map.flat(point-center).limit_length(Map.radius(index)-1.29))
 	var n = kit.node(self,ground)
 	var mat = overlay(n,ground,2,index)
-	var shard = kit.part(n,"Prism",Vector3.UP*4,Vector3(.31,1.19,.31),RED,1,Vector3(PI,0,0))
-	kit.part(shard,"line",Vector3.ZERO,Vector3(1.4,.2,1.4),"ffea73",1)
-	rain.append({"node":n,"age":-delay,"mat":mat,"shard":shard,"owner":source})
+	# In the story it is a minute that comes down, point first.
+	var minute = game.saga.active
+	var shard = kit.part(n,"PropNeedle",Vector3.UP*4,Vector3.ONE,"ffffff",40) if minute else kit.part(n,"Prism",Vector3.UP*4,Vector3(.31,1.19,.31),RED,1,Vector3(PI,0,0))
+	if not minute: kit.part(shard,"line",Vector3.ZERO,Vector3(1.4,.2,1.4),"ffea73",1)
+	rain.append({"node":n,"age":-delay,"mat":mat,"shard":shard,"size":Vector3.ONE*1.7 if minute else Vector3(.31,1.19,.31),"owner":source})
 	n.hide()
 
 func fan(at,dir,source=null,rows=3):
@@ -101,7 +103,7 @@ func tick(dt):
 		r.shard.position.y = 4.65-3.88*pow(r.age,3)
 		r.shard.rotation.y += dt*5
 		var view = game.camera.position.distance_to(r.shard.global_position)
-		r.shard.scale = Vector3(.31,1.19,.31)*(.14+.86*smoothstep(1.42,4.56,view))
+		r.shard.scale = r.size*(.14+.86*smoothstep(1.42,4.56,view))
 		if r.age>=1:
 			var p = r.node.position
 			game.test_hit(p,1.78,INF,0,r.owner)

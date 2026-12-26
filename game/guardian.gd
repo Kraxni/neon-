@@ -101,7 +101,8 @@ func bind(actor):
 		4:
 			for j in 4:
 				var note = kit.node(foe.body)
-				kit.part(note,"box",Vector3.ZERO,Vector3(.17,.17,.17),Map.COLORS[WARD[j]],1,Vector3(0,0,PI/4))
+				if game.saga.active: kit.part(note,"PropGemDye",Vector3.DOWN*.16,Vector3.ONE*.36,Map.COLORS[WARD[j]],1)
+				else: kit.part(note,"box",Vector3.ZERO,Vector3(.17,.17,.17),Map.COLORS[WARD[j]],1,Vector3(0,0,PI/4))
 				kit.part(note,"line",Vector3.ZERO,Vector3.ONE*.37,BRASS,1,Vector3(PI/2,0,0))
 				pieces.append(note)
 

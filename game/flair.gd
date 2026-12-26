@@ -117,9 +117,12 @@ func add(kind,p,tint,size,life,velocity=Vector3.ZERO,grow=1.0,drag=2.0,fall=0.0,
 	shards.append([kind,p,velocity,size,size*grow,0.0,life,c,randf(),randf()*TAU,drag,fall,stretch,randf_range(-2,2)])
 
 func puff(p,count=4,force=1.6,tint="fff2e2",size=.42):
+	# In the story it is the dust of whatever is being stood on, and it hangs.
+	var dust = game.saga.active and game.saga.world!=null
+	if dust: tint = Color(tint).lerp(Color(game.saga.world.look.path),.78).to_html(false)
 	for i in count:
 		var a = TAU*(i+randf()*.6)/count
-		add(PUFF,p+Vector3(cos(a),.1,sin(a))*.2,tint,size*randf_range(.7,1.15),randf_range(.38,.62),Vector3(cos(a)*force,randf_range(.4,1.3),sin(a)*force),1.7,3.2)
+		add(PUFF,p+Vector3(cos(a),.1,sin(a))*.2,tint,size*randf_range(.7,1.15)*(1.25 if dust else 1.0),randf_range(.38,.62)*(1.5 if dust else 1.0),Vector3(cos(a)*force,randf_range(.4,1.3),sin(a)*force),1.9 if dust else 1.7,3.2,0,1,.42 if dust else 1.0)
 
 func sparks(p,dir,count,tint,force=9.0,spread=.7,size=.055):
 	for i in count:
@@ -343,8 +346,10 @@ func curtain(dt):
 		n.scale = Vector3.ONE*e.size*(1.0+.22*sin(t*PI))*(1.0-smoothstep(.82,1.0,t)*.5)
 		if t<1: continue
 		var p = n.global_position+Vector3.UP*.5*e.size
-		add(STAR,p,"fff6d8",1.15*e.size,.2,Vector3.ZERO,1.2,0)
-		add(RING,p,"fff6d8",.4*e.size,.3,Vector3.ZERO,3.8,0)
+		add(STAR,p,"fff6d8",(.7 if game.saga.active else 1.15)*e.size,.2,Vector3.ZERO,1.2,0)
+		# In the story, a minute that was used too often has been given back.
+		if game.saga.active: add(CLOCK,p,Map.GOLD,.62*e.size,.7,Vector3.UP*1.1,1.5,1)
+		else: add(RING,p,"fff6d8",.4*e.size,.3,Vector3.ZERO,3.8,0)
 		puff(p,6,3.0,"fdeedd",.5*e.size)
 		for k in 9: add(INK,p,e.tint,randf_range(.1,.26)*e.size,randf_range(.4,.75),Vector3(randf_range(-1,1),randf_range(.4,1.5),randf_range(-1,1))*4.4,.7,1,15)
 		stain(Vector3(p.x,game.player.position.y,p.z),e.tint,.8*e.size)

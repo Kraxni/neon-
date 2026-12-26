@@ -8,7 +8,7 @@ const LOOKS = {
 	2:{"turf":"7d8260","trim":"564d3e","rock":"625c4c","path":"a49b7e","stones":["6e6854","857d64"],"leaf":["7d8a46","b0a052"],"slab":"968d70","weak":"7e765e","ghost":"d8dca0","glow":"e8f08a","banner":"6e7a3a"},
 	3:{"turf":"727d8c","trim":"434c66","rock":"4d5873","path":"9dabbd","stones":["5c6a84","74839c"],"leaf":["7488a0","a8b4c8"],"slab":"8a99ae","weak":"6c7890","ghost":"c4d4f4","glow":"d0c8ff","banner":"5f6796"},
 	4:{"turf":"5b596e","trim":"544a5c","rock":"3a384e","path":"807e98","stones":["4c4a62","62607a"],"leaf":["5a56a0","8a70b0"],"slab":"68639a","weak":"565080","ghost":"a7a2ff","glow":"ffe0a0","banner":"8a6a3c"},
-	5:{"turf":"dcd8dd","trim":"7c7688","rock":"b9b4c0","path":"e6e2e5","stones":["b4afbc","cfcad4"],"leaf":["efeaea","c8c2cc"],"slab":"e0dce0","weak":"c8c2cc","ghost":"d8e4f8","glow":"d0e4ff","banner":"2c2836"},
+	5:{"turf":"bdb9c4","trim":"68627a","rock":"9a95a4","path":"c3bfca","stones":["9893a4","b2adbc"],"leaf":["dcd7dc","aaa4b2"],"slab":"c0bcc8","weak":"aaa4b2","ghost":"d8e4f8","glow":"d0e4ff","banner":"2c2836"},
 	6:{"turf":"846156","trim":"55302f","rock":"563f47","path":"b0917a","stones":["6e4e48","8a6a5a"],"leaf":["b0784a","d8a860"],"slab":"a08068","weak":"80645a","ghost":"f0c8a8","glow":"ffbe6a","banner":"6a2028"}}
 const FOYER = -2
 func build(world,kind):

@@ -37,7 +37,7 @@ func vessel(w,el,p,full):
 		1:
 			w.put("Basin",p)
 			if full:
-				w.kit.part(node,"disc",Vector3(0,.40,0),Vector3(2.16,.02,2.16),"8fd8ea",1)
+				w.kit.part(node,"disc",Vector3(0,.40,0),Vector3(2.16,.02,2.16),"8fd8ea",w.kit.POOL)
 				game.effects.halo(node,Vector3.UP*.7,4.0,"7fd0ea")
 		2:
 			w.put("Plot",p)
@@ -113,19 +113,11 @@ func trim(w,el,c,r,way):
 					w.put("Brazier",p+Vector3(0,0,1.15*s),Vector3.ONE*.42)
 					w.kit.part(w,"drop",p+Vector3(0,.58,1.15*s),Vector3(.24,.5,.24),"ffb45a",13)
 			1:
-				w.kit.part(w,"disc",p+Vector3(0,.03,0),Vector3(3.3,.03,3.3),"c4eef8",1)
-				for s in [-1,1]: w.kit.part(w,"needle",p+Vector3(1.3*s,-.6,1.2),Vector3(.3,1.7,.3),"d8f4fc",1,Vector3(PI,0,0))
+				w.kit.part(w,"disc",p+Vector3(0,.035,0),Vector3(2.7,.03,2.7),"8fd8ea",w.kit.POOL)
+				for s in [-1,1]: w.kit.part(w,"disc",p+Vector3(.95*s,-2.45,.95),Vector3(.62,5.0,.30),"8fd8ea",w.kit.FALLS)
 	if el==2:
-		# It has had four hours to grow in.
-		var root = w.O+c+Vector3(way*(r+5.1),-9.0,-.4)
-		var bark = "6a5644"
-		w.kit.beam("stone",root,root+Vector3(way*.4,11.0,0),2.0,bark)
-		w.kit.beam("stone",root+Vector3(way*.4,10.0,0),root+Vector3(-way*.8,17.0,-1.6),1.2,bark)
-		w.kit.beam("stone",root+Vector3(way*.4,10.0,0),root+Vector3(way*3.0,15.6,-2.2),.9,bark)
-		w.kit.beam("stone",root+Vector3(way*.3,8.6,0),root+Vector3(-way*2.0,10.0,.4),.8,bark)
-		w.kit.beam("stone",root+Vector3(way*.3,8.8,0),root+Vector3(way*2.4,10.4,.4),.8,bark)
-		for q in [[-1.0,17.6,-1.8,3.4],[1.2,18.6,-2.4,3.0],[3.4,16.6,-2.6,3.1],[-2.8,16.0,-2.6,2.4],[5.0,15.0,-3.4,2.2]]:
-			w.kit.add("orb",root+Vector3(way*q[0],q[1],q[2]),Vector3(q[3],q[3]*.62,q[3]),"8fa05a",6)
+		# It has had four hours to grow in, and it holds up both of the stones.
+		w.kit.add(w.land+"Elder",w.O+c+Vector3(way*(r+5.1),.85,-3.4),Vector3.ONE,"ffffff",40)
 
 # --- Every tick --------------------------------------------------------------
 

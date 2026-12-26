@@ -36,6 +36,8 @@ func open():
 	game.stage = 0
 	game.camera.obstacles = []
 	game.spirit.spark.hide()
+	game.blade.sheath.hide()
+	game.blade.hand.hide()
 	game.spirit.position.y = SEAT
 	game.player.position = World.O+STEP+Vector3(0,0,.12)
 	game.spirit.facing = Vector3(-.22,0,.97)
@@ -52,6 +54,7 @@ func shut():
 		saga.world.free()
 		saga.world = null
 	game.spirit.spark.show()
+	game.blade.show_blade()
 	game.spirit.reset_pose()
 	game.spirit.position.y = 0
 	game.camera.obstacles = game.island.blocks

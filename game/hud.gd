@@ -6,6 +6,7 @@ const Map = preload("res://game/chart.gd")
 const Tongue = preload("res://game/tongue.gd")
 const Keys = preload("res://game/keys.gd")
 const ROMAN = preload("res://art/fonts/cormorant/Cormorant-SemiBold.woff2")
+const HAND = preload("res://art/fonts/cormorant/Cormorant-Italic.woff2")
 const TEXT = preload("res://art/fonts/alegreya_sans/AlegreyaSans-Medium.woff2")
 const GOLD = Color("e6c48c")
 const GLOW = Color("fff3d8")
@@ -18,6 +19,7 @@ const MID = Vector2(640,360)
 var game
 var bold = FontVariation.new()
 var display = FontVariation.new()
+var script_ = FontVariation.new()
 var hitboxes := []
 # How solid whatever is being drawn now is. The story fades its panels with it.
 var ink = 1.0
@@ -33,6 +35,10 @@ func setup(scene):
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	bold.base_font = TEXT
 	display.base_font = ROMAN
+	# The slanted one is thin, and it is read over a fight.
+	script_.base_font = HAND
+	script_.variation_embolden = .7
+	script_.fallbacks = [TEXT]
 	bold.fallbacks = [ROMAN]
 	display.fallbacks = [TEXT]
 	for texture in [shade,menu_shade,damage]:
@@ -570,7 +576,7 @@ func ward(p):
 
 # How large a number or a word off a blow is.
 func print_size(number,figure):
-	if game.saga.active: return (25 if number.strong else 18) if figure else (20 if number.strong else 17)
+	if game.saga.active: return (31 if number.strong else 23) if figure else (25 if number.strong else 21)
 	return (30 if number.strong else 22) if figure else (25 if number.strong else 21)
 
 # Where a number or a word off a blow may stand. The newest keeps its place and the
@@ -581,6 +587,8 @@ func berth(number,taken):
 	var spot = game.camera.unproject_position(number.pos)
 	# A tall champion must not print its bruises over its own name.
 	if game.saga.boss and spot.x>400 and spot.x<880: spot.y = maxf(spot.y,190)
+	# The top right corner belongs to the count of blows.
+	if game.saga.active and spot.y<175: spot.x = minf(spot.x,1050)
 	var figure = number.text.left(1).is_valid_int()
 	var px = print_size(number,figure)
 	var wide = measure(number.text,px)*.5
@@ -609,14 +617,21 @@ func bruise(number,taken):
 	var px = print_size(number,figure)
 	var age = number.whole-number.life
 	var pop = 1.0+.5*pow(maxf(0,1-age/.13),2) if number.strong else 1.0+.3*maxf(0,1-age/.09)
-	var fade = clampf(number.life/.22,0,1)
+	var fade = clampf(number.life/(.14 if game.saga.active else .22),0,1)
 	var tint = GOLD if number.strong else PEARL
 	if figure and number.has("school") and number.strong: tint = Color(Map.COLORS[number.school]).lerp(PAPER,.55)
 	elif not figure and number.strong: tint = Color("fff6dc")
-	var x = -measure(number.text,px)*.5
+	var face = bold
+	var rim = 9 if number.strong else 7
+	if game.saga.active:
+		# Said once, under its breath.
+		face = display if figure else script_
+		rim = 5
+		if not figure: tint = PAPER
+	var x = -measure(number.text,px,face)*.5
 	draw_set_transform(spot,0,Vector2.ONE*pop)
-	draw_string_outline(bold,Vector2(x,0),say(number.text),HORIZONTAL_ALIGNMENT_LEFT,-1,px,9 if number.strong else 7,Color(NIGHT,.92*fade))
-	draw_string(bold,Vector2(x,0),say(number.text),HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color(tint,fade))
+	draw_string_outline(face,Vector2(x,0),say(number.text),HORIZONTAL_ALIGNMENT_LEFT,-1,px,rim,Color(NIGHT,.8*fade))
+	draw_string(face,Vector2(x,0),say(number.text),HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color(tint,tint.a*fade))
 	draw_set_transform(Vector2.ZERO)
 
 func _draw():

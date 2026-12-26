@@ -40,7 +40,8 @@ func sheet(size,at):
 
 # Thrown in an arc. A ring on the floor says where it is going.
 func lob(from,to,stage):
-	var ball = game.kit.part(self,"orb",from,Vector3(.5,.5,.5),"2438a8",.3)
+	var ball = game.kit.part(self,"PropSplash",from,Vector3.ONE*1.05,"ffffff",40) if game.saga.active else game.kit.part(self,"orb",from,Vector3(.5,.5,.5),"2438a8",.3)
+	ball.rotation.y = atan2(to.x-from.x,to.z-from.z)
 	var ring = Warning.new()
 	add_child(ring)
 	ring.disc(stage,to,SIZE)
@@ -105,6 +106,8 @@ func tick(dt):
 		d.age += dt
 		var t = minf(1,d.age/FLIGHT)
 		d.node.position = d.from.lerp(d.to,t)+Vector3.UP*2.6*sin(PI*t)
+		d.node.rotation.x = -.9*cos(PI*t)
+		if game.saga.active and randf()<dt*26: game.flair.add(game.flair.INK,d.node.position,"141a3c",randf_range(.06,.15),.5,Vector3(randf_range(-.8,.8),.2,randf_range(-.8,.8)),.8,1,9)
 		d.mark.sweep(t)
 		if t<1: continue
 		pour(d.to)

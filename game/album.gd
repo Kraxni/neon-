@@ -1,5 +1,5 @@
 extends RefCounted
-## What stands in the way: everything that has ever stood in a ring, one
+## What you have met: everything that has ever stood in a ring, one
 ## picture each, and the one being looked at turning slowly on a stand. What has
 ## not been met is only an outline. The seven hands show the order they strike
 ## in, and can be fought once more.
@@ -300,7 +300,7 @@ func tick(dt):
 func draw(h):
 	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("08080ed8"))
 	h.band(h.MID,1216,694,Color("16151efa"),34)
-	h.words("What stands in the way",Vector2(336,72),38,h.PAPER,true,h.display)
+	h.words("What you have met",Vector2(336,72),38,h.PAPER,true,h.display)
 	h.words("%d of 25"%tally(),Vector2(336,98),17,h.DIM)
 	for i in ENCORE:
 		var p = CORNER+Vector2(i%COLUMNS,i/COLUMNS)*CELL+Vector2(16,18)

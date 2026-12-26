@@ -70,7 +70,7 @@ func spoken():
 	for f in Night.FAVOURS: all += [f.name,f.text]
 	var Album = load("res://game/album.gd")
 	for e in Album.FOES+Album.CHAMPIONS: all += [e.name,e.lore,e.tip]
-	all += load("res://game/darkroom.gd").PAPERS+load("res://game/darkroom.gd").POSES+["What stands in the way","Take a picture"]
+	all += load("res://game/darkroom.gd").PAPERS+load("res://game/darkroom.gd").POSES+["What you have met","Take a picture"]
 	all += Wagers.COATS.map(func(c): return c.name)
 	var quoted = RegEx.create_from_string("\"([^\"]*)\"")
 	var starts = RegEx.create_from_string("^[A-Z%].*[a-z]{2}")
