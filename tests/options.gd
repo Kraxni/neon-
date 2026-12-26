@@ -33,7 +33,7 @@ func press(code,down=true):
 # Things in the files that begin with a capital and are never on the screen.
 const PARTS = ["GeometryInstance3D","MeshInstance3D","Node3D","Elementa","Next medal at ","Prop","Tile","Envelope","GlassLit","Bird","Ring","IsleS","IsleM","IsleF","SlabCrack","SlabMove","Slab","LampPost","Glass",
 	"Stand","WpnFire","WpnWater","WpnNature","WpnWind","Pole","FlagDye","Claw","GemDye","PropGemDye","Crate","Pouffe","Hub","Hand","Burner","Ring%d","Windrose","Barrel","Stele","GateFoot","Gate",
-	"Rope","Door","DoorDye","DoorKnob","Counter","Board","Tower","TowerHead","Lectern","Shelf","Decor%d","Far%d","WallDye","Plate","Trunk","PropBellDye","Projector","DuskOpal","Mirror",
+	"Rope","Door","DoorDye","DoorKnob","Counter","Board","Tower","TowerHead","Lectern","Shelf","Urn0","Urn1","Urn2","Decor%d","Far%d","WallDye","Plate","Trunk","PropBellDye","Projector","DuskOpal","Mirror",
 	"Brazier","Elder","Ctrl","Alt","Basin","Plot","Vane","VaneTop","The bell calls: ","This crystal wants ","Take the ","It needs "]
 
 func spoken():

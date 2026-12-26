@@ -17,6 +17,10 @@ var land = ""
 # Stone and bronze take on a little of whatever hour they stand in.
 var stain = "ffffff"
 var plats = []
+# What stands about to be broken.
+var jars = []
+var jar_clock = 0.0
+var dice = RandomNumberGenerator.new()
 var props = []
 var arenas = []
 var goals = []
@@ -140,7 +144,7 @@ func block(p,w,h,d,tint,opts={}):
 	return plat
 
 # Things nobody has to do anything about, so the way ahead does not count them.
-const ASIDE = ["stone","self","kin","relic","grave","bird","corner","figure","gathered","last_letter"]
+const ASIDE = ["urn","stone","self","kin","relic","grave","bird","corner","figure","gathered","last_letter"]
 func prop(kind,p,extra={}):
 	var item = {"kind":kind,"p":p,"on":true,"node":null}
 	item.merge(extra,true)
@@ -221,6 +225,95 @@ func crate(x,y,z,tag="crate"):
 	plat.node = own(func(): put("Crate",Vector3.DOWN*1.05))
 	plat.node.position = plat.p
 	prop("crate",plat.p-Vector3.UP*.5,{"node":plat.node,"plat":plat,"tag":tag})
+
+# Jars that seconds were kept in. They stand about in twos and threes, out of
+# the way, and break under anything: a blade, a spell, a dodge, a careless foe.
+const JAR = .34
+const JAR_TALL = [1.05,.77,1.09]
+func urn(p,form,yaw,k=1.0):
+	var node = own(func(): put(["Urn0","Urn1","Urn2"][form],Vector3.ZERO,Vector3.ONE*k))
+	node.position = p
+	node.rotation.y = yaw
+	for n in node.get_children():
+		if n is GeometryInstance3D: n.visibility_range_end = 60.0
+	jars.append(prop("urn",p+Vector3.UP*.45,{"node":node,"form":form,"foot":p,"size":k,"count":jars.size()}))
+
+func jars_on(plat,rim):
+	var r = plat.size.x
+	# Its own dice, so that nothing else in the hour moves to make room.
+	dice.seed = hash(Vector3i(plat.p))
+	var groups = 2 if rim or r>=8 else 1
+	for j in groups:
+		# Beside the way through, never on it, and never where something else is.
+		for attempt in 10:
+			var side = 1 if (j+attempt)%2==0 else -1
+			var a = side*dice.randf_range(.55,1.05)+(PI if (attempt/2+j)%2 else 0.0)
+			var d = Vector3(sin(a),0,cos(a))
+			var at = plat.p+d*(r-(1.15 if rim else 1.7))
+			if absf(d.x)<.48 or crowded(plat,at,1.45): continue
+			var many = 2+int(dice.randf_range(0,1.99))
+			for i in many:
+				var b = TAU*i/many+a
+				var q = at+Vector3(sin(b),0,cos(b))*.42
+				urn(q,(int(absf(plat.p.z))+j*2+i+attempt)%3,dice.randf_range(-PI,PI),dice.randf_range(.82,1.0) if i else 1.08)
+			break
+
+# One in every hour has something written on it. It gives itself away a little.
+func label_one():
+	if saga.outing or jars.is_empty() or "jar%d"%saga.level in saga.bonds: return
+	var item = jars[(saga.level*5+7)%jars.size()]
+	item.label = true
+	game.effects.halo(item.node,Vector3.UP*.7,1.5,"ffd58a")
+
+func crowded(plat,q,room):
+	for item in props:
+		if item.kind=="urn": 
+			if Map.flat(item.p-q).length()<room+.6: return true
+		elif Map.flat(item.p-q).length()<(2.7 if item.kind in ["self","kin","shroom","letter","relic","rope","finish","lantern","stone"] else room+.5) and absf(item.p.y-q.y)<6: return true
+	for other in plats:
+		if other==plat or absf(other.p.y-q.y)>5: continue
+		if over(other,q,.75): return true
+	for spur in spurs:
+		if spur.home!=plat: continue
+		var way = Map.flat(spur.plats[0].p-plat.p)
+		var along = clampf(Map.flat(q-plat.p).dot(way.normalized()),0,way.length())
+		if Map.flat(q-plat.p).distance_to(way.normalized()*along)<1.9: return true
+	return false
+
+func smash(item,dir):
+	item.on = false
+	jars.erase(item)
+	var at = item.foot
+	if game.flair:
+		game.flair.wreck.fall_apart("urn%d"%item.form,{"root":item.node,"body":item.node},item.size,Map.flat(dir)*3.4,at,{"life":1.5,"force":.85,"wash":washed()})
+		game.flair.add(game.flair.GLOW,item.p,"ffd98a",.5,.35,Vector3.UP*.4,2.0,1)
+		# Whatever was kept inside goes up, a second or two of it.
+		for i in 5: game.flair.add(game.flair.BEAD,item.p+Vector3(randf_range(-.2,.2),randf_range(-.1,.3),randf_range(-.2,.2)),"ffe2a0",randf_range(.05,.09),randf_range(.7,1.3),Vector3(randf_range(-.5,.5),randf_range(1.4,2.8),randf_range(-.5,.5)),.8,1,-1)
+	item.node.queue_free()
+	game.sound.cue_at("crack",item.p,randf_range(1.5,1.9),-9)
+	game.sound.cue_at("tinkle",item.p,randf_range(1.2,1.6),-15)
+	saga.jar_broken(item)
+
+func washed(): return Color(stain) if stain!="" else Color.WHITE
+
+# Knocked over by whoever runs into them without looking.
+func mind_the_jars(dt):
+	jar_clock -= dt
+	if jars.is_empty() or jar_clock>0: return
+	jar_clock = .06
+	var heroes = [game.player.position]
+	if saga.duo.on: heroes.append(saga.duo.hero(1).position)
+	for item in jars.duplicate():
+		if absf(item.p.y-game.player.position.y)>7: continue
+		if game.dash>0 and Map.flat(item.p-heroes[0]).length()<JAR+.55 and absf(item.foot.y-heroes[0].y)<1.6: smash(item,Map.flat(game.speed).normalized())
+		elif saga.arena:
+			for foe in game.battle.enemies:
+				if foe.hp<=0 or foe.lift>.6 or foe.dropping: continue
+				if not foe.guardian and not foe.state in ["charge","leap","blow","swoop"]: continue
+				var gap = Map.flat(item.p-foe.position)
+				if gap.length()<foe.radius+JAR+(.25 if foe.guardian else .1):
+					smash(item,gap.normalized())
+					break
 
 func shroom(x,y,z,power):
 	var p = O+Vector3(x,y,z)
@@ -466,6 +559,10 @@ func seal():
 	for plat in plats.duplicate():
 		if plat.shape=="disc" and plat.size.x>=4.3 and not plat.get("deck",false): decorate(plat)
 	optional = true
+	if saga.level>=0:
+		for plat in plats.duplicate():
+			if plat.shape=="disc" and plat.size.x>=4.3 and not plat.get("deck",false): jars_on(plat,arenas.any(func(a): return a.center==plat.p))
+		label_one()
 	for a in arenas:
 		if not a.endless: Stages.new().dress(self,saga.level,a)
 	optional = false
@@ -764,6 +861,11 @@ func walls(q,feet):
 			var gz = plat.size.y+BODY-absf(d.z)
 			if gx<gz: q.x += gx*(1 if d.x>=0 else -1)
 			else: q.z += gz*(1 if d.z>=0 else -1)
+	if game.dash<=0:
+		for item in jars:
+			var d = Map.flat(q-item.p)
+			var near = JAR*item.size+.24
+			if d.length_squared()<near*near and feet<item.foot.y+.7 and feet>item.foot.y-1.0: q += (d.normalized() if d.length()>.01 else Vector3.BACK)*(near-d.length())
 	return q
 
 func tick(dt):
@@ -773,7 +875,13 @@ func tick(dt):
 	for plat in movers: move_plat(plat,dt)
 	for item in props:
 		if item.on: tick_prop(item,dt)
+	mind_the_jars(dt)
 	for shot in game.battle.shots:
+		if shot.left>0:
+			for item in jars:
+				if (item.p-shot.node.position).length_squared()>.36: continue
+				smash(item,shot.direction)
+				break
 		if shot.enemy or shot.left<=0: continue
 		guide(shot,dt)
 		if saga.arena and not shot.enemy: saga.spills.touch(shot.node.position,.1,shot.element,shot.direction)
@@ -1018,10 +1126,15 @@ func struck(p,radius,el,dir,among=props):
 	for item in among:
 		if not item.on: continue
 		match item.kind:
+			"urn":
+				if Map.flat(item.p-p).length()<radius+JAR+.12 and absf(item.p.y-p.y)<(1.0 if shot else 1.9):
+					smash(item,dir)
+					used = used or not shot
 			"crate":
 				if not shot and Map.flat(item.p-p).length()<radius+.75 and absf(item.p.y-p.y)<1.9:
 					item.on = false
 					item.plat.on = false
+					if game.flair: game.flair.wreck.fall_apart("crate",{"root":item.node,"body":item.node},1.0,Map.flat(dir)*3.0,item.p-Vector3.UP*.55,{"life":1.7,"shift":Vector3.DOWN*1.05,"wash":washed()})
 					item.node.queue_free()
 					item.plat.node = null
 					game.burst(item.p,"e8a75a",16,3)

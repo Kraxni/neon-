@@ -181,6 +181,46 @@ def Pouffe(m):
 @piece
 def Crate(m):
     s=S(); s.box((0,.59,0),(1.08,1.06,1.08)); stone(m,s,6,.03,.05); b=S(); [b.box((0,y,0),(1.14,.09,1.14)) for y in(.22,.96)]; m.add('root',b,brass(),bevel=.015,kind='metal'); [mark(m,(0,.59,z),.27,(pi/2 if z>0 else -pi/2,0,0),2,.45) for z in(-.555,.555)]
+# Jars that seconds were kept in. Every one has been broken before and mended with gold.
+def glaze(lo,hi,band): return lambda p,n: mix(band,mix(lo,hi,clamp(.35+.45*n.y+.35*nz((p.x*2.2,p.y*2.2,p.z*2.2),1.6))),clamp(abs(p.y-.52)*9-.25))
+def veins(m,rows,seed,n=4):
+    import random; rnd_=random.Random(seed); s=S(); ys=[y for _,y in rows]; lo,hi=min(ys)+.06,max(ys)*.80
+    def at(a,y):
+        for(r0,y0),(r1,y1) in zip(rows,rows[1:]):
+            if min(y0,y1)<=y<=max(y0,y1) and y1!=y0: r=r0+(r1-r0)*(y-y0)/(y1-y0); return(sin(a)*(r+.002),y,cos(a)*(r+.002))
+        return(sin(a)*.2,y,cos(a)*.2)
+    for i in range(n):
+        a=tau*i/n+rnd_.uniform(-.3,.3); y=lo; P=[]
+        while y<hi: P.append((*at(a,y),.011*(1-.45*(y-lo)/(hi-lo)))); a+=rnd_.uniform(-.22,.22); y+=rnd_.uniform(.05,.10)
+        s.tube(P,5)
+        if len(P)>4:
+            k=len(P)//2; b=a; y=P[k][1]; a=math.atan2(P[k][0],P[k][2]); Q=[P[k][:3]+(.009,)]; way=rnd_.choice((-1,1))
+            for _ in range(4): a+=way*rnd_.uniform(.10,.22); y+=rnd_.uniform(-.02,.06); Q.append((*at(a,min(hi,y)),.006))
+            s.tube(Q,5)
+    m.add('root',s,'e8b45c',glow=.42,ao=0,kind='metal')
+def round_(rows,k=6):
+    import numpy as np
+    P=np.array([rows[0],*rows,rows[-1]],float); out=[]
+    for a,b,c,d in zip(P,P[1:],P[2:],P[3:]):
+        for i in range(k): u=i/k; out.append(tuple(.5*((2*b)+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u**3)))
+    return [(float(max(.01,r)),float(y)) for r,y in out]+[rows[-1]]
+def jar(m,rows,inside,lo,hi,band,seed):
+    R=round_(rows); s=S(); s.lathe([(0,rows[0][1])]+R+inside,seg=44); m.add('root',s,glaze(lo,hi,band),kind='gloss'); veins(m,R,seed)
+    r,y=inside[-1]; g=S(); g.ball((0,y+.02,0),(max(.05,inside[-2][0]*.9),.03,max(.05,inside[-2][0]*.9)),seg=16); m.add('root',g,'ffe0a0',glow=.8,ao=0)
+@piece
+def Urn0(m):
+    """Tall, for a long afternoon."""
+    jar(m,[(.15,0),(.20,.05),(.31,.30),(.35,.52),(.30,.74),(.17,.88),(.14,.96),(.21,1.05)],[(.18,1.05),(.115,.95),(.12,.88),(0,.86)],'3a3450','8a84a6','c9bfae',3); b=S(); b.torus((0,1.05,0),.20,.018,seg=36,sides=7); b.torus((0,.885,0),.168,.016,seg=36,sides=7); [b.tube([(k*.16,.94,0,.022),(k*.30,.96,0,.024),(k*.36,.84,0,.022),(k*.30,.72,0,.02)],7) for k in(-1,1)]; m.add('root',b,EDGE,kind='metal')
+@piece
+def Urn1(m):
+    """Squat, with a lid tied down."""
+    jar(m,[(.24,0),(.30,.05),(.42,.24),(.43,.42),(.33,.58),(.25,.63)],[(.22,.62),(.20,.56),(0,.55)],'2f3d44','86a0a2','c2b6a4',8); c=S(); c.lathe([(.27,.60),(.285,.64),(.25,.69),(.12,.735),(0,.745)],seg=40,wave=lambda a,y: 1+.03*sin(a*9)); m.add('root',c,lambda p,n: mix('8c8078','d9cfc0',clamp(.5+.5*n.y)),kind='cloth'); b=S(); b.torus((0,.625,0),.275,.016,seg=36,sides=7); b.ball((0,.765,0),(.045,.04,.045),seg=12); m.add('root',b,EDGE,kind='metal')
+@piece
+def Urn2(m):
+    """Two bulbs and a waist: nobody has turned it over."""
+    R=round_([(.20,.08),(.285,.17),(.285,.30),(.17,.44),(.045,.54),(.17,.64),(.285,.78),(.285,.91),(.20,1.0)]); s=S(); s.lathe([(0,.07)]+R+[(0,1.01)],seg=40); m.add('root',s,lambda p,n: mix('4a5a72','cfe0ee',clamp(.40+.5*n.y+.25*n.x)),kind='gloss'); g=S(); g.ball((0,.20,0),(.235,.11,.235),seg=20); m.add('root',g,'ffd58a',glow=.7,ao=0); veins(m,R,5,3)
+    for y in(.03,1.05): d=S(); d.lathe([(0,y-.035),(.31,y-.035),(.34,y),(.31,y+.035),(0,y+.035)],seg=36); m.add('root',d,brass(),kind='metal')
+    b=S(); [b.tube([(cos(tau*i/3)*.30,.03,sin(tau*i/3)*.30,.022),(cos(tau*i/3)*.325,.54,sin(tau*i/3)*.325,.028),(cos(tau*i/3)*.30,1.05,sin(tau*i/3)*.30,.022)],8) for i in range(3)]; m.add('root',b,EDGE,kind='metal')
 @piece
 def Trunk(m):
     s=S(); s.box((0,.62,0),(1.34,1.1,1.34)); s.box((0,.1,0),(1.44,.12,1.44)); s.box((0,1.16,0),(1.42,.1,1.42)); stone(m,s,7,.025,.04); [mark(m,p,.34,r,0,.5) for p,r in(((0,.62,.685),(pi/2,0,0)),((0,.62,-.685),(-pi/2,0,0)),((.685,.62,0),(pi/2,pi/2,0)),((-.685,.62,0),(pi/2,-pi/2,0)))]; b=S(); [b.box((x*.66,.62,z*.66),(.1,1.0,.1)) for x in(-1,1) for z in(-1,1)]; m.add('root',b,brass(),bevel=.015,kind='metal')
@@ -378,11 +418,16 @@ def Hue3(m):
     for j in range(5): z=-1.15+.56*j; s.tube([(-1.35+.5*(j%3)+1.4*u,.012,z+.10*sin(u*5+j),.018*sin(pi*(u*.96+.02))+.002) for u in[k/10 for k in range(11)]],5)
     m.add('root',s,'f4ecff',glow=.75,ao=0)
 
+# What a blow leaves of them, and in how many pieces.
+BREAK=dict(Crate=9,Urn0=9,Urn1=8,Urn2=9)
 if __name__=='__main__':
+    from broken import shatter
     reset(); objs=[]; only=[a for a in sys.argv[1:] if a in[f.__name__ for f in made]]
     for fn in made:
         if only and fn.__name__ not in only: continue
-        m=Model(fn.__name__); fn(m); m.bake(16,.55); m.join(); o=[c for c in bpy.data.objects if c.parent==m.root and c.type=='MESH'][0]
+        m=Model(fn.__name__); fn(m); m.bake(16,.55); m.join()
+        if fn.__name__ in BREAK: shatter(m,os.path.join(OUT,'broken/%s.glb'%fn.__name__.lower()),into=BREAK[fn.__name__],hollow=fn.__name__.startswith('Urn'))
+        o=[c for c in bpy.data.objects if c.parent==m.root and c.type=='MESH'][0]
         o.parent=None; bpy.data.objects.remove(m.root); o.name=fn.__name__; o.data.name='prop_'+o.name; objs.append(o)
     print('props',{o.name:sum(len(p.vertices)-2 for p in o.data.polygons) for o in objs})
     if not only: export(os.path.join(OUT,'props.glb'),objs)

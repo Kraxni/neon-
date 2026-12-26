@@ -154,10 +154,13 @@ func sheet(h,mid,title,text,hand,age,large=true):
 	h.draw_set_transform(Vector2.ZERO)
 
 # One line in the margin, for as long as it takes to read.
+var perch = 580.0
 func margin(h):
 	if saga.margin_time<=0 or saga.margin=="": return
 	var fade = minf(1,minf(saga.margin_time*1.6,1.0))
-	var y = 596.0
+	# Above the name of the element, and above whatever else is being said.
+	perch = lerpf(perch,512.0 if game.message_time>0 or saga.letter_time>0 and not saga.arena else 580.0,.2)
+	var y = perch
 	if is_instance_valid(saga.boss): y = 212.0
 	h.words(saga.margin,Vector2(640,y),25,Color(h.PAPER,fade),true,ITALIC,7,1080)
 
@@ -180,6 +183,15 @@ func envelope(h,p,k,c):
 	h.line(p+Vector2(-13,-9)*k,p+Vector2(0,2)*k,h.NIGHT,1.5*k)
 	h.line(p+Vector2(0,2)*k,p+Vector2(13,-9)*k,h.NIGHT,1.5*k)
 
+func jar(h,p,k,c):
+	var body = [[-5,-10],[-4,-6],[-9,-1],[-9,5],[-5,11],[5,11],[9,5],[9,-1],[4,-6],[5,-10]]
+	h.poly(p,body,h.NIGHT,k*1.18)
+	h.poly(p,body,c,k)
+	# Mended, like all of them.
+	h.line(p+Vector2(-2,-7)*k,p+Vector2(2,-1)*k,h.NIGHT,1.3*k)
+	h.line(p+Vector2(2,-1)*k,p+Vector2(-3,5)*k,h.NIGHT,1.3*k)
+	h.line(p+Vector2(2,-1)*k,p+Vector2(7,3)*k,h.NIGHT,1.1*k)
+
 func slate(h,p,k,c):
 	h.poly(p,[[-8,11],[-9,-8],[-5,-13],[4,-12],[9,-6],[8,11]],h.NIGHT,k*1.16)
 	h.poly(p,[[-8,11],[-9,-8],[-5,-13],[4,-12],[9,-6],[8,11]],c,k)
@@ -188,14 +200,15 @@ func slate(h,p,k,c):
 # --- What has been found ------------------------------------------------------
 
 const ROWS = 8
-const COLUMNS = 7
+const COLUMNS = 8
 const KEYS = ["ash","tide","root","gale","dark","flat","last","hall"]
 
-# Four envelopes and three stones to an hour. The landing has the stones, and one
+# Four envelopes, three stones and the label off a jar to an hour. The landing has the stones, and one
 # envelope that is not there until all the others are.
 func holds(slot):
 	var row = slot/COLUMNS
 	var i = slot%COLUMNS
+	if i==7: return {"jar":row,"have":"jar%d"%row in saga.bonds} if row<7 else null
 	if i>3:
 		var id = KEYS[row]+str(i-3)
 		return {"stone":id,"have":"stone:"+id in saga.bonds}
@@ -235,7 +248,7 @@ func steer(slot,across,down):
 func letters(h):
 	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("0a0a11ea"))
 	h.words("What you have found",Vector2(64,78),42,h.PAPER,false,h.display,0,560)
-	h.words("%d / 28 letters     %d / 24 stones"%[bits(saga.letters),saga.bonds.filter(func(q): return str(q).begins_with("stone:")).size()],Vector2(66,106),17,h.DIM,false)
+	h.words("%d / 28 letters     %d / 24 stones     %d / 7 labels"%[bits(saga.letters),saga.bonds.filter(func(q): return str(q).begins_with("stone:")).size(),saga.bonds.filter(func(q): return str(q).begins_with("jar")).size()],Vector2(66,106),17,h.DIM,false)
 	for row in ROWS:
 		var y = 160+row*58
 		var known = row==7 or row<=saga.done
@@ -243,7 +256,7 @@ func letters(h):
 		for i in COLUMNS:
 			var slot = row*COLUMNS+i
 			var q = holds(slot)
-			var p = Vector2(322+46*i+(26 if i>3 else 0),y)
+			var p = Vector2(316+44*i+(22 if i>3 else 0)+(22 if i>6 else 0),y)
 			# Every place keeps its number, empty ones too.
 			h.hitboxes.append(Rect2(p-Vector2(22,26),Vector2(44,52)) if q else Rect2(-99,-99,1,1))
 			if q==null: continue
@@ -253,13 +266,18 @@ func letters(h):
 				h.diamond(p,4,Color(h.DIM,.42))
 				continue
 			var tint = h.GLOW if bright else Color("b9ad94")
-			if q.has("stone"): slate(h,p,1.05,Color("a7a3ab") if not bright else h.GLOW)
+			if q.has("jar"): jar(h,p,1.0,tint)
+			elif q.has("stone"): slate(h,p,1.05,Color("a7a3ab") if not bright else h.GLOW)
 			else: envelope(h,p,1.0,tint)
 	h.choice(Vector2(230,664),330,40,"Put them away",game.slot>=ROWS*COLUMNS,24)
 	var q = holds(game.slot) if game.slot<ROWS*COLUMNS else null
 	var mid = Vector2(972,360)
 	if q and q.have:
-		if q.has("stone"): carving(h,mid,"",Text.STONES[q.stone],9.0,560,false)
+		if q.has("jar"):
+			jar(h,mid-Vector2(0,96),4.4,Color("b9ad94"))
+			var lines = fold(h.say(Text.JARS[q.jar]),h.display,27,430)
+			for k in lines.size(): h.words(lines[k],mid+Vector2(0,36+34*k),27,h.PAPER,true,h.display,0,560)
+		elif q.has("stone"): carving(h,mid,"",Text.STONES[q.stone],9.0,560,false)
 		else:
 			var item = saga.letter(q.letter)
 			sheet(h,mid,item[0],item[1],item[2],9.0,false)

@@ -14,7 +14,7 @@ const LIE = 2.1
 const LINGER = 4.2
 const SINK = .7
 # How bright the breaks are when they are new.
-const HOT = 7.0
+const HOT = 4.6
 const FLOOR = 1<<19
 # Directions a piece is felt from to find a simple shape for it.
 const FEELERS = 26
@@ -110,11 +110,12 @@ func fall_apart(shape,joints,size,push,where,opts={}):
 		skin.material_override = Cast.skin()
 		skin.lod_bias = 2.0
 		skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part.size*scale_>.45 and not game.low else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if opts.has("wash"): skin.set_instance_shader_parameter("wash",opts.wash)
 		skin.set_instance_shader_parameter("flash",.85)
 		skin.set_instance_shader_parameter("ember",HOT)
 		body.add_child(skin)
 		add_child(body)
-		body.global_transform = Transform3D(basis_.orthonormalized(),from.global_transform*part.at)
+		body.global_transform = Transform3D(basis_.orthonormalized(),from.global_transform*(part.at+opts.get("shift",Vector3.ZERO)))
 		body.reset_physics_interpolation()
 		# Out from the heart, along with the blow, and never straight at the lens.
 		var out = body.global_position-heart

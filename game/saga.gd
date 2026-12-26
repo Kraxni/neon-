@@ -505,6 +505,16 @@ func smashed(tag):
 		if item.kind=="crate" and item.on and item.tag==tag: return
 	earn(tag,"" if tag=="crates" else "")
 
+# A few seconds go free. Now and then there is something in with them, and one
+# jar in every hour has a label.
+func jar_broken(item):
+	if item.count%3==0: pay(1,item.p)
+	if not item.get("label",false) or outing or "jar%d"%level in bonds: return
+	bonds.append("jar%d"%level)
+	note(Script_.JARS[level],8.0)
+	game.sound.cue("story/gift",.8,-12)
+	save()
+
 func light(item):
 	checkpoint = item.id
 	duo.each(func(): for i in 2: game.heal())

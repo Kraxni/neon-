@@ -31,6 +31,17 @@ const CHAPTERS = [
 	{"name":"The Bell","sub":"From here, everything is equally far","par":1680,"power":3}]
 const HALL = {"name":"The Landing","sub":"Seven doors, and nobody at any of them"}
 
+# Labels, in the keeper's hand, on jars that seconds were kept in. One an hour.
+# The last of them is the one that knows what you are.
+const JARS = [
+	"On the label: Eleven minutes. Nobody had asked for them",
+	"On the label: One whole tide, less the part where it turns",
+	"On the label: An afternoon, unopened. Not to be shaken",
+	"On the label: Just after the door slams. Still ringing",
+	"On the label: Empty. It was full when I put the lid on",
+	"On the label: This one is not here. Kindly do not break it",
+	"On the label: The last minute of the day. It has got out again"]
+
 # Carved, and older than the letters. The hour each one stands in is part of
 # its name.
 const STONES = {

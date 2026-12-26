@@ -40,12 +40,30 @@ def splinter(bm,seeds,k,light):
     lit=[f for f in new.faces if f[mark]]
     if lit:
         bmesh.ops.triangulate(new,faces=lit); lit=[f for f in new.faces if f[mark]]
-        lit=[f for f in bmesh.ops.split(new,geom=lit)['geom'] if isinstance(f,bmesh.types.BMFace)]; c=[.42*a+.02 for a in rgb(light)]
+        lit=[f for f in bmesh.ops.split(new,geom=lit)['geom'] if isinstance(f,bmesh.types.BMFace)]; c=[.50*a+.06 for a in rgb(light)]
         for f in lit:
-            for l in f.loops: l.vert[col]=(*c,.16); l[uv].uv=((KINDS.index('gloss')+.5)/8,.5)
+            for l in f.loops: l.vert[col]=(*c,.50); l[uv].uv=((KINDS.index('stone')+.5)/8,.5)
     return new
-def shatter(m,path,small=False,big=False):
-    random.seed(11); jobs=[]; light=m.dials[0]['ac'] if getattr(m,'dials',None) else 'ffe2a0'
+def shard(bm,seeds,k,light,thick=.026):
+    """The same for something hollow: a curved flake as thick as a jar is, dark inside, its edge alight."""
+    new=bm.copy(); col=new.verts.layers.float_color['Color']; uv=new.loops.layers.uv.active; c=[.62*a+.06 for a in rgb(light)]
+    for j,s in enumerate(seeds):
+        if j==k or not new.faces: continue
+        bmesh.ops.bisect_plane(new,geom=new.verts[:]+new.edges[:]+new.faces[:],plane_co=(s+seeds[k])/2,plane_no=(s-seeds[k]).normalized(),clear_outer=True)
+    if not new.faces: return new
+    new.normal_update(); skin=list(new.faces); rim=[e for e in new.edges if e.is_boundary]; under={}
+    for v in {v for f in skin for v in f.verts}: q=new.verts.new(v.co-v.normal*thick); q[col]=[a*.42 for a in v[col][:3]]+[1]; under[v]=q
+    for f in skin:
+        g=new.faces.new([under[v] for v in reversed(f.verts)]); g.smooth=True; u=f.loops[0][uv].uv.copy()
+        for l in g.loops: l[uv].uv=u
+    for e in rim:
+        l=e.link_loops[0]; a,b_=l.vert,l.link_loop_next.vert; q=[new.verts.new(p) for p in(b_.co,a.co,under[a].co,under[b_].co)]
+        for v in q: v[col]=(*c,.50)
+        f=new.faces.new(q); f.smooth=False
+        for l in f.loops: l[uv].uv=((KINDS.index('metal')+.5)/8,.5)
+    new.normal_update(); return new
+def shatter(m,path,small=False,big=False,into=0,hollow=False):
+    random.seed(11); jobs=[]; light=m.dials[0]['ac'] if getattr(m,'dials',None) else ('ffcf7a' if into else 'ffe2a0')
     for pv,(o,w) in m.pivots.items():
         bm=bmesh.new()
         for q in [c for c in o.children if c.type=='MESH']: bm.from_mesh(q.data)
@@ -67,7 +85,12 @@ def shatter(m,path,small=False,big=False):
             jobs.append((pv,part_of(bm,face),seeds)); bmesh.ops.delete(bm,geom=face,context='FACES'); bm.faces.ensure_lookup_table(); bm.faces.index_update()
         if not bm.faces: bm.free(); continue
         P=[v.co for v in bm.verts if v.link_faces]; lo=Vector([min(p[i] for p in P) for i in range(3)]); hi=Vector([max(p[i] for p in P) for i in range(3)]); mid=(lo+hi)/2; size=hi-lo; kin=pv.split('_')[0]
-        if kin in('body','hem','canopy','head','tail'):
+        if into:
+            seeds=[]
+            while len(seeds)<into:
+                q=mid+Vector([size[i]*random.uniform(-.46,.46) for i in range(3)])
+                if all((q-o_).length>size.length*.17*(.97**len(seeds)) for o_ in seeds) or random.random()<.01: seeds.append(q)
+        elif kin in('body','hem','canopy','head','tail'):
             # Upright breaks: a robe opens in panels, never in rounds.
             n={'body':3,'hem':4,'canopy':5,'head':2,'tail':1}[kin]+(1 if big else 0); n=1 if small else n; a=random.uniform(0,tau); r=max(size.x,size.y)*.35
             if size.length<.55: n=1
@@ -75,16 +98,26 @@ def shatter(m,path,small=False,big=False):
         else:
             n=2 if max(size)>(1.5 if big else .95) and not small else 1; way=Vector((0,0,0)); k=max(range(3),key=lambda i:size[i]); way[k]=size[k]*.27; seeds=[mid-way,mid+way] if n>1 else [mid]
         jobs.append((pv,bm,seeds))
+        if hollow:
+            # The wall of the jar is one thing; what is tied round it breaks as solids do.
+            uv=bm.loops.layers.uv.active; bm.faces.ensure_lookup_table(); bm.faces.index_update(); gloss=(KINDS.index('gloss')+.5)/8; wall=[]; lamp=[]; col=bm.verts.layers.float_color['Color']
+            for one in isles(bm):
+                P=[v.co for f in one for v in f.verts]; large=max(max(p[i] for p in P)-min(p[i] for p in P) for i in range(3))
+                if abs(one[0].loops[0][uv].uv.x-gloss)<.02 and large>.4: wall+=one
+                elif sum(v[col][3] for v in one[0].verts)/len(one[0].verts)<.35 and large<.6 and abs(one[0].loops[0][uv].uv.x-gloss)>.02 and abs(one[0].loops[0][uv].uv.x-(KINDS.index('metal')+.5)/8)>.02: lamp+=one
+            shell=part_of(bm,wall); bmesh.ops.delete(bm,geom=list(set(wall+lamp)),context='FACES'); jobs[-1]=(pv,bm,seeds,shell)
     top=bpy.data.objects.new('broken',None); bpy.context.scene.collection.objects.link(top); homes={}; made=[]
-    for pv,bm,seeds in jobs:
+    for pv,bm,seeds,*wall in jobs:
         for k in range(len(seeds)):
             new=splinter(bm,seeds,k,light)
+            if wall:
+                flake=shard(wall[0],seeds,k,light); me=bpy.data.meshes.new('flake'); flake.to_mesh(me); flake.free(); new.from_mesh(me)
             if len(new.faces)<4: new.free(); continue
             P=[v.co for v in new.verts if v.link_faces]; mid=sum((Vector([f(p[i] for p in P) for i in range(3)]) for f in(min,max)),Vector())/2
             bmesh.ops.delete(new,geom=[v for v in new.verts if not v.link_faces],context='VERTS'); bmesh.ops.translate(new,verts=new.verts,vec=-mid); bmesh.ops.triangulate(new,faces=new.faces)
             me=bpy.data.meshes.new('piece'); new.to_mesh(me); new.free(); me.color_attributes.active_color=me.color_attributes['Color']; made.append((pv,k,me,mid))
         bm.free()
-    total=sum(len(me.polygons) for _,_,me,_ in made); room=(2600 if small else (13000 if big else 6500)); share=min(1,room/total); count={}
+    total=sum(len(me.polygons) for _,_,me,_ in made); room=1800 if into else (2600 if small else (13000 if big else 6500)); share=min(1,room/total); count={}
     for pv,k,me,mid in made:
         if pv not in homes: homes[pv]=bpy.data.objects.new(pv+'_',None); bpy.context.scene.collection.objects.link(homes[pv]); homes[pv].parent=top
         o=bpy.data.objects.new('%s__%d'%(pv,count.get(pv,0)),me); count[pv]=count.get(pv,0)+1; bpy.context.scene.collection.objects.link(o); o.parent=homes[pv]; o.location=mid

@@ -24,6 +24,7 @@ func run():
 	corners()
 	figures()
 	endings()
+	jars()
 	saved()
 	finish()
 
@@ -66,6 +67,44 @@ func long(hud,q):
 	var px = (29 if big else 25) if q[2]=="A" else (33 if big else 29)
 	var rows = hud.fold(g.hud.say(q[1]),hud.HANDS[q[2]],px,588).size()
 	return rows*px*(1.72 if q[2]=="A" else 1.42)*.5+84
+
+# Seconds, in jars. Out of the way, easily broken, and one of them labelled.
+func jars():
+	check(Words.JARS.size()==7,"one label an hour")
+	Tongue.choose("fr")
+	for q in Words.JARS: check(Tongue.of(q)!=q,"a label in French too")
+	Tongue.choose("en")
+	s.done = 7
+	s.bonds = s.bonds.filter(func(q): return not str(q).begins_with("jar"))
+	for hour in 7:
+		s.enter(hour)
+		var w = s.world
+		check(w.jars.size()>=18 and w.jars.size()<=90,"hour %d keeps jars (%d)"%[hour,w.jars.size()])
+		var astray = w.jars.filter(func(q): return w.footing(q.foot,q.foot.y+.1)==null)
+		check(astray.is_empty(),"and all of them stand on something")
+		var close = w.jars.filter(func(q): return w.props.any(func(o): return o.kind in ["letter","stone","lantern","self","finish"] and Map.flat(o.p-q.p).length()<1.4 and absf(o.p.y-q.p.y)<3))
+		check(close.is_empty(),"and none hides anything else")
+		var named = w.jars.filter(func(q): return q.get("label",false))
+		check(named.size()==1,"one has a label")
+		if named.is_empty(): continue
+		var before = w.jars.size()
+		check(not s.page.holds(hour*s.page.COLUMNS+7).have,"nobody has read it yet")
+		s.arena = null
+		s.place_hero(named[0].foot+Vector3(0,0,.9))
+		w.struck(named[0].p,.4,0,Vector3.FORWARD)
+		check(w.jars.size()<before and not named[0].on,"a blow breaks it")
+		check(s.page.holds(hour*s.page.COLUMNS+7).have and s.margin==Words.JARS[hour],"and the label is kept")
+		check(g.flair.wreck.pieces.size()>=5,"in pieces")
+		var other = w.jars[0]
+		s.place_hero(other.foot+Vector3(.5,0,0))
+		check(Map.flat(w.walls(other.foot+Vector3(.1,0,0),other.foot.y)-other.foot).length()>.4,"nobody walks through a jar")
+		g.dash = .2
+		w.jar_clock = 0
+		w.mind_the_jars(.1)
+		check(not other.on,"but a dodge goes straight through")
+		g.dash = 0
+	s.enter(0)
+	check(s.world.jars.all(func(q): return not q.get("label",false)),"a label is found once")
 
 # Where they are. Stones stand by the way, envelopes lie off it.
 func places():
@@ -121,10 +160,10 @@ func kept():
 	g.slot = n
 	press(KEY_ENTER)
 	check(g.mode=="letters","and it opens")
-	check(g.menu_items().size()==57,"fifty-six places")
+	check(g.menu_items().size()==65,"sixty-four places")
 	for code in [KEY_RIGHT,KEY_DOWN,KEY_LEFT,KEY_UP]: for i in 30:
 		press(code)
-		check(g.slot==56 or s.page.holds(g.slot)!=null,"no dead places")
+		check(g.slot==s.page.ROWS*s.page.COLUMNS or s.page.holds(g.slot)!=null,"no dead places")
 	press(KEY_ESCAPE)
 	press(KEY_ESCAPE)
 	check(g.mode=="play","and out again")
@@ -139,7 +178,7 @@ func kept():
 	s.use(last[0])
 	check(g.mode=="read" and not "last_letter" in s.bonds,"it is opened")
 	s.shut_page()
-	check("last_letter" in s.bonds and s.page.holds(49).have,"and kept")
+	check("last_letter" in s.bonds and s.page.holds(7*s.page.COLUMNS).have,"and kept")
 
 # Four things done for no reason, and what has become of them.
 const PAIRS = [[0,0,4],[1,1,5],[2,2,6],[3,3,0]]
