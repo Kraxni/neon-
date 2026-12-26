@@ -473,7 +473,7 @@ func finish(x,y,z):
 # Where the stairs end: a rope that is not tied to a bell, and a door.
 func rope(x,y,z):
 	var p = O+Vector3(x,y,z)
-	put("Rope",p)
+	cord = own(func(): put("Rope",p))
 	kit.add("line",p+Vector3.UP*.05,Vector3(2.4,3,2.4),look.glow,1)
 	var node = kit.node(self,p+Vector3.UP*1.4)
 	game.effects.halo(node,Vector3.ZERO,3.4,look.glow)
@@ -483,7 +483,8 @@ func way(x,y,z):
 	var p = O+Vector3(x,y,z)
 	put("Door",p,Vector3.ONE*1.1)
 	put("DoorDye",p+Vector3(-.88,0,.02)*1.1+Basis(Vector3.UP,-1.2)*Vector3(.88,0,0)*1.1,Vector3.ONE*1.1,"3a2a34",-1.2)
-	kit.add("box",p+Vector3(0,1.6,-.07),Vector3(1.9,3.0,.03),"f4e4c8",1)
+	threshold = kit.part(self,"box",p+Vector3(0,1.6,-.07),Vector3.ONE,"f4e4c8",1)
+	threshold.scale = Vector3(1.9,3.0,.03)
 	block(p+Vector3(0,0,-.5),3.0,3.6,.6,"")
 	prop("way",p+Vector3(0,0,1.0))
 
@@ -499,10 +500,9 @@ func gather(x,y,z):
 		one.want = .08
 		prop("gathered",one.position,{"node":one})
 
-# What all of it hangs from.
+# What all of it hung from. There is nothing in it now: look through.
 func belfry(x,y,z):
 	var p = O+Vector3(x,y,z)
-	put("BellDye",p+Vector3(0,12.4,0),Vector3(9.5,9.5,9.5),"6e4f36")
 	for s in [-1,1]:
 		kit.beam("stone",p+Vector3(9.4*s,-3,-2.0),p+Vector3(6.4*s,19.5,0),1.5,look.rock)
 		kit.beam("stone",p+Vector3(6.4*s,19.5,0),p+Vector3(0,21.2,0),1.3,look.rock)
@@ -686,6 +686,8 @@ func decorate(plat):
 		kit.add(land+"Decor%d"%pick,q,Vector3.ONE*rnd(.95,1.15),"ffffff",40,Vector3(0,atan2(-d.x,-d.z)+rnd(-.3,.3),0))
 
 var knell
+var cord
+var threshold
 var deepest = -60.0
 
 # How much of the hour is behind the hero, by distance alone.

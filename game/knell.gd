@@ -22,6 +22,7 @@ var paint
 var held = 0.0
 var near = 0.0
 var clock = 0.0
+var swing = 0.0
 
 func setup(world):
 	saga = world.saga
@@ -51,12 +52,24 @@ func setup(world):
 # Which way it lies from wherever the lens is.
 func bearing(): return Vector3(sin(card.turn),0,-cos(card.turn))
 
+# From the top of the last stairs it stands in the empty frame, all of it.
+func summit(): return smoothstep(.80,.97,near) if level==6 else 0.0
+
+func lip(): return lerpf(card.lip,3.0,summit())-1.5*near*(1-summit())
+
+func heart(): return bearing()*FAR+Vector3.UP*(lip()+card.size*.75)
+
+func fade(k): paint.set_shader_parameter("seen",k)
+
 func place():
 	# Nobody gets to it. It only looks as though somebody might.
-	var size = card.size*(1.0+.22*near)
-	position = bearing()*FAR+Vector3.UP*(card.lip-1.5*near)
-	var sway = Vector3(.012*sin(clock*.23),0,.030*sin(clock*.17))
-	basis = Basis.from_euler(card.lean+sway)*Basis.from_scale(Vector3.ONE*size)
+	var up = summit()
+	var size = card.size*(1.0+.22*near)*lerpf(1.0,.94,up)
+	var sway = Vector3(.012*sin(clock*.23),0,.030*sin(clock*.17)+swing)
+	basis = Basis.from_euler(card.lean*(1-up)+sway)*Basis.from_scale(Vector3.ONE*size)
+	# It swings from the beam, not from the middle.
+	var beam = Vector3.UP*2.13*size
+	position = bearing()*FAR+Vector3.UP*lip()+beam-Basis.from_euler(Vector3(0,0,swing))*beam
 
 func tick(dt):
 	clock += dt
@@ -69,7 +82,7 @@ func regard(dt):
 	var tag = "bell%d"%level
 	if tag in saga.bonds: return
 	var lens = game.camera
-	var at = (bearing()*FAR+Vector3.UP*(card.lip+card.size*.75)).normalized()
+	var at = heart().normalized()
 	var on = saga.arena==null and saga.margin_time<=0 and game.message_time<=0 and lens.sitter==null and (-lens.global_basis.z).dot(at)>.93
 	held = held+dt if on else maxf(0,held-dt*2)
 	if held<LONG: return

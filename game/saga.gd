@@ -66,6 +66,7 @@ var returned = []
 var endings = []
 # The very last page is open.
 var finale = false
+var curfew = null
 # Best runs by hour, wagers won, the champions' round, and the coat on the hook.
 var trials = {}
 var dares = []
@@ -257,6 +258,7 @@ func neutral():
 func enter(index,resume=false):
 	reading = null
 	finale = false
+	lights_up()
 	margin_time = 0
 	letter_time = 0
 	held = 0
@@ -899,6 +901,7 @@ func open_page(title,rows,look,then=Callable()):
 func written(): return .5+.62*reading.rows.size()
 
 func turn_page():
+	if curfew and not curfew.over: return curfew.skip()
 	if reading==null: return
 	if reading.age<written():
 		reading.age = written()
@@ -931,6 +934,11 @@ func read_stone(id):
 	open_page("",Script_.STONES[id],"stone")
 
 func read_tick(dt):
+	if curfew:
+		curfew.tick(dt)
+		if reading: reading.age += dt
+		world.tick(dt)
+		return
 	reading.age += dt
 	see_out(dt)
 	duo.listen(dt)
@@ -946,8 +954,22 @@ func finish_story(kind):
 	chosen = kind
 	save()
 	finale = true
-	var last = Script_.ENDINGS[kind]
-	open_page(last[0],last[1],"stone",complete)
+	company.dismiss()
+	game.battle.cancel_charge()
+	game.blade.reset()
+	game.speed = Vector3.ZERO
+	game.mode = "read"
+	curfew = preload("res://game/curfew.gd").new()
+	add_child(curfew)
+	curfew.setup(self,kind,func():
+		var last = Script_.ENDINGS[kind]
+		open_page(last[0],last[1],"stone",complete))
+
+func lights_up():
+	if curfew==null: return
+	curfew.restore()
+	curfew.queue_free()
+	curfew = null
 
 func tick_lamp(dt):
 	if is_equal_approx(lamp,lamp_goal): return

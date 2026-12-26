@@ -58,17 +58,21 @@ def Quill(m):
 @piece
 def Brolly(m):
     """What is left of a banner, holding on to the wind. Grip at the origin."""
-    s=S(); n=14; k=6; rows=[]
+    s=S(); n=34; k=14; rows=[]
     for i in range(k+1):
-        t=i/k; rows.append([((j/n-.5)*2.6*(1-.12*t),2.55-1.0*((j/n-.5)*2)**2+.10*sin(j*1.9+i)-.05*t,(t-.42)*1.7+(.16*((j*7)%5)/4 if i==k else 0)) for j in range(n+1)])
-    s.sheet(rows); s.sheet([[(p[0],p[1]-.03,p[2]) for p in r[::-1]] for r in rows]); m.add('root',s,lambda p,n: mix('5a6184','d0d6ea',clamp(.45+.4*nz((p.x,p.y,p.z),1.4)+.25*n.y)),kind='cloth'); r=S()
+        t=i/k; rows.append([((j/n-.5)*2.6*(1-.12*t),2.55-1.0*((j/n-.5)*2)**2+.10*sin(j*.78+i*.42)-.05*t,(t-.42)*1.7+(.20*nz((j*.9,0,0),1.0,3)+.10*((j*7)%5)/4 if i==k else 0)) for j in range(n+1)])
+    s.sheet(rows); s.sheet([[(p[0]*.985,p[1]-.05,p[2]) for p in r[::-1]] for r in rows]); m.add('root',s,lambda p,n: mix('5a6184','d0d6ea',clamp(.45+.4*nz((p.x,p.y,p.z),1.4)+.25*n.y)),kind='cloth'); r=S()
     for x in(-1,1): [r.tube([(x*.16,.0,0,.022),(x*(.6+.3*q),1.4,z*.5,.016),(x*(1.0+.2*q),1.75-.15*q,z,.014)],5) for q,z in((0,-.5),(1,.4))]
     m.add('root',r,'a8906c',kind='cloth'); b=S(); b.tube([(-.42,0,0,.04),(.42,0,0,.04)],7); m.add('root',b,brass(),kind='metal')
 @piece
 def Thunder(m):
     rr=random.Random(9); s=S()
-    for i in range(15): a=tau*i/15; s.ball((cos(a)*1.05,.05+.3*sin(i*2.1),sin(a)*.7),rr.uniform(.6,1.1),seg=14)
-    s.ball((0,.25,0),(2.0,1.2,1.4)); m.add('root',s,lambda p,n: mix('191b2e','6d7698',clamp(.35+.6*n.y+.3*nz((p.x,p.y,p.z),1.6))),fuse=.07,smooth=4,tris=2600); g=S(); q=(.1,-.3,.1)
+    # Drawn out by the wind into shelves; the top of it leans the way it is going.
+    for k in range(5):
+        y=-.10+.23*k; w=(1.0,1.35,1.18,.85,.50)[k]; off=.20*k
+        for i in range(9+2*(k==1)):
+            a=tau*i/9+k*.7+rr.random()*.5; q=.45+.55*rr.random(); s.ball((off-.2+cos(a)*w*q,y+rr.uniform(-.05,.05),sin(a)*w*.62*q),(rr.uniform(.75,1.25),rr.uniform(.20,.34),rr.uniform(.45,.75)),(0,rr.uniform(-.5,.5),rr.uniform(-.10,.16)),seg=16)
+    m.add('root',s,lambda p,n: mix('141628','7c86a8',clamp(.30+.55*n.y+.55*(p.y-.1)+.45*nz((p.x*.8,p.y*3.2,p.z*.8),1.8))),fuse=.045,smooth=2,tris=5200); g=S(); q=(.1,-.3,.1)
     for x,z in((-.4,.1),(.3,-.1)):
         pts=[(x,-.2,z,.05)]
         for i in range(5): x+=rr.uniform(-.22,.22); z+=rr.uniform(-.1,.1); pts.append((x,-.42-.22*i,z,.045*(1-i/5.5)))

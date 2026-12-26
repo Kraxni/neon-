@@ -77,6 +77,10 @@ func fold(text,font,px,width):
 
 func reading(h):
 	var r = saga.reading
+	if saga.curfew:
+		var bar = 64.0*smoothstep(0,.9,saga.curfew.age)
+		for y in [0.0,720.0-bar]: h.draw_rect(Rect2(-600,y,2480,bar),Color.BLACK)
+	if r==null: return
 	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color(.02,.02,.035,.84*smoothstep(0,.35,r.age)))
 	if r.look=="stone": carving(h,h.MID-Vector2(0,14),r.title,r.rows,r.age,960)
 	else: sheet(h,h.MID-Vector2(0,16),r.title,r.rows[0],r.look,r.age)

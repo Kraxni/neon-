@@ -385,8 +385,11 @@ def gallows(m,w,h,t=.16,seed=1):
     for x in(-w/2,w/2): s.box((x,h/2,0),(t,h,t)); s.box((x,.09,0),(t*2.4,.18,t*3.4)); s.box((x*.78,h-.26*h/2,0),(t*.6,h*.32,t*.6),(0,0,.8*(1 if x<0 else -1)))
     s.box((0,h,0),(w+t*3.4,t*1.2,t*1.3)); m.add('root',rough(s,seed,.02),lambda p,n:mix(mix(L['rock2'],L['trim'],.55),L['path2'],clamp(.25+.5*nz((p.x*2,p.y*.6,p.z*2),3,seed)+.25*n.y)),bevel=.02,kind='stone')
 def chainlet(s,a,b,sag=.3,r=.06,n=0):
-    A,B=Vector(a),Vector(b); n=n or max(3,int((B-A).length/(r*2.1))); pts=[A.lerp(B,i/n)-Vector((0,sag*4*(i/n)*(1-i/n),0)) for i in range(n+1)]
-    for i in range(n): d=(pts[i+1]-pts[i]); c=(pts[i]+pts[i+1])/2; e=Vector((0,0,1)).rotation_difference(d).to_euler('YXZ'); s.torus(tuple(c),r*.8,r*.24,(e.x+(pi/2 if i%2 else 0),e.y,e.z+(0 if i%2 else pi/2)),seg=10,sides=5,squash=(1,1))
+    # Long links, each through the last and a quarter turn round from it.
+    A,B=Vector(a),Vector(b); n=n or max(3,round((B-A).length*(1+sag*sag*2)/(r*1.86))); pts=[A.lerp(B,i/n)-Vector((0,sag*4*(i/n)*(1-i/n),0)) for i in range(n+1)]
+    for i in range(n):
+        d=(pts[i+1]-pts[i]).normalized(); c=(pts[i]+pts[i+1])/2; side=d.cross(Vector((0,0,1)) if abs(d.z)<.8 else Vector((1,0,0))).normalized(); up=side if i%2 else d.cross(side).normalized(); w=d.cross(up)
+        M=Matrix((d,up,w)).transposed(); s.torus(tuple(c),r*.74,r*.21,tuple(M.to_euler('YXZ')),seg=16,sides=6,squash=(1.58,1))
 def ring(m,R,t,gap=(.9,1.7),seed=1,at=(0,0,0),rot=(0,0,0),teeth=True,sink=.12,glyph=True):
     """The face of a clock that was once a gate. Part of it is missing."""
     s=Sketch(); n=30; M=Matrix.Translation(at)@turn(rot); mid=R*(1-sink)

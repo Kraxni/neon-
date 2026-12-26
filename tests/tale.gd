@@ -319,12 +319,23 @@ func endings():
 		var hands = s.world.props.filter(func(p): return p.kind=="gathered").size()
 		check(hands==(4 if q[1]==15 else 0),"%d hands on the rope"%hands)
 		s.use(item)
+		check(g.mode=="read" and s.finale and s.reading==null and s.curfew!=null,"something happens before anything is said")
+		var long = 0
+		if q[1]!=0:
+			while s.reading==null and long<900:
+				g._physics_process(1/60.0)
+				long += 1
+		else:
+			for i in 50: g._physics_process(1/60.0)
+			press(KEY_ENTER)
+		check(long<700,"and it is over in %.1f seconds"%(long/60.0))
+		for i in 30: g._physics_process(1/60.0)
 		check(g.mode=="read" and s.finale and s.reading.title==Words.ENDINGS[q[2]][0],"%s with %d is %s"%q)
 		press(KEY_ENTER)
 		press(KEY_ENTER)
 		check(g.mode=="tally" and s.endings==[q[2]] and s.done==7,"then the day is over")
 		s.to_hub()
-		check(not s.finale and g.mode=="play","and the landing is quiet")
+		check(not s.finale and g.mode=="play" and s.curfew==null and g.spirit.visible,"and the landing is quiet")
 
 func saved():
 	older()

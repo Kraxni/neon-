@@ -9,6 +9,9 @@ uniform vec3 lamp_dir = vec3(.30,.34,-1.0);
 uniform float lamp_size = .085;
 uniform float night = 0.0;
 uniform vec3 horizon : source_color = vec3(.99,.85,.77);
+// Four rings going out from where the bell is, one for each corner.
+uniform float toll = -1.0;
+uniform vec3 toll_dir = vec3(0.0,.3,-1.0);
 uniform vec3 zenith : source_color = vec3(.11,.32,.75);
 
 float hash(vec2 p) {
@@ -73,6 +76,18 @@ vec3 weather(vec3 d) {
 		vec3 sea = mix(bed,top,smoothstep(.42,.72,n)*.80);
 		col = mix(mix(horizon,light,.22),sea,smoothstep(.0,.30,down));
 		col = mix(col,mix(deep,zenith,.6),smoothstep(.35,1.0,down)*.62);
+	}
+	if (toll>.0 && toll<9.0) {
+		float a = acos(clamp(dot(d,toll_dir),-1.0,1.0));
+		vec3 tint[4] = vec3[](vec3(1.0,.42,.16),vec3(.30,.78,1.0),vec3(.52,.86,.24),vec3(.74,.68,1.0));
+		for (int k=0;k<4;k++) {
+			float t = toll-.42*float(k);
+			if (t<=.0) { continue; }
+			float r = t*.80; float e = a-r; float w = .012+.030*r;
+			float ring = exp(-e*e/(w*w))+.40*exp((a-r)*5.5)*step(a,r);
+			col = mix(col,tint[k]*1.15,clamp(ring*.72*(1.0-smoothstep(1.6,3.6,t)),0.0,1.0));
+		}
+		col += vec3(1.0,.95,.85)*.8*exp(-a*7.0)*exp(-toll*1.3);
 	}
 	return col;
 }
