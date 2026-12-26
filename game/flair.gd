@@ -228,6 +228,7 @@ func quake(p,el,size=1.0):
 	puff(p,int(7*size),4.6*size,"f4e4d2",.5*size**.5)
 	school(p+Vector3.UP*.3,el,Vector3.UP,2.0*size)
 	flash(p+Vector3.UP*1.3,HOT[el],1.9,.24)
+	if size>=.8: wreck.kick(p,size)
 	match el:
 		0:
 			sheets.blaze(p,.75*size,1.25*size**.7,.46,{"grow":Vector3(2.1,.9,2.1)})

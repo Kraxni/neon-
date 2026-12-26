@@ -24,6 +24,8 @@ var pieces = []
 var stages = []
 var ticked = false
 var clinks = 0.0
+var kicked = 0.0
+var returning = []
 var rng = RandomNumberGenerator.new()
 
 func setup(world):
@@ -96,7 +98,7 @@ func fall_apart(shape,joints,size,push,where,opts={}):
 		stuff.friction = .85
 		body.physics_material_override = stuff
 		var basis_ = from.global_basis
-		var scale_ = basis_.get_scale().x
+		var scale_ = basis_.get_scale().x*opts.get("scale",1.0)
 		var bulk = CollisionShape3D.new()
 		var shape_ = ConvexPolygonShape3D.new()
 		var points = PackedVector3Array()
@@ -111,11 +113,16 @@ func fall_apart(shape,joints,size,push,where,opts={}):
 		skin.lod_bias = 2.0
 		skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part.size*scale_>.45 and not game.low else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if opts.has("wash"): skin.set_instance_shader_parameter("wash",opts.wash)
-		skin.set_instance_shader_parameter("flash",.85)
-		skin.set_instance_shader_parameter("ember",HOT)
+		var hot = 0.0 if opts.has("dark") else opts.get("glow",1.0)
+		skin.set_instance_shader_parameter("flash",.85*hot)
+		skin.set_instance_shader_parameter("ember",HOT*hot)
 		body.add_child(skin)
 		add_child(body)
-		body.global_transform = Transform3D(basis_.orthonormalized(),from.global_transform*(part.at+opts.get("shift",Vector3.ZERO)))
+		if opts.has("around"):
+			var a = TAU*(i+rng.randf())/most
+			body.global_transform = Transform3D(Basis.from_euler(Vector3(rng.randf_range(-3,3),a,0)),opts.around+Vector3(cos(a)*opts.spread,.12,sin(a)*opts.spread)*Vector3(rng.randf_range(.5,1),1,rng.randf_range(.5,1)))
+			heart = opts.around
+		else: body.global_transform = Transform3D(basis_.orthonormalized(),from.global_transform*(part.at*opts.get("scale",1.0)+opts.get("shift",Vector3.ZERO)))
 		body.reset_physics_interpolation()
 		# Out from the heart, along with the blow, and never straight at the lens.
 		var out = body.global_position-heart
@@ -123,13 +130,40 @@ func fall_apart(shape,joints,size,push,where,opts={}):
 		out = out.normalized() if out.length()>.05 else Vector3(rng.randf_range(-1,1),.4,rng.randf_range(-1,1)).normalized()
 		var light = clampf(1.25-part.size*scale_*.30,.45,1.25)
 		var kick = opts.get("force",1.0)
-		var speed = (out*rng.randf_range(1.6,3.4)+push*rng.randf_range(.55,1.0)+Vector3.UP*rng.randf_range(1.8,4.4))*light*kick
+		var speed = (out*rng.randf_range(1.6,3.4)+push*rng.randf_range(.55,1.0)+Vector3.UP*(rng.randf_range(1.8,4.4)+opts.get("up",0.0)))*light*kick
 		var near = speed.dot(lens)
 		if near>0: speed -= lens*near*.85
 		body.linear_velocity = speed
 		body.angular_velocity = Vector3(rng.randf_range(-1,1),rng.randf_range(-1,1),rng.randf_range(-1,1))*7.0*light+Vector3.UP.cross(push)*.6*light
-		pieces.append({"body":body,"skin":skin,"scale":scale_,"age":0.0,"life":life+rng.randf_range(-.25,.35),"last":body.linear_velocity.y,"size":part.size*scale_,"stage":ground,"knocks":0})
+		pieces.append({"body":body,"skin":skin,"scale":scale_,"age":0.0,"life":life+rng.randf_range(-.25,.35),"last":body.linear_velocity.y,"size":part.size*scale_,"stage":ground,"knocks":0 if hot else 1,"hot":hot})
 	return true
+
+# The other way round. What fell comes back up and finds where it was: here a
+# broken step is only a step that has not been put back yet.
+func gather(shape,node,size,wash,over):
+	var parts = cut(shape)
+	if parts==null or game.low: return
+	for part in parts:
+		var skin = MeshInstance3D.new()
+		skin.mesh = part.mesh
+		skin.material_override = Cast.skin()
+		skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		skin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		skin.set_instance_shader_parameter("wash",wash)
+		add_child(skin)
+		var home = Transform3D(node.global_basis.orthonormalized().scaled(Vector3.ONE*size),node.global_transform*(part.at*size))
+		var far = home.origin+Vector3(rng.randf_range(-1.6,1.6),rng.randf_range(-5.5,-2.5),rng.randf_range(-1.6,1.6))
+		var from = Transform3D((Basis.from_euler(Vector3(rng.randf_range(-3,3),rng.randf_range(-3,3),rng.randf_range(-3,3)))).scaled(Vector3.ONE*size),far)
+		skin.global_transform = from
+		returning.append({"skin":skin,"from":from,"home":home,"age":-rng.randf_range(0,over*.35),"over":over*.65,"stay":over})
+	for r in returning.slice(-parts.size()): r.stay += r.age
+
+# A few stones out of the floor, for a blow that deserves them.
+func kick(p,size=1.0):
+	if game.low or kicked>0 or not game.saga.active: return
+	kicked = .15
+	var spot = {"root":self,"body":self}
+	fall_apart("rubble",spot,1.0,Vector3.ZERO,p,{"life":.75,"force":1.0+.25*size,"scale":clampf(.55+.26*size,.6,1.1),"around":p,"spread":.5+.5*size,"wash":game.saga.world.washed()*1.7,"up":1.1,"dark":true})
 
 # The floor under a fight, as the engine's physics sees it: only the decks close by.
 func stage(where):
@@ -179,18 +213,31 @@ func sweep():
 	while pieces.size()>0: drop(0)
 	for s in stages: s.body.queue_free()
 	stages.clear()
+	for r in returning: r.skin.queue_free()
+	returning.clear()
 
 func tick(dt):
 	ticked = true
 	clinks = maxf(0,clinks-dt)
+	kicked = maxf(0,kicked-dt)
+	for i in range(returning.size()-1,-1,-1):
+		var r = returning[i]
+		r.age += dt
+		var t = clampf(r.age/r.over,0,1)
+		# Slow to leave, quick at the end, the way a fall looks backwards.
+		r.skin.global_transform = r.from.interpolate_with(r.home,t*t*(1.6-.6*t))
+		r.skin.set_instance_shader_parameter("ember",HOT*.22*t*(1-t)*4)
+		if r.age<r.stay+.04: continue
+		r.skin.queue_free()
+		returning.remove_at(i)
 	for i in range(pieces.size()-1,-1,-1):
 		var e = pieces[i]
 		e.age += dt
 		var body = e.body
 		# Light goes out of the breaks first.
-		if e.age<1.4:
-			e.skin.set_instance_shader_parameter("flash",.85*maxf(0,1-e.age/.10))
-			e.skin.set_instance_shader_parameter("ember",HOT*(1-smoothstep(.15,1.35,e.age)))
+		if e.age<1.4 and e.hot>0:
+			e.skin.set_instance_shader_parameter("flash",.85*e.hot*maxf(0,1-e.age/.10))
+			e.skin.set_instance_shader_parameter("ember",HOT*e.hot*(1-smoothstep(.15,1.35,e.age)))
 		var v = body.linear_velocity.y
 		if e.last<-2.6 and v>-.6 and e.knocks<2:
 			e.knocks += 1

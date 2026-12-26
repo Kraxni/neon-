@@ -828,6 +828,7 @@ def _(): m=solo('Far3'); ring(m,2.6,.5,(.5,1.5),12); return m
 
 def build(hour,shots=None):
     global HOUR,L
+    from broken import shatter
     HOUR=hour; L=LOOK[hour]; reset(); made=[]
     n=1+(['hub']+list('0123456')).index(hour)
     jobs=[('IsleS',lambda:isle('IsleS',n,size=4.0)),('IsleF',lambda:isle('IsleF',n+20,size=6.2,far=True)),('IsleM',lambda:isle('IsleM',n+20,size=6.2)),('Ring',lambda:isle('Ring',n+40,True,9.4)),('Slab',lambda:slab('Slab',seed=n)),('SlabMove',lambda:slab('SlabMove','move',n+3)),('SlabCrack',lambda:slab('SlabCrack','crack',n+5))]
@@ -838,6 +839,7 @@ def build(hour,shots=None):
         m=fn(); big=name.startswith('Isle') or name=='Ring'; print(name,flush=True)
         m.bake(20,.5 if big else (.8 if not name.startswith('Far') else 1.6),ground=name.startswith('Decor'))
         m.join(); o=[c for c in bpy.data.objects if c.parent==m.root and c.type=='MESH'][0]
+        if name=='SlabCrack': shatter(m,os.path.join(OUT,'broken/slab_%s.glb'%hour),into=13,light=L['glow'],room=2600)
         w=o.matrix_world.copy(); o.parent=None; o.name=name; o.data.name='land%s_%s'%(hour,name); bpy.data.objects.remove(m.root); made.append((name,o))
     print('land',hour,'triangles',sum(len(p.vertices)-2 for _,o in made for p in o.data.polygons),{n:sum(len(p.vertices)-2 for p in o.data.polygons) for n,o in made})
     if not ONLY: export(os.path.join(OUT,'land_%s.glb'%hour),[o for _,o in made])

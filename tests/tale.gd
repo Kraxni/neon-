@@ -25,6 +25,7 @@ func run():
 	figures()
 	endings()
 	jars()
+	steps()
 	saved()
 	finish()
 
@@ -105,6 +106,40 @@ func jars():
 		g.dash = 0
 	s.enter(0)
 	check(s.world.jars.all(func(q): return not q.get("label",false)),"a label is found once")
+
+# Steps that give way go in pieces, and the pieces come back before the step does.
+func steps():
+	var w = g.flair.wreck
+	for hour in [0,1,3,4,5,6]:
+		s.enter(hour)
+		check(w.cut("slab_%d"%hour).size()>=9,"the steps of hour %d are cut"%hour)
+		var weak = s.world.plats.filter(func(q): return q.crumble)
+		check(not weak.is_empty(),"hour %d has steps that give way"%hour)
+		if weak.is_empty(): continue
+		var step = weak[0]
+		w.sweep()
+		s.place_hero(step.p+Vector3(0,40,0))
+		step.wear = .9
+		for i in 6: s.world.move_plat(step,1/60.0)
+		check(not step.on and not step.node.visible and w.pieces.size()>=9,"it breaks (%d)"%w.pieces.size())
+		for i in 122: s.world.move_plat(step,1/60.0)
+		check(w.returning.size()>=9 and not step.on,"it is put back together")
+		for i in 44:
+			s.world.move_plat(step,1/60.0)
+			w.tick(1/60.0)
+			check(step.node.visible or not w.returning.is_empty(),"and there is never a gap")
+			if step.on: break
+		check(step.on and step.node.visible and step.wear==0 and not step.fell,"whole again")
+		w.tick(.2)
+		check(w.returning.is_empty(),"with nothing left over")
+	w.sweep()
+	w.kicked = 0
+	w.kick(s.world.plats[0].p,1.2)
+	var count = w.pieces.size()
+	check(count>=6,"a heavy blow lifts stones (%d)"%count)
+	w.kick(s.world.plats[0].p,1.2)
+	check(w.pieces.size()==count,"but not twice at once")
+	w.sweep()
 
 # Where they are. Stones stand by the way, envelopes lie off it.
 func places():

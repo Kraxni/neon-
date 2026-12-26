@@ -898,6 +898,33 @@ func guide(shot,dt):
 			shot.direction = shot.direction.lerp(gap.normalized(),1-exp(-dt*16)).normalized()
 			return
 
+func hour_key(): return "hub" if saga.level<0 else str(saga.level)
+
+# A step is laid with one flag, or with several side by side.
+func tiles_of(plat):
+	var w = plat.size.x*2
+	var d = plat.size.y*2
+	var nx = maxi(1,roundi(w/3.6))
+	var nz = maxi(1,roundi(d/3.6))
+	var out = []
+	for i in nx:
+		for j in nz:
+			var spot = Node3D.new()
+			add_child(spot)
+			spot.position = plat.p+Vector3((i+.5)/nx*w-w*.5,0,(j+.5)/nz*d-d*.5)
+			spot.queue_free()
+			out.append([spot,minf(w/nx,d/nz)/3.2])
+	return out
+
+# Given way underfoot: it goes in pieces, with whatever dust was holding it.
+func come_apart(plat):
+	if game.flair==null or not game.flair.wreck.fits("slab_"+hour_key()): return false
+	for q in tiles_of(plat):
+		game.flair.wreck.fall_apart("slab_"+hour_key(),{"root":q[0],"body":q[0]},1.0,Vector3.ZERO,plat.p-Vector3.UP*3.0,{"scale":q[1],"life":2.2,"force":.32,"glow":.22})
+	game.flair.puff(plat.p,7,2.6,"d8ccd0",.55)
+	game.sound.cue_at("crack",plat.p,.75,-7)
+	return true
+
 func move_plat(plat,dt):
 	var before = plat.p
 	if plat.has("trick"):
@@ -936,10 +963,19 @@ func move_plat(plat,dt):
 			plat.wear += dt
 			var fall = maxf(0,plat.wear-.95)
 			plat.on = plat.wear<.95
+			if not plat.on and not plat.get("fell",false):
+				plat.fell = true
+				plat.whole = not come_apart(plat)
+			if plat.wear>3.0 and plat.fell and not plat.get("back",false):
+				plat.back = true
+				for q in tiles_of(plat): game.flair.wreck.gather("slab_"+hour_key(),q[0],q[1],Color.WHITE,.6)
+				game.sound.cue_at("rise",plat.p,.9,-14)
 			plat.node.position = plat.p-Vector3.UP*fall*fall*11+Vector3(sin(clock*55),0,cos(clock*47))*(.035 if plat.on else 0.0)
-			plat.node.visible = plat.wear<2.2
+			plat.node.visible = plat.on or plat.get("whole",true) and plat.wear<2.2
 			if plat.wear>3.6:
 				plat.wear = 0
+				plat.fell = false
+				plat.back = false
 				plat.on = true
 				plat.node.position = plat.p
 				plat.node.visible = true

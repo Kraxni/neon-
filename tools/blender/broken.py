@@ -62,8 +62,8 @@ def shard(bm,seeds,k,light,thick=.026):
         f=new.faces.new(q); f.smooth=False
         for l in f.loops: l[uv].uv=((KINDS.index('metal')+.5)/8,.5)
     new.normal_update(); return new
-def shatter(m,path,small=False,big=False,into=0,hollow=False):
-    random.seed(11); jobs=[]; light=m.dials[0]['ac'] if getattr(m,'dials',None) else ('ffcf7a' if into else 'ffe2a0')
+def shatter(m,path,small=False,big=False,into=0,hollow=False,light=None,room=0):
+    random.seed(11); jobs=[]; light=light or m.dials[0]['ac'] if getattr(m,'dials',None) else light or ('ffcf7a' if into else 'ffe2a0')
     for pv,(o,w) in m.pivots.items():
         bm=bmesh.new()
         for q in [c for c in o.children if c.type=='MESH']: bm.from_mesh(q.data)
@@ -117,7 +117,7 @@ def shatter(m,path,small=False,big=False,into=0,hollow=False):
             bmesh.ops.delete(new,geom=[v for v in new.verts if not v.link_faces],context='VERTS'); bmesh.ops.translate(new,verts=new.verts,vec=-mid); bmesh.ops.triangulate(new,faces=new.faces)
             me=bpy.data.meshes.new('piece'); new.to_mesh(me); new.free(); me.color_attributes.active_color=me.color_attributes['Color']; made.append((pv,k,me,mid))
         bm.free()
-    total=sum(len(me.polygons) for _,_,me,_ in made); room=1800 if into else (2600 if small else (13000 if big else 6500)); share=min(1,room/total); count={}
+    total=sum(len(me.polygons) for _,_,me,_ in made); room=room or 1800 if into else (2600 if small else (13000 if big else 6500)); share=min(1,room/total); count={}
     for pv,k,me,mid in made:
         if pv not in homes: homes[pv]=bpy.data.objects.new(pv+'_',None); bpy.context.scene.collection.objects.link(homes[pv]); homes[pv].parent=top
         o=bpy.data.objects.new('%s__%d'%(pv,count.get(pv,0)),me); count[pv]=count.get(pv,0)+1; bpy.context.scene.collection.objects.link(o); o.parent=homes[pv]; o.location=mid

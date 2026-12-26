@@ -547,6 +547,7 @@ func brute(dt,distance,dir,others):
 				game.flair.wave(position,"ffd9a8",3.6,.6)
 				game.flair.crack(position,"ff7a4a",2.2)
 				game.flair.puff(position,12,6.0,"f2e2d4",.62)
+				game.flair.wreck.kick(position,1.7)
 				game.flair.sparks(position+Vector3.UP*.3,Vector3.UP,10,"ffc58a",9,1.4)
 				game.camera.punch(Vector3.DOWN,.8)
 				game.sound.cue_at("slam",position,.95,-4)

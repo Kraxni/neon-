@@ -222,6 +222,10 @@ def Urn2(m):
     for y in(.03,1.05): d=S(); d.lathe([(0,y-.035),(.31,y-.035),(.34,y),(.31,y+.035),(0,y+.035)],seg=36); m.add('root',d,brass(),kind='metal')
     b=S(); [b.tube([(cos(tau*i/3)*.30,.03,sin(tau*i/3)*.30,.022),(cos(tau*i/3)*.325,.54,sin(tau*i/3)*.325,.028),(cos(tau*i/3)*.30,1.05,sin(tau*i/3)*.30,.022)],8) for i in range(3)]; m.add('root',b,EDGE,kind='metal')
 @piece
+def Rubble(m):
+    """What jumps out of a floor that has been struck."""
+    s=S(); s.box((0,.0,0),(.62,.20,.62)); stone(m,s,9,.05,.03)
+@piece
 def Trunk(m):
     s=S(); s.box((0,.62,0),(1.34,1.1,1.34)); s.box((0,.1,0),(1.44,.12,1.44)); s.box((0,1.16,0),(1.42,.1,1.42)); stone(m,s,7,.025,.04); [mark(m,p,.34,r,0,.5) for p,r in(((0,.62,.685),(pi/2,0,0)),((0,.62,-.685),(-pi/2,0,0)),((.685,.62,0),(pi/2,pi/2,0)),((-.685,.62,0),(pi/2,-pi/2,0)))]; b=S(); [b.box((x*.66,.62,z*.66),(.1,1.0,.1)) for x in(-1,1) for z in(-1,1)]; m.add('root',b,brass(),bevel=.015,kind='metal')
 @piece
@@ -419,7 +423,7 @@ def Hue3(m):
     m.add('root',s,'f4ecff',glow=.75,ao=0)
 
 # What a blow leaves of them, and in how many pieces.
-BREAK=dict(Crate=9,Urn0=9,Urn1=8,Urn2=9)
+BREAK=dict(Crate=9,Rubble=9,Urn0=9,Urn1=8,Urn2=9)
 if __name__=='__main__':
     from broken import shatter
     reset(); objs=[]; only=[a for a in sys.argv[1:] if a in[f.__name__ for f in made]]
