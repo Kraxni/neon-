@@ -38,7 +38,7 @@ var crystals = []
 var runs = []
 var voyages = []
 var loose = null
-# Scales, belts, pages, balloons, starlight and colours: see tricks.gd.
+# Scales, belts, pages, thistledown, starlight and colours: see tricks.gd.
 var tricks = Tricks.new()
 
 # --- Building -------------------------------------------------------------
@@ -107,9 +107,7 @@ func slab(x,y,z,w,d,opts={}):
 		if plat.beat>0:
 			# Decks that only half exist stay glassy.
 			kit.add("box",c-Vector3.UP*.17,Vector3(w,.34,d),tint,7)
-			for sx in [-1,1]:
-				kit.add("box",c+Vector3(sx*(w*.5-.06),.02,0),Vector3(.13,.1,d),GOLD)
-				kit.add("box",c+Vector3(0,.02,sx*(d*.5-.06)),Vector3(w,.1,.13),GOLD)
+			kit.add("PropHalf",c,Vector3(w/3.2,1,d/3.2),"ffffff",40)
 			return
 		var piece = land+("SlabCrack" if plat.crumble else ("SlabMove" if plat.travel!=Vector3.ZERO or plat.orbit!=0 else "Slab"))
 		var nx = maxi(1,roundi(w/3.6))
@@ -667,7 +665,7 @@ func trace(id,x,y,z,rows):
 		for i in rows[j].length():
 			if rows[j][i]=="#": continue
 			var plat = slab(x+(i-(rows[j].length()-1)*.5)*2.2,y,z+(j-(rows.size()-1)*.5)*2.2,2.05,2.05)
-			var lamp = kit.part(self,"box",plat.p+Vector3.UP*.03,Vector3(1.6,.06,1.6),"ffd36b",1)
+			var lamp = kit.part(self,"PropLit",plat.p+Vector3.UP*.02,Vector3.ONE,"ffffff",40)
 			lamp.visible = saga.has(id)
 			item.tiles.append({"plat":plat,"lamp":lamp,"lit":saga.has(id)})
 	return item

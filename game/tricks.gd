@@ -1,13 +1,12 @@
 extends RefCounted
 ## What the floor of each hour can do besides being a floor. One idea an hour:
 ## kitchen scales, moving belts, pages that turn whenever somebody jumps, decks
-## under balloons, glass that holds only while its star burns, and paper that
+## under thistledown, glass that holds only while its star burns, and paper that
 ## carries one school at a time. The last hour uses all of them.
 const Map = preload("res://game/chart.gd")
 const PANS = 1.05
 const LIFT = 1.9
 const FLIP = .16
-const INKS = ["ffa195","b7daf7"]
 var w
 var kit
 var leaf = 0
@@ -38,21 +37,13 @@ func tiles(piece,wide,deep):
 	for i in nx:
 		for j in nz: kit.add(w.land+piece,Vector3((i+.5)/nx*wide-wide*.5,0,(j+.5)/nz*deep-deep*.5),Vector3(wide/nx/3.2,minf(1.0,wide/nx/3.0),deep/nz/3.2),"ffffff",40)
 
-func glass(wide,deep,tint,rim):
-	kit.add("box",Vector3.DOWN*.12,Vector3(wide,.24,deep),tint,7)
-	frame(wide,deep,rim)
-
-func frame(wide,deep,rim,thick=.12):
-	for s in [-1,1]:
-		kit.add("box",Vector3(s*(wide*.5-thick*.5),.02,0),Vector3(thick,.09,deep),rim,40)
-		kit.add("box",Vector3(0,.02,s*(deep*.5-thick*.5)),Vector3(wide,.09,thick),rim,40)
+# One piece from the workshop, drawn for a deck 3.2 wide and stretched to this one.
+func cast(piece,wide,deep,tall=1.0): kit.add("Prop"+piece,Vector3.ZERO,Vector3(wide/3.2,tall,deep/3.2),"ffffff",40)
 
 # --- Six: scales ----------------------------------------------------------
 
 func pan(plat,wide,deep):
-	ride(plat,func():
-		tiles("SlabMove",wide,deep)
-		frame(wide+.16,deep+.16,"e0b46b",.16))
+	ride(plat,func(): cast("Pan",wide,deep))
 	plat.weight = 0.0
 
 # Two pans on one beam: whoever stands on this one lifts the other.
@@ -60,18 +51,16 @@ func couple(a,b):
 	var mid = (a.base+b.base)*.5
 	var side = -1.0 if mid.x-w.O.x>.2 else 1.0
 	var foot = mid+Vector3(side*(maxf(a.size.x,b.size.x)+absf(a.base.x-b.base.x)*.5+.7),0,0)
-	kit.add("disc",foot+Vector3.DOWN*2.2,Vector3(1.3,.3,1.3),"b98255",40)
-	kit.add("box",foot+Vector3.DOWN*.2,Vector3(.2,4.0,.2),"e0b46b",40)
-	kit.add("orb",foot+Vector3.UP*1.95,Vector3.ONE*.5,"ffb1a1",40)
+	kit.add("PropYoke",foot,Vector3.ONE,"ffffff",40)
 	var arm = kit.node(w,foot+Vector3.UP*1.72)
 	var reach = absf(a.base.z-b.base.z)*.5
-	kit.part(arm,"box",Vector3.ZERO,Vector3(.16,.2,reach*2+.3),"e0b46b",40).set_instance_shader_parameter("wash",Color("e0b46b"))
+	kit.part(arm,"PropBeam",Vector3.ZERO,Vector3(1,1,reach/2.5),"ffffff",40)
 	var cords = []
 	for plat in [a,b]:
 		for s in [-1,1]:
 			var cord = kit.part(w,"box",Vector3.ZERO,Vector3(.06,1,.06),"ffffff",40)
-			cord.set_instance_shader_parameter("wash",Color("a87b6a"))
-			cords.append([cord,plat,Vector3(side*(plat.size.x-.1),.05,s*plat.size.y*.7),signf(plat.base.z-mid.z)])
+			cord.set_instance_shader_parameter("wash",Color("6e5638"))
+			cords.append([cord,plat,Vector3(side*plat.size.x*.97,.13,s*plat.size.y*.7),signf(plat.base.z-mid.z)])
 	pairs.append({"a":a,"b":b,"tilt":0.0,"ay":a.base.y,"by":b.base.y,"arm":arm,"reach":reach,"cords":cords})
 
 func weigh(pair,dt):
@@ -90,42 +79,34 @@ func weigh(pair,dt):
 		var top = pair.arm.position+Vector3(0,-lean if is_same(c[1],pair.a) else lean,c[3]*pair.reach)
 		var low = c[1].p+c[2]
 		c[0].position = (top+low)*.5
-		c[0].basis = Basis(Quaternion(Vector3.UP,(top-low).normalized())).scaled_local(Vector3(.06,top.distance_to(low),.06))
+		c[0].basis = Basis(Quaternion(Vector3.UP,(top-low).normalized())).scaled_local(Vector3(.045,top.distance_to(low),.045))
 
 # --- Noon: belts ----------------------------------------------------------
 
 func belt(plat,wide,deep):
-	ride(plat,func():
-		kit.add("box",Vector3.DOWN*.16,Vector3(wide-.2,.32,deep),"5f4e50",40)
-		for s in [-1,1]: kit.add("box",Vector3(s*(wide*.5-.08),.0,0),Vector3(.16,.4,deep+.1),"e2ad6f",40)
-		for s in [-1,1]: kit.add("box",Vector3(0,-.14,s*(deep*.5)),Vector3(wide-.1,.3,.24),"c98358",40))
 	var way = plat.flow.normalized()
 	var along = absf(way.z)>absf(way.x)
 	var span = deep if along else wide
-	var n = maxi(1,int(span/1.2)-1)
+	var broad = wide if along else deep
+	var bed = kit.node(plat.node)
+	bed.rotation.y = atan2(-way.x,-way.z)
+	ride(plat,func():
+		kit.add("box",Vector3.DOWN*.22,Vector3(broad-.3,.24,span-.1),"221d29",40)
+		for s in [-1,1]:
+			kit.add("PropRail",Vector3(s*(broad*.5-.12),0,0),Vector3(1,1,span/3.2),"ffffff",40)
+			kit.add("PropSill",Vector3(0,0,s*(span*.5-.10)),Vector3((broad-.4)/3.0,1,1),"ffffff",40),bed)
 	plat.train = ride(plat,func():
-		for i in n:
-			var at = (i-(n-1)*.5)*1.2
-			for s in [-1,1]:
-				var q = Vector3(s*.3,.02,at+.13) if along else Vector3(at+.13,.02,s*.3)
-				# An arrowhead made of two bars, pointing the way it runs.
-				var yaw = (.72*s if along else PI/2+.72*s)*1.0
-				if along and way.z>0: yaw = -yaw
-				if not along and way.x>0: yaw = PI/2-.72*s
-				kit.add("box",q,Vector3(.8,.05,.2),"ffe6a1",40,Vector3(0,yaw,0)))
+		var n = maxi(1,int(span/1.2)-1)
+		for i in n: kit.add("PropSlat",Vector3(0,0,(i-(n-1)*.5)*1.2),Vector3((broad-.5)/3.02,1,1),"ffffff",40),bed)
 
 func run_belt(plat):
-	plat.train.position = plat.flow.normalized()*(fposmod(w.clock*plat.flow.length()+.6,1.2)-.6)
+	plat.train.position.z = .6-fposmod(w.clock*plat.flow.length()+.6,1.2)
 
 # --- Half past three: pages -----------------------------------------------
 
 func page(plat,wide,deep):
 	plat.hinge = kit.node(plat.node,Vector3(-wide*.5,0,0))
-	var ink = INKS[plat.face]
-	var sheet = ride(plat,func():
-		kit.add("box",Vector3.DOWN*.07,Vector3(wide,.14,deep),"fff3dc",40)
-		frame(wide,deep,ink,.2)
-		for i in 4: kit.add("box",Vector3(-.12*wide*(i%2),.015,(i-1.5)*deep*.17),Vector3(wide*(.56-.12*(i%2)),.02,.07),ink,40),plat.hinge)
+	var sheet = ride(plat,func(): cast("Leaf%d"%plat.face,wide,deep),plat.hinge)
 	sheet.position = Vector3(wide*.5,0,0)
 	plat.turn = 0.0 if plat.face==leaf%2 else 1.0
 	plat.on = plat.turn==0
@@ -144,21 +125,22 @@ func turn_page(plat,dt):
 	plat.on = flat
 	plat.hinge.rotation.z = -1.42*smoothstep(0,1,plat.turn)
 
-# --- Five: balloons -------------------------------------------------------
+# --- Five: thistledown ----------------------------------------------------
 
 func balloon(plat,wide,deep):
 	plat.lift = 0.0
 	ride(plat,func():
-		tiles("SlabMove",wide,deep)
-		for s in [-1,1]:
-			for q in [-1,1]: kit.add("box",Vector3(s*(wide*.5+.12),1.0,q*deep*.32),Vector3(.05,2.1,.05),"f3e9d1",40,Vector3(0,0,-s*.12)))
+		tiles("SlabMove",wide,deep))
 	plat.bags = []
-	for s in [-1,1]:
-		var bag = ride(plat,func():
-			kit.add("orb",Vector3.UP*.75,Vector3(1.5,1.8,1.5),["ffa57b","a4cee1"][int(s>0)],40)
-			kit.add("needle",Vector3.DOWN*.2,Vector3(.35,.5,.35),"ffeb95",40))
-		bag.position = Vector3(s*(wide*.5+.35),2.2,0)
-		plat.bags.append(bag)
+	# Four seeds with their feet in the stone, none of them quite the same height.
+	for i in 4:
+		var s = -1 if i%2==0 else 1
+		var q = -1 if i<2 else 1
+		var tall = [1.12,.92,.84,1.0][i]
+		var seed_ = ride(plat,func(): kit.add("PropThistle",Vector3.ZERO,Vector3.ONE*tall,"ffffff",40,Vector3(0,i*1.3,0)))
+		seed_.position = Vector3(s*(wide*.5+.10),.02,q*deep*.40)
+		seed_.rotation = Vector3(q*.16,0,-s*.20)
+		plat.bags.append(seed_)
 
 func rise(plat,dt):
 	var tall = plat.climb.length()
@@ -167,12 +149,19 @@ func rise(plat,dt):
 	plat.lift = move_toward(plat.lift,1.0 if on else 0.0,dt*(LIFT if on else 1.5)/tall)
 	if on and was==0: w.game.sound.cue_at("wind",plat.p,1.5,-14)
 	plat.p = plat.base+plat.climb*smoothstep(0,1,plat.lift)
-	for i in 2: plat.bags[i].position.y = 2.2+.1*sin(w.clock*2+i*2)
+	# Slack until somebody stands there, then all four pull.
+	var pull = .35+.65*smoothstep(0,.12,plat.lift)
+	for i in plat.bags.size():
+		var s = -1 if i%2==0 else 1
+		var q = -1 if i<2 else 1
+		plat.bags[i].rotation = Vector3(q*.16*pull+.05*sin(w.clock*1.7+i*2),0,-s*.20*pull+.06*sin(w.clock*1.3+i*1.4))
 
 # --- Nearly midnight: starlight -------------------------------------------
 
 func star(plat,wide,deep):
-	ride(plat,func(): glass(wide,deep,"cbc8f7","ffedb9"))
+	ride(plat,func(): cast("Pane",wide,deep))
+	# No two of them are the same piece of sky.
+	plat.node.rotation.y = PI*.5*(int(absf(plat.p.z)*.7)%4) if is_equal_approx(wide,deep) else 0.0
 	plat.on = false
 	plat.glow = 0.0
 
@@ -215,14 +204,10 @@ func twinkle(plat,dt):
 # --- Thirteen: one colour at a time ---------------------------------------
 
 func hue(plat,wide,deep):
-	var tint = Map.COLORS[plat.school]
-	ride(plat,func():
-		frame(wide,deep,tint,.16)
-		for s in [-1,1]:
-			for q in [-1,1]: kit.add("orb",Vector3(s*wide*.5,.05,q*deep*.5),Vector3.ONE*.34,tint,40))
-	plat.fill = ride(plat,func(): kit.add("box",Vector3.DOWN*.1,Vector3(wide-.2,.2,deep-.2),Color(tint).lightened(.3).to_html(false),40))
+	ride(plat,func(): cast("Nook%d"%plat.school,wide,deep))
+	plat.fill = ride(plat,func(): cast("Hue%d"%plat.school,wide,deep))
 	plat.badge = kit.node(plat.node,Vector3(wide*.5-.1,.95,-deep*.5+.1))
-	kit.part(plat.badge,["WpnFire","WpnWater","WpnNature","WpnWind"][plat.school],Vector3.DOWN*.35,Vector3.ONE*.5,"ffffff",kit.CLAY)
+	kit.part(plat.badge,"PropSign%d"%plat.school,Vector3.ZERO,Vector3.ONE,"ffffff",kit.CLAY)
 	plat.on = w.game.element==plat.school or w.saga.duo.wields(plat.school)
 	plat.full = float(plat.on)
 

@@ -238,6 +238,137 @@ def Splash(m):
     """What a spiller throws: a fistful of ink that has not decided on a shape."""
     c=Clay(.16); c.ball((0,0,0),(.40,.36,.40)); c.ball((.16,.13,-.14),(.25,.23,.25)); c.ball((-.18,-.05,-.12),(.23,.22,.24)); c.ball((.03,.05,-.40),(.17,.16,.22)); c.ball((-.04,.10,-.66),(.09,.09,.12))
     m.add('root',c,lambda p,n: mix('0a0c1c','3a4a96',clamp(n.y*.7+.1)**2),kind='gloss',step=.03,tris=700); s=S(); s.ball((.26,.34,-.52),.045,seg=8); s.ball((-.22,.20,-.62),.06,seg=8); s.ball((.08,-.10,-.88),.04,seg=8); m.add('root',s,'10142c',kind='gloss')
+@piece
+def Thistle(m):
+    """One seed, on its way somewhere else. It would carry you if you let it."""
+    s=S(); s.lathe([(0,-.10),(.07,.0),(.12,.16),(.10,.34),(.045,.50),(.03,.56)],seg=10,wave=lambda a,y:1+.10*sin(a*7)); m.add('root',s,lambda p,n: mix('2a2024','8a6f52',clamp(p.y*1.5+.25*sin(p.y*40))),kind='cloth')
+    stem=[(.10*sin(k/9*2.6),.5+k/9*1.75,.05*sin(k/9*4),.026-.010*k/9) for k in range(10)]; tx,ty,tz=stem[-1][:3]; s=S(); s.tube(stem,6); s.ball((tx,ty,tz),(.075,.06,.075),seg=8); m.add('root',s,lambda p,n: mix('6a5a4a','cfc4b4',clamp(p.y/2.3)),kind='leaf')
+    rr=random.Random(5); s=S(); k=0
+    for tier,(n,tilt,l) in enumerate([(5,.30,1.05),(9,.72,1.16),(14,1.14,1.20)]):
+        for i in range(n):
+            a=tau*(i+.5*tier)/n+rr.uniform(-.09,.09); b=tilt+rr.uniform(-.07,.07); q=l*rr.uniform(.92,1.05); d=lambda u:(tx+cos(a)*sin(b)*q*u,ty+cos(b)*q*u-.10*sin(b)*u*u,tz+sin(a)*sin(b)*q*u)
+            s.tube([(*d(u),.011-.007*u) for u in(0,.35,.7,1.0)],4); e=(-sin(a),0,cos(a)); up=(cos(a)*cos(b),-sin(b),sin(a)*cos(b))
+            for u in(.62,.76,.88,.98):
+                c=d(u); w=.17*(1.25-u)+.05
+                for z in(-1,1): f=d(min(1.10,u+.13)); s.sheet([[c,(c[0]+.008*up[0],c[1]+.012,c[2]+.008*up[2])],[(f[0]+e[0]*w*z,f[1]+.02,f[2]+e[2]*w*z)]*2])
+    m.add('root',s,lambda p,n: mix('b9aecb','fff6e4',clamp((p.y-ty)*.9+.35)),glow=.34,ao=0,kind='leaf')
+@piece
+def Lit(m):
+    """A stone that remembers being stood on."""
+    s=S(); s.box((0,.012,0),(1.66,.024,1.66)); m.add('root',s,lambda p,n: mix('d98a34','4a2a1c',clamp((p.x*p.x+p.z*p.z)*.95)),glow=lambda p,n:.62*clamp(1.15-(p.x*p.x+p.z*p.z)*.75),ao=0,kind='gloss')
+    s=S(); [s.box((x*.80,.03,0),(.045,.022,1.64)) for x in(-1,1)]; [s.box((0,.03,z*.80),(1.64,.022,.045)) for z in(-1,1)]; s.torus((0,.032,0),.52,.018,(0,0,0),32,5); [s.box((cos(tau*i/12)*.62,.03,sin(tau*i/12)*.62),(.12 if i%3 else .19,.02,.028),(0,-tau*i/12,0)) for i in range(12)]; s.plate([(0,.20),(.07,0),(0,-.20),(-.07,0)],.02,(0,.032,0),(pi/2,0,0)); m.add('root',s,'ffe3a4',glow=1.0,ao=0)
+
+# ---- What the floor can do ---------------------------------------------------
+# Drawn for a deck 3.2 wide whose top is at nought, and stretched to fit.
+SQUARE=lambda a,y: (abs(cos(a))**7+abs(sin(a))**7)**(-1/7)
+def slabby(rows,seg=56,wave=None): s=S(); s.lathe(rows,seg=seg,wave=lambda a,y: SQUARE(a,y)*(wave(a,y) if wave else 1)); return s
+def loop(r,k,y=.0,n=56,wave=None):
+    s=S(); s.tube([(cos(a)*r*SQUARE(a,0),y,sin(a)*r*SQUARE(a,0),k) for a in[tau*i/n for i in range(n+1)]],5); return s
+def script(s,rr,x0,x1,z,h=.10):
+    """Their writing. The words are different lengths and that is all anybody can say."""
+    x=x0
+    while x<x1-.05:
+        w=min(x1-x,.06+.22*rr.random()); s.box((x+w/2,.012,z),(w,.02,h*(.35 if rr.random()<.6 else .7))); x+=w+.07
+@piece
+def Pan(m):
+    """One half of a pair of scales, worn bright where people stood to be weighed."""
+    inner=lambda p: clamp((1.46-max(abs(p.x),abs(p.z)))*14)*(p.y>-.03); wear=gilt('3a2c24','b08a5c')
+    m.add('root',slabby([(0,-.44),(.8,-.41),(1.25,-.27),(1.56,-.05),(1.63,.10),(1.57,.13),(1.50,.03),(1.3,.0),(.9,.0),(.45,.0),(0,.0)]),lambda p,n: mix(wear(p,n),mix('94704a','4c3830',clamp((p.x*p.x+p.z*p.z)*.36+.5*nz((p.x,p.y,p.z),1.9,4))),inner(p)),kind='gloss')
+    s=S(); s.torus((0,.008,0),1.12,.022,(0,0,0),40,5); s.torus((0,.008,0),.40,.018,(0,0,0),28,5); [s.box((cos(tau*i/24)*1.0,.010,sin(tau*i/24)*1.0),(.17 if i%6==0 else .08,.024,.024),(0,-tau*i/24,0)) for i in range(24)]
+    for x in(-1,1):
+        for z in(-1,1): s.torus((x*1.55,.13,z*1.12),.085,.026,(0,0,pi/2),14,6)
+    [s.ball((cos(a)*1.6*SQUARE(a,0),.115,sin(a)*1.6*SQUARE(a,0)),.075,seg=6) for a in[tau*(i+.5)/20 for i in range(20)]]; m.add('root',s,gilt('6a4c30','e6c48a'),kind='metal')
+@piece
+def Yoke(m):
+    """It has been holding the same argument apart for a long time."""
+    column(m,3.15,.25,6,broken=False); s=S(); s.lathe([(.70,.02),(.74,-.14),(.58,-.55),(.34,-1.15),(.12,-1.75),(0,-1.95)],seg=9); m.add('root',rough(s,8,.11,1.4),lambda p,n: mix(L['rock2'],L['rock'],clamp(.4+.5*n.y+.5*nz((p.x,p.y,p.z),1.8,3))),flat=True,kind='stone')
+    lift(m,-2.2); s=S(); [s.plate([(-.17,1.30),(.17,1.30),(.13,1.62),(.19,1.86),(.07,1.94),(0,1.84),(-.07,1.94),(-.19,1.86),(-.13,1.62)],.06,(x*.17,0,0),(0,pi/2,0)) for x in(-1,1)]; s.tube([(-.30,1.72,0,.045),(.30,1.72,0,.045)],8); [s.ball((x*.31,1.72,0),.17,seg=10) for x in(-1,1)]; m.add('root',s,brass(),bevel=.012,kind='metal')
+@piece
+def Beam(m):
+    s=S(); s.tube([(0,.10*sin(pi*(k+8)/16)-.02,k/8*2.42,.055+.06*(1-abs(k/8))) for k in range(-8,9)],8); s.ball((0,.08,0),(.26,.32,.44),seg=12)
+    for z in(-1,1): s.torus((0,0,z*2.5),.10,.032,(0,0,pi/2),16,6); s.torus((0,.05,z*1.3),.10,.024,(0,0,0) if False else (pi/2,0,0),14,5); s.torus((0,.065,z*.5),.135,.022,(pi/2,0,0),14,5)
+    m.add('root',s,brass(),kind='metal')
+@piece
+def Slat(m):
+    """One stone of a road that has not stopped yet."""
+    s=S(); s.box((0,-.05,0),(3.02,.14,1.10)); m.add('root',s,lambda p,n: mix('3b343f','8c8490',clamp(.42+.45*nz((p.x,p.y,p.z),1.9,2)+.2*n.y)),bevel=.035,kind='stone')
+    s=S(); [s.box((x*.31,.022,.05),(.86,.02,.10),(0,-x*.62,0)) for x in(-1,1)]; [s.box((x*.24,.022,.31),(.60,.02,.05),(0,-x*.62,0)) for x in(-1,1)]; m.add('root',s,'d9a866',glow=.55,ao=0)
+    s=S(); [s.ball((x*1.34,.02,z*.38),(.11,.06,.11),seg=7) for x in(-1,1) for z in(-1,1)]; m.add('root',s,brass(),kind='metal')
+@piece
+def Rail(m):
+    s=S(); s.box((0,-.04,0),(.24,.46,3.2)); m.add('root',s,lambda p,n: mix('2b2631','6e6674',clamp(.45+.45*nz((p.x*2,p.y,p.z),1.9,5)+.25*n.y)),bevel=.04,kind='stone'); s=S(); s.box((0,.20,0),(.09,.03,3.2)); [s.ball((x*.12,-.04,-1.2+.8*i),(.07,.13,.13),seg=7) for i in range(4) for x in(-1,1)]; m.add('root',s,brass(),kind='metal')
+@piece
+def Sill(m):
+    s=S(); s.lathe([(0,-1.5),(.17,-1.5),(.19,-1.44),(.15,-1.40)]+[q for i in range(7) for q in((.15,-1.30+.4*i),(.175,-1.24+.4*i),(.175,-1.16+.4*i),(.15,-1.10+.4*i))]+[(.15,1.40),(.19,1.44),(.17,1.5),(0,1.5)],(0,-.16,0),(0,0,pi/2),12); m.add('root',s,gilt('2e2824','8a7454'),kind='metal')
+def leaf(m,ink,seed):
+    r=lambda a,y: 1+.010*sin(a*23+seed)+.012*sin(a*9+2*seed); m.add('root',slabby([(0,-.12),(1.0,-.12),(1.53,-.12),(1.60,-.06),(1.57,.0),(1.40,.0),(1.1,.0),(.75,.0),(.4,.0),(0,.0)],wave=r),lambda p,n: mix(mix('b39c74','e6d8b4',clamp(.55+.6*nz((p.x,p.y,p.z),1.7,seed))),'5a4030',clamp((max(abs(p.x),abs(p.z))-1.30)*3.0+.3*nz((p.x,p.y,p.z),3.1,seed+1))),glow=.10,kind='paper')
+    m.add('root',loop(1.36,.034,.004),ink,glow=.45,ao=0); m.add('root',loop(1.27,.014,.004),ink,glow=.45,ao=0); rr=random.Random(seed); s=S()
+    for i in range(7): script(s,rr,-1.05 if i>2 else -.30,1.05-.5*(i==6),-.92+.30*i)
+    m.add('root',s,mix(ink,'2a1a1c',.35),glow=.12,ao=0); mark(m,(-.72,.012,-.62),.32,(0,pi,0),seed%4,.5,ink)
+@piece
+def Leaf0(m): leaf(m,'b8432f',2)
+@piece
+def Leaf1(m): leaf(m,'3c78a8',5)
+@piece
+def Pane(m):
+    """A square of the night, cut out while it was still going on."""
+    m.add('root',slabby([(0,-.20),(1.2,-.19),(1.55,-.12),(1.60,-.03),(1.56,.0),(1.35,.0),(1.1,.0),(.85,.0),(.6,.0),(.3,.0),(0,.0)],48),lambda p,n: mix(mix('141636','353a7c',clamp(.40+.9*nz((p.x,p.y,p.z),1.1,6))),'8a6fc0',.55*clamp(nz((p.x,p.y,p.z),1.6,9)*2)),glow=.30,ao=.1,kind='gloss')
+    m.add('root',loop(1.57,.026,.0),'d8dcff',glow=.9,ao=0); rr=random.Random(11); pts=[(-1.05,.72),(-.62,.18),(-.18,.36),(.20,-.12),(.72,.10),(1.08,-.42),(.52,-.86),(-.36,-.78)]; s=S()
+    [s.ball((x,.012,z),(k*2,.03,k*2),seg=8) for (x,z),k in zip(pts,(.05,.07,.045,.085,.05,.06,.07,.05))]; [s.ball((rr.uniform(-1.3,1.3),.008,rr.uniform(-1.3,1.3)),(.042,.016,.042),seg=5) for _ in range(26)]
+    [s.tube([(a[0],.010,a[1],.009),(b[0],.010,b[1],.009)],4) for a,b in((pts[0],pts[1]),(pts[1],pts[2]),(pts[2],pts[3]),(pts[3],pts[4]),(pts[4],pts[5]),(pts[5],pts[6]),(pts[6],pts[3]),(pts[6],pts[7]))]; m.add('root',s,'fff4d0',glow=1.0,ao=0)
+@piece
+def Half(m):
+    """The edge of a deck that is only there every other moment."""
+    s=S(); [s.box((x*1.57,.01,0),(.055,.06,3.2)) for x in(-1,1)]; [s.box((0,.01,z*1.57),(3.2,.06,.055)) for z in(-1,1)]
+    for i in range(-3,4): [(s.box((x*1.47,.012,i*.44),(.18 if i==0 else .10,.03,.03)),s.box((i*.44,.012,x*1.47),(.03,.03,.18 if i==0 else .10))) for x in(-1,1)]
+    [s.box((x*1.57,.02,z*1.57),(.17,.08,.17),(0,pi/4,0)) for x in(-1,1) for z in(-1,1)]; m.add('root',s,lambda p,n: mix('8a6a3c','f0d090',.5+.5*n.y),glow=.45,ao=0,kind='metal')
+INKED=('e0582a','2f93bd','6f9a35','8a6fd0')
+def nook(m,k):
+    s=S()
+    for x in(-1,1):
+        for z in(-1,1): s.tube([(x*1.55,.0,z*.92,.012),(x*1.56,.0,z*1.40,.036),(x*1.52,.0,z*1.52,.040),(x*1.40,.0,z*1.56,.036),(x*.92,.0,z*1.55,.012)],6); s.ball((x*1.40,.0,z*1.40),(.12,.10,.12),seg=7)
+    m.add('root',s,INKED[k],glow=.85,ao=0); mark(m,(0,.035,0),.46,(0,pi,0),k,.95,INKED[k])
+@piece
+def Nook0(m): nook(m,0)
+@piece
+def Nook1(m): nook(m,1)
+@piece
+def Nook2(m): nook(m,2)
+@piece
+def Nook3(m): nook(m,3)
+def sign(m,k): mark(m,(0,0,0),.30,(pi/2,0,0),k,.95,INKED[k]); s=S(); s.torus((0,0,0),.36,.014,(pi/2,0,0),28,5); m.add('root',s,brass(),kind='metal')
+@piece
+def Sign0(m): sign(m,0)
+@piece
+def Sign1(m): sign(m,1)
+@piece
+def Sign2(m): sign(m,2)
+@piece
+def Sign3(m): sign(m,3)
+def plate(paint,glow=0,wavy=None,n=26):
+    s=S(); f=wavy or (lambda x,z:0); g=[-1.5+3.0*i/n for i in range(n+1)]; s.sheet([[(x,f(x,z),z) for x in g] for z in reversed(g)]); return s
+@piece
+def Hue0(m):
+    s=S(); s.box((0,-.13,0),(3.0,.22,3.0)); m.add('root',s,'1c1418',bevel=.03,kind='stone'); crack=lambda p: clamp(1-abs(nz((p.x,0,p.z),1.25,3))*8.5)**1.5
+    m.add('root',plate(None),lambda p,n: mix(mix('241a1c','4a322c',clamp(.5+.8*nz((p.x,0,p.z),2.4,7))),'ff8a3c',crack(p)),glow=lambda p,n:.95*crack(p),ao=0,kind='stone')
+@piece
+def Hue1(m):
+    s=S(); s.box((0,-.13,0),(3.0,.22,3.0)); m.add('root',s,'124458',bevel=.03,kind='gloss'); d=lambda x,z: math.hypot(x-.4,z+.3)
+    m.add('root',plate(None,wavy=lambda x,z:.012*sin(d(x,z)*11)),lambda p,n: mix('17607c','9fe4ee',clamp(.38+.42*sin(math.hypot(p.x-.4,p.z+.3)*11)*max(0,1-math.hypot(p.x-.4,p.z+.3)*.36)+.4*nz((p.x,0,p.z),1.4,2))),glow=.30,ao=0,kind='gloss')
+@piece
+def Hue2(m):
+    s=S(); s.box((0,-.14,0),(3.0,.22,3.0)); m.add('root',s,lambda p,n: mix('1e2416','3e4a26',clamp(.5+nz((p.x,p.y,p.z),2,3))),bevel=.03,kind='stone'); rr=random.Random(4); s=S()
+    for i in range(13):
+        a=i%2; o=-1.35+2.7*(i//2)/6+rr.uniform(-.06,.06); q=[(-1.5+3.0*k/12,o+.16*sin(k*.9+i*1.7),.035+.028*sin(k*pi/2+i*pi)) for k in range(13)]; s.tube([((u,y-.05,v) if a else (v,y-.05,u))+(.052+.02*sin(k*.6+i),) for k,(u,v,y) in enumerate(q)],6)
+    m.add('root',s,lambda p,n: mix(mix('4a3a26','8a7a4a',clamp(.5+.5*n.y)),'9cc04c',.7*clamp(nz((p.x,p.y,p.z),1.7,8)*2.4+.2)),kind='leaf',glow=.08); s=S()
+    for i in range(26): x,z,b=rr.uniform(-1.35,1.35),rr.uniform(-1.35,1.35),rr.random()*tau; s.sheet([[(x,.05,z),(x+cos(b+.5)*.10,.085,z+sin(b+.5)*.10)],[(x+cos(b-.5)*.10,.085,z+sin(b-.5)*.10),(x+cos(b)*.21,.06,z+sin(b)*.21)]])
+    m.add('root',s,'a9cc5c',glow=.25,ao=0,kind='leaf')
+@piece
+def Hue3(m):
+    s=S(); s.box((0,-.13,0),(3.0,.22,3.0)); m.add('root',s,'4a4266',bevel=.03,kind='stone'); m.add('root',plate(None,n=18),lambda p,n: mix('5d527f','c9b8ec',clamp(.45+.75*nz((p.x*.6,0,p.z*1.9),1.1,5))),glow=.18,ao=0,kind='cloth'); s=S()
+    for j,(cx,cz,r,w) in enumerate(((-.55,-.45,.62,1),(.62,.40,.55,-1),(.55,-.95,.30,1),(-.80,.80,.34,-1))): s.tube([(cx+cos(u*w*5.4+j)*r*(1-u*.86),.012,cz+sin(u*w*5.4+j)*r*(1-u*.86),.024*(1-.6*u)) for u in[k/22 for k in range(23)]],5)
+    for j in range(5): z=-1.15+.56*j; s.tube([(-1.35+.5*(j%3)+1.4*u,.012,z+.10*sin(u*5+j),.018*sin(pi*(u*.96+.02))+.002) for u in[k/10 for k in range(11)]],5)
+    m.add('root',s,'f4ecff',glow=.75,ao=0)
 
 if __name__=='__main__':
     reset(); objs=[]; only=[a for a in sys.argv[1:] if a in[f.__name__ for f in made]]
