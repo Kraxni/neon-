@@ -48,6 +48,10 @@ var company = Vector3.ZERO
 var crowd = Vector3.ZERO
 var spread = 0.0
 var room = 0.0
+# Whoever is being looked at instead of the hero, for as long as it takes to
+# learn its name: {p, tall, age, over, from}.
+var sitter = null
+var portrait = 0.0
 # Seconds since the player last turned the lens. It only helps when left alone.
 var alone = 9.0
 const VIEWS = ["Adventure","Close","High"]
@@ -80,6 +84,33 @@ func punch(dir,amount):
 	if still_view: return
 	kick_speed += dir*amount*9.0
 	squeeze = maxf(squeeze,amount)
+
+func present(p,tall,seconds):
+	if still_view: return
+	var from = (focus-p)*Vector3(1,0,1)
+	from = from.normalized()
+	if from==Vector3.ZERO: from = Vector3.BACK
+	sitter = {"p":p,"tall":tall,"age":0.0,"over":seconds,"from":from}
+
+# Low, close and drifting: a figure is only this big from down here.
+func sit(dt):
+	sitter.age += dt
+	var left = sitter.over-sitter.age
+	if left<=0:
+		sitter = null
+		portrait = 0.0
+		return
+	portrait = smoothstep(0,.42,sitter.age)*smoothstep(0,.5,left)
+	var t = sitter.age/sitter.over
+	var way = sitter.from.rotated(Vector3.UP,lerpf(.62,.22,t))
+	var eye = sitter.p+way*sitter.tall*lerpf(2.2,1.95,t)+Vector3.UP*sitter.tall*.22
+	var at = sitter.p+Vector3.UP*sitter.tall*.57
+	var there_ = Basis.looking_at(at-eye)
+	var shaken = position-(focus+basis.z*distance)
+	position = position.lerp(eye+shaken*.6,portrait)
+	quaternion = quaternion.slerp(there_.get_rotation_quaternion(),portrait)
+	fov = lerpf(fov,44.0,portrait)
+	RenderingServer.global_shader_parameter_set("view_arm",lerpf(distance,.4,portrait))
 
 func adjust(dx,dy):
 	if absf(dx)+absf(dy)>.0004: alone = 0.0
@@ -119,7 +150,8 @@ func attend(dt,velocity):
 		var off = angle_difference(heading,atan2(-crowd.x,-crowd.z))
 		var slack = .30
 		if absf(off)<slack: return
-		var rate = 2.5*smoothstep(slack,1.5,absf(off))*smoothstep(1.3,3.0,crowd.length())*smoothstep(.7,1.3,alone)
+		# Somebody that size has gone past: be quicker about it.
+		var rate = (2.5+3.4*standing*smoothstep(.7,1.5,absf(off)))*smoothstep(slack,1.5,absf(off))*smoothstep(1.3,3.0,crowd.length())*smoothstep(.7,1.3,alone)
 		heading += clampf(off-signf(off)*slack,-rate*dt,rate*dt)
 	elif alone>1.6 and velocity.length()>2.0:
 		var side = velocity.dot(Vector3.RIGHT.rotated(Vector3.UP,yaw))
@@ -139,9 +171,11 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		kick = Vector3.ZERO
 		kick_speed = Vector3.ZERO
 		squeeze = 0.0
+		sitter = null
+		portrait = 0.0
 	var settle = 1.0 if snap else 1-exp(-dt*2.6)
 	brawl = lerpf(brawl,duel,settle)
-	crowd = crowd.lerp(company,1.0 if snap else 1-exp(-dt*3.4))
+	crowd = crowd.lerp(company,1.0 if snap else 1-exp(-dt*(3.4+5.0*standing)))
 	room = lerpf(room,spread,settle)
 	var anticipation = Vector3.ZERO if still_view else velocity.limit_length(6)*.14
 	var separation = target_gap.length()
@@ -230,3 +264,4 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 	squeeze = maxf(0,squeeze-dt*2.6)
 	fov = 54.0 if still_view else 54+fov_boost-5.0*squeeze
 	position = focus+basis.z*distance+basis*Vector3(sin(clock*51),cos(clock*59),0)*shake*.82+kick
+	if sitter: sit(dt)

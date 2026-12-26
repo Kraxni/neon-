@@ -182,7 +182,13 @@ def Pouffe(m):
 def Crate(m):
     s=S(); s.box((0,.59,0),(1.08,1.06,1.08)); stone(m,s,6,.03,.05); b=S(); [b.box((0,y,0),(1.14,.09,1.14)) for y in(.22,.96)]; m.add('root',b,brass(),bevel=.015,kind='metal'); [mark(m,(0,.59,z),.27,(pi/2 if z>0 else -pi/2,0,0),2,.45) for z in(-.555,.555)]
 # Jars that seconds were kept in. Every one has been broken before and mended with gold.
-def glaze(lo,hi,band): return lambda p,n: mix(band,mix(lo,hi,clamp(.35+.45*n.y+.35*nz((p.x*2.2,p.y*2.2,p.z*2.2),1.6))),clamp(abs(p.y-.52)*9-.25))
+def glaze(lo,hi,band,at=.52):
+    # Poured from the top: it runs, stops unevenly, and leaves the clay bare below.
+    def paint(p,n):
+        a=math.atan2(p.x,p.z); run=.17+.035*sin(a*3+at*9)+.022*sin(a*7+1.3)
+        c=mix(lo,hi,clamp(.30+.40*n.y+.45*nz((p.x*2.2,p.y*2.2,p.z*2.2),1.6))); c=mix(band,c,clamp(abs(p.y-at)*26-.5))
+        return mix('94775f',c,clamp((p.y-run)*40))
+    return paint
 def veins(m,rows,seed,n=4):
     import random; rnd_=random.Random(seed); s=S(); ys=[y for _,y in rows]; lo,hi=min(ys)+.06,max(ys)*.80
     def at(a,y):
@@ -205,20 +211,20 @@ def round_(rows,k=6):
         for i in range(k): u=i/k; out.append(tuple(.5*((2*b)+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u**3)))
     return [(float(max(.01,r)),float(y)) for r,y in out]+[rows[-1]]
 def jar(m,rows,inside,lo,hi,band,seed):
-    R=round_(rows); s=S(); s.lathe([(0,rows[0][1])]+R+inside,seg=44); m.add('root',s,glaze(lo,hi,band),kind='gloss'); veins(m,R,seed)
+    R=round_(rows); s=S(); s.lathe([(0,rows[0][1])]+R+inside,seg=44); m.add('root',s,glaze(lo,hi,band,rows[3][1]+.10),kind='gloss'); veins(m,R,seed)
     r,y=inside[-1]; g=S(); g.ball((0,y+.02,0),(max(.05,inside[-2][0]*.9),.03,max(.05,inside[-2][0]*.9)),seg=16); m.add('root',g,'ffe0a0',glow=.8,ao=0)
 @piece
 def Urn0(m):
     """Tall, for a long afternoon."""
-    jar(m,[(.15,0),(.20,.05),(.31,.30),(.35,.52),(.30,.74),(.17,.88),(.14,.96),(.21,1.05)],[(.18,1.05),(.115,.95),(.12,.88),(0,.86)],'3a3450','8a84a6','c9bfae',3); b=S(); b.torus((0,1.05,0),.20,.018,seg=36,sides=7); b.torus((0,.885,0),.168,.016,seg=36,sides=7); [b.tube([(k*.16,.94,0,.022),(k*.30,.96,0,.024),(k*.36,.84,0,.022),(k*.30,.72,0,.02)],7) for k in(-1,1)]; m.add('root',b,EDGE,kind='metal')
+    jar(m,[(.15,0),(.20,.05),(.31,.30),(.35,.52),(.30,.74),(.17,.88),(.14,.96),(.21,1.05)],[(.18,1.05),(.115,.95),(.12,.88),(0,.86)],'473f78','8a7fc8','d8bd84',3); b=S(); b.torus((0,1.05,0),.20,.018,seg=36,sides=7); b.torus((0,.885,0),.168,.016,seg=36,sides=7); [b.tube([(k*.16,.94,0,.022),(k*.30,.96,0,.024),(k*.36,.84,0,.022),(k*.30,.72,0,.02)],7) for k in(-1,1)]; m.add('root',b,EDGE,kind='metal')
 @piece
 def Urn1(m):
     """Squat, with a lid tied down."""
-    jar(m,[(.24,0),(.30,.05),(.42,.24),(.43,.42),(.33,.58),(.25,.63)],[(.22,.62),(.20,.56),(0,.55)],'2f3d44','86a0a2','c2b6a4',8); c=S(); c.lathe([(.27,.60),(.285,.64),(.25,.69),(.12,.735),(0,.745)],seg=40,wave=lambda a,y: 1+.03*sin(a*9)); m.add('root',c,lambda p,n: mix('8c8078','d9cfc0',clamp(.5+.5*n.y)),kind='cloth'); b=S(); b.torus((0,.625,0),.275,.016,seg=36,sides=7); b.ball((0,.765,0),(.045,.04,.045),seg=12); m.add('root',b,EDGE,kind='metal')
+    jar(m,[(.24,0),(.30,.05),(.42,.24),(.43,.42),(.33,.58),(.25,.63)],[(.22,.62),(.20,.56),(0,.55)],'2f5e60','78b4ab','d8bd84',8); c=S(); c.lathe([(.27,.60),(.285,.64),(.25,.69),(.12,.735),(0,.745)],seg=40,wave=lambda a,y: 1+.03*sin(a*9)); m.add('root',c,lambda p,n: mix('6e6358','b0a289',clamp(.5+.5*n.y)),kind='cloth'); b=S(); b.torus((0,.625,0),.275,.016,seg=36,sides=7); b.ball((0,.765,0),(.045,.04,.045),seg=12); m.add('root',b,EDGE,kind='metal')
 @piece
 def Urn2(m):
     """Two bulbs and a waist: nobody has turned it over."""
-    R=round_([(.20,.08),(.285,.17),(.285,.30),(.17,.44),(.045,.54),(.17,.64),(.285,.78),(.285,.91),(.20,1.0)]); s=S(); s.lathe([(0,.07)]+R+[(0,1.01)],seg=40); m.add('root',s,lambda p,n: mix('4a5a72','cfe0ee',clamp(.40+.5*n.y+.25*n.x)),kind='gloss'); g=S(); g.ball((0,.20,0),(.235,.11,.235),seg=20); m.add('root',g,'ffd58a',glow=.7,ao=0); veins(m,R,5,3)
+    R=round_([(.20,.08),(.285,.17),(.285,.30),(.17,.44),(.045,.54),(.17,.64),(.285,.78),(.285,.91),(.20,1.0)]); s=S(); s.lathe([(0,.07)]+R+[(0,1.01)],seg=40); m.add('root',s,lambda p,n: mix('566f93','b4cce4',clamp(.35+.45*n.y+.25*n.x)),kind='gloss'); g=S(); g.ball((0,.20,0),(.235,.11,.235),seg=20); m.add('root',g,'ffd58a',glow=.7,ao=0); veins(m,R,5,3)
     for y in(.03,1.05): d=S(); d.lathe([(0,y-.035),(.31,y-.035),(.34,y),(.31,y+.035),(0,y+.035)],seg=36); m.add('root',d,brass(),kind='metal')
     b=S(); [b.tube([(cos(tau*i/3)*.30,.03,sin(tau*i/3)*.30,.022),(cos(tau*i/3)*.325,.54,sin(tau*i/3)*.325,.028),(cos(tau*i/3)*.30,1.05,sin(tau*i/3)*.30,.022)],8) for i in range(3)]; m.add('root',b,EDGE,kind='metal')
 @piece

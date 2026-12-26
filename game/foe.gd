@@ -49,6 +49,7 @@ var recoil = Vector3.ZERO
 var recoil_speed = Vector3.ZERO
 var last_blow = Vector3.ZERO
 var arrive = 0.0
+var mending = false
 var tips = {}
 var strode = 0.0
 var landing = 0.0
@@ -107,6 +108,11 @@ func build(world,index,type,element,p):
 	arrive = .42
 	animate(0)
 	if game.flair:
+		# In the hours nobody arrives: they are put back together where they fell.
+		if game.saga.active and role!=SNUFFER and game.flair.wreck.gather("foe_"+card[0],joints,.62,self,{"ring":1.25*size+.3,"floor":position.y}):
+			mending = true
+			arrive = .62
+			model.visible = false
 		game.flair.wreck.cut("foe_"+card[0])
 		game.flair.stain(position,INKS.get(role,"3b2a9c"),1.1*size,.9)
 		game.flair.add(game.flair.RING,position+Vector3.UP*.7*size,"fff3dc",.3*size,.34,Vector3.ZERO,4.2,0)
@@ -993,7 +999,12 @@ func animate(dt):
 	recoil = recoil.limit_length(.75)
 	arrive = maxf(0,arrive-dt)
 	var grown = 1.0
-	if arrive>0:
+	if mending and arrive<=0:
+		mending = false
+		model.visible = true
+		flash = maxf(flash,.13)
+		game.flair.wreck.settle(self)
+	if arrive>0 and not mending:
 		var t = 1.0-arrive/.42
 		grown = maxf(.02,1.0+2.7*pow(t-1.0,3)+1.7*pow(t-1.0,2))
 		for i in 2: arms[i] = Vector3(-2.4*(1-t),0,(i*2-1)*.8)

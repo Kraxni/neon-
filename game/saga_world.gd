@@ -235,7 +235,7 @@ func crate(x,y,z,tag="crate"):
 const JAR = .34
 const JAR_TALL = [1.05,.77,1.09]
 func urn(p,form,yaw,k=1.0):
-	var node = own(func(): put(["Urn0","Urn1","Urn2"][form],Vector3.ZERO,Vector3.ONE*k))
+	var node = own(func(): put(["Urn0","Urn1","Urn2"][form],Vector3.ZERO,Vector3.ONE*k,"ffffff"))
 	node.position = p
 	node.rotation.y = yaw
 	for n in node.get_children():
@@ -245,7 +245,8 @@ func urn(p,form,yaw,k=1.0):
 func jars_on(plat,rim):
 	var r = plat.size.x
 	# Its own dice, so that nothing else in the hour moves to make room.
-	dice.seed = hash(Vector3i(plat.p))
+	dice.seed = hash(Vector3i(plat.p)+Vector3i(0,saga.level*977,0))
+	var glass = false
 	var groups = 2 if rim or r>=8 else 1
 	for j in groups:
 		# Beside the way through, never on it, and never where something else is.
@@ -257,9 +258,12 @@ func jars_on(plat,rim):
 			if absf(d.x)<.48 or crowded(plat,at,1.45): continue
 			var many = 2+int(dice.randf_range(0,1.99))
 			for i in many:
+				var form = dice.randi_range(0,2)
+				if rim and not glass: form = 2
+				glass = glass or form==2
 				var b = TAU*i/many+a
 				var q = at+Vector3(sin(b),0,cos(b))*.42
-				urn(q,(int(absf(plat.p.z))+j*2+i+attempt)%3,dice.randf_range(-PI,PI),dice.randf_range(.82,1.0) if i else 1.08)
+				urn(q,form,dice.randf_range(-PI,PI),dice.randf_range(.82,1.0) if i else 1.08)
 			break
 
 # One in every hour has something written on it. It gives itself away a little.
@@ -289,7 +293,7 @@ func smash(item,dir):
 	jars.erase(item)
 	var at = item.foot
 	if game.flair:
-		game.flair.wreck.fall_apart("urn%d"%item.form,{"root":item.node,"body":item.node},item.size,Map.flat(dir)*3.4,at,{"life":1.5,"force":.85,"wash":washed()})
+		game.flair.wreck.fall_apart("urn%d"%item.form,{"root":item.node,"body":item.node},item.size,Map.flat(dir)*3.4,at,{"life":1.5,"force":.85})
 		game.flair.add(game.flair.GLOW,item.p,"ffd98a",.5,.35,Vector3.UP*.4,2.0,1)
 		# Whatever was kept inside goes up, a second or two of it.
 		for i in 5: game.flair.add(game.flair.BEAD,item.p+Vector3(randf_range(-.2,.2),randf_range(-.1,.3),randf_range(-.2,.2)),"ffe2a0",randf_range(.05,.09),randf_range(.7,1.3),Vector3(randf_range(-.5,.5),randf_range(1.4,2.8),randf_range(-.5,.5)),.8,1,-1)
@@ -1031,7 +1035,7 @@ func move_plat(plat,dt):
 				plat.whole = not come_apart(plat)
 			if plat.wear>3.0 and plat.fell and not plat.get("back",false):
 				plat.back = true
-				for q in tiles_of(plat): game.flair.wreck.gather("slab_"+hour_key(),q[0],q[1],Color.WHITE,.6)
+				for q in tiles_of(plat): game.flair.wreck.gather("slab_"+hour_key(),{"body":q[0]},.6,plat.node,{"scale":q[1]})
 				game.sound.cue_at("rise",plat.p,.9,-14)
 			plat.node.position = plat.p-Vector3.UP*fall*fall*11+Vector3(sin(clock*55),0,cos(clock*47))*(.035 if plat.on else 0.0)
 			plat.node.visible = plat.on or plat.get("whole",true) and plat.wear<2.2
@@ -1039,6 +1043,7 @@ func move_plat(plat,dt):
 				plat.wear = 0
 				plat.fell = false
 				plat.back = false
+				if game.flair: game.flair.wreck.settle(plat.node)
 				plat.on = true
 				plat.node.position = plat.p
 				plat.node.visible = true

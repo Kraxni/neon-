@@ -30,6 +30,9 @@ var gathered = 0.0
 var was_casting = false
 var act = preload("res://game/gravitas.gd").new()
 var leaving = -1.0
+var arrive = 0.0
+var proud = 0.0
+const MENDING = 1.5
 var sinew = preload("res://game/sinew.gd").new()
 
 func setup(actor,title):
@@ -49,7 +52,31 @@ func setup(actor,title):
 			skins.append(n)
 	sinew.wear("boss_"+who,joints)
 	# Found now, while everybody is looking at the entrance, not at the last blow.
-	if foe.game and foe.game.flair: foe.game.flair.wreck.cut("boss_"+who)
+	if foe.game and foe.game.flair:
+		foe.game.flair.wreck.cut("boss_"+who)
+		if foe.game.saga.active: assemble()
+
+# Nobody walks in. What was left of it on the last time round gets up.
+func assemble():
+	body.scale = Vector3.ONE*size
+	if not foe.game.flair.wreck.gather("boss_"+who,joints,MENDING,self,{"ring":2.5*size**.5,"floor":foe.position.y}): return
+	arrive = MENDING
+	body.visible = false
+	foe.game.sound.cue_at("rise",foe.position,.5,-5)
+
+func whole():
+	body.visible = true
+	var fx = foe.game.flair
+	fx.wreck.settle(self)
+	foe.flash = .14
+	pose = "cheer"
+	proud = 1.0
+	fx.wave(foe.position,fx.HOT[colour],6.4,.5)
+	fx.wreck.kicked = 0
+	fx.wreck.kick(foe.position,2.0)
+	fx.puff(foe.position,12,5.5,"e6dce8",.6)
+	foe.game.sound.cue_at("slam",foe.position,.7,-3)
+	if not foe.game.camera.still_view: foe.game.camera.shake = maxf(foe.game.camera.shake,.16)
 
 func jolt(dir,amount): rocked_speed += dir.rotated(Vector3.UP,-foe.rotation.y)*amount*6.5
 
@@ -70,6 +97,14 @@ func bend(id,rot,shift=Vector3.ZERO,soft=11.0):
 
 func tick(dt,_gap=Vector3.ZERO):
 	clock += dt
+	if arrive>0:
+		arrive -= dt
+		if arrive<=0: whole()
+	# It has manners: nothing begins while it is being looked at.
+	if arrive>0 or proud>0 or foe.game.camera.sitter: foe.timer = maxf(foe.timer,.6)
+	if proud>0:
+		proud -= dt
+		if proud<=0: pose = ""
 	act.tick(foe,dt)
 	var own = act.weight
 	var at = foe.position

@@ -316,6 +316,7 @@ func rush(h):
 
 func play(h):
 	if saga.rushing(): return rush(h)
+	if game.camera.sitter: return introduce(h)
 	veil(h)
 	h.combat()
 	marker(h)
@@ -328,6 +329,22 @@ func play(h):
 	stillness(h)
 	margin(h)
 	if game.message_time>0: h.toast()
+
+# Nothing on the screen but a figure and what it is called.
+func introduce(h):
+	var show = game.camera.portrait
+	var bar = 62.0*show
+	h.draw_rect(Rect2(0,0,1280,bar),Color.BLACK)
+	h.draw_rect(Rect2(0,720-bar,1280,bar),Color.BLACK)
+	var age = game.camera.sitter.age
+	var lit = smoothstep(1.35,1.75,age)*smoothstep(0,.4,game.camera.sitter.over-age)
+	if lit<=0 or saga.boss==null: return
+	var name_ = saga.boss.guardian.name_tag
+	var p = Vector2(96,590)
+	h.words(name_,p+Vector2(2,3),58,Color(0,0,0,.55*lit),false,h.display)
+	h.words(name_,p,58,Color(h.PAPER,lit),false,h.display)
+	var long = h.measure(name_,58,h.display)
+	h.draw_line(p+Vector2(2,20),p+Vector2(2+long*smoothstep(1.4,2.1,age),20),Color(h.GOLD,.8*lit),1.6,true)
 
 # The dark closes in to one lamp's worth of light, or the clock face does.
 static var shade = null

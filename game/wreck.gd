@@ -140,23 +140,57 @@ func fall_apart(shape,joints,size,push,where,opts={}):
 
 # The other way round. What fell comes back up and finds where it was: here a
 # broken step is only a step that has not been put back yet.
-func gather(shape,node,size,wash,over):
+func gather(shape,joints,over,key,opts={}):
 	var parts = cut(shape)
-	if parts==null or game.low: return
+	if parts==null or game.low: return false
+	var scale_ = opts.get("scale",1.0)
+	var heart = joints.body.global_position
 	for part in parts:
+		var joint = joints.get(part.joint)
+		if joint==null: joint = joints.body
 		var skin = MeshInstance3D.new()
 		skin.mesh = part.mesh
 		skin.material_override = Cast.skin()
-		skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if opts.has("ring") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		skin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		skin.set_instance_shader_parameter("wash",wash)
+		if opts.has("wash"): skin.set_instance_shader_parameter("wash",opts.wash)
 		add_child(skin)
-		var home = Transform3D(node.global_basis.orthonormalized().scaled(Vector3.ONE*size),node.global_transform*(part.at*size))
-		var far = home.origin+Vector3(rng.randf_range(-1.6,1.6),rng.randf_range(-5.5,-2.5),rng.randf_range(-1.6,1.6))
-		var from = Transform3D((Basis.from_euler(Vector3(rng.randf_range(-3,3),rng.randf_range(-3,3),rng.randf_range(-3,3)))).scaled(Vector3.ONE*size),far)
-		skin.global_transform = from
-		returning.append({"skin":skin,"from":from,"home":home,"age":-rng.randf_range(0,over*.35),"over":over*.65,"stay":over})
-	for r in returning.slice(-parts.size()): r.stay += r.age
+		var r = {"skin":skin,"joint":joint,"at":part.at*scale_,"scale":scale_,"key":key,"heart":heart,"swirl":0.0,"glow":.22,
+			"age":-rng.randf_range(0,over*.35),"over":over*.65,"turn":Quaternion(Basis.from_euler(Vector3(rng.randf_range(-3,3),rng.randf_range(-3,3),rng.randf_range(-3,3))))}
+		aim_home(r)
+		if opts.has("ring"):
+			# Lying about on the floor, as if it had been beaten here before.
+			var a = rng.randf()*TAU
+			var out = opts.ring*rng.randf_range(.7,1.35)
+			r.from = Vector3(heart.x+sin(a)*out,opts.floor+.12+part.size*.10,heart.z+cos(a)*out)
+			r.swirl = rng.randf_range(1.2,2.3)
+			r.glow = .32
+		else: r.from = r.home.origin+Vector3(rng.randf_range(-1.6,1.6),rng.randf_range(-5.5,-2.5),rng.randf_range(-1.6,1.6))
+		returning.append(r)
+		carry(r)
+	return true
+
+# Home is wherever that part of the body is by now.
+func aim_home(r):
+	if is_instance_valid(r.joint) and r.joint.is_inside_tree(): r.home = Transform3D(r.joint.global_basis*Basis.from_scale(Vector3.ONE*r.scale),r.joint.global_transform*r.at)
+
+func carry(r):
+	aim_home(r)
+	var t = clampf(r.age/r.over,0,1)
+	# Slow to leave, quick at the end, the way a fall looks backwards.
+	var e = t*t*(1.6-.6*t)
+	var from = r.heart+(r.from-r.heart).rotated(Vector3.UP,r.swirl*e)
+	var size = r.home.basis.get_scale()
+	var turn = r.turn.slerp(r.home.basis.orthonormalized().get_rotation_quaternion(),e)
+	r.skin.global_transform = Transform3D(Basis(turn)*Basis.from_scale(size),from.lerp(r.home.origin,e))
+	r.skin.set_instance_shader_parameter("ember",HOT*r.glow*t*(1-t)*4)
+
+# Whole again: the real thing takes the place of its pieces.
+func settle(key):
+	for i in range(returning.size()-1,-1,-1):
+		if not is_same(returning[i].key,key): continue
+		returning[i].skin.queue_free()
+		returning.remove_at(i)
 
 # A few stones out of the floor, for a blow that deserves them.
 func kick(p,size=1.0):
@@ -223,13 +257,10 @@ func tick(dt):
 	for i in range(returning.size()-1,-1,-1):
 		var r = returning[i]
 		r.age += dt
-		var t = clampf(r.age/r.over,0,1)
-		# Slow to leave, quick at the end, the way a fall looks backwards.
-		r.skin.global_transform = r.from.interpolate_with(r.home,t*t*(1.6-.6*t))
-		r.skin.set_instance_shader_parameter("ember",HOT*.22*t*(1-t)*4)
-		if r.age<r.stay+.04: continue
-		r.skin.queue_free()
-		returning.remove_at(i)
+		if is_instance_valid(r.key) and r.age<9: carry(r)
+		else:
+			r.skin.queue_free()
+			returning.remove_at(i)
 	for i in range(pieces.size()-1,-1,-1):
 		var e = pieces[i]
 		e.age += dt

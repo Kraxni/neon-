@@ -571,6 +571,8 @@ func arena_index():
 
 # Tell the lens who is in the fight. Close foes weigh most; stragglers barely count.
 const TALL = {"The Second Hand":3.4,"The Gnomon":4.0,"The Hush":4.2,"The Procession":4.4,"The Minute Hand":4.5,"The Omission":4.7,"The Hour Hand":4.9}
+# The same with hats, horns and halos on, for the one time they are looked at.
+const GRAND = {"The Second Hand":3.4,"The Gnomon":4.5,"The Hush":4.7,"The Procession":4.9,"The Minute Hand":5.7,"The Omission":5.2,"The Hour Hand":6.0}
 func frame_fight(facing_one):
 	var cam = game.camera
 	var sum = Vector3.ZERO
@@ -797,7 +799,10 @@ func crown_champion(foe):
 	if pages.size()>0: foe.guardian.arrange(pages)
 	# What was learnt on the last try is still known on this one.
 	var sheet = arena.boss+("*" if encore else "")
-	if not sheets.has(sheet): sheets[sheet] = {}
+	if not sheets.has(sheet):
+		sheets[sheet] = {}
+		# Looked in the face once. After that you know each other.
+		game.camera.present(foe.position,GRAND.get(arena.boss,3.4),2.75)
 	foe.guardian.keep_score(sheets[sheet])
 	game.sound.play_song(true)
 	ring_trick = preload("res://game/stagecraft.gd").new()

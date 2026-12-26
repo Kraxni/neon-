@@ -85,6 +85,9 @@ func jars():
 		check(astray.is_empty(),"and all of them stand on something")
 		var close = w.jars.filter(func(q): return w.props.any(func(o): return o.kind in ["letter","stone","lantern","self","finish"] and Map.flat(o.p-q.p).length()<1.4 and absf(o.p.y-q.p.y)<3))
 		check(close.is_empty(),"and none hides anything else")
+		for a in w.arenas:
+			if a.endless or w.plats.any(func(q): return q.p==a.center and q.get("deck",false)): continue
+			check(w.jars.any(func(q): return q.form==2 and Map.flat(q.p-a.center).length()<a.radius+1),"there is an hourglass by the ring of %s"%a.id)
 		var named = w.jars.filter(func(q): return q.get("label",false))
 		check(named.size()==1,"one has a label")
 		if named.is_empty(): continue

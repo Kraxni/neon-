@@ -151,7 +151,7 @@ func ring(hour):
 	var worst_head = 1.0
 	var worst_feet = 0.0
 	var seen = 0
-	for i in 500:
+	for i in 670:
 		g.health = 5
 		g.invincible = 1
 		# All the way round, near and far.
@@ -159,7 +159,7 @@ func ring(hour):
 			var round_ = Vector3.BACK.rotated(Vector3.UP,seen*.012)*lerpf(3.0,last.radius-1.2,.5+.5*sin(seen*.019))
 			g.player.position = Vector3(last.center.x,g.player.position.y,last.center.z)+round_
 		g._physics_process(1/60.0)
-		if s.boss==null or s.boss.dropping or s.boss.hp<=0: continue
+		if s.boss==null or s.boss.dropping or s.boss.hp<=0 or g.camera.sitter: continue
 		seen += 1
 		if seen<120: continue
 		var tall = root.get_visible_rect().size.y

@@ -104,9 +104,8 @@ func minutes():
 	ring()
 	var w = g.saga.world
 	var a = g.saga.arena
-	var glass = w.jars.filter(func(q): return q.form==2 and Map.flat(q.p-a.center).length()<a.radius+1)
-	check(not glass.is_empty(),"there is an hourglass at the edge of the ring")
-	if glass.is_empty(): return
+	w.urn(a.center+Vector3(a.radius-1.2,0,0),2,0.0,1.0)
+	var glass = [w.jars.back()]
 	w.smash(glass[0],Vector3.FORWARD)
 	check(w.lulls.size()==1,"its minute is let out")
 	var l = w.lulls[0]
@@ -138,6 +137,43 @@ func minutes():
 	check(not jar[0].on and f.dazed>0,"a foe that charges into a jar is dazed")
 
 # Without a sound card nobody hears that a sound is missing.
+# A champion is put back together, looked at once, and only then begins.
+func presented():
+	var s = g.saga
+	var a = s.world.arenas.filter(func(q): return q.get("boss","")!="")[0]
+	for foe in g.battle.enemies.duplicate(): foe.queue_free()
+	g.battle.enemies.clear()
+	s.sheets.erase(a.boss)
+	s.place_hero(a.center+Vector3(0,0,4.6))
+	s.enter_arena(a)
+	while s.boss==null and not s.understudies.is_empty(): s.admit(true)
+	check(g.camera.sitter!=null,"a champion is looked at the first time")
+	if s.boss==null: return
+	var figure = s.boss.get_meta("figure")
+	check(not figure.body.visible,"it starts in pieces")
+	var began = false
+	for i in 162:
+		g.health = 5
+		ticks(1)
+		if g.camera.sitter and s.boss.state!="idle" and s.boss.state in ["tell","charge","cast"]: began = true
+	check(not began,"it does not begin while it is being looked at")
+	ticks(12)
+	check(figure.body.visible and not g.flair.wreck.returning.any(func(r): return is_same(r.key,figure)),"it is whole when it begins, and its pieces are gone")
+	check(g.camera.sitter==null and g.camera.portrait==0,"the lens goes back to the hero")
+	var away = g.camera.position.distance_to(g.player.position)
+	check(away<18,"and is where it belongs, %.1f away"%away)
+	s.arena = null
+	s.boss.queue_free()
+	g.battle.enemies.clear()
+	s.boss = null
+	s.enter_arena(a)
+	while s.boss==null and not s.understudies.is_empty(): s.admit(true)
+	check(g.camera.sitter==null,"a second try goes straight to the fight")
+	s.arena = null
+	if s.boss: s.boss.queue_free()
+	g.battle.enemies.clear()
+	s.boss = null
+
 func cues():
 	var seek = RegEx.create_from_string("cue(?:_at)?\\(\"([a-z_/0-9]+)\"([^,)]*)")
 	var also = RegEx.create_from_string("\"([a-z_/0-9]+)\"")
@@ -181,6 +217,7 @@ func run():
 	pieces()
 	minutes()
 	cues()
+	presented()
 	floating()
 	manners()
 	price()
