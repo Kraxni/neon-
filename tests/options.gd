@@ -67,6 +67,9 @@ func dark():
 	for hour in [0,4]:
 		g.saga.enter(hour)
 		check(r.busy(),"an hour opens in the dark")
+		var page = g.mode
+		press(KEY_ESCAPE)
+		check(g.mode==page,"nothing is chosen on a page nobody sees yet")
 		var at = g.elapsed
 		n = 0
 		while r.busy() and n<300:
@@ -82,6 +85,39 @@ func dark():
 	r.forced = false
 	var all = Array(DirAccess.get_files_at("res://art")).filter(func(f): return f.ends_with(".gdshader")).map(func(f): return f.get_basename())
 	for id in r.EFFECTS: check(id in all,"%s is there to rehearse"%id)
+
+# What hangs in the air, and what is written over it.
+func weather():
+	var air = g.effects.hanging
+	g.low = false
+	for hour in 7:
+		g.saga.begin(false)
+		g.saga.done = 6
+		g.saga.enter(hour)
+		air.tick(1/60.0)
+		check(air.hour==hour and air.visible and air.multimesh.visible_instance_count==air.AIR[hour].count,"hour %d has its own air"%hour)
+	g.low = true
+	air.tick(1/60.0)
+	check(not air.visible,"the quick picture goes without it")
+	g.low = false
+	# News, an envelope and a line in the margin, all at once: one above the other.
+	var page = g.saga.page
+	g.saga.enter(0)
+	g.fading = 0.0
+	for news in [0.0,9.0]:
+		g.mode = "play"
+		g.message = "Something was found"
+		g.message_time = news
+		g.saga.letter_time = 6.0
+		g.saga.margin = "It has been a quarter past for a very long time."
+		g.saga.margin_time = 9.0
+		for i in 60:
+			g.hud.queue_redraw()
+			await process_frame
+		check(page.ceiling<540 and page.perch<=page.ceiling-14,"a line in the margin stays above the prompt (%d over %d)"%[page.perch,page.ceiling])
+	g.message_time = 0.0
+	g.saga.letter_time = 0.0
+	g.saga.margin_time = 0.0
 
 func desk():
 	var lock = load("res://tools/script_lock.gd").new() if ResourceLoader.exists("res://tools/script_lock.gd") else null
@@ -351,6 +387,7 @@ func run():
 	desk()
 	easing()
 	await dark()
+	await weather()
 	g.free()
 	for p in [path]: DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	print("%d option checks, %d failed"%[count,failed])

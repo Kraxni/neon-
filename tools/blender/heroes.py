@@ -34,14 +34,18 @@ def out(f,x,y,lo=0.0,hi=.6,back=False):
 
 # --- The hood ------------------------------------------------------------------
 FACE=(0,1.470); OPEN=(.138,.178,2.0)
+def lean(p):
+    """Everything in front is set along a slant: the brow comes forward over the face, the chin goes back."""
+    x,y,z=p; return z-ramp(-.08,.10,z)*(.27*(y-1.500)-.10*ramp(1.60,1.74,y)*(y-1.60))
+BROW=[(0,1.664,.212,.010),(0,1.700,.150,.026),(0,1.736,.060,.044),(0,1.738,-.045,.056),(0,1.690,-.140,.050)]
 def crown(p):
-    x,y,z=p; back=ramp(.10,-.30,z)
+    x,y,z0=p; z=lean(p)
     # Narrow over the brow, with one ridge running from the point to the nape.
-    w=1.0-.34*ramp(1.52,1.80,y)-.13*ramp(1.44,1.27,y); l=np.where(z<0,1.0-.20*ramp(1.52,1.30,y)-.10*ramp(1.62,1.74,y),1.0); d=egg((x/w,y,z/l),(0,1.492,-.020),(.206,.268,.232))*.93
-    d=smin(d,cone(p,(0,1.690,.158),(0,1.732,-.030),.026,.052),.105)
+    w=1.0-.34*ramp(1.52,1.80,y)-.13*ramp(1.44,1.27,y); l=np.where(z<0,1.0-.30*ramp(1.52,1.30,y),1.0-.10*ramp(1.60,1.74,y)); d=egg((x/w,y,z/l),(0,1.492,-.020),(.206,.262,.232))*.90
+    d=smin(d,chain((x,y,z0),once('brow',lambda: [tuple(r) for r in curve(BROW,16)]),.02),.085)
     # It falls to the shoulders behind.
-    return smin(d,cone(p,(0,1.37,-.050),(0,1.215,-.040),.112,.186),.09)
-HORN=[(.095,1.640,-.100,.092,.050),(.150,1.668,-.205,.078,.038),(.200,1.660,-.320,.058,.028),(.242,1.612,-.425,.038,.020),(.268,1.540,-.505,.021,.012),(.280,1.478,-.550,.006,.006)]
+    return smin(d,cone((x,y,z0),(0,1.37,-.060),(0,1.215,-.040),.092,.182),.09)
+HORN=[(.088,1.655,-.085,.092,.054),(.142,1.700,-.185,.080,.042),(.192,1.708,-.300,.060,.030),(.234,1.668,-.412,.040,.021),(.262,1.596,-.502,.022,.012),(.276,1.520,-.562,.006,.006)]
 def horn(p,**k): return leaf(fold(p),HORN,(.75,.62,.2),**k)
 def arch(x,y): # the opening: round below, and a point above
     u=np.abs(x)/OPEN[0]; v=(y-FACE[1])/OPEN[1]; return np.where(v>0,np.maximum(0,u)**1.25+np.maximum(0,v)**1.45,(u**2.1+np.abs(v)**2.1))
@@ -62,7 +66,7 @@ def mouth(t,grow=0.0):
 def edge(grow,rise,n=120):
     t=np.arange(n)*tau/n; x,y=mouth(t,grow); return np.stack([x,y,out(crown,x,y)+rise],-1)
 RIM=lambda: once('rim',lambda: edge(.006,-.006))
-MASK=((0,1.462,-.040),(.158,.196,.190),2.10)
+MASK=((0,1.466,-.050),(.158,.196,.190),2.10)
 def mask(p):
     """The face: a dial of dark glass, set well back."""
     return pill(p,*MASK)
@@ -197,7 +201,7 @@ def w_fore(p): t=arm_end(p,0.0)/.225; w=ramp(.78,1.05,t); return sided(p,{'Arm*E
 def pieces():
     c=((-.40,.20,-.36),(.40,1.26,.36))
     return [
-     Piece('hood','BellIvory',hood,((-.32,1.16,-.60),(.32,1.82,.28)),.0036,7600,weigh=w_hood,hide=lambda p: mask(p)<-.03),
+     Piece('hood','BellIvory',hood,((-.32,1.16,-.62),(.32,1.86,.30)),.0036,7600,weigh=w_hood,hide=lambda p: mask(p)<-.03),
      Piece('mask','BellMask',mask,((-.18,1.25,-.02),(.18,1.71,.22)),.0036,2200,weigh=one('Head')),
      Piece('halo','BellGold',halo,((-.40,1.14,-.36),(.40,1.95,-.16)),.0026,3600,weigh=one('Head')),
      Piece('scarf','BellScarf',scarf,((-.28,1.10,-.32),(.28,1.34,.24)),.003,5600,hide=lambda p: hood(p,True)<-.012,weigh=one('Body')),

@@ -11,7 +11,7 @@ const Sinew = preload("res://game/sinew.gd")
 const Sheer = preload("res://game/sheer.gd")
 const Cast = preload("res://game/saga_cast.gd")
 const EFFECTS = ["sheet","flair","slash","silk","telegraph","bolt","mote","ghost","blaze","spill","lull","undone","steam","bubble","echo",
-	"clay","clay_sheer","isles","isles_sheer","foliage","forge","heartfire","reef","light_eyes","pool","wing","likeness","staff","rift"]
+	"clay","clay_sheer","isles","isles_sheer","foliage","forge","heartfire","reef","light_eyes","pool","wing","likeness","staff","rift","gloom"]
 # Drawn many at a time from one list, which is a program of its own.
 const CROWDS = ["flair","mote","clay","isles","foliage","forge","heartfire","reef"]
 # Seconds the dark may last, however slow the machine is.

@@ -60,8 +60,10 @@ func setup(scene):
 	menu_shade.gradient.offsets = PackedFloat32Array([0,.51,1])
 	damage.fill=GradientTexture2D.FILL_RADIAL
 	damage.fill_from = Vector2(.5,.5)
-	damage.fill_to = Vector2(1.03,1.03)
-	damage.gradient.colors = PackedColorArray([Color("ff391400"),Color("f3240099")])
+	damage.fill_to = Vector2(1.0,.86)
+	# The edges take it. The middle stays clear: that is where the next one comes from.
+	damage.gradient.offsets = PackedFloat32Array([0,.50,.74,1])
+	damage.gradient.colors = PackedColorArray([Color("7a080000"),Color("a8100600"),Color("8c0c0858"),Color("3c0206d8")])
 
 func button_at(pos):
 	for i in hitboxes.size():
@@ -724,7 +726,7 @@ func toast():
 	words(game.message,Vector2(x,586-lift),19,PAPER)
 
 func hurt_veil():
-	draw_texture_rect(damage,Rect2(Vector2.ZERO,MID*2),false,Color(1,1,1,game.spirit.hurt*2.4))
+	draw_texture_rect(damage,Rect2(Vector2.ZERO,MID*2),false,Color(1,1,1,minf(1,game.spirit.hurt*3.6)))
 
 func fade():
 	draw_rect(Rect2(Vector2.ZERO,MID*2),Color(NIGHT,game.fading*1.85))

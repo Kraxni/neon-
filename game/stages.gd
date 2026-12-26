@@ -257,7 +257,13 @@ func days(found):
 			if (i*5+j*3)%7==2 and not found: ink.blade(q-Vector2(cell,cell)*.3,q+Vector2(cell,cell)*.3,.05,dark,false,.5)
 			else: ink.dot(q+Vector2(-.3,-.3)*cell,.055,dark)
 	var one = o+Vector2(-cell,0)
-	ink.stroke([one-Vector2(cell*.36,0),one+Vector2(cell*.36,0)],cell*.36,gold if found else dark,found)
+	if found:
+		# Somebody went round it twice, and did not lift the pen.
+		var way = []
+		for i in 58: way.append(one+at(.5+i*.22,cell*(.385-.0022*i+.012*sin(i*.55))))
+		ink.stroke(way,[.050,.018],gold,true)
+		ink.dot(one,.09,gold,true)
+	else: ink.stroke([one-Vector2(cell*.36,0),one+Vector2(cell*.36,0)],cell*.36,dark)
 	watchers(0)
 
 func petals(n):

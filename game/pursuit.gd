@@ -4,6 +4,8 @@ extends Node3D
 ## that both the spirit and the trouble stay in view.
 const Map = preload("res://game/chart.gd")
 const O = Vector3(420,0,0)
+# Sheets of the dark, one under the other.
+const DEPTHS = 3
 # pace of the front, how far behind it starts, and how the lens stands.
 const KINDS = {
 	"alarm":{"pace":5.4,"lead":9.5,"yaw":1.18,"pitch":.21,"boom":14.6,"side":true,"sound":"rumble","slack":6.2},
@@ -112,9 +114,17 @@ func make():
 				kit.add(w.land+"IsleS",n.position-Vector3.UP*.05,Vector3(1.5,1.6,1.8),"ffffff",40)
 			parts.append(piece(body,"RideTome",Vector3(0,.5,0),1.2))
 		"dark":
-			for i in 5:
-				var n = kit.part(body,"disc",Vector3.DOWN*(.25+i*.8),Vector3(60-i*4,.3,60-i*4),["2b273e","222032","1a1827","13111c","0b0a11"][i],0)
-				n.visibility_range_end = 200
+			for i in DEPTHS:
+				var n = MeshInstance3D.new()
+				n.mesh = PlaneMesh.new()
+				n.mesh.size = Vector2.ONE*(74-i*8)
+				n.material_override = ShaderMaterial.new()
+				n.material_override.shader = preload("res://art/gloom.gdshader")
+				n.material_override.set_shader_parameter("level",1.0-i/float(DEPTHS-1))
+				# The lowest of it is drawn first.
+				n.material_override.render_priority = -1-i
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				body.add_child(n)
 				parts.append(n)
 			for i in 16:
 				var a = i*2.399
@@ -190,6 +200,12 @@ func lurk(dt):
 			parts[0].rotation = Vector3(0,-.95,.06*sin(age*1.3))
 			for k in 2: parts[k+1].position = Vector3([-.9,.9][k],5.1,0)
 		"eraser": body.rotation = Vector3(0,.5,.06*sin(age))
+		"dark": swell()
+
+func swell():
+	for i in DEPTHS:
+		parts[i].position.y = -.2-i*.9+.12*sin(age*2+i)
+		parts[i].material_override.set_shader_parameter("clock",age)
 
 func wake():
 	state = "wake"
@@ -379,10 +395,10 @@ func show_front(dt):
 						for k in 9: game.battle.mote(e.plat.p+Vector3(randf_range(-2,2),.6,randf_range(-1.5,1.5)),["c96872","689097","dcac5e","fff2dc"][k%4],Vector3(randf_range(-3,3),randf_range(3,8),randf_range(-4,2)),.24,1.0)
 		"dark":
 			body.position = Vector3(hero.x,front,hero.z)
-			for i in range(5,parts.size()):
+			for i in range(DEPTHS,parts.size()):
 				parts[i].position.y = -.7+.75*sin(age*1.4+i*1.1)
 				parts[i].rotation.y = age*.2*(1 if i%2 else -1)+i
-			for i in 5: parts[i].position.y = -.25-i*.8+.12*sin(age*2+i)
+			swell()
 		"eraser":
 			var x = sin(age*3.1)*4.6
 			var floor_ = level_at(front)

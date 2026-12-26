@@ -884,6 +884,8 @@ func _notification(what):
 		slot = 0
 
 func _unhandled_input(e):
+	# Nobody chooses from a page that cannot be seen yet.
+	if rehearsal.busy(): return
 	if mode=="photo":
 		saga.darkroom.input(e)
 		return

@@ -199,6 +199,10 @@ func reached(h,k,down):
 
 # One line in the margin, for as long as it takes to read.
 var perch = 580.0
+# How high the prompts have got: news lies under them, a line in the margin over them.
+var ceiling = 720.0
+func shelf(): return 532.0 if game.message_time<=0 else 506.0
+
 func margin(h):
 	if saga.margin_time<=0 or saga.margin=="": return
 	var fade = minf(1,minf(saga.margin_time*1.6,1.0))
@@ -206,9 +210,10 @@ func margin(h):
 	# Under a champion everything else is said at the side, so it stays low there
 	# and never runs across the one who has to be watched.
 	var beside = is_instance_valid(saga.boss)
-	perch = lerpf(perch,512.0 if (game.message_time>0 and not beside) or saga.letter_time>0 and not saga.arena else 580.0,.2)
-	var y = perch
-	h.words(saga.margin,Vector2(640,y),25,Color(h.PAPER,fade),true,ITALIC,7,1080)
+	var low = 580.0 if game.message_time<=0 or beside else 512.0
+	if ceiling<540: low = minf(low,ceiling-20)
+	perch = lerpf(perch,low,.2)
+	h.words(saga.margin,Vector2(640,perch),25,Color(h.PAPER,fade),true,ITALIC,7,1080)
 
 # An envelope in the pocket. It can wait.
 func found(h):
@@ -216,8 +221,9 @@ func found(h):
 	var fade = minf(1,minf(saga.letter_time*1.5,(9.0-saga.letter_time)*4))
 	var text = ("Y" if game.pad else "{F}")+"    Read it"
 	var free = saga.world.usable()==null
-	var p = Vector2(640,532)
-	if not free: return
+	if not free or ceiling<540: return
+	var p = Vector2(640,shelf())
+	ceiling = p.y-22
 	var w = h.measure(text,20)+112
 	h.band(p,w,44,Color(h.GLASS,.86*fade),14)
 	envelope(h,p+Vector2(-w*.5+36,0),1.0,Color(h.PAPER,fade))
@@ -513,7 +519,6 @@ func invite(h):
 	buttons(h,game.menu_items(),Vector2(640,548),54)
 
 # A fight's result: one word, a thread under it, and what it was worth.
-var hush = null
 func outcome(h):
 	var r = saga.report
 	var fade = minf(1,minf(r.left*2.4,(3.6-r.left)*7))
@@ -525,25 +530,17 @@ func outcome(h):
 	if r.clean: parts.append("Untouched")
 	if r.prize>0: parts.append("+%d seconds"%r.prize)
 	var y = 158.0
-	# A soft dark behind the words: some of these skies are nearly white.
-	if hush==null:
-		hush = GradientTexture2D.new()
-		hush.gradient = Gradient.new()
-		hush.gradient.offsets = PackedFloat32Array([0,.35,.7,1])
-		hush.gradient.colors = PackedColorArray([Color(.03,.03,.06,.74),Color(.03,.03,.06,.52),Color(.03,.03,.06,.14),Color(.03,.03,.06,0)])
-		hush.fill = GradientTexture2D.FILL_RADIAL
-		hush.fill_from = Vector2(.5,.5)
-		hush.fill_to = Vector2(1,.5)
-		hush.width = 256
-		hush.height = 256
-	h.draw_texture_rect(hush,Rect2(640-390,y-88,780,186),false,Color(1,1,1,fade))
 	if r.has("title"):
 		h.words(r.title,Vector2(640,y),46,Color(h.PAPER,fade),true,h.display,7,860)
 		y += 20
 	var out = 190*(1-pow(1-minf(1,age/.6),3))
 	h.line(Vector2(640-out,y),Vector2(640+out,y),Color(h.GOLD,.8*fade),2)
 	h.diamond(Vector2(640,y),5,Color(h.GOLD,fade))
-	h.words("       ".join(parts),Vector2(640,y+30),20,Color(h.GOLD if r.clean else h.PEARL,fade*smoothstep(.25,.55,age)),true,null,6)
+	if parts.is_empty(): return
+	var said = "       ".join(parts)
+	# Some of these skies are nearly white.
+	h.band(Vector2(640,y+31),(h.measure(said,20)+92)*(.6+.4*out/190),40,Color(h.GLASS,h.GLASS.a*fade),16)
+	h.words(said,Vector2(640,y+38),20,Color(h.GOLD if r.clean else h.PEARL,fade*smoothstep(.25,.55,age)),true,null,6)
 
 # The held minute: a clock drawn on the air, running out.
 func stillness(h):
@@ -566,21 +563,24 @@ func next_goal():
 	return null
 
 func marker(h):
+	ceiling = 720.0
 	if saga.flight: return
 	var found = null if saga.arena else saga.world.usable()
 	var key = "Y" if game.pad else "{F}"
 	if found:
 		var text = key+"    "+found[1]
-		h.band(Vector2(640,532 if game.message_time<=0 else 506),h.measure(text,20)+76,42,h.GLASS)
-		h.words(text,Vector2(640,539 if game.message_time<=0 else 513),20,h.GOLD)
+		h.band(Vector2(640,shelf()),h.measure(text,20)+76,42,h.GLASS)
+		h.words(text,Vector2(640,shelf()+7),20,h.GOLD)
+		ceiling = shelf()-21
 	var goal = next_goal()
 	if goal==null or not game.battle.enemies.is_empty(): return
 	h.mark(goal.p,-1)
 	if TIPS.has(goal.hint) and goal.p.distance_to(game.player.position)<13 and found==null:
 		var tip = TIPS[goal.hint]
 		if tip is Array: tip = tip[int(game.pad)]
-		h.band(Vector2(640,532 if game.message_time<=0 else 506),h.measure(tip,18)+70,38,h.GLASS)
-		h.words(tip,Vector2(640,538 if game.message_time<=0 else 512),18,h.PEARL)
+		h.band(Vector2(640,shelf()),h.measure(tip,18)+70,38,h.GLASS)
+		h.words(tip,Vector2(640,shelf()+6),18,h.PEARL)
+		ceiling = shelf()-19
 
 func shard(h,p,r):
 	h.diamond(p,r+2,h.NIGHT)
