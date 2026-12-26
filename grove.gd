@@ -604,7 +604,7 @@ func dodge():
 	invincible = maxf(invincible,[.32,.22,.08][tired])
 	if puffs==2: battle.numbers.append({"pos":player.position+Vector3.UP*2.4,"text":"Out of breath","life":.7,"strong":false})
 	sound.cue("dash",[1.0,.92,.8][tired],-10)
-	if spirit.position.y<.3: spirit.dive_roll()
+	spirit.dart()
 	flair.puff(player.position-lunge.normalized()*.2,6,2.6,"f6eadc",.34)
 	for i in 7: flair.add(flair.LINE,player.position+Vector3(randf_range(-.5,.5),randf_range(.2,1.7),randf_range(-.5,.5)),flair.PALE[element],.032,.22,-lunge*randf_range(.2,.5),.4,1.5,0,11)
 

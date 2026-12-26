@@ -21,6 +21,8 @@ var course = Vector3.BACK
 var spring = 0.0
 var travel = 0.0
 var contact = 0.0
+# Which foot goes first through the air, and through a dash.
+var fore = 1.0
 
 func reset():
 	speed = 0.0
@@ -44,7 +46,13 @@ func step(s,dt,move,airborne,sprint,tuck,impact):
 		s.gait += dt*omega*lerpf(.54,1.0,walk)*(1.0-.72*airborne)
 	s.footfall = int(s.gait/PI)!=int(old/PI) and airborne<.08 and pace>1.02 and tuck<.08
 	var weight = smoothstep(.0,2.48,speed)*(1.0-airborne)*(1.0-tuck)
-	var stride = .170+.080*walk+.085*sprint
+	var run = smoothstep(3.0,5.6,speed)
+	var stride = .170+.080*walk+.040*run+.070*sprint
+	var rest = (1.0-weight)*(1.0-airborne)*(1.0-tuck)
+	var up_ = maxf(0,s.float_pose)
+	var down_ = maxf(0,-s.float_pose)
+	var top = 1.0-absf(s.float_pose)
+	if airborne<=0 and tuck<.02 and pace>.4: fore = 1.0 if fposmod(s.gait/TAU+.5,1.)>.5 else -1.0
 	var stance = clampf(2.0*stride*omega/(TAU*maxf(.42,gait_velocity)),.091,.43)
 	contact = 0.0
 	for j in 2:
@@ -54,16 +62,27 @@ func step(s,dt,move,airborne,sprint,tuck,impact):
 		var position = 1.-2.*minf(1,ph/stance)+2.*smoothstep(.09,.94,swing)
 		if ph<=stance: contact = maxf(contact,sin(PI*ph/stance)*weight)
 		var foot = Vector3(side*APART,ANKLE,0)+course*weight*position*stride
-		foot.x += side*(.014*weight+.079*tuck+.05*airborne)
+		foot += Vector3(side*(.014*weight+.022*rest),0,side*.055*rest)
 		var flex = sin(PI*swing)
 		var heel = sin(PI*pow(swing,.72))
 		var pitch = weight*(.55*heel-.23*flex+.36*sprint*heel-.22*sin(PI*clampf((swing-.64)/.36,0,1)))
-		pitch += airborne*(.33+.21*s.float_pose+.21*side)+tuck*.32
-		foot.y += weight*(heel*(.150+.085*sprint)+.070*absf(pitch))
-		foot.y += airborne*(.090+.090*(side+1.)+.050*s.float_pose)+tuck*.170+airborne*(1.0-absf(s.float_pose))*.130
-		foot.z += airborne*side*(.170+.12*maxf(0,s.float_pose))+airborne*(1.0-absf(s.float_pose))*.07-tuck*(.113+.041*side)
+		foot.y += weight*(heel*(.150+.045*sprint)+.070*absf(pitch))
+		# At a run the heel is thrown up behind, then the knee drives through.
+		var kick = sin(PI*clampf(swing/.62,0,1))*weight*run
+		var drive = sin(PI*clampf((swing-.34)/.66,0,1))*weight*run
+		foot.y += (.145+.05*sprint)*kick+(.105+.04*sprint)*drive
+		foot += course*((.135+.03*sprint)*drive-(.130+.05*sprint)*kick)
+		pitch += .75*kick-.16*drive
+		# In the air one knee leads and the other leg trails.
+		var first = side*fore>0
+		var hang = Vector3(side*.105,.43*up_+.41*top+.17*down_,.20*up_+.15*top+.17*down_) if first else Vector3(side*.115,.14*up_+.33*top+.28*down_,-.29*up_-.25*top-.19*down_)
+		foot = foot.lerp(hang,airborne)
+		pitch = lerpf(pitch,.18-.25*down_ if first else .95*up_+.75*top+.35*down_,airborne)
+		# A dash is one long low stride.
+		foot = foot.lerp(Vector3(side*.09,.155,.235) if first else Vector3(side*.12,.235,-.475),tuck)
+		pitch = lerpf(pitch,-.05 if first else 1.15,tuck)
 		var hip = Vector3(side*APART,HIP-.016,0)
-		hip.y += (.015*flex-.045*weight-.02*weight*absf(position))-.150*impact-.060*tuck
+		hip.y += (.015*flex-.045*weight-.02*weight*absf(position))-.150*impact-.215*tuck
 		hip.z -= .039*impact
 		# Root motion belongs to the controller. Let the hip follow a few
 		# centimetres to preserve ground contact instead of stretching the shin.
@@ -77,7 +96,7 @@ func step(s,dt,move,airborne,sprint,tuck,impact):
 		var knee = hip+axis*along+forward*sqrt(maxf(.0,THIGH*THIGH-along*along))
 		var upper = Basis(Quaternion(DOWN,(knee-hip).normalized()))
 		var lower = Basis(Quaternion(DOWN,(foot-knee).normalized()))
-		var sole = Basis.from_euler(Vector3(pitch,.117*side+course.x*.34*weight,-.13*side*airborne))
+		var sole = Basis.from_euler(Vector3(pitch,(.117+.16*rest)*side+course.x*.34*weight,-.13*side*airborne))
 		hips[j] = hip
 		s.legs[j].transform = Transform3D(upper,hip)
 		knees[j].basis = upper.transposed()*lower

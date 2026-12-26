@@ -31,10 +31,10 @@ const IDLE = [
 	[.47,.95,.15,90,87,-96,5,0,0,0,.25,0,0,0],
 	[.44,.86,.12,58,-34,0,0,4,0,.18,.35,0,0,0]]
 const RUN = [
-	[.44,.92,-.12,157,-8,0,6,0,0,0,0,0,0,0],
-	[.42,.94,.02,6,16,0,4,0,0,0,0,0,0,0],
-	[.44,.98,-.06,158,6,-30,8,0,0,0,0,0,0,0],
-	[.46,.98,-.14,156,4,0,0,0,0,0,0,0,0,0]]
+	[.40,.84,-.16,164,-7,0,6,0,0,0,0,0,0,0],
+	[.40,.90,.02,8,13,0,4,0,0,0,0,0,0,0],
+	[.42,.90,-.10,164,-2,-14,8,0,0,0,0,0,0,0],
+	[.38,.82,-.18,164,-9,0,0,0,0,0,0,0,0,0]]
 const CARRY = IDLE
 # Over the shoulder, where it is kept.
 const STOW = [.30,1.40,-.12,-104,-50,0,16,4,2,0,0,0,0,0]
@@ -278,7 +278,10 @@ func apply(s,p,amount,tool,side=1.0,other=null):
 	s.steps.stand(s,maxf(p[CROUCH]*SINK,p[CROUCH]*.06),p[LEAD]*side,p[PUSH],amount*maxf(own,1.0-smoothstep(.0,.35,s.stride_weight)))
 	var body = s.body.transform
 	# Carried, it goes where the body goes. In a stroke it goes where it is sent.
-	var loose = Transform3D.IDENTITY.interpolate_with(body*Transform3D(Basis.IDENTITY,-SEAT),1.0-own)
+	# It has weight, so it does not wag with every step.
+	var tilt = s.body.rotation
+	var trail = Transform3D(Basis.from_euler(Vector3(tilt.x*(.8-.5*s.dodge_weight),tilt.y*.3,tilt.z*.5)),s.body.position)
+	var loose = Transform3D.IDENTITY.interpolate_with(trail*Transform3D(Basis.IDENTITY,-SEAT),1.0-own)
 	var lead_j = 1 if side>0 else 0
 	var hold = within(body*s.arms[lead_j].position,loose*Vector3(p[GX]*side,p[GY],p[GZ]))
 	var lie = loose.basis.orthonormalized()*frame(p,side)
