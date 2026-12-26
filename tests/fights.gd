@@ -262,6 +262,7 @@ func run():
 	pieces()
 	minutes()
 	crockery()
+	falling()
 	cues()
 	presented()
 	floating()
@@ -317,6 +318,32 @@ func price():
 			ticks(1)
 		check(g.health<=left,"difficulty %d: hearts do not come back by waiting"%level)
 	g.options.level = 1
+
+# Going down is said once, clearly, and leaves nothing behind.
+func falling():
+	for el in 4:
+		ring()
+		g.saga.arms = [0,1,2,3]
+		g.element = el
+		ticks(3)
+		var foe = g.battle.enemies.filter(func(e): return e.hp>0)[0] if g.battle.enemies.any(func(e): return e.hp>0) else null
+		if foe: foe.trace.show()
+		g.health = 0
+		g.mode = "lost"
+		var d = g.saga.dirge
+		for i in 60:
+			ticks(1)
+			d._physics_process(1/60.0)
+		check(d.on and d.dial.visible and is_instance_valid(d.left) and d.left.visible,"%d: the dial opens and the weapon stands in the floor"%el)
+		check(foe==null or not foe.trace.visible,"%d: nothing is about to land any more"%el)
+		check(g.spirit.fallen==1 and g.spirit.body.position.y<g.spirit.SEAT.y-.2,"%d: down on one knee"%el)
+		check(not g.blade.hand.visible and not g.blade.sheath.visible,"%d: and no second weapon"%el)
+		g.activate("Retry checkpoint")
+		ticks(2)
+		d._physics_process(1/60.0)
+		check(g.mode=="play" and not d.on and not d.dial.visible and d.left==null,"%d: all of it is gone at the lantern"%el)
+		check(g.blade.back[el].visible or g.blade.hand.visible,"%d: with the weapon back"%el)
+		check(absf(g.camera.fov-54)<8 and g.spirit.fallen==0,"%d: and the lens where it was"%el)
 
 # Words off a blow never pile up, however much happens in the same place.
 func floating():

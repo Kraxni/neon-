@@ -157,6 +157,46 @@ func sheet(h,mid,title,text,hand,age,large=true):
 		y += step
 	h.draw_set_transform(Vector2.ZERO)
 
+# It went wrong: the light closes to whoever fell. The rest of it is in dirge.gd.
+var dark = null
+func gone(h):
+	var down = saga.dirge.age
+	var lens = game.camera
+	var feet = game.player.position+Vector3.UP*.5
+	var at = lens.unproject_position(feet) if not lens.is_position_behind(feet) else h.MID
+	if dark==null:
+		dark = GradientTexture2D.new()
+		dark.gradient = Gradient.new()
+		dark.gradient.offsets = PackedFloat32Array([0,.09,.19,.31,1])
+		dark.gradient.colors = PackedColorArray([Color(.02,.02,.045,.0),Color(.02,.02,.045,.10),Color(.02,.02,.045,.58),Color(.02,.02,.045,.88),Color(.02,.02,.045,.94)])
+		dark.fill = GradientTexture2D.FILL_RADIAL
+		dark.fill_from = Vector2(.5,.5)
+		dark.fill_to = Vector2(1,.5)
+		dark.width = 512
+		dark.height = 512
+	h.draw_texture_rect(dark,Rect2(at-Vector2.ONE*1500,Vector2.ONE*3000),false,Color(1,1,1,smoothstep(0,.8,down)))
+	var said = smoothstep(.45,1.0,down)
+	h.words("Not this time",Vector2(640,112),58,Color(h.PAPER,said),true,h.display,6,760)
+	h.words("The last lantern is still lit.",Vector2(640,152),20,Color(h.PEARL,said*.85),true,ITALIC,5)
+	if is_instance_valid(saga.boss) and said>0: reached(h,said,down)
+	if down>.3: h.choice(Vector2(640,672),420,48,"Go back to the lantern",true,26,360)
+	else: h.hitboxes.append(Rect2(430,648,420,48))
+
+# How far into a champion's song it was.
+func reached(h,k,down):
+	var foe = saga.boss
+	var verses = foe.guardian.phase_count
+	var part = clampf(1.0-float(foe.hp)/maxf(1,foe.maximum),0,1)*smoothstep(.9,1.9,down)
+	var from = Vector2(430,196)
+	var to = Vector2(850,196)
+	h.line(from,to,Color(h.PEARL,.28*k),2)
+	h.line(from,from.lerp(to,part),Color(h.GOLD,k),3)
+	for i in range(1,verses): h.diamond(from.lerp(to,float(i)/verses),4,Color(h.GOLD if part>=float(i)/verses else h.PEARL,(1.0 if part>=float(i)/verses else .5)*k))
+	var q = from.lerp(to,part)
+	h.diamond(q,8,Color(h.NIGHT,k))
+	h.diamond(q,6,Color(h.GLOW,k))
+	h.words(foe.guardian.name_tag,Vector2(640,226),17,Color(h.PEARL,.8*k),true,h.display,4)
+
 # One line in the margin, for as long as it takes to read.
 var perch = 580.0
 func margin(h):
@@ -665,7 +705,10 @@ func draw(h):
 			if game.spirit.hurt>0: h.hurt_veil()
 			play(h)
 		"lost":
-			if saga.outing==null: return false
+			if saga.outing==null:
+				if not saga.active: return false
+				gone(h)
+				return true
 			h.hurt_veil()
 			play(h)
 		_: return false

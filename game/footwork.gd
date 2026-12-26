@@ -118,6 +118,15 @@ func brace(s,crouch,lead,amount):
 		var hip = hips[j].lerp(Vector3(side*APART,HIP-.016-.12*maxf(0,crouch)+.02*maxf(0,-crouch),.07*lead),amount)
 		plant(s,j,hip,foot,Basis.from_euler(Vector3(.45*maxf(0,-front)*amount,.18*side,0)))
 
+# Down on one knee: that shin along the floor, the other foot flat in front.
+const KNEEL = .295
+func kneel(s,amount):
+	for j in 2:
+		var side = j*2-1
+		var foot = targets[j].lerp(Vector3(-.135,ANKLE,.215) if j==0 else Vector3(.105,.085,-.245),amount)
+		var hip = hips[j].lerp(Vector3(side*APART,HIP-KNEEL,.0),amount)
+		plant(s,j,hip,foot,Basis.from_euler(Vector3(0.0 if j==0 else 1.05*amount,.16*side,0)))
+
 # Feet for a blow. One leads and one drives, the hips go down and ahead between
 # them, and whichever foot has to travel is picked up to do it.
 var stood = 0.0

@@ -303,14 +303,21 @@ func defeat(dt):
 	fallen = minf(1,fallen+dt*1.6)
 	visible = true
 	focus_orb.hide()
+	elapsed += dt
 	var drop = smoothstep(0,1,fallen)
-	body.rotation.x = lerpf(body.rotation.x,.76,drop)
-	body.position = body.position.lerp(SEAT-Vector3(0,.27,0),drop)
-	steps.brace(self,2.2,.5,drop)
-	head.rotation.x = drop*.41
+	# The knee lands, and what is above it goes on down a little longer.
+	var bow = drop*(.93+.07*cos(elapsed*1.9))
+	body.rotation = body.rotation.lerp(Vector3(.30*bow,-.10,.05),drop)
+	body.position = body.position.lerp(SEAT-Vector3(0,steps.KNEEL,0),drop)
+	steps.kneel(self,drop)
+	head.rotation = head.rotation.lerp(Vector3(.52*bow,.10,.07),drop)
+	sway_speed = move_toward(sway_speed,0,dt*3)
 	paint_eyes(drop,0.,0.,drop,dt)
 	was_defeated = true
-	for arm in arms: arm.rotation.x = lerpf(arm.rotation.x,-.15,drop)
+	for j in 2:
+		arms[j].rotation = arms[j].rotation.lerp(Vector3(-.62 if j==0 else -.26,0,(j*2-1)*.10),drop)
+		elbows[j].rotation = elbows[j].rotation.lerp(Vector3(-.55 if j==0 else -.22,0,0),drop)
+		sway_scarf(dt,j,0,0,0,0)
 	for mote in form_motes: mote.hide()
 	for j in 2:
 		ears[j].rotation.z = (1-j*2)*(.17+.71*drop)

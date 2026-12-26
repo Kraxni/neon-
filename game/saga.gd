@@ -102,6 +102,7 @@ var outing = null
 const Secrets = preload("res://game/secrets.gd")
 var secrets = Secrets.new()
 var spills = preload("res://game/spill.gd").new()
+var dirge = preload("res://game/dirge.gd").new()
 # Times the hero has gone down in each ring.
 var stumbles = {}
 var farewells = []
@@ -149,6 +150,8 @@ func setup(world_game):
 	page.setup(self)
 	board.setup(self)
 	add_child(duo)
+	add_child(dirge)
+	dirge.setup(self)
 	duo.setup(self)
 	add_child(darkroom)
 	darkroom.setup(self)
@@ -364,6 +367,7 @@ func spawn_point():
 
 func respawn():
 	if arena and game.health<=0 and outing==null: stumbles[arena.id] = stumbles.get(arena.id,0)+1
+	if game.health<=0 and outing==null: game.sound.cue("back",.85,-6)
 	spills.clear()
 	understudies.clear()
 	turns.reset()
