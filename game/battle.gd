@@ -228,17 +228,19 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 	var tint = "ff3457" if enemy else Map.COLORS[element]
 	var s = .48 if enemy else [.37,.28,.5,.32][element]
 	var core = kit.part(n,"orb",Vector3.ZERO,Vector3(s,s,s*1.28),tint,1 if enemy else 13+element)
-	kit.part(n,"orb",Vector3(0,0,s*.38),Vector3.ONE*s*.76,"fffbbd",1)
+	var hand = enemy and game.saga.active
+	if not hand: kit.part(n,"orb",Vector3(0,0,s*.38),Vector3.ONE*s*.76,"fffbbd",1)
 	if enemy:
-		# In the story they are stolen seconds: a hot bead on a thin tail.
-		if game.saga.active:
-			core.scale *= .82
-			kit.part(n,"drop",Vector3.FORWARD*s*1.1,Vector3(s*.56,s*2.7,s*.56),tint,1,Vector3(-PI/2,0,0))
+		# In the story they are stolen seconds: a thin hand, thrown point first.
+		if hand:
+			core.scale *= .62
+			kit.part(n,"PropNeedle",Vector3.BACK*s*.5,Vector3(1.25,1.0,1.6),"ffffff",40,Vector3(-PI/2,0,0))
+			kit.part(n,"drop",Vector3.FORWARD*s*1.5,Vector3(s*.30,s*3.2,s*.30),tint,1,Vector3(-PI/2,0,0))
 		else: kit.part(n,"drop",Vector3.FORWARD*s*.89,Vector3(s*.92,s*2,s*.92),tint,1,Vector3(-PI/2,0,0))
 	else:
 		kit.part(n,"drop",Vector3.FORWARD*s*.72,Vector3(s*.75,s*1.32,s*.75),tint,13+element,Vector3(-PI/2,0,0))
 	if enemy:
-		kit.part(n,"hoop",Vector3.ZERO,Vector3.ONE*(.5 if game.saga.active else .65),"2a1840" if game.saga.active else "941e5c",0,Vector3(.9,0,.4) if not game.saga.active else Vector3(PI/2,0,0))
+		if not hand: kit.part(n,"hoop",Vector3.ZERO,Vector3.ONE*.65,"941e5c",0,Vector3(.9,0,.4))
 	elif element==3:
 		kit.part(n,"line",Vector3.ZERO,Vector3(1.8,.6,.76),tint,1)
 	elif element==2:

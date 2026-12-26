@@ -148,6 +148,11 @@ void fragment() {
 		alpha = smoothstep(.05,0.0,star);
 		col = mix(vec3(1.0,.98,.82),tint.rgb,smoothstep(-.62,-.10,star));
 		col *= mix(1.0,.5,smoothstep(-.17,-.09,star));
+	} else if (kind==15) {
+		// One mark off the edge of a dial.
+		float d = abs(p.x)*3.4+abs(p.y)*1.05;
+		alpha = max(smoothstep(1.0,.86,d),pow(max(0.0,1.0-r),2.0)*.35);
+		col = mix(vec3(1.0,.98,.88),tint.rgb,smoothstep(.2,.8,d));
 	} else if (kind==24) {
 		// A clock face let into the floor, wound to a time that has gone.
 		float open_ = smoothstep(0.0,.22,age);

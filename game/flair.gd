@@ -3,7 +3,7 @@ extends Node3D
 ## afterimages, the cut of the blade and the last bow of a beaten foe.
 ## One mesh and one draw call carries all of the small things.
 const Map = preload("res://game/chart.gd")
-enum {PUFF,GLOW,STAR,RING,FLAME,BEAD,LEAF,CURL,CLOCK,INK,SPARK=10,LINE,CUT,BURST,DIZZY,WAVE=20,CRACK,STAIN,VINE,DIAL}
+enum {PUFF,GLOW,STAR,RING,FLAME,BEAD,LEAF,CURL,CLOCK,INK,SPARK=10,LINE,CUT,BURST,DIZZY,TICK,WAVE=20,CRACK,STAIN,VINE,DIAL}
 const ROOM = 360
 const REACH = 6000.0
 const HOT = ["ff7a2e","35c4f0","86d83a","b99bff"]
@@ -189,6 +189,14 @@ func entrance(p,tint,size=1.0):
 
 # Round and round the head of a champion that has run out of breath.
 func dizzy(p,wide,size=.17):
+	if game.saga.active:
+		# Twelve marks and a gap that runs round them: it has lost its place.
+		var gone = int(clock*9.0)%12
+		for k in 12:
+			if k==gone or k==(gone+11)%12: continue
+			var turn_ = k*TAU/12-clock*.5
+			add(TICK,p+Vector3(cos(turn_)*wide,.10*sin(turn_*2.0+clock*2.0),sin(turn_)*wide),Map.GOLD if k%3 else "fff3d0",size*(.95 if k%3==0 else .6),.03,Vector3.ZERO,1.0,0)
+		return
 	for k in 5:
 		var a = clock*3.4+k*TAU/5
 		add(DIZZY,p+Vector3(cos(a)*wide,.16*sin(a*2.0),sin(a)*wide),"ffd23e" if k%2 else "fff0a0",size*(1.0+.18*sin(clock*9.0+k)),.03,Vector3.ZERO,1.0,0)
@@ -374,6 +382,7 @@ func tick(dt):
 		var basis_ = Basis.IDENTITY.scaled(Vector3.ONE*size)
 		var angle = s[9]+s[13]*s[5]*(1.0 if s[0] in [LEAF,CURL] else 0.0)
 		if s[0]==PUFF: angle = 0.0
+		if s[0]==TICK: angle = 0.0
 		if s[0]==DIZZY: angle = .35*sin(clock*5.0+s[1].x)
 		if s[0] in [FLAME,CLOCK,STAR,BURST]: angle = s[13]*.12
 		if s[0]>=WAVE: basis_ = Basis(Vector3(cos(s[9]),0,sin(s[9])),Vector3(-sin(s[9]),0,cos(s[9])),Vector3.UP).scaled_local(Vector3(size,size,1))
