@@ -54,7 +54,7 @@ func mix(dt,game,gain):
 			playing[part] = id
 			if id!="":
 				p.stream = load("res://audio/story/%s.ogg"%id)
-				p.stream.loop = true
+				if p.stream!=null: p.stream.loop = true
 		if mute or playing[part]=="" or p.stream==null: continue
 		# Holding the minute drags the whole orchestra down with it.
 		p.pitch_scale = lerpf(p.pitch_scale,.5 if game.saga.flow()<.5 else 1.0,minf(1,dt*5))
