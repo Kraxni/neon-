@@ -50,6 +50,12 @@ func side(builder):
 	if home and ground: w.spurs.append({"home":home.plat,"plats":ground})
 	w.optional = false
 
+# Something carved, turned towards whoever comes up the middle.
+func stone(id,c,dx,dz): w.stone(id,c.x+dx,c.y,c.z+dz,-signf(dx)*.55)
+
+# Somebody standing there until you get close.
+func sight(id,c,dx,dz,yaw=0.0,stance="rest",weapon=-1): w.myself(id,c.x+dx,c.y,c.z+dz,yaw,stance,weapon)
+
 # A crack in the hour: see gaps.gd.
 func gap(index,px,py,pz): Gaps.new().open(self,index,px,py,pz)
 
@@ -141,7 +147,6 @@ func rest(gap,dy,r,id,side_=1,dx=0.0):
 
 func kitchen():
 	var c = rest(1.4,.2,5.2,"scales",1)
-	w.scene("say_scales0",c.x,c.y,c.z,2.6)
 	pans(1.5,0)
 	w.coins(x,y,z+7.4,x,y,z+1.4,5,.4)
 	c = isle(1.5,.2,3.6)
@@ -151,19 +156,18 @@ func kitchen():
 	w.coins(x+1.8,y,z+8.4,x,y,z+1.4,5,.4)
 	c = isle(1.5,.2,4.8,.4)
 	w.flagpost("weighed",c.x,c.y,c.z,4.4)
-	w.goal("weighed",c.x,c.y+1.8,c.z,"Cross the kitchen scales","pan")
+	w.goal("weighed",c.x,c.y+1.8,c.z,"Cross the scales","pan")
 	side(func():
 		w.slab(c.x-7.4,c.y+.6,c.z,2.8,2.8)
 		w.shroom(c.x-7.4,c.y+.6,c.z,13.4)
 		w.slab(c.x-11.4,c.y+3.6,c.z,3,3)
 		w.letter(21,c.x-11.4,c.y+3.6,c.z))
 	c = ring(1.3,.2,8.2,"toast0",[[[0,-5,13,2]],[[-4,-3,13,2],[3,-4,7,2],[4,-1,7,2]],[[0,-6,13,2],[-4,-2,0,2],[4,-2,0,2],[0,-3,7,2]]],0)
-	w.goal("toast0",c.x,c.y+1,c.z,"Turn off the toasters","reload")
+	w.goal("toast0",c.x,c.y+1,c.z,"Three shots, then nothing","reload")
 	c = rest(1.4,.2,4.4,"crumbs",-1)
-	w.scene("say_tiles0",c.x,c.y,c.z,2.4)
 	step(1.0,0,3.4,3.0)
 	w.trace("tiles0",x,y,z-3.6,["....","..#.","...."])
-	w.goal("tiles0",x,y+1.4,z-3.6,"Butter every tile once","trace")
+	w.goal("tiles0",x,y+1.4,z-3.6,"Cross every tile exactly once","trace")
 	z -= 7.0
 	span("tiles0",3.6)
 	c = isle(0,0,4.0)
@@ -171,9 +175,8 @@ func kitchen():
 	w.coins(x,y-.5,z+9,x,y,z+1.2,5,.5)
 	c = step(1.3,.2,14,13)
 	w.lantern("tray",c.x+5.8,c.y,c.z+4.6)
-	w.scene("say_tray0",c.x,c.y,c.z+5.0,3.4)
 	w.slider("tray0",c.x,c.y,c.z-.4,["....##","...B..","#.....",".x#...",".#....","......"])
-	w.goal("tray0",c.x,c.y+1.6,c.z,"Slide the sugar bowl home","slide")
+	w.goal("tray0",c.x,c.y+1.6,c.z,"Slide the block onto the plate","slide")
 	span("tray0",4.0)
 	c = isle(0,0,3.8)
 	pans(1.5,.2,0,1.6,0)
@@ -181,13 +184,12 @@ func kitchen():
 	c = isle(1.7,.2,4.2)
 	w.lantern("marmalade",c.x-2.0,c.y,c.z+1.0)
 	c = ring(1.3,.2,8.6,"brunch0",[[[-3,-4,13,2],[3,-4,13,2],[0,-6,7,2]],[[0,-5,8,2],[-4,-3,1,2],[4,-3,1,2]],[[-4,-4,13,2],[4,-4,13,2],[0,-6,0,2],[-3,0,7,2],[3,0,7,2]]],0)
-	w.goal("brunch0",c.x,c.y+1,c.z,"Clear the table","plunge")
+	w.goal("brunch0",c.x,c.y+1,c.z,"Clear the emptied hour","plunge")
 
 # --- Noon: the bottling plant ---------------------------------------------
 
 func plant():
 	var c = rest(1.5,.2,5.2,"belts",-1)
-	w.scene("say_belts1",c.x,c.y,c.z,2.6)
 	belt(1.4,.1,3.6,9.0,Vector3(0,0,-3.2))
 	w.coins(x,y,z+8,x,y,z+1,5)
 	belt(1.8,.3,3.6,8.0,Vector3(0,0,3.4))
@@ -200,7 +202,8 @@ func plant():
 	w.coins(x+.4,y-.4,z+13,x,y,z+1,6,.3)
 	c = isle(1.6,.2,4.8,.4)
 	w.flagpost("bottled",c.x,c.y,c.z,4.4)
-	w.goal("bottled",c.x,c.y+1.8,c.z,"Cross the bottling plant","belt")
+	w.goal("bottled",c.x,c.y+1.8,c.z,"Cross the moving floors","belt")
+	sight("noon",c,-2.6,-1.6,.6,"carry",1)
 	side(func():
 		w.slab(c.x+8.4,c.y+.5,c.z,5.0,2.8,{"trick":"belt","flow":Vector3(-3.0,0,0)})
 		w.slab(c.x+14.0,c.y+1.0,c.z,3,3)
@@ -210,9 +213,8 @@ func plant():
 	c = rest(1.4,.2,4.4,"corks",1)
 	c = step(1.4,.3,16,14)
 	w.lantern("crates1",c.x-6.8,c.y,c.z+5.0)
-	w.scene("say_bottles1",c.x,c.y,c.z+5.4,3.4)
 	w.slider("bottles1",c.x,c.y,c.z-.4,["x...#..","....#B.",".#....x","...#...",".#..B..",".#....."])
-	w.goal("bottles1",c.x,c.y+1.6,c.z,"Two bottles, two plates","slide")
+	w.goal("bottles1",c.x,c.y+1.6,c.z,"Two blocks, two plates","slide")
 	span("bottles1",4.0)
 	c = isle(0,0,3.8)
 	belt(1.5,.2,3.6,12.0,Vector3(0,0,3.6))
@@ -223,13 +225,12 @@ func plant():
 	w.spinner(x,y,z+3.2,3.4,1.5)
 	c = rest(1.7,.2,4.4,"labels",-1)
 	c = ring(1.4,.2,9.0,"shift1",[[[-4,-3,14,0],[4,-3,14,2],[0,-5,7,0],[0,-2,7,0]],[[0,-6,8,0],[-4,-2,13,0],[4,-2,6,0]],[[0,-6,11,0],[-4,-3,14,0],[4,-3,1,0],[0,-2,6,0]],[[-4,-4,14,0],[4,-4,14,2,"late"],[0,-6,12,0],[-3,0,7,0],[3,0,7,0]]],1)
-	w.goal("shift1",c.x,c.y+1,c.z,"Close the night shift","chord")
+	w.goal("shift1",c.x,c.y+1,c.z,"Clear the works","chord")
 
 # --- Half past three: the chapter nobody finished -------------------------
 
 func chapter():
 	var c = rest(1.4,.2,5.2,"leaf",1)
-	w.scene("say_pages2",c.x,c.y,c.z,2.6)
 	for i in 4: page(1.3,.2,(i+1)%2,[.8,-1.4,1.4,-.8][i])
 	w.coins(x,y-.6,z+16,x,y,z+1.4,7,.6)
 	c = isle(1.4,.2,3.6)
@@ -244,19 +245,19 @@ func chapter():
 	w.coins(x,y-.8,z+24,x,y,z+1.4,9,.4)
 	c = isle(1.4,.2,4.8)
 	w.flagpost("leafed",c.x,c.y,c.z,4.4)
-	w.goal("leafed",c.x,c.y+1.8,c.z,"Turn the pages by jumping","page")
+	w.goal("leafed",c.x,c.y+1.8,c.z,"The floor turns when you jump","page")
+	sight("leaf",c,2.6,-1.4,-.5,"rest")
 	side(func():
 		w.slab(c.x-7.8,c.y+.4,c.z,3.0,3.0,{"trick":"page","face":1})
 		w.slab(c.x-12.0,c.y+.8,c.z,3.0,3.0,{"trick":"page","face":0})
 		w.slab(c.x-16.2,c.y+1.2,c.z,3,3)
 		w.letter(23,c.x-16.2,c.y+1.2,c.z))
 	c = ring(1.4,.2,8.8,"margin2",[[[-3,-4,15,3],[3,-4,7,3],[0,-6,7,3]],[[-4,-3,15,3],[4,-3,15,0],[0,-5,1,3]],[[0,-5,15,3],[-4,-2,4,3],[4,-2,9,3],[0,-6,10,3]],[[-4,-4,15,3],[4,-4,15,3],[0,-6,8,3]]],2)
-	w.goal("margin2",c.x,c.y+1,c.z,"Find the bookworms","worm")
+	w.goal("margin2",c.x,c.y+1,c.z,"Find what is under the floor","worm")
 	c = rest(1.4,.2,4.4,"footnote",-1)
-	w.scene("say_worm2",c.x,c.y,c.z,2.4)
 	c = step(1.4,.3,15,12)
 	w.beam("reading2",c.x,c.y,c.z-.4,["...\\./.","../....","S../...","../..R.","......."])
-	w.goal("reading2",c.x,c.y+2,c.z,"Light the last page","mirror")
+	w.goal("reading2",c.x,c.y+2,c.z,"Carry the light to the last page","mirror")
 	span("reading2",4.0)
 	c = isle(0,0,3.8)
 	page(1.4,.2,1,1.0)
@@ -267,13 +268,12 @@ func chapter():
 	for i in 4: page(1.4,.2,(i+1)%2,[1.6,-2.0,2.0,-1.6][i],2.9)
 	c = rest(1.4,.2,4.4,"spine",1)
 	c = ring(1.4,.2,9.2,"stacks2",[[[-4,-3,15,3],[4,-3,15,3],[0,-5,11,0]],[[0,-6,8,3],[-4,-1,1,3],[4,-1,1,3],[0,-3,15,3]],[[-4,-4,15,3],[4,-4,15,3],[0,-6,12,3],[0,-2,5,3]],[[0,-5,15,3,"late"],[-4,-3,4,3],[4,-3,9,3],[0,-1,7,3],[2,-1,7,3]]],2)
-	w.goal("stacks2",c.x,c.y+1,c.z,"Shush the stacks","chord")
+	w.goal("stacks2",c.x,c.y+1,c.z,"Clear the stacks","chord")
 
 # --- Five: the regatta ----------------------------------------------------
 
 func regatta():
 	var c = rest(2.6,.4,5.4,"regatta",-1)
-	w.scene("say_balloon3",c.x,c.y,c.z,2.6)
 	balloon(2.2,Vector3(0,4.2,0))
 	w.coins(x,y-3.4,z+1.8,x,y+.6,z+1.8,4)
 	c = isle(2.2,.4,3.8)
@@ -283,35 +283,34 @@ func regatta():
 	w.coins(x+3,y-2,z+7,x,y+.6,z+1.8,5)
 	c = isle(2.6,.4,5.0,1.0)
 	w.flagpost("aloft",c.x,c.y,c.z,4.6)
-	w.goal("aloft",c.x,c.y+1.8,c.z,"Let the balloons do the climbing","balloon")
+	w.goal("aloft",c.x,c.y+1.8,c.z,"Let them carry you up","balloon")
 	side(func():
 		w.slab(c.x+8.6,c.y+.2,c.z,3.2,3.2,{"trick":"balloon","climb":Vector3(1.6,4.6,0)})
 		w.slab(c.x+15.2,c.y+5.2,c.z,3,3)
 		w.letter(24,c.x+15.2,c.y+5.2,c.z))
 	c = ring(2.4,.3,9.2,"vane3",[[[0,-5,16,2]],[[-4,-3,16,2],[4,-3,5,2],[0,-5,7,2]],[[0,-6,16,2],[-5,-2,16,0],[4,-3,11,2],[0,-2,6,2]]],3)
-	w.goal("vane3",c.x,c.y+1,c.z,"Turn the weathercocks round","cock")
+	w.goal("vane3",c.x,c.y+1,c.z,"Get round behind the wind","cock")
 	c = rest(1.6,.2,4.6,"bunting",1)
 	step(1.6,.2,3.2,3.0)
 	w.trace("hopscotch3",x,y,z-5.8,[".....","..#..","..#.#",".....","...#."])
-	w.goal("hopscotch3",x,y+1.4,z-5.8,"Hopscotch, all the way to supper","trace")
+	w.goal("hopscotch3",x,y+1.4,z-5.8,"Cross every tile exactly once","trace")
 	z -= 11.4
 	span("hopscotch3",3.6)
 	c = isle(0,0,4.6)
-	w.scene("say_home3",c.x,c.y,c.z,2.6)
 	balloon(2.6,Vector3(0,3.0,-6.0))
 	w.jet(x,y-1.4,z-3.0,1.0,3.4,.2)
 	step(2.8,.4,3.0,3.0,1.6)
 	balloon(2.8,Vector3(-4.0,3.4,-3.0),1.0)
 	step(3.0,.6,3.0,3.0,1.0,{"crumble":true})
 	c = rest(2.8,.4,4.6,"harbour",-1,1.0)
+	stone("gale3",c,2.8,-.6)
 	c = ring(2.0,.3,9.6,"gale3",[[[-4,-3,16,2],[3,-5,12,2],[0,-2,7,2]],[[0,-6,8,2],[-5,-2,5,2],[0,-3,14,0]],[[0,-6,16,2,"late"],[-4,-3,13,0],[4,-3,9,2]]],3)
-	w.goal("gale3",c.x,c.y+1,c.z,"Finish the race","switch")
+	w.goal("gale3",c.x,c.y+1,c.z,"Clear the high harbour","switch")
 
 # --- Nearly midnight: the observatory -------------------------------------
 
 func observatory():
 	var c = rest(1.6,.3,5.6,"observatory",1)
-	w.scene("say_stars4",c.x,c.y,c.z,2.8)
 	w.tricks.lamp("dipper",c.x-2.4,c.y+1.7,c.z-2.6,8.0)
 	for i in 3: star(1.8,.3,"dipper",[1.2,-2.0,1.4][i])
 	w.coins(x,y-.6,z+13,x,y,z+1.4,6,.5)
@@ -329,12 +328,11 @@ func observatory():
 		w.slab(c.x+18.2,c.y+2.8,c.z,3,3)
 		w.letter(25,c.x+18.2,c.y+2.8,c.z))
 	c = ring(1.8,.3,9.2,"dark4",[[[0,-5,17,0]],[[-4,-3,17,0],[4,-3,17,1],[0,-5,1,2]],[[0,-6,17,2],[-4,-2,9,0],[4,-2,8,1],[0,-3,7,3]]],3)
-	w.goal("dark4",c.x,c.y+1,c.z,"Leave a candle on","snuffer")
+	w.goal("dark4",c.x,c.y+1,c.z,"Stay in the light","snuffer")
 	c = rest(1.5,.3,4.6,"wick",-1)
-	w.scene("say_dark4",c.x,c.y,c.z,2.6)
 	c = step(1.6,.4,16,14)
 	w.slider("drawers4",c.x,c.y,c.z-.4,[".....#.","....#..","......#","xB##...","..#.B..",".#...x."])
-	w.goal("drawers4",c.x,c.y+1.6,c.z,"Put the stars away for the night","slide")
+	w.goal("drawers4",c.x,c.y+1.6,c.z,"Slide the blocks onto the plates","slide")
 	span("drawers4",4.0)
 	c = isle(0,0,4.6)
 	w.lantern("almanack",c.x+2.4,c.y,c.z+1.0)
@@ -355,7 +353,6 @@ func observatory():
 
 func cupboard():
 	var c = rest(1.5,.2,5.4,"palette",-1)
-	w.scene("say_paint5",c.x,c.y,c.z,2.8)
 	hue(1.6,.2,0,1.0)
 	hue(1.6,.2,0,-1.4)
 	step(1.5,.2,3.0,3.0,.8)
@@ -375,12 +372,11 @@ func cupboard():
 		w.slab(c.x-17.2,c.y+1.4,c.z,3,3)
 		w.letter(26,c.x-17.2,c.y+1.4,c.z))
 	c = ring(1.6,.2,9.2,"paper5",[[[0,-5,18,2]],[[-4,-3,18,0],[4,-3,18,1],[0,-5,1,3]],[[0,-6,18,3],[-4,-2,17,0],[4,-2,9,2],[0,-3,7,1]]],3)
-	w.goal("paper5",c.x,c.y+1,c.z,"Fold the paper dolls away","doll")
+	w.goal("paper5",c.x,c.y+1,c.z,"Stand out of the crease","doll")
 	c = rest(1.5,.2,4.6,"scissors",1)
-	w.scene("say_doll5",c.x,c.y,c.z,2.6)
 	c = step(1.5,.3,16,13)
 	w.beam("prism5",c.x,c.y,c.z-.4,[".\\...\\/.","./..../.","S....\\\\R","........","....\\...","........"])
-	w.goal("prism5",c.x,c.y+2,c.z,"Give the page some light","mirror")
+	w.goal("prism5",c.x,c.y+2,c.z,"Carry the light across","mirror")
 	span("prism5",4.0)
 	c = isle(0,0,6.0)
 	w.lantern("inkwell",c.x-3.4,c.y,c.z+2.4)
@@ -388,7 +384,7 @@ func cupboard():
 	w.crystal("primer",c.x+4.0,c.y+1.7,c.z+.6,1,{"limit":15.0})
 	w.crystal("primer",c.x-2.6,c.y+1.7,c.z-4.0,2,{"limit":15.0})
 	w.crystal("primer",c.x+2.8,c.y+1.7,c.z-4.0,3,{"limit":15.0})
-	w.goal("primer",c.x,c.y+2.2,c.z-2,"All four, before the paint dries","dry")
+	w.goal("primer",c.x,c.y+2.2,c.z-2,"Light all four before they fade","dry")
 	span("primer",3.8)
 	c = isle(0,0,3.8)
 	for i in 6: hue(1.8,.3,[0,1,2,3,1,0][i],[1.6,-2.0,2.0,-2.0,2.0,-1.0][i],3.0)
@@ -401,15 +397,13 @@ func cupboard():
 
 func week():
 	var c = rest(1.6,.4,5.6,"weekdays",-1)
-	w.scene("say_week6",c.x,c.y,c.z,2.8)
 	# Monday, weighed.
 	pans(1.7,.2,.8,1.8,-1.6)
 	pans(1.9,.2,1.2,1.9,-1.2)
 	c = ring(1.7,.3,9.2,"tempo6",[[[0,-5,19,2],[-3,-3,7,0],[3,-3,7,1]],[[0,-6,19,0],[-4,-3,9,1],[4,-3,18,3]],[[-4,-4,19,1],[4,-4,19,3],[0,-6,14,0],[0,-2,1,2]]],3)
-	w.goal("tempo6",c.x,c.y+1,c.z,"Stop the metronomes","tempo")
+	w.goal("tempo6",c.x,c.y+1,c.z,"Jump on the second beat","tempo")
 	# Tuesday, which nobody has drawn.
 	c = rest(1.6,.3,5.0,"blank",1)
-	w.scene("say_blank6",c.x,c.y,c.z,2.8)
 	for i in 6: step(1.7,.25,2.9,2.9,[1.4,-2.0,1.8,-1.6,1.8,-1.4][i],{"drawn":true})
 	w.coins(x,y-1.4,z+27,x,y,z+1.4,9,.5)
 	c = isle(1.6,.3,4.6)
@@ -421,14 +415,14 @@ func week():
 	belt(1.9,.3,5.2,3.4,Vector3(-3.6,0,0),.8)
 	c = rest(1.8,.3,4.8,"wednesday",-1)
 	w.flagpost("midweek",c.x,c.y,c.z,4.4)
-	w.goal("midweek",c.x,c.y+1.8,c.z,"Climb through the week","")
+	w.goal("midweek",c.x,c.y+1.8,c.z,"Climb through what is left of the days","")
 	side(func():
 		w.slab(c.x+8.6,c.y+.4,c.z,3.2,3.2,{"trick":"balloon","climb":Vector3(1.4,5.0,0)})
 		w.slab(c.x+15.0,c.y+5.6,c.z,3,3)
 		w.letter(27,c.x+15.0,c.y+5.6,c.z))
 	c = step(1.6,.3,16,14)
 	w.slider("sorting6",c.x,c.y,c.z-.4,["x...#..",".#..B..","..#.#..",".......",".#...B.","x....#."])
-	w.goal("sorting6",c.x,c.y+1.6,c.z,"Sort the week’s post","slide")
+	w.goal("sorting6",c.x,c.y+1.6,c.z,"Slide the blocks onto the plates","slide")
 	span("sorting6",4.0)
 	# Thursday turns over, Friday floats off early.
 	c = rest(0,0,4.8,"thursday",1)
@@ -437,9 +431,8 @@ func week():
 	balloon(2.4,Vector3(0,4.4,-3.0),1.0)
 	balloon(2.6,Vector3(3.0,3.0,-4.0),-2.0)
 	c = rest(2.4,.4,5.0,"friday",-1,-1.0)
-	w.scene("say_friday6",c.x,c.y,c.z,2.8)
 	w.trace("diary6",x,y,z-6.0,["......","##....","..##..","......","......"])
-	w.goal("diary6",x,y+1.4,z-6.0,"Fill in every day once","trace")
+	w.goal("diary6",x,y+1.4,z-6.0,"Cross every tile exactly once","trace")
 	z -= 11.6
 	span("diary6",3.6)
 	c = isle(0,0,4.8)
@@ -453,4 +446,4 @@ func week():
 	w.coins(x,y-1.4,z+22,x,y,z+1.4,8,.6)
 	c = rest(1.8,.3,4.8,"parade",-1)
 	c = ring(1.6,.3,10.4,"parade6",[[[-4,-3,13,2],[4,-3,14,0],[0,-6,7,1]],[[-4,-3,15,3],[4,-3,16,2],[0,-6,11,0]],[[-4,-3,17,0],[4,-3,18,1],[0,-6,10,3]],[[0,-6,19,2,"late"],[-5,-2,13,0],[5,-2,18,3],[-3,-5,8,1],[3,1,7,2]]],3)
-	w.goal("parade6",c.x,c.y+1,c.z,"One of each, please","chord")
+	w.goal("parade6",c.x,c.y+1,c.z,"One of each","chord")

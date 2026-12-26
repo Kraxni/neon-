@@ -1,19 +1,19 @@
 extends RefCounted
 ## Between the minutes. Every hour has a crack in it, and behind the crack a
-## short course that takes the hour's own idea and asks it three times: once
-## politely, once in earnest, and once as if it had been drinking. Something
-## that somebody lost is waiting at the far end.
+## short course that takes the hour's own idea and asks it three times, harder
+## each time. Something that fell out of the day is waiting at the far end. All
+## of it is yours. You have not lost most of it yet.
 const FAR = 92.0
 const LIFT = 16.0
-# What was lost, whose it is, what giving it back does.
+# What fell out, and what carrying it does.
 const KEEPS = [
-	{"name":"A single glove","who":"nettle","perk":"Parries are easier to time."},
-	{"name":"The forty-first cog","who":"tock","perk":"Weapon arts return sooner."},
-	{"name":"A bookmark at page nine","who":"nettle","perk":"The first fall in every hour is forgiven."},
-	{"name":"The map home","who":"bombazine","perk":"Every foe drops one more second."},
-	{"name":"A button full of dusk","who":"vesper","perk":"A held minute lasts longer."},
-	{"name":"The red crayon","who":"almanac","perk":"Strokes on the dot hit harder."},
-	{"name":"One birthday candle","who":"wick","perk":"One more heart."}]
+	{"name":"A glove for the left hand","perk":"Parries are easier to time."},
+	{"name":"A gear with one tooth too many","perk":"Weapon arts return sooner."},
+	{"name":"A ribbon that kept a place","perk":"The first fall in every hour is forgiven."},
+	{"name":"A map of these stairs","perk":"Every foe drops one more second."},
+	{"name":"A button, still warm","perk":"A held minute lasts longer."},
+	{"name":"A piece of red chalk","perk":"Strokes on the dot hit harder."},
+	{"name":"The end of a candle","perk":"One more flame."}]
 var l
 var w
 
@@ -60,10 +60,10 @@ func open(levels,index,px,py,pz):
 func crack(way,p,to,index):
 	var node = w.kit.node(w,p+Vector3.UP*1.35)
 	for s in [-1,1]:
-		w.kit.part(node,"needle",Vector3(0,s*.62,0),Vector3(.62,1.35,.16),"fff6d8",1,Vector3(PI if s<0 else 0.0,0,0))
-		w.kit.part(node,"needle",Vector3(0,s*.66,-.03),Vector3(1.0,1.5,.12),"b48cff",1,Vector3(PI if s<0 else 0.0,0,0))
-	for i in 4: w.kit.part(node,"needle",Vector3([.5,-.55,.42,-.4][i],[.5,.25,-.35,-.7][i],-.02),Vector3(.16,.55,.08),"d8c0ff",1,Vector3(0,0,[-.9,1.1,-2.0,2.3][i]))
-	w.game.effects.halo(node,Vector3.ZERO,3.6,"c9a4ff")
+		w.kit.part(node,"needle",Vector3(0,s*.62,0),Vector3(.62,1.35,.16),"efe9dc",1,Vector3(PI if s<0 else 0.0,0,0))
+		w.kit.part(node,"needle",Vector3(0,s*.66,-.03),Vector3(1.0,1.5,.12),"8f8aa4",1,Vector3(PI if s<0 else 0.0,0,0))
+	for i in 4: w.kit.part(node,"needle",Vector3([.5,-.55,.42,-.4][i],[.5,.25,-.35,-.7][i],-.02),Vector3(.16,.55,.08),"c4bfd0",1,Vector3(0,0,[-.9,1.1,-2.0,2.3][i]))
+	w.game.effects.halo(node,Vector3.ZERO,3.6,"b9b4cc")
 	w.prop("gap",p,{"node":node,"way":way,"to":to,"index":index})
 
 func keep(index,p):
@@ -72,47 +72,47 @@ func keep(index,p):
 	var node = w.kit.node(w,p+Vector3.UP*1.7)
 	node.scale = Vector3.ONE*1.7
 	model(w.kit,node,index)
-	w.game.effects.halo(node,Vector3.ZERO,3.4,"ffd98a")
+	w.game.effects.halo(node,Vector3.ZERO,3.4,"cbb07c")
 	w.prop("keep",p,{"node":node,"index":index})
 
 static func model(kit,n,index):
 	match index:
 		0:
-			kit.part(n,"bud",Vector3.ZERO,Vector3(.5,.5,.26),"c94a4a")
-			for i in 4: kit.part(n,"bud",Vector3(-.17+.115*i,.34-.03*absf(i-1.5),0),Vector3(.13,.34,.15),"d65a55")
-			kit.part(n,"bud",Vector3(.29,.08,0),Vector3(.15,.3,.15),"d65a55",0,Vector3(0,0,-.8))
-			kit.part(n,"disc",Vector3(0,-.27,0),Vector3(.5,.16,.3),"ffc24e")
+			kit.part(n,"bud",Vector3.ZERO,Vector3(.5,.5,.26),"4a2f2a")
+			for i in 4: kit.part(n,"bud",Vector3(-.17+.115*i,.34-.03*absf(i-1.5),0),Vector3(.13,.34,.15),"563831")
+			kit.part(n,"bud",Vector3(.29,.08,0),Vector3(.15,.3,.15),"563831",0,Vector3(0,0,-.8))
+			kit.part(n,"disc",Vector3(0,-.27,0),Vector3(.5,.16,.3),"8f7040")
 		1:
-			kit.part(n,"disc",Vector3.ZERO,Vector3(.6,.15,.6),"ffc24e",0,Vector3(PI/2,0,0))
-			kit.part(n,"disc",Vector3(0,0,.03),Vector3(.24,.16,.24),"6b3f5c",0,Vector3(PI/2,0,0))
-			for i in 8: kit.part(n,"box",Vector3(cos(TAU*i/8)*.35,sin(TAU*i/8)*.35,0),Vector3(.15,.15,.14),"ffc24e",0,Vector3(0,0,TAU*i/8))
+			kit.part(n,"disc",Vector3.ZERO,Vector3(.6,.15,.6),"8f7040",0,Vector3(PI/2,0,0))
+			kit.part(n,"disc",Vector3(0,0,.03),Vector3(.24,.16,.24),"26222a",0,Vector3(PI/2,0,0))
+			for i in 8: kit.part(n,"box",Vector3(cos(TAU*i/8)*.35,sin(TAU*i/8)*.35,0),Vector3(.15,.15,.14),"8f7040",0,Vector3(0,0,TAU*i/8))
 		2:
-			kit.part(n,"box",Vector3.ZERO,Vector3(.28,.9,.04),"b8385a")
-			kit.part(n,"box",Vector3(0,.12,.03),Vector3(.16,.3,.02),"ffd98a",1)
-			for i in 3: kit.part(n,"drop",Vector3(-.09+.09*i,-.58,0),Vector3(.07,.3,.05),"ffd98a",0,Vector3(PI,0,0))
+			kit.part(n,"box",Vector3.ZERO,Vector3(.28,.9,.04),"6e2a30")
+			kit.part(n,"box",Vector3(0,.12,.03),Vector3(.16,.3,.02),"cbb07c",1)
+			for i in 3: kit.part(n,"drop",Vector3(-.09+.09*i,-.58,0),Vector3(.07,.3,.05),"cbb07c",0,Vector3(PI,0,0))
 		3:
-			kit.part(n,"box",Vector3.ZERO,Vector3(.8,.58,.04),"f4dfb0",0,Vector3(0,0,.08))
-			for i in 5: kit.part(n,"box",Vector3(-.26+.12*i,-.1+.1*sin(i*1.9),.035),Vector3(.07,.035,.02),"c94a4a",1,Vector3(0,0,.6*cos(i)))
-			kit.part(n,"needle",Vector3(.29,.14,.05),Vector3(.12,.2,.05),"c94a4a",1)
+			kit.part(n,"box",Vector3.ZERO,Vector3(.8,.58,.04),"b9a67e",0,Vector3(0,0,.08))
+			for i in 5: kit.part(n,"box",Vector3(-.26+.12*i,-.1+.1*sin(i*1.9),.035),Vector3(.07,.035,.02),"4a2f2a",1,Vector3(0,0,.6*cos(i)))
+			kit.part(n,"needle",Vector3(.29,.14,.05),Vector3(.12,.2,.05),"4a2f2a",1)
 		4:
-			kit.part(n,"disc",Vector3.ZERO,Vector3(.6,.12,.6),"5a3fa8",0,Vector3(PI/2,0,0))
-			kit.part(n,"disc",Vector3(0,0,.02),Vector3(.46,.12,.46),"ff9a6b",1,Vector3(PI/2,0,0))
+			kit.part(n,"disc",Vector3.ZERO,Vector3(.6,.12,.6),"33303f",0,Vector3(PI/2,0,0))
+			kit.part(n,"disc",Vector3(0,0,.02),Vector3(.46,.12,.46),"d98a55",1,Vector3(PI/2,0,0))
 			for s in [-1,1]:
-				for t in [-1,1]: kit.part(n,"bud",Vector3(.08*s,.08*t,.08),Vector3.ONE*.075,"22174a")
+				for t in [-1,1]: kit.part(n,"bud",Vector3(.08*s,.08*t,.08),Vector3.ONE*.075,"141218")
 		5:
-			kit.part(n,"disc",Vector3.ZERO,Vector3(.2,.8,.2),"e2384e",0,Vector3(0,0,.5))
-			kit.part(n,"disc",Vector3.ZERO,Vector3(.215,.42,.215),"ffe6d8",0,Vector3(0,0,.5))
-			kit.part(n,"needle",Vector3(-.24,.44,0),Vector3(.19,.24,.19),"e2384e",0,Vector3(0,0,.5))
+			kit.part(n,"disc",Vector3.ZERO,Vector3(.2,.8,.2),"8c3530",0,Vector3(0,0,.5))
+			kit.part(n,"disc",Vector3.ZERO,Vector3(.215,.42,.215),"b9a99a",0,Vector3(0,0,.5))
+			kit.part(n,"needle",Vector3(-.24,.44,0),Vector3(.19,.24,.19),"8c3530",0,Vector3(0,0,.5))
 		6:
-			kit.part(n,"disc",Vector3.DOWN*.1,Vector3(.17,.7,.17),"ffe9f0")
-			for i in 3: kit.part(n,"disc",Vector3(0,-.34+.22*i,0),Vector3(.185,.06,.185),"ff7f94",0,Vector3(.35,0,0))
-			kit.part(n,"drop",Vector3(0,.42,0),Vector3(.18,.34,.18),"ffb347",13)
+			kit.part(n,"disc",Vector3.DOWN*.1,Vector3(.17,.7,.17),"cfc4ae")
+			for i in 3: kit.part(n,"disc",Vector3(0,-.34+.22*i,0),Vector3(.185,.06,.185),"b8a588",0,Vector3(.35,0,0))
+			kit.part(n,"drop",Vector3(0,.42,0),Vector3(.18,.34,.18),"f0a050",13)
 
 func den(index,rank,wave):
 	var c = l.ring(1.4,.2,8.2,"gap%d"%index,[wave],rank)
 	return c
 
-# Mushrooms: one, then two in the air, then one you must earn.
+# Caps that throw you: one, then two in the air, then one you must earn.
 func morning(c):
 	w.shroom(c.x,c.y,c.z-2.6,12.8)
 	c = l.isle(1.6,2.8,3.4,1.0)
@@ -143,7 +143,7 @@ func noon():
 	l.step(1.6,.3,3.2,3.2)
 	w.jet(l.x,l.y,l.z+1.6,1.0,2.6,.7)
 
-# Half-asleep floors, and a dream to walk through in one go.
+# Floors that are only sometimes there.
 func afternoon(c):
 	for i in 3: l.step(1.4,.3,3.0,3.0,[-1.0,2.0,-1.0][i],{"beat":4.4,"phase":[0.0,.78,.56][i]})
 	c = l.isle(1.4,.3,3.8)
@@ -165,7 +165,7 @@ func storm():
 	c = l.isle(4.8,6.2,4.4)
 	for i in 3: l.step([2.6,3.0,3.0][i],.5,2.8,2.8,[1.6,-2.6,1.0][i],{"crumble":true})
 
-# Stars that keep an irregular beat.
+# Slabs that keep an irregular beat.
 func midnight():
 	for i in 4: l.step([1.6,2.4,2.4,2.4][i],.6,2.9,2.9,[-1.4,2.4,-2.4,1.4][i],{"beat":4.4,"phase":[0.0,.78,.56,.34][i]})
 	var c = l.isle(2.0,.4,5.2)
@@ -177,14 +177,14 @@ func midnight():
 	l.z -= 12.4
 	l.y += .5
 
-# The page is still being written.
+# The floor is still being drawn.
 func thirteenth():
 	for i in 4: l.step(1.5,.35,2.9,2.9,[1.6,-2.0,2.0,-1.2][i],{"drawn":true,"travel":Vector3([0,1.4,0,-1.4][i],0,0),"period":3.8})
 	den(5,3,[[0,-6,10,3,"late"],[-4,-3,11,1],[4,-3,5,2],[0,-2,7,0]])
 	for i in 5: l.step(1.5,.4,2.8,2.8,[-1.8,2.2,-2.0,1.8,-.4][i],{"drawn":true,"crumble":i%2==1})
 	w.coins(l.x,l.y-1.6,l.z+17,l.x,l.y,l.z+1,7,.5)
 
-# Everything at once, politely.
+# Everything at once.
 func tower():
 	l.step(1.6,.5,3.2,3.2,0,{"travel":Vector3(3.0,0,0),"period":3.4})
 	l.step(1.6,.6,3.2,3.2)

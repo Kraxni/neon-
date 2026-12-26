@@ -3,8 +3,8 @@ extends RefCounted
 ## choice is translated to them on the way in, and back on the way to the screen.
 const Tongue = preload("res://game/tongue.gd")
 const ACTIONS = [["Forward",KEY_W],["Backward",KEY_S],["Step left",KEY_A],["Step right",KEY_D],["Jump",KEY_SPACE],["Dodge roll",KEY_SHIFT],
-	["Strike",KEY_H],["Weapon’s own art",KEY_G],["Cast",KEY_J],["Charged cast",KEY_L],["Nova",KEY_R],["Use, talk",KEY_F],
-	["Lock",KEY_T],["Next target",KEY_X],["Ring for a friend",KEY_Z],["Map, hold the minute",KEY_V],["Mastery",KEY_P],["Turn left",KEY_Q],["Turn right",KEY_E],
+	["Strike",KEY_H],["Weapon’s own art",KEY_G],["Cast",KEY_J],["Charged cast",KEY_L],["Nova",KEY_R],["Use, read",KEY_F],
+	["Lock",KEY_T],["Next target",KEY_X],["Ring for another of you",KEY_Z],["Map, hold the minute",KEY_V],["Mastery",KEY_P],["Turn left",KEY_Q],["Turn right",KEY_E],
 	["Reset camera",KEY_C],["Sprint",KEY_K],["Walk",KEY_CTRL],["Mute",KEY_M]]
 const FIXED = [KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER,KEY_TAB,KEY_1,KEY_2,KEY_3,KEY_4,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_F11,KEY_F3]
 const NAMED = {KEY_SPACE:"Space",KEY_SHIFT:"Shift",KEY_CTRL:"Ctrl",KEY_ALT:"Alt",KEY_ENTER:"Enter"}

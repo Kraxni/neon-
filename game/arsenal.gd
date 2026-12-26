@@ -2,14 +2,14 @@ extends RefCounted
 ## Four weapons, one for each school. Every stroke is
 ## [duration, contact, reach, half arc, power, step, pose, what it does].
 ## Poses: 0 and 1 cross cuts, 2 spin, 3 overhead, 4 thrust, 5 scissor, 6 rising.
-const NAMES = ["Bellblade","High Tide","The Long Nap","Second Hands"]
+const NAMES = ["Bellblade","High Tide","The Long Wait","Two Hands"]
 const MESHES = ["WpnFire","WpnWater","WpnNature","WpnWind"]
-const ARTS = ["Cartwheel","Breakwater","Wake-Up Call","Rush Hour"]
+const ARTS = ["Full Circle","Breakwater","The Fall of It","Gone By"]
 const NOTES = [
-	"A fair sword. Four strokes, and the last one lifts.",
+	"The same metal as the bell. Four strokes, and the last one lifts.",
 	"A long spear. Keep them at the far end of it.",
-	"A slow hammer. Whoever it meets lies down.",
-	"Two fast blades. Stop counting after six."]
+	"A slow hammer. Whatever it meets lies down.",
+	"The two short hands of a clock. Stop counting after six."]
 const REST = [4.2,4.0,5.4,5.0]
 const MOVES = [
 	[[.36,.10,2.4,1.25,15,1.9,0,"cut"],[.36,.09,2.4,1.25,16,1.9,1,"cut"],[.42,.13,2.6,PI,17,1.2,2,"spin"],[.50,.18,3.1,1.75,34,3.3,6,"heavy"]],
@@ -20,7 +20,7 @@ const MOVES = [
 # Two ways to have each weapon reworked. One is worn at a time.
 const FORMS = [
 	[["Long Flame","The last stroke leaves a fire on the floor."],["Second Spark","A stroke on the dot throws a spark."]],
-	[["Undertow","The last stroke drags everybody in."],["Riptide","Thrusts go further, and bite at the tip."]],
+	[["Undertow","The last stroke drags everything in."],["Riptide","Thrusts go further, and bite at the tip."]],
 	[["Aftershock","The great blow lands a second time, wider."],["Early Riser","Every swing is a quarter faster."]],
-	[["Echo","Every cut lands again, a moment late."],["Extra Hour","Keep hitting. Now and then a heart comes back."]]]
+	[["Echo","Every cut lands again, a moment late."],["Extra Hour","Keep hitting. Now and then a flame comes back."]]]
 const FORM_COST = 120

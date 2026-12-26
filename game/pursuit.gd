@@ -33,8 +33,6 @@ var hits = 0
 var safe_plat = null
 var body = null
 var parts = []
-var says = []
-var next_say = 0
 var from = 0.0
 var to = 0.0
 var old_view = Vector2.ZERO
@@ -52,7 +50,6 @@ func setup(world,kind_name,tag,point,opts={}):
 	kind = kind_name
 	id = tag
 	name_ = opts.get("title","")
-	says = opts.get("says",[])
 	style = KINDS[kind_name]
 	home = O+point
 	w.add_child(self)
@@ -207,7 +204,6 @@ func wake():
 		if kind=="alarm": noise("ringing",-10)
 	noise(style.sound,-9)
 	if style.side: saga.latched = PI/2
-	next_say = 0
 
 func place(p):
 	var h = along(p)
@@ -267,10 +263,6 @@ func run(dt):
 	show_front(calm)
 	var h = along(game.player.position)
 	var done = clampf((h-from)/(to-from),0,1)
-	while next_say<says.size() and done>says[next_say][0]:
-		saga.bark_rest = 0
-		saga.bark(says[next_say][1],says[next_say][2],2.8)
-		next_say += 1
 	for i in range(1,posts.size()):
 		if i>post and saga.stand==plats[posts[i].index]:
 			post = i

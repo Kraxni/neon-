@@ -1,228 +1,288 @@
-"""The hours' champions: python bosses.py [names] [--shots folder]"""
+"""The seven that keep the hours: python bosses.py [names]
+
+Three of them are the hands that were pulled off the great clock. The other
+four are what grew in the places where nothing was allowed to be over.
+Joints are the ones game/champion.gd bends: body, head, hem, arm_l/r, foot_l/r,
+wing_l/r, tip_l/r, jaw, hand, blade_a/b.
+"""
 import os, sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from forge import *
-from husks import fold, lined, INKY, OUT, Mask, bone, horn, curve, clamp, cog, chain, boxy
-BRASS=lambda: gilt('8f4f24','ffd98a')
-def two(fn):
-    for s,k in((-1,'r'),(1,'l')): fn(s,k)
-def strap(m,pv,p,R,r,paint='7c4a2c',rot=(0,0,0)): s=Sketch(); s.torus(p,R,r,rot); m.add(pv,s,paint,kind='cloth')
-def rivets(m,pv,p,R,n,r=.05,rot=0):
-    s=Sketch()
-    for i in range(n): a=tau*i/n+rot; s.ball((p[0]+R*cos(a),p[1],p[2]-R*sin(a)),(r*2,r*2,r*2),seg=10)
-    m.add(pv,s,BRASS())
-def spring(m,pv,a,b,r,n,wire=.03,paint=None):
-    A,B=Vector(a),Vector(b); up=(B-A).normalized(); u=up.orthogonal().normalized(); v=up.cross(u); k=n*12
-    s=Sketch(); s.tube([(*(A.lerp(B,i/k)+u*r*cos(tau*n*i/k)+v*r*sin(tau*n*i/k)),wire) for i in range(k+1)],7); m.add(pv,s,paint or BRASS())
+from husks import *
+from husks import VOID
+GAP=.78   # the same piece is missing from three rings
 
-def overwinder():
-    # A boiler that was wound once too often and has not blinked since.
-    m=Model('overwinder'); b=m.pivot; b('body','root',(0,1.35,0)); b('head','body',(0,2.35,.1)); b('key','body',(0,1.6,-.95)); b('hand','body',(0,1.42,1.17))
-    two(lambda s,k:(b('arm_'+k,'body',(1.02*s,1.95,0)),b('foot_'+k,'root',(.5*s,.6,0))))
-    teal=lambda p,n: mix(mix('12304e','1f9aa8',clamp(.42+.58*n.y)),'8affea',.4*clamp(n.y)**3)
-    s=Sketch(); s.lathe([(0,.5),(.62,.54),(.92,.78),(1.05,1.2),(1.05,1.6),(.92,2.02),(.62,2.26),(0,2.32)],seg=64); m.add('body',s,teal,kind='gloss')
-    for y,r in((.8,.95),(2.0,.95)): s=Sketch(); s.torus((0,y,0),r,.075,squash=(1,1.4)); m.add('body',s,BRASS()); rivets(m,'body',(0,y,0),r+.06,18,.032)
-    # Riveted staves, portholes with the pressure showing, and pipes to let it out.
-    for a in(.62,2.52,3.65,5.77): s=Sketch().tube([((r+.02)*cos(a),y,-(r+.02)*sin(a),.045) for r,y in((.92,.82),(1.03,1.1),(1.06,1.4),(1.03,1.7),(.94,1.98))],8); m.add('body',s,BRASS())
-    for x in(-1,1):
-        q=(1.03*x,1.38,-.12); m.add('body',Sketch().lathe([(.15,0),(.23,0),(.24,.06),(.18,.1),(.15,.07)],q,(0,0,-pi/2*x),30),BRASS()); m.add('body',Sketch().ball((1.05*x,1.38,-.12),(.1,.33,.33)),'ffb347',glow=.85,ao=0)
-        m.add('body',Sketch().tube([(1.1*x,1.38+d*.16*0,-.12+d*.17,.014) for d in(-1,1)],6),INKY,ao=0); m.add('body',Sketch().tube([(1.1*x,1.38+d*.17,-.12,.014) for d in(-1,1)],6),INKY,ao=0)
-        P=[(.5*x,1.95,-.72,.09),(.56*x,2.1,-.92,.095),(.6*x,2.4,-.98,.095),(.6*x,2.92,-.96,.095)]; m.add('body',Sketch().tube(P,14),BRASS()); m.add('body',Sketch().lathe([(.1,0),(.13,.04),(.19,.2),(.17,.21),(.09,.08)],(.6*x,2.9,-.96),seg=24),BRASS()); m.add('body',Sketch().ball((.6*x,3.06,-.96),(.3,.06,.3)),'ff8a3a',glow=.85,ao=0)
-        for y in(2.35,2.62): m.add('body',Sketch().torus((.6*x,y,-.97),.105,.025),BRASS())
-    for i in range(4): m.add('body',Sketch().box((0,.86+.085*i,-(.9+.045*i)),(.62-.05*i,.05,.12)),'ff7a2a',glow=.85,ao=0)
-    m.add('body',Sketch().lathe([(0,0),(.17,0),(.19,.05),(.15,.07),(0,.07)],(.42,1.15,-.93),(-pi/2,-.42,0),28),'fff1cf',kind='paper'); m.add('body',Sketch().torus((.43,1.15,-.98),.17,.03,(pi/2,-.42,0)),BRASS()); m.add('body',Sketch().box((.46,1.19,-1.01),(.02,.15,.02),(0,-.42,-.8)),'e8364f',ao=0)
-    # The clock it swallowed. Numerals are studs, noon is a ruby.
-    s=Sketch(); s.lathe([(0,0),(.66,0),(.7,.05),(.6,.09),(0,.09)],(0,1.42,1.04),(pi/2,0,0),56); m.add('body',s,'fff1cf',kind='paper')
-    s=Sketch(); s.torus((0,1.42,1.1),.68,.075,(pi/2,0,0),56,12); m.add('body',s,BRASS())
+def ring_of(m,pv,c,R,t,tilt=-.10,gap=GAP,w=.30,paint=None): broken_ring(m,pv,c,R,t,(tilt,0,0),(gap-w,gap+w),paint)
+def drape(m,pv,rows,paint,seg=10,thick=.018,**k):
+    """A hanging cloth: rows of (left point, right point), top to bottom, the last ones torn."""
+    s=Sketch(); g=[]; n=len(rows)
+    for j,(a,b,bow) in enumerate(rows):
+        t=j/(n-1); A,B=Vector(a),Vector(b); out=(B-A).cross(Vector((0,-1,0))).normalized(); ring=[]
+        for u in range(seg+1):
+            v=u/seg; p=A.lerp(B,v)+out*(bow*sin(pi*v)+.05*t*sin(u*2.3+j*.5)); p.y-=(.22*(u%3==1)+.12*(u%4==2)+.07*(u%2))*t**5; ring.append(s.bm.verts.new(TO@p))
+        g.append(ring)
+    for a,b in zip(g,g[1:]):
+        for u in range(seg): s.bm.faces.new((a[u],b[u],b[u+1],a[u+1]))
+    bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=thick); m.add(pv,s,paint,kind='cloth',ao=.8,**k)
+def hand_blade(m,pv,p,length,width,rot,paint,ember=None,thick=.03,ring=True):
+    """A clock hand, long enough to be used for something else."""
+    L,w=length,width; out=[(-.5*w*.4,0),(.5*w*.4,0),(.5*w*.34,L*.50),(w*.62,L*.60),(w*.50,L*.68),(w*.22,L*.76),(0,L),(-w*.22,L*.76),(-w*.50,L*.68),(-w*.62,L*.60),(-.5*w*.34,L*.50)]
+    m.add(pv,Sketch().plate(out,thick,p,rot),paint,bevel=thick*.3,kind='metal'); R=turn(rot).to_3x3(); P=Vector(p)
+    if ring: m.add(pv,Sketch().torus(P+R@Vector((0,L*.40,0)),w*.52,w*.11,tuple(turn(rot).to_3x3().to_euler('YXZ')) if False else rot,squash=(1,1),seg=26) if False else Sketch().tube([(*(P+R@Vector((w*.52*sin(a),L*.38+w*.52*cos(a),0))),w*.10) for a in [tau*i/24 for i in range(25)]],7),paint,kind='metal')
+    if ember: m.add(pv,Sketch().tube([(*(P+R@Vector((0,L*k,thick*.62))),w*.030*(1.2-k)) for k in (.50,.62,.76,.94)],5),ember,glow=.9); m.add(pv,Sketch().tube([(*(P+R@Vector((0,L*k,-thick*.62))),w*.030*(1.2-k)) for k in (.50,.62,.76,.94)],5),ember,glow=.9)
+def lantern(m,pv,p,r,ac,hang=0):
+    x,y,z=p; hang and chain(m,pv,(x,y+hang+r*1.3,z),(x,y+r*1.25,z),0,r*.20)
+    m.add(pv,Sketch().lathe([(0,r*1.25),(r*.45,r*1.1),(r*1.0,r*.72),(r*.9,r*.62),(0,r*.62)],(x,y,z),seg=6),iron(),flat=True,kind='metal'); m.add(pv,Sketch().lathe([(0,r*.62),(r*.62,r*.60),(r*.72,0),(r*.50,-r*.55),(0,-r*.58)],(x,y,z),seg=6),ac,glow=.85); m.add(pv,Sketch().lathe([(0,-r*.52),(r*.68,-r*.56),(r*.5,-r*.78),(0,-r*1.0)],(x,y,z),seg=6),iron(),flat=True,kind='metal')
+    for i in range(3): a=tau*i/3+.3; m.add(pv,Sketch().tube([(x+r*.85*cos(a),y+r*.66,z+r*.85*sin(a),r*.07),(x+r*.66*cos(a),y-r*.56,z+r*.66*sin(a),r*.07)],5),iron(),kind='metal')
+def letter(m,pv,p,w,rot,paint=None,seal='8c2f35'):
+    p=Vector(p); R=turn(rot).to_3x3(); P=paint or (lambda q,n: mix('8f8778','f0e7d6',clamp(.6+.35*n.y+.35*nz(q,6)))); h=w*.62
+    m.add(pv,Sketch().box(p,(w,h,.014),rot),P,kind='paper'); m.add(pv,Sketch().tube([(*(p+R@Vector((-w*.5,h*.5,.010))),.006),(*(p+R@Vector((0,-h*.06,.010))),.006),(*(p+R@Vector((w*.5,h*.5,.010))),.006)],4),'6f675c',kind='paper'); seal and m.add(pv,Sketch().ball(p+R@Vector((0,-h*.06,.012)),(w*.17,w*.17,.02),rot,10),seal,kind='gloss')
+
+# --- Hour one: the thin hand ---------------------------------------------------
+def second():
+    m=Model('second'); b=m.pivot; b('body','root',(0,1.0,0)); b('head','body',(0,1.86,.02)); b('hem','body',(0,1.12,0))
+    two(lambda s,k:(b('arm_'+k,'body',(.25*s,1.70,.02)),b('foot_'+k,'root',(.13*s,1.02,0))))
+    A='ff5a48'; body=ash('6a3a3a',.2,1.9); plate=iron('17171d','8a8690',s=2)
+    # A cage of hoops with something small going very fast inside it.
+    m.add('body',Sketch().limb([(0,1.02,0,.115),(0,1.20,-.01,.085),(0,1.42,-.03,.10),(0,1.66,-.05,.13),(0,1.80,-.03,.07)],16).limb([(-.23,1.70,-.03,.06),(0,1.73,-.07,.10),(.23,1.70,-.03,.06)],12),body,fuse=.018,smooth=3,tris=1500,kind='cloth')
+    for i in range(5):
+        y=1.24+.085*i; r=.150+.022*i; m.add('body',Sketch().tube([(r*sin(a),y-.05*cos(a),r*.86*cos(a)-.02,.013*(1-.35*abs(a)/2.6)) for a in [-2.6+5.2*j/22 for j in range(23)]],6),bone)
+    m.add('body',Sketch().ball((0,1.44,.09),(.10,.13,.08),seg=14),A,glow=.95)
+    # Twelve blades for a collar, less two.
+    for i in range(13):
+        if i in(8,9): continue
+        a=lerp_(-1.75,1.75,i/12); l=.42 if i%3==0 else .30; p=Vector((.12*sin(a),1.80+.08*cos(a),-.10)); d=Vector((sin(a),cos(a)*.95,-.42)).normalized(); q=p+d*l; m.add('body',Sketch().tube([(*p,.018),(*(p+d*l*.45),.024),(*q,.002)],5),plate,kind='metal')
+    # Two tails of a coat, all the way to the floor.
+    for s_ in(-1,1): drape(m,'hem',[((.02*s_-.16*(s_<0),1.12,-.13 if s_<0 else -.13),(.02*s_+.16*(s_>0),1.12,-.13),.02),((-.24 if s_<0 else .01,.86,-.19),(-.01 if s_<0 else .24,.86,-.19),.05),((-.34 if s_<0 else .03,.52,-.32),(-.03 if s_<0 else .34,.52,-.32),.07),((-.40 if s_<0 else .08,.20,-.50),(-.08 if s_<0 else .40,.20,-.50),.06),((-.40 if s_<0 else .14,.02,-.68),(-.14 if s_<0 else .40,.02,-.68),.03)],lambda p,n: mix(body(p,n),A,clamp(.30-p.y)*2.2),8,glow=lambda p,n: .7*clamp(.16-p.y)*5)
+    cloak(m,'hem',[(.125,1.16,0),(.17,1.04,0),(.215,.88,0),(.25,.70,-.01)],body,7,.22,40,squash=.86,seed=3,fold=.10,ember=A); m.add('hem',Sketch().torus((0,1.13,0),.135,.022,squash=(1,.86)),bronze())
+    nar=lambda a:1+.22*clamp(sin(a))**4+.26*clamp(-sin(a))**5
+    dial(m,'head',(0,2.05,.13),.130,.215,.08,A,-.06,2.6,nar,hole=.27,seed=41); cowl(m,'head',(0,2.05,.10),.130,.225,body,.20,(0,.10,-.40),.030,.016,1900); m.add('head',Sketch().tube([(.150*cos(a),2.055+.245*sin(a)*(1+.14*max(0,sin(a))**3+.18*max(0,-sin(a))**4),.145-.045*abs(cos(a)),.014) for a in [tau*i/30 for i in range(31)]],6),bronze())
+    def side(s_,k):
+        m.add('foot_'+k,Sketch().limb([(.12*s_,1.06,0,.085),(.14*s_,.62,.035,.055),(.14*s_,.56,.03,.060),(.14*s_,.16,-.05,.034)],12),plate,fuse=.014,smooth=2,tris=700,kind='metal'); m.add('foot_'+k,horn([(.14*s_,.20,-.06,.036),(.14*s_,.06,.02,.038),(.14*s_,.015,.26,.004)],8),plate,kind='metal'); m.add('foot_'+k,Sketch().plate([(-.05,0),(.05,0),(.035,.16),(0,.24),(-.035,.16)],.02,(.14*s_,.50,.095),(-.12,0,0)),bronze(),bevel=.005,kind='metal')
+        m.add('arm_'+k,Sketch().lathe([(.01,.10),(.075,.07),(.10,.0),(.07,-.06),(.02,-.03)],(.26*s_,1.72,0),(0,0,-.5*s_),20),plate,kind='metal'); pts=[(.26*s_,1.68,0,.050),(.40*s_,1.42,-.02,.034),(.44*s_,1.38,-.01,.038),(.38*s_,1.12,.26,.026)] if s_<0 else [(.26*s_,1.68,0,.050),(.46*s_,1.44,-.08,.034),(.48*s_,1.40,-.08,.038),(.40*s_,1.10,.06,.026)]
+        arm(m,k,pts,plate,None,s_=s_,hand=False); claws(m,'arm_'+k,Vector(pts[-1][:3])+Vector((0,-.02,.02)),s_,.95 if s_>0 else .7,4,bone,(0,-.22,.06) if s_>0 else (0,-.06,.08))
+    two(side)
+    # The hand itself: the thin one, with its counterweight.
+    X,Y,Z=-.38,1.09,.33; m.add('arm_r',Sketch().tube([(X,Y-.02,Z-.52,.010),(X,Y,Z,.016),(X,Y+.02,Z+.62,.013),(X,Y+.05,Z+1.62,.002)],8),iron('2a2026','c0a8a4'),kind='metal'); m.add('arm_r',Sketch().tube([(X,Y+.012,Z+.10,.006),(X,Y+.038,Z+.62,.006),(X,Y+.060,Z+1.55,.002)],5),A,glow=.95)
+    m.add('arm_r',Sketch().tube([(X+.11*sin(a),Y-.02+.11*cos(a),Z-.62,.016) for a in [tau*i/24 for i in range(25)]],7),bronze()); m.add('arm_r',Sketch().tube([(X+.11*sin(a),Y-.02,Z-.62+.11*cos(a),.014) for a in [tau*i/24 for i in range(25)]],7),bronze()); broken_ring(m,'arm_r',(X,Y+.01,Z+.12),.105,.014,(0,0,0),(2.6,3.7)); return m
+
+# --- Hour two: noon --------------------------------------------------------------
+def gnomon():
+    # The upright of a sundial. At noon it has no shadow; it has been noon for a long time.
+    m=Model('gnomon'); b=m.pivot; b('body','root',(0,1.35,0)); b('head','body',(0,2.35,.1)); b('hand','body',(0,1.58,.86))
+    two(lambda s,k:(b('arm_'+k,'body',(1.02*s,2.02,0)),b('foot_'+k,'root',(.46*s,.7,0))))
+    A='5fd8e8'; weed='3f6a58'; ST=stone('39424a','a9b0ac',3,weed)
+    def chip(p,d): x,y,z=p; return d+.030*np.sin(x*5.1+2*np.sin(y*3.7))*np.sin(z*5.3+1.7)*np.sin(y*4.4)+.012*np.sin(y*17+x*9)*np.sin(z*14)
+    c=Clay(.10); c.box((0,1.62,-.05),(1.30,1.20,.92),(-.04,0,.03),r=.10); c.box((0,2.08,-.10),(1.72,.42,.80),(0,.04,-.04),r=.09); c.box((0,.98,-.02),(.98,.44,.74),(0,.10,.02),r=.08); c.op(chip); m.add('body',c,ST,kind='stone',step=.034,tris=5200,even=1)
+    # The dial it was set up to serve, on its chest, still wet.
+    m.add('body',Sketch().lathe([(0,-.06),(.60,-.06),(.68,-.02),(.68,.04),(.60,.08),(.55,.05),(0,.03)],(0,1.58,.42),(pi/2-.06,0,0),60),patina(8),kind='metal'); D=dial(m,'body',(0,1.58,.46),.53,.53,.10,A,-.06,2.45,hole=.12,seed=43,paint=lambda p,n: mix('75827f','e6e8dc',clamp(.55+.3*n.y+.45*nz(p,3)-.35*clamp((1.45-p.y)*1.4))))
+    hand_blade(m,'hand',(0,1.44,.60),.60,.16,(0,0,-.5),patina(4,'4a6a62'),None,.022,False); m.add('hand',Sketch().ball((0,1.58,.60),(.12,.12,.08),seg=16),bronze())
+    # The blade that throws the shadow, straight up out of its shoulders.
+    s=Sketch().plate([(-.42,0),(.60,0),(.50,.34),(.16,1.10),(.02,1.52),(-.08,1.10),(-.30,.42)],.11,(0,2.18,-.18),(0,pi/2,0)); m.add('body',s,patina(9),bevel=.02,kind='metal')
+    for i in range(4): m.add('body',Sketch().tube([(.062*k,2.46+.24*i,-.42+.05*i,.012) if False else (.066*k,2.44+.24*i,-.60+.10*i,.012) for k in(-1,1)],6),bronze()) if False else None
+    dial(m,'head',(0,2.42,.50),.24,.27,.10,A,.02,.9,hole=.24,seed=45); c=Clay(.07); c.ball((0,2.44,.22),(.72,.78,.62)); c.box((0,2.74,.30),(.70,.14,.52),(.18,.05,.03),r=.05); c.op(chip); m.add('head',c,ST,kind='stone',step=.024,tris=1900,even=1)
+    def side(s_,k):
+        # Three stones to an arm, with nothing in between but the habit of being one.
+        for p,z,r,t in(((1.22*s_,2.06,0),(.62,.46,.58),(.05,.1*s_,-.18*s_),1000),((1.40*s_,1.50,.06),(.40,.50,.42),(.08,0,-.10*s_),800),((1.44*s_,.90,.16),(.56,.62,.60),(.12,.10*s_,.06*s_),1200)): c=Clay(.05); c.box(p,z,r,r=.09); c.op(chip); m.add('arm_'+k,c,ST,kind='stone',step=.026,tris=t,even=1)
+        for y,x,R in((1.79,1.32,.17),(1.22,1.43,.17)): m.add('arm_'+k,Sketch().torus((x*s_,y,.05+.04*(y<1.5)),R,.035,(0,0,-.1*s_)),patina(3)); m.add('arm_'+k,Sketch().ball((x*s_,y,.05),(.20,.15,.20),seg=14),A,glow=.8)
+        for i in range(3): m.add('arm_'+k,Sketch().tube([((1.28+.16*i)*s_,.66,.42,.055),((1.28+.16*i)*s_,.52,.52,.060),((1.29+.155*i)*s_,.40,.44,.045)],8),ST,kind='stone')
+        c=Clay(.05); c.box((.46*s_,.52,.0),(.42,.52,.46),(0,.1*s_,0),r=.07); c.box((.48*s_,.17,.10),(.56,.32,.74),(0,.12*s_,0),r=.07); c.op(chip); m.add('foot_'+k,c,ST,kind='stone',step=.028,tris=1300,even=1)
+        chain(m,'arm_'+k,(1.18*s_,2.24,.26),(.62*s_,2.24,.40),.14,.060,paint=patina(6))
+    two(side)
+    # What the water left on it.
+    strips(m,'body',[(-.66,1.98,.36),(-.50,1.92,.42),(.58,1.96,.40),(.72,1.98,.30),(.20,.98,.42),(-.28,.94,.40),(-.78,1.94,-.10),(.80,1.94,-.12)],.62,.045,lambda p,n: mix('22382f','5f8468',clamp(.5+.6*nz(p,7))),5)
+    for i in range(16): a=i*2.4; m.add('body',Sketch().cone((.66*cos(a)*(.7+.3*(i%3)/2),1.10+.075*i,.40-.02*i if i%2 else -.52),.06,.045,.016,(1.4 if i%2 else -1.4,a*.2,0),7),stone('8a8f88','e0ddd0'),flat=True,kind='stone')
+    return m
+
+# --- Hour three: the quiet ---------------------------------------------------------
+def hush():
+    # It comes to anything that is said aloud, and folds it up.
+    m=Model('hush'); b=m.pivot; b('body','root',(0,1.5,0)); b('head','body',(0,2.35,.15)); b('hem','body',(0,1.35,0))
+    two(lambda s,k:(b('wing_'+k,'body',(.30*s,2.05,-.25)),b('tip_'+k,'body',(.26*s,1.62,-.25)),b('arm_'+k,'body',(.36*s,1.95,.12))))
+    A='b8e07a'; pale=lambda p,n: mix('57524c','e6dfcc',clamp(.46+.42*n.y+.45*nz(p,6))); body=ash('5a6a40',.2,2.2,top='8a8478')
+    cloak(m,'body',[(.18,2.20,0),(.36,2.04,-.02),(.42,1.80,-.02),(.34,1.52,0),(.30,1.34,0)],body,8,0,squash=.80,fold=.07); cloak(m,'hem',[(.29,1.46,0),(.40,1.20,-.03),(.54,.84,-.09),(.72,.46,-.17),(.90,.14,-.26)],body,13,.30,squash=.9,seed=6,fold=.14,ember=A)
+    # Pages by the dozen, sewn on like scales; every one of them blank where the words were.
+    random.seed(7)
+    for j in range(5):
+        for i in range(9+j*2):
+            a=tau*i/(9+j*2)+j*.3; y=1.28-.21*j; r=.40+.10*j; m.add('hem',Sketch().plate([(-.07,.04),(.07,.04),(.075,-.13),(.02,-.19),(-.065,-.15)],.010,(r*cos(a),y,-.03-.045*j+r*.88*sin(a)),(.30,pi/2-a,random.uniform(-.2,.2))),pale,kind='paper')
+    # A ruff of long pale fur.
+    for i in range(46):
+        a=tau*i/46; l=.30+.10*sin(i*2.7); p=Vector((.20*cos(a),2.14+.02*(i%3),.02+.17*sin(a))); d=Vector((cos(a),-.55-.25*(i%2),sin(a))).normalized(); m.add('body',Sketch().tube([(*p,.030),(*(p+d*l*.5+Vector((0,.05,0))),.036),(*(p+d*l+Vector((0,-.05,0))),.003)],5),pale,kind='leaf')
+    dial(m,'head',(0,2.50,.34),.25,.27,.10,A,0,None,lambda a:1+.10*clamp(-sin(a))**3,hole=.21,seed=47); cowl(m,'head',(0,2.50,.30),.25,.27,lambda p,n: mix(body(p,n),'c9c1ae',.35),.27,(0,.12,-.20),.05)
+    def side(s_,k):
+        # Feelers, combed.
+        P=curve((.10*s_,2.76,.28),(.30*s_,3.30,.44),(.78*s_,3.52,.24),.022,.006,14); m.add('head',Sketch().tube(P,7),bone)
+        for i in range(2,14): p=Vector(P[i][:3]); m.add('head',Sketch().tube([(*p,.008),(*(p+Vector((.05*s_,-.20*sin(pi*i/14)-.04,.03))),.002)],4),bone); m.add('head',Sketch().tube([(*p,.008),(*(p+Vector((.04*s_,.13*sin(pi*i/14)+.02,-.02))),.002)],4),bone)
+        def wing(pv,root,pts,eye,seed_):
+            s=Sketch(); O=Vector(root); bones=pts; pts=[]; R=20; g=[]
+            for i in range(len(bones)-1):
+                p0,p1,p2,p3=(Vector(bones[max(0,min(len(bones)-1,i+q))]) for q in(-1,0,1,2))
+                for u in range(5): f=u/5; pts.append(tuple(.5*(2*p1+(p2-p0)*f+(2*p0-5*p1+4*p2-p3)*f*f+(3*p1-p0-3*p2+p3)*f**3)))
+            pts.append(bones[-1]); n=len(pts); wavy=lambda i,t: -.05*sin(i*.26)*t
+            for r in range(1,R+1):
+                t=r/R; ring=[]
+                for i,(x,y) in enumerate(pts): f=1-(.10*clamp(nz((i*.21,seed_,0),1.0)*2.2)+.05*(abs((i/5)%1-.5)*2)**2)*t**8; ring.append(s.bm.verts.new(TO@Vector((O.x+x*s_*t*f,O.y+y*t*f,O.z-.16*sin(t*1.8)*t+wavy(i,t)-.012*abs(sin(i*pi/5))*t))))
+                g.append(ring)
+            c=s.bm.verts.new(TO@O); [s.bm.faces.new((c,g[0][i],g[0][i+1])) for i in range(n-1)]
+            for a_,b_ in zip(g,g[1:]):
+                for i in range(n-1): s.bm.faces.new((a_[i],b_[i],b_[i+1],a_[i+1]))
+            bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=.022); E=O+Vector((eye[0]*s_,eye[1],0))
+            def dye(p,n_):
+                d=(Vector((p.x,p.y,0))-Vector((E.x,E.y,0))).length/eye[2]; q=(Vector((p.x,p.y,0))-Vector((O.x,O.y,0))).length; c_=mix('6a6358','ece4cf',clamp(.52+.45*nz(p,2.6,seed_)+.20*sin(q*15+2*nz(p,2))+.25*nz(p,19))); c_=mix(c_,'2b2824',.75*(abs(d-1.0)<.14)+.5*(abs(d-1.32)<.07)); c_=mix(c_,'1b1a1c',.9*(d<.80)); c_=mix(c_,A,.95*(d<.34)); return mix(c_,'2e2a28',.8*clamp(q*1.5-1.9+.35*sin(math.atan2(p.y-O.y,p.x-O.x)*9)))
+            m.add(pv,s,dye,kind='leaf',ao=.6,glow=lambda p,n_: .85*((Vector((p.x,p.y,0))-Vector((E.x,E.y,0))).length/eye[2]<.34))
+            for i in range(0,n,10): x,y=pts[i]; m.add(pv,Sketch().tube([(O.x+x*s_*t,O.y+y*t,O.z-.16*sin(t*1.8)*t+wavy(i,t)+.016,.020*(1-t)+.006) for t in [q/6 for q in range(7)]],5),bone)
+        up=[(.42,1.42),(.80,1.66),(1.24,1.70),(1.62,1.52),(1.86,1.22),(1.92,.86),(1.80,.54),(1.58,.28),(1.30,.10),(.96,-.02),(.60,-.10),(.26,-.14)]
+        lo=[(.55,.02),(.92,.05),(1.22,-.06),(1.40,-.28),(1.42,-.54),(1.28,-.80),(1.10,-1.10),(1.02,-1.44),(.84,-1.30),(.62,-1.02),(.40,-.76),(.22,-.50)]
+        wing('wing_'+k,(.26*s_,2.06,-.24),up,(1.14,.94,.30),3); wing('tip_'+k,(.22*s_,1.64,-.28),lo,(.92,-.42,.22),8)
+        arm(m,k,[(.34*s_,2.00,.08,.075),(.62*s_,1.66,.22,.045),(.52*s_,1.34,.56,.034)],body,s_=s_,grip=1.3,down=(0,-.20,.08))
+    two(side)
+    # A crook with a bell on it that has been packed with wool.
+    m.add('arm_r',Sketch().tube([(-.53,.30,.50,.022),(-.53,1.30,.62,.026),(-.53,2.60,.70,.022),(-.48,2.92,.78,.022),(-.36,3.02,.92,.020),(-.28,2.90,1.04,.016)],8),iron(s=4),kind='metal'); bell(m,'arm_r',(-.28,2.86,1.04),.15,(0,0,0),patina(2)); m.add('arm_r',Sketch().ball((-.28,2.67,1.04),(.24,.14,.24)),pale,kind='leaf'); strips(m,'arm_r',[(-.50,2.70,.72),(-.55,2.64,.70)],.55,.032,'b8b09c',2); return m
+
+# --- Hour four: what was already on its way ------------------------------------------
+def procession():
+    # Four of them carry it. Nobody has looked to see whether there is anyone inside.
+    m=Model('procession'); b=m.pivot; b('body','root',(0,1.3,0)); b('head','body',(0,2.1,.55)); b('jaw','head',(0,1.95,.75))
+    two(lambda s,k:(b('arm_'+k,'body',(1.0*s,1.55,.35)),b('foot_'+k,'root',(.86*s,1.0,0))))
+    A='ffc46a'; W=lambda p,n: mix('1d1a1f','6c6064',clamp(.34+.42*n.y+.4*nz(p,5)+.12*sin(p.y*38+4*nz(p,2)))); cl=ash('6e6246',0,2.4,top='77706e')
+    # A narrow house on poles.
+    m.add('body',Sketch().box((0,1.86,-.10),(1.16,1.06,1.30)),W,bevel=.03,kind='stone'); m.add('body',Sketch().box((0,1.30,-.10),(1.46,.12,1.62)),W,bevel=.03,kind='stone'); m.add('body',Sketch().box((0,2.42,-.10),(1.40,.10,1.54)),W,bevel=.03,kind='stone')
+    for s_ in(-1,1):
+        m.add('body',Sketch().tube([(.88*s_,1.24,-1.30,.045),(.88*s_,1.22,0,.055),(.88*s_,1.24,1.36,.045)],10),W,kind='stone')
+        for z in(-1.30,1.36): m.add('body',Sketch().ball((.88*s_,1.24,z),(.15,.15,.12),seg=14),bronze())
+        for z in(-.46,.02,.42 if False else .0): pass
+        for z in(-.44,.02): m.add('body',Sketch().plate([(-.13,-.32),(.13,-.32),(.13,.10),(.085,.24),(0,.33),(-.085,.24),(-.13,.10)],.03,(.585*s_,1.88,z),(0,pi/2,0)),A,glow=.8); m.add('body',Sketch().tube([(.60*s_,1.54,z-.15,.022),(.60*s_,1.98,z-.15,.022),(.60*s_,2.14,z-.09,.022),(.60*s_,2.25,z,.022),(.60*s_,2.14,z+.09,.022),(.60*s_,1.98,z+.15,.022),(.60*s_,1.54,z+.15,.022)],7),bronze()); [m.add('body',Sketch().tube([(.60*s_,1.56,z+q,.012),(.60*s_,2.20-.06*abs(q)*10,z+q,.012)],5),iron(),kind='metal') for q in(-.05,.05)]; m.add('body',Sketch().limb([(.592*s_,1.60,z+.02,.050),(.592*s_,1.86,z+.02,.040),(.592*s_,1.96,z+.02,.052)],8),VOID)
+    # Roof upon roof, and a bell too small for it.
+    for y,w,h in((2.46,.80,.34),(2.80,.56,.34),(3.14,.34,.44)):
+        s=Sketch(); g=[]
+        for t in(0,.5,1): r=lerp_(w,w*.42,t**.7); g.append([s.bm.verts.new(TO@Vector((r*cos(a)*1.12,y+h*t-(.0 if t else .03)+.07*(1-t)**3*(i%2==0),-.10+r*sin(a)*1.18))) for i,a in enumerate([tau*i/16+tau/16 for i in range(16)])])
+        for a_,b_ in zip(g,g[1:]):
+            for i in range(16): s.bm.faces.new((a_[i],b_[i],b_[(i+1)%16],a_[(i+1)%16]))
+        s.bm.faces.new(g[0]); s.bm.faces.new(g[-1]); m.add('body',s,patina(int(y*3),'53706a'),kind='metal',flat=True)
+    m.add('body',Sketch().tube([(0,3.56,-.10,.030),(0,3.86,-.10,.006)],8),bronze()); broken_ring(m,'body',(0,3.98,-.10),.19,.020,(0,0,0),(GAP-.3,GAP+.3))
+    for i in range(8): a=tau*i/8+tau/16; bell(m,'body',(.80*cos(a)*1.12,2.44,-.10+.80*sin(a)*1.18),.060,(0,0,0),bronze(),None,False)
+    # Its face, hung on the front door between two curtains.
+    dial(m,'head',(0,1.94,.62),.36,.38,.11,A,-.05,2.5,seed=51,hole=.18); m.add('head',Sketch().torus((0,1.94,.60),.42,.045,(pi/2-.05,0,0),seg=44),bronze())
+    for s_ in(-1,1): drape(m,'head',[((.12*s_ if s_>0 else -.60,2.40,.60),(.60 if s_>0 else -.12,2.40,.60),.03),((.26 if s_>0 else -.62,2.10,.64),(.62 if s_>0 else -.26,2.10,.64),.05),((.42 if s_>0 else -.64,1.70,.62),(.64 if s_>0 else -.42,1.70,.62),.05),((.44 if s_>0 else -.66,1.34,.64),(.66 if s_>0 else -.44,1.34,.64),.04)],cl,7)
+    strips(m,'jaw',[(-.20,1.58,.70),(-.07,1.56,.72),(.07,1.56,.72),(.20,1.58,.70)],.44,.050,lambda p,n: mix('5b5044','cbbf9f',clamp(.5+.6*nz(p,6))),6)
+    # Hands out of the side doors, each with a light for the road.
+    def side(s_,k):
+        arm(m,k,[(.94*s_,1.60,.34,.10),(1.30*s_,1.52,.62,.062),(1.28*s_,1.52,1.02,.046)],cl,s_=s_,grip=1.3,down=(0,-.10,.16)); lantern(m,'arm_'+k,(1.28*s_,1.00,1.12),.17,A,.18)
+        # The bearers: hooded, bowed, and all in step.
+        for z in(.86,-.86):
+            x=.88*s_; cloak(m,'foot_'+k,[(.13,1.10,0),(.23,.98,-.01),(.26,.74,-.02),(.29,.46,-.03),(.35,.12,-.04)],cl,8,.16,40,(x,z),seed=int(z*3+s_*2),fold=.09,ember=A); m.add('foot_'+k,Sketch().limb([(x,1.02,z-.08,.13),(x+.13*s_,1.24,z+.08,.145),(x+.15*s_,1.30,z+.20,.135)],14),cl,fuse=.020,smooth=3,tris=700,kind='cloth'); m.add('foot_'+k,Sketch().ball((x+.155*s_,1.27,z+.305),(.18,.21,.07),seg=16),VOID); m.add('foot_'+k,Sketch().ball((x+.155*s_,1.27,z+.340),(.045,.055,.03),seg=10),A,glow=.95)
+            for q in(-1,1): m.add('foot_'+k,Sketch().limb([(x+.10*q,.16,z-.02,.045),(x+.10*q,.05,z+.08,.040)],8),'17161c')
+    two(side); return m
+
+# --- Hour five: the long hand --------------------------------------------------------
+def minute():
+    # It keeps sixty small lights, and lets one go at a time.
+    m=Model('minute'); b=m.pivot; b('body','root',(0,1.3,0)); b('head','body',(0,2.35,.03)); b('hem','body',(0,1.42,0))
+    two(lambda s,k:(b('arm_'+k,'body',(.33*s,2.12,.02)),b('wing_'+k,'body',(.24*s,2.14,-.14))))
+    A='b48cff'; body=ash('4a3c78',.1,2.4); 
+    cloak(m,'body',[(.13,2.34,0),(.29,2.20,-.02),(.33,1.96,-.02),(.24,1.64,0),(.215,1.42,0)],body,8,0,squash=.80,fold=.06); cloak(m,'hem',[(.21,1.52,0),(.29,1.24,0),(.40,.86,-.03),(.56,.46,-.08),(.74,.10,-.14)],body,13,.30,squash=.92,seed=8,fold=.13,ember=A)
+    m.add('body',Sketch().torus((0,1.50,0),.232,.030,squash=(1,.84)),bronze())
+    for i,x in enumerate((-.16,-.06,.05,.15)): lantern(m,'hem',(x*1.25,1.20-.09*(i%2),.24),.055,A,.10+.09*(i%2))
+    # Ribs of a clock case standing up round its neck.
+    for i in range(9): a=lerp_(-1.5,1.5,i/8); m.add('body',Sketch().plate([(-.05,0),(.05,0),(.065,.30),(0,.52-.10*abs(i-4)/4),(-.065,.30)],.018,(.25*sin(a),2.12,-.04-.22*cos(a)),(-.42*cos(a),-a if False else 0,-.55*sin(a))),lambda p,n: mix(iron(s=2)(p,n),A,.28*clamp((p.y-2.2)*1.6)),bevel=.005,kind='metal')
+    nar=lambda a:1+.10*clamp(-sin(a))**4
+    dial(m,'head',(0,2.56,.15),.175,.255,.09,A,-.03,2.2,nar,hole=.25,seed=53); m.add('head',Sketch().ball((0,2.57,-.03),(.40,.58,.40)),body,kind='cloth'); m.add('head',Sketch().limb([(0,2.30,-.02,.09),(0,2.44,-.02,.10)],12),body,kind='cloth')
+    # The rim it wears: a whole hour, level, a light hung from every fifth notch.
+    C=Vector((0,2.90,-.02)); T=(-.10,0,.05); R=turn(T).to_3x3(); m.add('head',Sketch().lathe([(.16,.24),(.19,.10),(.24,.035),(.60,.018),(.86,.030),(.90,.0),(.86,-.028),(.60,-.010),(.22,.0),(.14,.03)],C,T,72),patina(12,'565a78'),kind='metal'); m.add('head',Sketch().lathe([(0,.40),(.10,.36),(.17,.24),(.17,.10),(0,.10)],C,T,28),patina(13,'565a78'),kind='metal')
+    for i in range(60):
+        a=tau*i/60
+        if abs((a-GAP+pi)%tau-pi)<.16: continue
+        l=.13 if i%5==0 else .06; m.add('head',Sketch().tube([(*(C+R@Vector(((.84-l)*sin(a),.034,(.84-l)*cos(a)))),.010),(*(C+R@Vector((.84*sin(a),.036,.84*cos(a)))),.010)],4),A if i%5==0 else 'cfc4a4',glow=.5 if i%5==0 else 0)
     for i in range(12):
-        a=tau*i/12; s=Sketch(); s.ball((.53*sin(a),1.42+.53*cos(a),1.145),(.08 if i%3 else .13,)*3); m.add('body',s,'e8364f' if i==0 else '4a2c3e',kind='gloss',glow=.6 if i==0 else 0)
-    for a,l,w in((.3,.4,.05),(2.2,.27,.075)): s=Sketch(); s.box((sin(a)*l/2,1.42+cos(a)*l/2,1.17),(w,l,.03),(0,0,-a)); m.add('hand',s,'4a2c3e',bevel=.012,kind='gloss')
-    s=Sketch(); s.ball((0,1.42,1.18),.12); m.add('hand',s,BRASS())
-    # Head: two enormous lenses, a grille of teeth and a chimney worn as a hat.
-    s=Sketch(); s.lathe([(0,2.26),(.5,2.26),(.62,2.4),(.62,2.72),(.5,2.92),(0,2.98)],seg=48); m.add('head',s,teal,kind='gloss'); s=Sketch(); s.torus((0,2.3,0),.56,.06); m.add('head',s,BRASS())
-    Mask((0,2.62,.48),.5,.44,.24,lambda a:1-.1*clamp(-sin(a))*abs(cos(a))).build(m,'head',[(.19,.03,.085,.16,-.34)],'ffb84a',ticks=12,crack=((.3,.92),(.1,.6),(.36,.38),(.2,.1),(.34,-.12)))
-    two(lambda s_,k: m.add('head',horn(curve((.42*s_,2.86,.2),(.8*s_,3.1,.24),(.74*s_,3.52,.1),.1,.008,12)),bone,kind='skin'))
-    s=Sketch(); s.lathe([(0,2.94),(.2,2.94),(.17,3.2),(.27,3.36),(.24,3.42),(.13,3.4),(0,3.3)],(.12,0,-.1),(0,0,-.12),32); m.add('head',s,BRASS())
-    # Butterfly key.
-    s=Sketch(); s.cone((0,1.6,-1.15),.5,.12,.12,(pi/2,0,0)); m.add('key',s,BRASS())
-    for x in(-.42,.42): s=Sketch(); s.torus((x,1.6,-1.42),.32,.12,(pi/2,0,0),36,12); m.add('key',s,BRASS())
-    s=Sketch(); s.box((0,1.6,-1.42),(.36,.3,.2)); m.add('key',s,BRASS(),bevel=.05)
+        a=tau*i/12+.0
+        if i in(1,5,8): continue
+        p=C+R@Vector((.84*sin(a),-.03,.84*cos(a))); h=.10+.07*((i*5)%3); lantern(m,'head',(p.x,p.y-h-.10,p.z),.060,A if i%4 else 'ffd9a0',h-.0)
     def side(s_,k):
-        s=Sketch(); s.ball((1.1*s_,1.98,0),(.6,.62,.6)); m.add('arm_'+k,s,teal,kind='gloss'); s=Sketch(); s.torus((1.24*s_,1.86,0),.22,.05,(0,0,.7*s_)); m.add('arm_'+k,s,BRASS())
-        spring(m,'arm_'+k,(1.28*s_,1.8,0),(1.5*s_,1.15,.2),.13,5,.036)
-        s=Sketch(); s.limb([(1.28*s_,1.8,0,.07),(1.5*s_,1.15,.2,.07)],12); m.add('arm_'+k,s,'5c3a30')
-        s=Sketch(); s.lathe([(0,-.34),(.32,-.34),(.38,-.26),(.38,.2),(.3,.3),(0,.3)],(1.55*s_,.92,.28),(.25,0,.15*s_),36); m.add('arm_'+k,s,BRASS()); s=Sketch(); s.lathe([(0,-.44),(.3,-.44),(.34,-.36),(.34,-.3),(0,-.3)],(1.55*s_,.92,.28),(.25,0,.15*s_),36); m.add('arm_'+k,s,'e8364f',kind='gloss')
-        s=Sketch(); s.limb([(.5*s_,.66,0,.16),(.54*s_,.3,0,.14)],14); m.add('foot_'+k,s,'5c3a30'); s=Sketch(); s.lathe([(0,0),(.4,0),(.42,.1),(.3,.28),(0,.34)],(.56*s_,0,.1),(0,0,0),36,1.25); m.add('foot_'+k,s,BRASS())
-    two(side)
-    spring(m,'body',(-.5,2.15,.35),(-.78,2.75,.5),.09,4,.026); return m
+        # The cape, one half to a shoulder.
+        drape(m,'wing_'+k,[((.04*s_ if s_>0 else -.40,2.24,-.24),(.40 if s_>0 else -.04,2.24,-.24),.04),((.02 if s_>0 else -.62,1.80,-.36),(.62 if s_>0 else -.02,1.80,-.36),.10),((.02 if s_>0 else -.82,1.20,-.50),(.82 if s_>0 else -.02,1.20,-.50),.14),((.04 if s_>0 else -1.00,.62,-.66),(1.00 if s_>0 else -.04,.62,-.66),.14),((.10 if s_>0 else -1.08,.14,-.84),(1.08 if s_>0 else -.10,.14,-.84),.10)],lambda p,n: mix(body(p,n),A,.35*clamp(.9-p.y)+.30*clamp(n.z)),12,glow=lambda p,n: .5*clamp(.22-p.y)*3)
+        m.add('arm_'+k,Sketch().lathe([(.01,.13),(.12,.10),(.17,.0),(.13,-.10),(.04,-.06)],(.34*s_,2.16,-.01),(0,0,-.45*s_),24),iron(s=5),kind='metal'); arm(m,k,[(.33*s_,2.10,0,.066),(.52*s_,1.74,.04,.044),(.46*s_,1.40,.36,.034)],body,s_=s_,hand=False); claws(m,'arm_'+k,(.455*s_,1.37,.40),s_,1.15 if s_>0 else .8,4,bone,(0,.02,.20) if s_>0 else (0,-.06,.09))
+    two(side); m.add('arm_l',Sketch().ball((.46,1.60,.60),(.11,.14,.11),seg=14),'f4e8ff',glow=1.0); m.add('arm_l',Sketch().tube([(.46+.13*sin(a),1.60,.60+.13*cos(a),.007) for a in [tau*i/20 for i in range(21)]],5),bronze())
+    # The long hand, for a glaive.
+    m.add('arm_r',Sketch().tube([(-.46,.30,.34,.020),(-.46,1.36,.42,.026),(-.46,2.30,.48,.022)],9),iron(s=6),kind='metal'); hand_blade(m,'arm_r',(-.46,1.98,.462),1.36,.30,(.06,.5,0),iron('23222e','a29eb0',s=8),A,.030); return m
 
-def hushkeeper():
-    # A moth that lives on last chapters. It is very soft and very hungry.
-    m=Model('hushkeeper'); b=m.pivot; b('body','root',(0,1.5,0)); b('head','body',(0,2.35,.15))
-    two(lambda s,k:(b('wing_'+k,'body',(.45*s,2.0,-.25)),b('tip_'+k,'body',(.4*s,1.5,-.25)),b('arm_'+k,'body',(.55*s,1.85,.2))))
-    cloth=['c4405a','2f9aa8','e8a040','8a5ac0','4fa060']
-    # An abdomen of closed books, each leaning its own way.
-    y=.35
-    for i in range(6):
-        w=.62+.34*sin((i+.6)/6*pi); h=.22; r=.22*sin(i*2.1); q=(.05*sin(i*3),y+h/2,.02*cos(i*4))
-        s=Sketch(); s.box(q,(w*1.5,h*.68,w*1.12),(0,r,0)); m.add('body',s,lambda p,n: mix('cbb488','fff3d2',.6+.4*sin(p.y*120)),kind='paper')
-        for dy in(-h*.42,h*.42): s=Sketch(); s.box((q[0],q[1]+dy,q[2]),(w*1.62,.045,w*1.24),(0,r,0)); m.add('body',s,cloth[i%5],bevel=.015,kind='cloth')
-        y+=h
-    # Everybody's places, kept for them.
-    for i,(a,y,c) in enumerate(((.5,1.5,'e0445c'),(2.4,1.25,'f2b33a'),(3.7,1.05,'35b8c4'),(5.3,1.35,'b86ae0'),(1.5,.8,'5ac46a'))):
-        o=Vector((cos(a),0,-sin(a))); t=Vector((-sin(a),0,-cos(a)))*.07; g=[]
-        s=Sketch(); prev=None
-        for j in range(9):
-            u=j/8; q=o*(.62+.34*sin(u*2.4))+Vector((0,y-.75*u*u-.02*sin(u*9),0))+t*1.2*sin(u*5+i); now=(s.bm.verts.new(TO@(q-t)),s.bm.verts.new(TO@(q+t)))
-            if prev: s.bm.faces.new((prev[0],now[0],now[1],prev[1]))
-            prev=now
-        m.add('body',s,c,kind='cloth',ao=.4)
-    # Ruff of soft page-coloured fur.
-    s=Sketch()
-    for i in range(16): a=tau*i/16; s.limb([(.3*cos(a),1.98,-.3*sin(a)*.9,.2),(.62*cos(a),1.8+.05*sin(i*3),-.6*sin(a)*.85,.1)],10)
-    m.add('body',s,lambda p,n: mix('5a4668','efe2cf',max(0,min(1,(p.y-1.6)*2.0))),fuse=.05,smooth=3,tris=3200,kind='cloth')
-    s=Sketch(); s.ball((0,2.45,.18),(1.0,.86,.86)); m.add('head',s,lambda p,n: mix('2a2040','5e4a72',clamp(.5+.5*n.y)),kind='cloth')
-    Mask((0,2.44,.3),.42,.48,.32,lambda a:1+.14*clamp(-sin(a))**5-.18*clamp(-sin(a))*abs(cos(a))).build(m,'head',[(.17,.07,.085,.19,.3),(.3,-.12,.028,.05,.3)],'ffb84a',ticks=12,crack=((-.4,.8),(-.2,.5),(-.44,.3),(-.3,.0)))
-    # A mouth sewn shut with red bookbinder's thread.
-    for i in range(6): x=-.13+.052*i; m.add('head',Sketch().tube([(x-.014,2.22,.585,.012),(x+.014,2.11,.565,.012)],7),'d8384e')
-    def side(s_,k):
-        # Feather antennae made of quills.
-        P=[(.2*s_+.5*s_*t*t,2.82+.75*t,.15+.25*t) for t in [i/9 for i in range(10)]]; s=Sketch(); s.tube([(*p,.03-.002*i) for i,p in enumerate(P)],8); m.add('head',s,'6a4a5c')
-        for i in range(2,10):
-            for d in(-1,1): a=Vector(P[i]); fold(m,'head',[(tuple(a),tuple(a+Vector((d*.05,.09,0))),tuple(a+Vector((d*.2,.02+.03*i*.3,.02))))],lambda p,n:'f6dfc0',.018)
-        # Upper wings are open covers with loose pages behind them.
-        for part,base,ln,wd,tilt,n in(('wing',(.4*s_,2.02,-.25),1.75,1.25,.55,5),('tip',(.36*s_,1.45,-.28),1.15,.95,-.35,4)):
-            R=Matrix.Translation(base)@turn((0,0,tilt*s_))
-            for j in range(n):
-                e=.05*j; q=lambda x,y: tuple(R@Vector((x*s_,y,-.05*j)))
-                l=ln*(1-.07*j) if j else ln*1.04; w=wd*(1-.05*j) if j else wd*1.05
-                col=(lambda p,n,part=part: mix('5a1840' if part=='wing' else '1a3a78','e04a78' if part=='wing' else '3fa0e0',clamp(abs(p.x)*.62-.1))) if j==0 else lined('d8c49c','fff6de',11,'b98a7a')
-                fold(m,part+'_'+k,[(q(0,-w*.3),q(l*.96,-w*.42+e),q(l,w*.5-e)),(q(0,-w*.3),q(l,w*.5-e),q(.08,w*.34))],col,.045 if j==0 else .02)
-            for t,r in((.72,.2),(.38,.12)): c=R@Vector((ln*t*s_,.05,.06)); s=Sketch(); s.lathe([(0,0),(r,0),(r,.03),(0,.03)],tuple(c),(pi/2,0,0),28); m.add(part+'_'+k,s,'ffc85e',glow=.45); s=Sketch(); s.lathe([(0,.03),(r*.5,.03),(r*.5,.05),(0,.05)],tuple(c),(pi/2,0,0),24); m.add(part+'_'+k,s,INKY,kind='gloss')
-        s=Sketch(); s.limb([(.5*s_,1.85,.2,.09),(.82*s_,1.5,.5,.07),(.62*s_,1.2,.78,.075)],12); m.add('arm_'+k,s,'2a2040',fuse=.035,smooth=3,tris=900,kind='cloth')
-        for i in range(3): s=Sketch(); s.limb([(.62*s_,1.2,.78,.045),((.5+.13*i)*s_,1.06,.95,.02)],8); m.add('arm_'+k,s,INKY,kind='gloss')
-    two(side)
-    # Candle snuffer.
-    s=Sketch(); s.tube([(-.62,.55,.86,.035),(-.62,2.7,.86,.035)],10); m.add('arm_r',s,BRASS()); s=Sketch(); s.lathe([(.02,.32),(.06,.28),(.2,-.1),(.23,-.12),(.19,-.12),(.03,.2)],(-.62,2.8,1.0),(.6,0,0),28); m.add('arm_r',s,BRASS()); return m
-
-def pane(m,pv,p,w,h,yaw,guests=1,seed=0,paint='ffcf7a',frame=None):
-    # A lit window with whoever is stuck behind it.
-    M=Matrix.Translation(p)@turn((0,yaw,0)); at=lambda x,y,z: tuple(M@Vector((x,y,z))); rot=(0,yaw,0)
-    m.add(pv,Sketch().box(at(0,0,-.03),(w+.1,h+.1,.1),rot),frame or BRASS(),bevel=.03)
-    m.add(pv,Sketch().box(at(0,0,.012),(w,h,.04),rot),lambda q,n: mix('ff9a4a',paint,clamp((q.y-p[1])/h+.55)),glow=.82,ao=0)
-    for i in range(guests):
-        x=(i-(guests-1)/2)*w/guests+.02*sin(seed+i*3); y=-h*.24+.05*sin(seed*2+i*5)
-        m.add(pv,Sketch().ball(at(x,y,.03),(w/guests*.62,h*.5,.05),rot,16).ball(at(x,y-h*.24,.03),(w/guests*.86,h*.34,.05),rot,14),INKY,ao=0)
-        for d in(-1,1): m.add(pv,Sketch().ball(at(x+d*w/guests*.13,y+h*.05,.058),(.034,.05,.02),rot,10),'fff6dc',glow=.9,ao=0)
-
-def rushhour():
-    # Every five o'clock commuter, in one body, honking.
-    m=Model('rushhour'); b=m.pivot; b('body','root',(0,1.3,0)); b('head','body',(0,2.1,.2)); b('jaw','head',(0,1.5,.75))
-    two(lambda s,k:(b('arm_'+k,'body',(1.0*s,1.75,.1)),b('foot_'+k,'root',(.78*s,.45,.1))))
-    # A double-decker, rounded off by years of doors.
-    coach=lambda p,n: mix(mix('6a1430','e8475a',clamp(.38+.6*n.y+.12*n.z)),'fff0d0',1 if abs(p.y-1.30)<.045 or abs(p.y-1.985)<.03 else 0)
-    c=(0,0,-.05); S_=.87
-    m.add('body',Sketch().lathe([(0,.84),(.8,.86),(.9,.96),(.93,1.2),(.93,1.7),(.9,1.95),(.8,2.09),(0,2.12)],c,(0,0,0),96,S_,boxy(5.0)),coach,kind='gloss')
-    m.add('body',Sketch().lathe([(.86,.8),(.99,.82),(1.01,.92),(.99,1.0),(.86,1.02)],c,(0,0,0),96,S_,boxy(5.0)),BRASS()); m.add('body',Sketch().lathe([(.82,2.04),(.9,2.06),(.9,2.12),(.8,2.14)],c,(0,0,0),96,S_,boxy(5.0)),BRASS())
-    for x in(-1,1):
-        for z in(-.56,.42): pane(m,'body',(.93*x,1.66,z),.36,.42,pi/2*x,1,z*9+x)
-        for z in(-.7,-.28,.2,.6): m.add('body',Sketch().ball((.955*x,1.12,z),(.03,.07,.07),seg=10),BRASS(),ao=0)
-    # The back: nobody ever sees it, because nobody ever catches it.
-    pane(m,'body',(0,1.70,-.845),.92,.40,pi,3,2.0)
-    m.add('body',Sketch().torus((0,1.13,-.95),.21,.095,(pi/2,0,0),30,12),'2c2740',kind='cloth'); m.add('body',Sketch().lathe([(0,-.05),(.14,-.05),(.15,0),(.1,.05),(0,.06)],(0,1.13,-.95),(-pi/2,0,0),24),BRASS())
-    for x in(-1,1):
-        m.add('body',Sketch().lathe([(.09,0),(.13,0),(.135,.05),(.1,.08)],(.62*x,1.14,-.86),(-pi/2,0,0),24),BRASS()); m.add('body',Sketch().ball((.62*x,1.14,-.89),(.2,.2,.1)),'ff3d4a',glow=.85,ao=0)
-        # Exhausts, one for each opinion.
-        P=[(.78*x,.92,-.84,.07),(.86*x,.95,-1.02,.075),(.88*x,1.2,-1.1,.075),(.88*x,1.75,-1.1,.075),(.9*x,2.0,-1.14,.1)]; m.add('body',Sketch().tube(P,14),lambda p,n: mix('4a4058','e8dcff',clamp(.35+.6*n.y+.4*n.x*x)),kind='metal'); m.add('body',Sketch().ball((.9*x,2.0,-1.14),(.17,.05,.17)),'ff8a3a',glow=.9,ao=0)
-        for y in(1.3,1.62): m.add('body',Sketch().torus((.88*x,y,-1.1),.085,.02),BRASS())
-    # Upstairs, standing room only.
-    upper=lambda p,n: mix(mix('352a5e','7a68c8',clamp(.4+.6*n.y)),'fff0d0',1 if abs(p.y-2.08)<.03 else 0)
-    m.add('head',Sketch().lathe([(0,2.02),(.68,2.03),(.76,2.1),(.77,2.45),(.7,2.6),(.56,2.66),(0,2.68)],(0,0,-.1),(0,0,0),88,.82,boxy(4.4)),upper,kind='gloss')
-    for x in(-1,1):
-        for z in(-.42,-.08): pane(m,'head',(.755*x,2.35,z),.24,.26,pi/2*x,1,z*7,'ffd98a')
-        m.add('head',Sketch().tube([(.5*x,2.62,-.55,.02),(.5*x,2.86,-.55,.02),(.5*x,2.86,.12,.02),(.5*x,2.62,.12,.02)],8),BRASS())
-    m.add('head',Sketch().tube([(-.5,2.86,-.55,.02),(.5,2.86,-.55,.02)],8),BRASS()); pane(m,'head',(0,2.37,-.725),.66,.26,pi,2,5,'ffd98a')
-    # The destination blind has gone, and this looks out instead.
-    Mask((0,2.12,.56),.78,.5,.34,lambda a:1-.10*clamp(-sin(a))*abs(cos(a))+.05*clamp(sin(a))*abs(cos(a))).build(m,'head',[(.31,.0,.13,.2,-.42)],'ff7a4a',ticks=12,crack=((.5,.85),(.3,.5),(.52,.3),(.4,.02)))
-    for x in(-1,1):
-        m.add('head',Sketch().lathe([(.12,0),(.18,0),(.2,.07),(.17,.12),(.13,.08)],(.72*x,1.52,.76),(pi/2,0,0),30),BRASS()); m.add('head',Sketch().ball((.72*x,1.52,.8),(.27,.27,.14)),'fff0b0',glow=.9,ao=0)
-        m.add('head',Sketch().tube([(.72*x+.21*cos(a),1.52+.21*sin(a),.80+.05*sin(a),.035) for a in [pi*(.08+.84*k/12) for k in range(13)]],8),'e8475a',kind='gloss')
-        m.add('head',horn(curve((.6*x,2.5,.4),(1.0*x,2.75,.4),(1.05*x,3.15,.2),.1,.01,11)),bone,kind='skin'); m.add('head',Sketch().torus((.84*x,2.72,.385),.1,.028,(0,0,.9*x)),BRASS())
-    # Grille: a furious mouth of chrome teeth.
-    s=Sketch(); s.box((0,1.4,.76),(1.12,.44,.16)); m.add('jaw',s,INKY,bevel=.07,kind='gloss'); m.add('jaw',Sketch().box((0,1.4,.81),(.98,.32,.05)),'ff6a2a',glow=.7,ao=0)
-    for i in range(8): x=-.45+.129*i; s=Sketch(); s.box((x,1.41,.86),(.095,.34-.05*abs(i-3.5)/3.5,.07)); m.add('jaw',s,'e8ecf8',bevel=.025,kind='metal')
-    s=Sketch(); s.torus((0,1.4,.83),.33,.045,(pi/2,0,0),44,10,(1.8,1)); m.add('jaw',s,BRASS())
-    s=Sketch(); s.box((0,2.7,.32),(.9,.24,.12)); m.add('head',s,INKY,bevel=.04); s=Sketch(); s.box((0,2.7,.385),(.8,.15,.03)); m.add('head',s,'ffb33a',glow=.85,ao=0)
-    # Still five o'clock.
-    m.add('head',Sketch().ball((-.27,2.7,.4),(.13,.13,.03)),INKY,ao=0); m.add('head',Sketch().box((-.27,2.725,.417),(.014,.05,.01)).box((-.259,2.683,.417),(.012,.036,.01),(0,0,.52)),'ffe9a0',glow=.8,ao=0)
-    for i in range(5): m.add('head',Sketch().box((-.1+.1*i,2.7,.4),(.06,.09 if i%2 else .05,.012)),INKY,ao=0)
-    # Luggage strapped on by somebody in a hurry.
-    for p,z,r,c_ in(((-.3,2.95,-.2),(.95,.42,.6),.1,'b8683a'),((.28,3.3,-.25),(.7,.34,.5),-.14,'2f9a94'),((-.12,3.6,-.2),(.5,.3,.4),.2,'f2b33a')):
-        s=Sketch(); s.box(p,z,(0,r,r*.6)); m.add('head',s,c_,bevel=.06,kind='cloth')
-        for d in(-.26,.26): s=Sketch(); s.box((p[0]+d*z[0],p[1],p[2]),(.06,z[1]*1.05,z[2]*1.05),(0,r,r*.6)); m.add('head',s,'4f2c22',bevel=.01)
-        for sx in(-1,1):
-            for sz in(-1,1): q=Vector(p)+turn((0,r,r*.6)).to_3x3()@Vector((sx*z[0]*.46,z[1]*.4,sz*z[2]*.46)); m.add('head',Sketch().ball(tuple(q),(.1,.1,.1),seg=10),BRASS())
-        s=Sketch(); s.torus((p[0],p[1]+z[1]/2,p[2]),.1,.022,(pi/2,r,0)); m.add('head',s,BRASS())
-    s=Sketch(); s.lathe([(0,.62),(.04,.6),(.42,.2),(.4,.18),(.02,.52)],(.62,2.95,-.2),(0,0,-.35),8); m.add('head',s,lambda p,n: 'e0445c' if int((math.atan2(p.z+.2,p.x-.62)/tau%1)*8)%2 else 'fff0d0',kind='cloth',flat=True); s=Sketch(); s.tube([(.74,2.95,-.2,.02),(.62,2.55,-.2,.02)],8); m.add('head',s,INKY)
-    for x in(-1,1): s=Sketch(); s.lathe([(.03,-.3),(.05,-.1),(.08,.1),(.2,.26),(.17,.26),(.03,.08)],(.95*x,2.6,.1),(pi/2,0,0),28); m.add('head',s,BRASS())
-    def side(s_,k):
-        s=Sketch(); s.ball((1.06*s_,1.78,.08),(.52,.52,.52)); m.add('arm_'+k,s,BRASS()); s=Sketch(); s.limb([(1.1*s_,1.72,.1,.13),(1.42*s_,1.36,.3,.11),(1.46*s_,1.02,.62,.12)],14); m.add('arm_'+k,s,lambda p,n: mix('2f3f80','5f7ae0',clamp(.4+.6*n.y)),fuse=.04,smooth=3,tris=1200,kind='cloth')
-        m.add('arm_'+k,Sketch().torus((1.455*s_,1.06,.57),.14,.05,(.9,0,0)),'fff0d0',kind='cloth')
-        s=Sketch(); s.ball((1.46*s_,.98,.7),(.46,.42,.46)); m.add('arm_'+k,s,'fff4dc',kind='cloth')
-        # A stop paddle and a go paddle. They disagree.
-        s=Sketch(); s.tube([(1.46*s_,.8,.72,.04),(1.46*s_,1.72,.98,.04)],10); m.add('arm_'+k,s,INKY); s=Sketch(); s.lathe([(0,-.04),(.36,-.04),(.38,0),(.36,.04),(0,.04)],(1.46*s_,1.98,1.05),(pi/2-.28,0,0),8 if s_>0 else 36); m.add('arm_'+k,s,'f03a50' if s_>0 else '35c46a',bevel=.015,kind='gloss',glow=.25); s=Sketch(); s.box((1.46*s_,1.99,1.1),(.42,.1,.03),(-.28,0,0)); m.add('arm_'+k,s,'fffaf0',bevel=.01)
-        m.add('arm_'+k,Sketch().torus((1.46*s_,1.98,1.05),.37,.028,(pi/2-.28,0,0),8 if s_>0 else 40,8),BRASS())
-        for z in(-.45,.5):
-            q=(.86*s_,.42,z); out=.18*s_
-            s=Sketch().lathe([(.2,-.16),(.34,-.17),(.41,-.12),(.42,0),(.41,.12),(.34,.17),(.2,.16),(.2,-.16)],q,(0,0,pi/2),36); m.add('foot_'+k,s,'322a4e',kind='cloth')
-            for i in range(14): a=tau*i/14; m.add('foot_'+k,Sketch().box((q[0],q[1]+.42*sin(a),q[2]+.42*cos(a)),(.3,.045,.07),(-a+pi/2 if 0 else pi/2-a,0,0)),'241e3a',ao=.3)
-            m.add('foot_'+k,Sketch().torus((q[0]+out*.8,q[1],q[2]),.25,.03,(0,0,pi/2),32,8),BRASS()); m.add('foot_'+k,Sketch().ball((q[0]+out,q[1],q[2]),(.16,.17,.17)),BRASS())
-            for i in range(6): a=tau*i/6; m.add('foot_'+k,Sketch().tube([(q[0]+out*.8,q[1],q[2],.028),(q[0]+out*.8,q[1]+.25*sin(a),q[2]+.25*cos(a),.02)],7),BRASS())
-            m.add('foot_'+k,Sketch().lathe([(.2,-.13),(.2,.1)],q,(0,0,pi/2),20),'8a2438',kind='gloss')
-    two(side); return m
-
-def unfiled():
-    # Every day that was ever left off a calendar, in one coat.
-    m=Model('unfiled'); b=m.pivot; b('body','root',(0,1.4,0)); b('head','body',(0,2.55,.1)); b('hem','body',(0,1.0,0))
-    two(lambda s,k: b('arm_'+k,'body',(.72*s,2.2,.05)))
-    page=lambda hi: lined('4a3fa0',mix('5a50b0',hi,.8),7,'3a2f80')
-    # Layers of torn calendar leaves, hung like feathers.
-    for row in range(9):
-        y=2.35-.24*row; R=.42+.115*row+.02*row*row*.35; n=9+row
+# --- Hour six: what was left out --------------------------------------------------------
+def omission():
+    # Everything nobody mentioned, wearing one another.
+    m=Model('omission'); b=m.pivot; b('body','root',(0,1.4,0)); b('head','body',(0,2.55,.1)); b('hem','body',(0,1.15,0))
+    two(lambda s,k: b('arm_'+k,'body',(.62*s,2.25,.05)))
+    INK='121016'; A='ff5a6a'; page=lambda p,n: mix(mix('77727a','f4f0ea',clamp(.60+.36*n.y+.30*nz(p,4))),INK,clamp((.62-p.y)*1.5+.9*nz(p,3,2)))
+    core=lambda p,n: mix(INK,'3c3842',clamp(.25+.5*n.y+.4*nz(p,5)))
+    m.add('body',Sketch().limb([(0,1.0,-.05,.62),(0,1.6,-.08,.62),(0,2.1,-.10,.56),(0,2.42,-.04,.28)],20).limb([(-.62,2.26,-.06,.24),(0,2.36,-.16,.34),(.62,2.26,-.06,.24)],16),core,fuse=.045,smooth=5,tris=1800,kind='cloth')
+    cloak(m,'hem',[(.62,1.30,-.05),(.82,.92,-.07),(1.08,.52,-.10),(1.40,.12,-.14)],core,15,.26,96,seed=4,fold=.10)
+    # Row on row of envelopes, not one of them with a name on it.
+    random.seed(5)
+    for j in range(9):
+        t=j/8; y=2.26-1.98*t; r=.56+.10*t+.70*t**2.1; n=11+int(9*t); pv='body' if y>1.22 else 'hem'
         for i in range(n):
-            a=tau*(i+.5*(row%2))/n; u=Vector((cos(a),0,-sin(a))); t=Vector((-sin(a),0,-cos(a))); w=.62*R*tau/n; j=.05*sin(i*7.3+row*3.1)
-            A=u*(R*.86)+Vector((0,y+.16,0)); C=u*(R*1.17+j)+Vector((0,y-.3+j,0))
-            q=lambda v: tuple(v); hi=['b9a8ff','ff9ad8','8ad0ff','ffd08a'][(i*5+row*3)%4]; pv='hem' if row>5 else 'body'
-            fold(m,pv,[(q(A-t*w),q(A+t*w),q(C+t*w*1.02)),(q(A-t*w),q(C+t*w*1.02),q(C-t*w*.96))],page(hi),.03)
-            if (i+row)%3==0:
-                p=(A.lerp(C,.42))+u*.075; s=Sketch(); s.box(tuple(p),(w*.8,.05,.025),(.0,a+pi/2,0)); m.add(pv,s,'e0445c',kind='paper')
-    s=Sketch(); s.lathe([(0,.25),(1.25,.3),(.9,1.2),(.5,2.2),(.3,2.5),(0,2.5)],seg=40); m.add('body',s,'2a2350')
-    # A deep hood. Something looks out of it, several times.
-    s=Sketch(); s.lathe([(.5,2.3),(.62,2.5),(.64,2.85),(.5,3.2),(.2,3.42),(0,3.46),(0,3.36),(.16,3.32),(.42,3.12),(.54,2.82),(.52,2.52),(.42,2.36)],(0,0,-.02),(0,0,0),44); 
-    m.add('head',s,lambda p,n: mix('1e1a3a','5a5690',clamp(.5+.5*n.y)),kind='cloth')
-    s=Sketch(); s.ball((0,2.82,.06),(.98,.98,.98)); m.add('head',s,'140f2c',kind='cloth')
-    Mask((0,2.78,.56),.40,.50,.24,lambda a:1+.12*clamp(-sin(a))**5-.2*clamp(-sin(a))*abs(cos(a))).build(m,'head',[(.14,.1,.06,.135,.16),(.21,-.09,.034,.07,.2),(.09,-.17,.026,.055,.1)],'a8d8ff',ticks=12,crack=((-.2,.95),(-.02,.7),(-.16,.5),(.05,.2),(-.02,-.1)),pin=False)
-    # They did have the party on the thirtieth of February.
-    for x,z,rot,c in((-.2,0,.25,'e0445c'),(.22,-.05,-.3,'f2b33a')):
-        s=Sketch(); s.cone((x*1.5,3.55,z),.56,.2,.012,(0,0,rot)); m.add('head',s,lambda p,n,c=c: c if int(p.y*11+p.x*5)%2 else 'fffaf0',kind='paper'); s=Sketch(); s.ball((x*1.5-sin(rot)*.3,3.55+cos(rot)*.3,z),.13); m.add('head',s,'8fd4ff',kind='cloth')
+            a=tau*(i+.5*(j%2))/n; w=.30+.12*t; k=random.uniform(-.14,.14); front=abs((a-pi/2+pi)%tau-pi)<.20 and j<6
+            if front: continue
+            slope=.16+.62*t**1.4; letter(m,pv,(r*cos(a)*1.02,y+.03*sin(i*2.1),-.08+r*sin(a)*.96),w,(-slope,pi/2-a,k),page,None if (i*3+j)%7 else A)
+    # A seam up the front where they do not quite meet.
+    m.add('body',Sketch().tube([(0,2.20,.44,.05),(.03,1.86,.56,.085),(-.02,1.50,.60,.07),(.02,1.20,.62,.03)],8),A,glow=.9); m.add('body',Sketch().tube([(0,2.24,.40,.09),(.03,1.86,.51,.13),(-.02,1.48,.55,.12),(.02,1.12,.58,.06)],10),VOID)
+    blank=lambda p,n: mix('aaa4a8','fbf8f4',clamp(.66+.3*n.y+.25*nz(p,4)))
+    M=Mask((0,2.66,.42),.30,.40,.12); s=Sketch().ball((0,2.66,.40),(.62,.82,.22)); m.add('head',s,blank,kind='stone'); M=Mask((0,2.66,.40),.31,.41,.11)
+    # Its face has no numbers and no hole, only the place where the crack begins.
+    m.add('head',Sketch().tube([(*M.at(x,y,.004),r) for x,y,r in((.03,.36,.016),(-.02,.24,.018),(.05,.12,.014),(-.01,.0,.016),(.04,-.12,.010),(.02,-.22,.003))],5),INK,ao=0); m.add('head',Sketch().tube([(*M.at(x,y,.004),r) for x,y,r in((.05,.12,.010),(.14,.06,.007),(.21,.08,.002))],5),INK,ao=0); m.add('head',Sketch().tube([(*M.at(x,y,.012),r) for x,y,r in((.01,.18,.010),(.05,.12,.013),(-.01,.0,.012),(.03,-.09,.004))],5),A,glow=.95,ao=0)
+    cowl(m,'head',(0,2.66,.34),.31,.41,core,.34,(0,.10,-.30),.06,.030,2400)
+    # Branches of spilled ink.
+    for s_ in(-1,1):
+        P=[(.16*s_,3.02,.16),(.42*s_,3.34,.10),(.52*s_,3.70,.02),(.86*s_,3.98,.06)]; m.add('head',Sketch().tube([(*p,r) for p,r in zip(P,(.055,.044,.032,.004))],8),core)
+        for a_,b_,c_ in(((.42,3.34,.10),(.74,3.40,.14),(.94,3.62,.18)),((.50,3.62,.04),(.34,3.86,.0),(.36,4.10,-.04)),((.66,3.40,.13),(.80,3.30,.22),(1.02,3.36,.28))): m.add('head',Sketch().tube([(a_[0]*s_,a_[1],a_[2],.030),(b_[0]*s_,b_[1],b_[2],.022),(c_[0]*s_,c_[1],c_[2],.003)],7),core)
+        for x,y,z,l in((.74,3.40,.14,.22),(.52,3.70,.02,.30),(.86,3.96,.06,.16)): m.add('head',Sketch().tube([(x*s_,y,z,.012),(x*s_,y-l*.7,z,.007),(x*s_,y-l,z,.016),(x*s_,y-l-.03,z,.002)],6),core,kind='gloss')
     def side(s_,k):
-        P=[(.6*s_,2.25,.05),(1.12*s_,1.86,.2),(1.42*s_,1.36,.55)]
-        s=Sketch(); s.limb([(*P[0],.2),(*P[1],.23),(*P[2],.3)],14); m.add('arm_'+k,s,'3a3368',fuse=.05,smooth=3,tris=1200,kind='cloth')
-        for j in range(7):
-            t=j/6; A=Vector(P[0]).lerp(Vector(P[1]),t*2) if t<.5 else Vector(P[1]).lerp(Vector(P[2]),t*2-1)
-            for i in range(6):
-                a=tau*i/6+j*.5; d=Vector((.25*cos(a)*s_,.1,.32*sin(a)))*(.85+.5*t); e=Vector((s_*.13,-.3,.14)); w=Vector((-sin(a)*s_,0,cos(a)))*.16
-                q=lambda v: tuple(v); fold(m,'arm_'+k,[(q(A+d-w),q(A+d+w),q(A+d*1.35+e+w)),(q(A+d-w),q(A+d*1.35+e+w),q(A+d*1.35+e-w))],page(['b9a8ff','8ad0ff','ff9ad8'][(i+j)%3]),.024)
-        for i in range(4): x=(i-1.5)*.14; s=Sketch(); s.limb([(1.46*s_+x*.6,1.24,.7,.07),(1.5*s_+x,1.04,.95,.055),(1.48*s_+x*1.1,.9,1.02,.02)],10); m.add('arm_'+k,s,'140f2c',kind='gloss')
+        arm(m,k,[(.60*s_,2.28,.02,.15),(1.06*s_,1.86,.16,.080),(1.10*s_,1.78,.20,.086),(1.00*s_,1.20,.66,.050)],core,None,s_=s_,hand=False,fuse=.024); claws(m,'arm_'+k,(1.0*s_,1.18,.68),s_,2.1,5,core,(0,-.19,.07),.052)
+        for i in range(4): letter(m,'arm_'+k,((.72+.11*i)*s_,2.32-.14*i,.02+.05*i),.30,(-.9,.5*s_,-.5*s_),page,None)
     two(side); return m
-def sqrt_(v): return math.sqrt(max(.001,v))
 
-ALL={f.__name__:f for f in(overwinder,hushkeeper,rushhour,unfiled)}
+# --- The last: the short hand ---------------------------------------------------------------
+def hour():
+    # The same coat. The same ring, with the same piece gone. A great deal more of everything else.
+    m=Model('hour'); b=m.pivot; b('body','root',(0,1.25,0)); b('head','body',(0,2.42,.03)); b('hem','body',(0,1.36,0))
+    two(lambda s,k:(b('arm_'+k,'body',(.36*s,2.14,.02)),b('wing_'+k,'body',(.22*s,1.44,-.10))))
+    b('blade_a','arm_r',(-.50,1.42,.52)); b('blade_b','arm_r',(-.50,1.42,.52))
+    A='ffe2a0'; pale=lambda p,n: mix(mix('57525a','ddd4c4',clamp(.42+.40*n.y+.45*nz(p,3.6)+.20*nz(p,15))),'2e2a33',.65*clamp((.70-p.y)*1.1+.5*nz(p,5,2))); dark=ash('3c3440',.2,2.2,top='5c5666')
+    cloak(m,'body',[(.14,2.36,0),(.33,2.20,-.02),(.38,1.94,-.02),(.28,1.62,0),(.245,1.38,0)],pale,8,0,squash=.80,fold=.05); cloak(m,'hem',[(.235,1.48,0),(.31,1.20,0),(.42,.84,-.02),(.56,.46,-.06),(.70,.12,-.10)],dark,12,.24,squash=.92,seed=9,fold=.12,ember=A)
+    # The long coat over it, open down the front, slit, worn to threads.
+    for s_ in(-1,1):
+        k='l' if s_>0 else 'r'
+        drape(m,'wing_'+k,[((.02 if s_>0 else -.27,1.50,-.20),(.27 if s_>0 else -.02,1.50,-.20),.02),((.02 if s_>0 else -.44,1.06,-.32),(.44 if s_>0 else -.02,1.06,-.32),.09),((.03 if s_>0 else -.62,.58,-.50),(.62 if s_>0 else -.03,.58,-.50),.12),((.06 if s_>0 else -.74,.10,-.72),(.74 if s_>0 else -.06,.10,-.72),.10)],pale,10,.022)
+        drape(m,'wing_'+k,[((.14*s_,1.50,.215) if s_>0 else (-.29,1.50,.02),(.29,1.50,.02) if s_>0 else (-.14,1.50,.215),.03),((.24,1.06,.32) if s_>0 else (-.48,1.06,.02),(.48,1.06,.02) if s_>0 else (-.24,1.06,.32),.06),((.36,.58,.40) if s_>0 else (-.68,.58,.0),(.68,.58,.0) if s_>0 else (-.36,.58,.40),.08),((.44,.14,.46) if s_>0 else (-.82,.14,-.04),(.82,.14,-.04) if s_>0 else (-.44,.14,.46),.06)],pale,8,.022)
+        m.add('wing_'+k,Sketch().tube([(.145*s_,1.50,.225,.013),(.245*s_,1.06,.335,.013),(.365*s_,.58,.42,.012),(.445*s_,.20,.475,.006)],6),bronze())
+    # Twenty-eight letters, every one returned.
+    random.seed(28)
+    for i in range(14):
+        s_=-1 if i%2 else 1; t=(i//2)/6; letter(m,'body' if t<.34 else 'wing_'+('l' if s_>0 else 'r'),((.15+.07*t+.03*sin(i))*s_*(1+1.0*t),2.04-1.30*t+.04*sin(i*3),.29+.13*t),.150,(-.10-.10*t,.35*s_,random.uniform(-.35,.35)))
+    for y,p_ in((1.46,0),(1.38,.25)): m.add('body',Sketch().torus((0,y,0),.262,.024,(0,0,p_*.25),squash=(1,.86)),'3a2a24',kind='cloth')
+    broken_ring(m,'body',(0,1.42,.245),.085,.016,(0,0,0),(2.8,3.5),ticks=False)   # where something used to hang
+    cloak(m,'body',[(.16,2.34,0),(.40,2.18,-.02),(.50,1.96,-.04)],pale,10,.18,squash=.80,seed=11,fold=.07); m.add('body',Sketch().tube([(-.16,2.12,.30,.018),(0,2.00,.37,.018),(.16,2.12,.30,.018)],6),bronze())
+    # The hood with two points, and under it no numbers, only the two hands, nearly closed.
+    H=Vector((0,2.60,.14)); glass=lambda p,n: mix('07070c','26263a',clamp(.25+.5*n.y+.4*n.x)); m.add('head',Sketch().ball(H+Vector((0,0,-.06)),(.44,.54,.30)),glass,kind='gloss'); M=Mask(H+Vector((0,0,-.05)),.22,.27,.14)
+    for i in range(12): a=tau*i/12; e=M.edge(a); m.add('head',Sketch().tube([(*M.at(e.x*(.72 if i%3==0 else .80),e.y*(.72 if i%3==0 else .80),.004),.006),(*M.at(e.x*.90,e.y*.90,.002),.006)],4),'cfc2a2',glow=.35,ao=0)
+    for a,l in((pi/2+.42,.60),(pi/2-.42,.60)): m.add('head',Sketch().tube([(*M.at(.22*q*cos(a)*l,.27*q*sin(a)*l-.045,.014),r) for q,r in((0,.013),(.5,.018),(1.0,.003))],6),A,glow=1.0,ao=0)
+    m.add('head',Sketch().ball(M.at(0,-.045,.012),(.034,.034,.02),seg=10),A,glow=1.0); m.add('head',Sketch().tube([(*M.at(x,y,.003),.005) for x,y in((-.16,.20),(-.09,.08),(-.11,-.02),(-.04,-.14),(-.06,-.24))],4),'a8a0b8',ao=0)
+    c=H; s=Sketch(); s.ball(c+Vector((0,.02,-.26)),(.56,.66,.52)); P=[]
+    for i in range(33): a=tau*i/32; up=max(0,sin(a)); P.append((*(c+Vector((.245*cos(a)*(1-.10*up),.305*(1.05+.08*up**3)*sin(a),.03+.06*up-.03*abs(cos(a))))),.050*(1+.3*up)))
+    s.limb(P,10); s.limb([(0,2.40,-.10,.22),(0,2.24,-.10,.26)],14)
+    for s_ in(-1,1): s.limb([(.12*s_,2.82,-.10,.17),(.22*s_,3.00,-.30,.115),(.30*s_,3.10,-.56,.060),(.33*s_,3.08,-.80,.012)],12)
+    m.add('head',s,pale,fuse=.024,smooth=4,tris=3000,kind='cloth')
+    ring_of(m,'head',(0,2.66,-.40),.70,.040,-.12); broken_ring(m,'head',(0,2.66,-.46),.92,.016,(-.12,0,0),(3.6,5.4))
+    def side(s_,k):
+        m.add('arm_'+k,Sketch().limb([(.36*s_,2.14,0,.13),(.58*s_,1.82,.04,.10),(.60*s_,1.66,.14,.13)],14),pale,fuse=.024,smooth=4,tris=900,kind='cloth'); cloak(m,'arm_'+k,[(.10,1.80,-.04),(.14,1.62,.06),(.20,1.36,.14)],pale,7,.24,34,(.57*s_,.10),seed=12,fold=.08)
+        burnt=lambda p,n: mix('0d0b0d','3a3032',clamp(.4+.5*n.y+.4*nz(p,12)))
+        arm(m,k,[(.58*s_,1.80,.04,.06),(.60*s_,1.66,.18,.046),(.50*s_,1.44,.46,.036)],dark if s_<0 else burnt,'b5aa98' if s_<0 else None,s_=s_,hand=False); claws(m,'arm_'+k,(.50*s_,1.42,.50),s_,1.25 if s_>0 else .8,4,bone if s_<0 else burnt,(0,-.05,.20) if s_>0 else (0,-.06,.08))
+        if s_>0: m.add('arm_l',horn([(.40,1.42,.48,.030),(.33,1.46,.58,.026),(.34,1.50,.70,.006)],8),burnt); m.add('arm_l',Sketch().tube([(.56,1.62,.24,.005),(.51,1.50,.42,.007),(.40,1.45,.52,.007),(.34,1.485,.64,.006)],5),'ff7a3a',glow=.9)
+    two(side)
+    # The two hands of the clock, crossed and riveted: shears.
+    for n_,z,rz,L,w in(('blade_a',.50,.17,2.05,.27),('blade_b',.55,-.17,1.60,.34)): hand_blade(m,n_,(-.50,1.42,z),L,w,(1.30,rz,0),iron('2c2a30','c8c0b4',s=9),A,.032,True); m.add(n_,Sketch().tube([(-.50+(.10 if rz<0 else -.10)+.13*sin(a),1.42-.02,z-.26+.17*cos(a),.022) for a in [tau*i/22 for i in range(23)]],7),bronze()); m.add(n_,Sketch().tube([(-.50,1.42,z,.026),(-.50+(.10 if rz<0 else -.10)*.8,1.41,z-.12,.022)],7),bronze())
+    m.add('arm_r',Sketch().ball((-.50,1.44,.52),(.10,.08,.10),seg=14),bronze()); return m
+ALL={f.__name__:f for f in(second,gnomon,hush,procession,minute,omission,hour)}
 if __name__=='__main__':
-    shots=sys.argv[sys.argv.index('--shots')+1] if '--shots' in sys.argv else None
     for name in [a for a in sys.argv[1:] if a in ALL] or list(ALL):
-        reset(); m=ALL[name](); m.bake(20,.6,skip=()); m.join()
+        reset(); m=ALL[name](); m.bake(28,.6,skip=()); m.join()
         print(name,sum(len(p.vertices)-2 for o in bpy.data.objects if o.type=='MESH' for p in o.data.polygons),'triangles')
         export(os.path.join(OUT,'boss_%s.glb'%name),[m.root])
-        k=1
-        if shots: lamp('SUN',(-6,9,7),3.4,'fff0d8',.12,(0,0,0)); lamp('AREA',(5,3,5),160,'ffb8d0',4); shoot(os.path.join(shots,'boss_%s.png'%name),(3.4*k,3.0*k,9.4*k),(0,1.75*k,0),52,(700,640),12)

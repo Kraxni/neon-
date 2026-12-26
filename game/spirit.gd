@@ -55,6 +55,7 @@ var turning = 0.0
 var chime_time = 0.0
 var fallen = 0.0
 var form_motes = []
+var spread = 0.0
 
 func part(parent,mesh,x,y,z,w,h,d,tint,lit=0,rz=0.0):
 	return kit.part(parent,mesh,Vector3(x,y,z),Vector3(w,h,d),tint,lit,Vector3(0,0,rz))
@@ -70,13 +71,13 @@ var wear = SKIN
 var sheet = preload("res://art/spirit_sheet.webp")
 var cloth = FABRIC
 const FABRIC = {
-	"BellIvory":"f4e4cc", "BellShadow":"c4875a", "BellGold":"f2b14a",
-	"BellMask":"18205a", "BellBoot":"70402f", "BellCoat":"2a4fa6",
-	"BellScarf":"ff7848", "BellStitch":"fff2c4", "BellSleeve":"3d68bf",
-	"BellPlum":"642245", "BellLining":"1a2450",
-	# The strip over the hood and its piping, and where the ears were dipped.
-	"panel":"24408c", "trim":"f2b14a", "dip":Vector3(.35,.93,1.735)
+	"BellIvory":"cfc6b8", "BellShadow":"8d7c6c", "BellGold":"b89a62",
+	"BellMask":"14141f", "BellBoot":"3a3034", "BellCoat":"2b3046",
+	"BellScarf":"ff7848", "BellStitch":"d8cbb0", "BellSleeve":"3b415c",
+	"BellPlum":"5a3038", "BellLining":"171826"
 }
+# Where the body turns: the hips.
+const SEAT = Vector3(0,.640,0)
 var rig: Skeleton3D
 var skin: MeshInstance3D
 var surfaces = {}
@@ -118,7 +119,7 @@ func sync_rig():
 func somersault():
 	if tumble<=0: return
 	var a = TAU*smoothstep(0,1,tumble)
-	var middle = Vector3(0,.72,0)
+	var middle = Vector3(0,.82,0)
 	# A roll along the floor needs room for the head on its way round.
 	var room = Vector3.UP*(.24*sin(PI*smoothstep(0,1,tumble)) if flips<=0 else 0.0)
 	var roll = Transform3D(Basis(Vector3.RIGHT,a),middle+room-Basis(Vector3.RIGHT,a)*middle)
@@ -127,14 +128,12 @@ func somersault():
 
 func dye(color):
 	materials.BellCoat.set_shader_parameter("dye",Color(color))
-	materials.BellIvory.set_shader_parameter("panel",Color(color))
 
-# Cloth, sleeves and lining. Without colours the coat is the one it was made as.
+# Cloth and lining. Without colours the coat is the one it was made as.
 func robe(tint=null):
-	for i in 3:
-		var label = ["BellCoat","BellSleeve","BellLining"][i]
+	for i in [0,2]:
+		var label = ["BellCoat","","BellLining"][i]
 		materials[label].set_shader_parameter("dye",Color(tint[i] if tint else FABRIC[label]))
-	materials.BellIvory.set_shader_parameter("panel",Color(tint[0] if tint else FABRIC.panel))
 
 func paint_eyes(blink,intent,joy,injury,dt):
 	var startled = smoothstep(.21,.82,-float_pose)
@@ -143,7 +142,7 @@ func paint_eyes(blink,intent,joy,injury,dt):
 	var arch = joy*.78-injury*.71+.136*blink+.086*intent
 	var width = 1.+.38*joy+.07*blink+.19*injury+.16*startled
 	expressions = expressions.lerp(Vector3(opening,arch,width),1-exp(-dt*52))
-	# They are painted on the glass, so they follow its curve.
+	# The hands of the dial, painted on the glass.
 	var glass = materials.BellMask
 	glass.set_shader_parameter("look",look)
 	glass.set_shader_parameter("lean",.35*intent-.091*joy-.226*injury)
@@ -174,18 +173,15 @@ func build(atelier):
 		mat.set_shader_parameter("dye",Color(cloth[label]))
 		mat.set_shader_parameter("pattern",sheet)
 		mat.set_shader_parameter("surfaces",preload("res://art/surfaces.png"))
-		if label=="BellIvory":
-			mat.set_shader_parameter("panel",Color(cloth.panel))
-			mat.set_shader_parameter("trim",Color(cloth.trim))
-			mat.set_shader_parameter("dip",cloth.dip)
 		materials[label] = mat
 		skin.set_surface_override_material(i,mat)
 	scarf_material = materials.BellScarf
 	controls.resize(rig.get_bone_count())
 	body = joint("Body",self)
 	head = joint("Head",body)
+	head.scale = Vector3.ONE*.93
 	for key in ["Left","Right","Front","Back"]: hem.append(joint("Hem"+key,body))
-	focus_orb = kit.node(body,Vector3(0,.77,.62))
+	focus_orb = kit.node(body,Vector3(0,.36,.56))
 	part(focus_orb,"orb",0,0,0,.69,.69,.69,"fff7bd",1)
 	for side in [-1,1]:
 		var ring = part(focus_orb,"hoop",0,0,0,1.08,.5,1.08,GOLD,1)
@@ -230,15 +226,15 @@ func build_forms():
 	for el in 4:
 		var pair = []
 		for side in [-1,1]:
-			var pivot = kit.node(body,Vector3(.045*side,.835,-.425))
+			var pivot = kit.node(body,Vector3(.050*side,.455,-.225))
 			pair.append(pivot)
 			var wing = MeshInstance3D.new()
 			wing.mesh = library.get_node(["fire","water","leaf","quill"][el]+("L" if side<0 else "R")).mesh
 			var mat = ShaderMaterial.new()
 			mat.shader = preload("res://art/wing.gdshader")
 			mat.set_shader_parameter("kind",el)
-			mat.set_shader_parameter("root",Color(["ffe27a","d6fbff","d9f58a","ffffff"][el]))
-			mat.set_shader_parameter("tip",Color(["ff4a26","2f8ff0","2fae5c","a78bff"][el]))
+			mat.set_shader_parameter("root",Color(["f7c98a","cfe6ea","cdd49a","f2eef4"][el]))
+			mat.set_shader_parameter("tip",Color(["b8401f","3b7892","4e7448","8579ac"][el]))
 			wing.material_override = mat
 			wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			pivot.add_child(wing)
@@ -269,6 +265,8 @@ func attune(element):
 
 func animate_form(running,release):
 	var shift = sin(PI*turning/.45)
+	# They open only when they carry something: a change, a leap, a held blow.
+	spread = lerpf(spread,clampf(maxf(maxf(shift*1.4,charge),maxf(smoothstep(.25,.9,previous_air),release*.8)),0,1),.16)
 	var growth = smoothstep(.018,.26,.45-turning)
 	for label in ["BellIvory","BellGold","BellScarf","BellMask"]:
 		materials[label].set_shader_parameter("magic",.52*shift+.21*charge+.25*release)
@@ -284,11 +282,12 @@ func animate_form(running,release):
 		var wave = sin(elapsed*[9.0,3.4,2.8,5.4][form]+j*.8)
 		root.rotation.x = -.34*running+.12*wave-.75*shift
 		root.rotation.z = (2*j-1)*(.12*wave-.35*release-.18*charge)
-		root.scale = Vector3.ONE*maxf(.006,growth)*(.87+.16*release+.12*charge+.29*shift)
+		root.visible = spread>.03
+		root.scale = Vector3.ONE*maxf(.006,growth)*spread*(.80+.16*release+.12*charge+.20*shift)
 		if form==0: root.scale.y *= 1+.085*wave
 	for i in 6:
 		var p = form_motes[i]
-		p.visible = turning>0 or i<2 or running>.65
+		p.visible = turning>0 or charge>.05
 		if not p.visible: continue
 		var age = fposmod(elapsed*[1.55,.81,.63,1.15][form]+i/6.0,1)
 		var a = age*TAU+i*2.4
@@ -309,7 +308,8 @@ func defeat(dt):
 	focus_orb.hide()
 	var drop = smoothstep(0,1,fallen)
 	body.rotation.x = lerpf(body.rotation.x,.76,drop)
-	body.position.y = -.15*drop
+	body.position = body.position.lerp(SEAT-Vector3(0,.27,0),drop)
+	steps.brace(self,2.2,.5,drop)
 	head.rotation.x = drop*.41
 	paint_eyes(drop,0.,0.,drop,dt)
 	was_defeated = true
@@ -361,6 +361,7 @@ func reset_pose():
 	flips = 0.0
 	rolls = 0.0
 	for i in controls.size(): controls[i].transform = rig.get_bone_rest(i)
+	head.scale = Vector3.ONE*.93
 	paint_eyes(0.,0.,0.,0.,1.0)
 	animate_form(0.,0.)
 	sync_rig()
@@ -457,14 +458,14 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	var roll = cos(gait)*running*(1.-airborne)*(1.-tuck)
 	var rush = sin(gait+.13*sin(gait*2.))*running
 	var lean = maxf(.0,-sway_speed)
-	body.position = Vector3(.026*roll+.014*stand*sin(elapsed*1.64),.014*sway+steps.spring+.067*shift-.028*grounded+.049*rebound_pose,-.038*lean)
+	body.position = SEAT+Vector3(.026*roll+.014*stand*sin(elapsed*1.64),.014*sway+steps.spring+.067*shift-.028*grounded+.049*rebound_pose,-.038*lean)
 	body.rotation.x = running*.23+sprint*.17+tuck*.67-release*.195-heavy*.11-hurt*.92-aim_weight*.18+.11*float_pose+.12*settle-.13*shift+.13*compress+.17*up_-.20*down_+.24*curl+.61*rise-.081*rebound_pose+.124*sway_speed
 	body.rotation.z = -.075*roll+.13*twist-.34*bank-.029*stand*sin(elapsed*1.64)
 	body.rotation.y += .235*rush*(1.-tuck)-.124*bank+.094*inspect
 	head.rotation.y = .33*bank-.2*twist+.089*sin(elapsed*1.7)*stand+.55*inspect-.17*rush
 	head.rotation.x = -.23*salute-.046*sway-.19*running-.12*sprint-.32*tuck+.12*release+.15*rise+.096*hello*sin(greeting*TAU*1.75)-.068*sway_speed
 	ear_swing = lerpf(ear_swing,compress*.36-.22*float_pose-.22*charge-.41*running-.27*lean,1-exp(-dt*12))
-	look = look.lerp(Vector2(.016*sin(elapsed*1.7)+.029*bank+.031*inspect,.014*salute+.013*float_pose+.012*hello),1-exp(-dt*9))
+	look = look.lerp(Vector2(.010*sin(elapsed*1.7)+.029*bank+.031*inspect,.014*salute+.013*float_pose+.012*hello),1-exp(-dt*9))
 	var cycle = fmod(elapsed,9.4)
 	var blink = 1-smoothstep(0,.099,minf(absf(cycle-2.73),minf(absf(cycle-6.18),absf(cycle-6.46))))
 	var intent = maxf(charge,release)
@@ -534,7 +535,7 @@ func sway_scarf(dt,side,running,sprint,twist,tuck):
 		if k==0:
 			pitch += .15*aim_weight+.18*twist-.18*compress+.19*sway_speed-.11*braking
 		else:
-			pitch += -.128*running*sin(PI*trail)+.082*cos(phase-.51)+.08*pulse
+			pitch += -.128*running*sin(PI*trail)+.10*cos(phase-.51)+.08*pulse
 		var yaw = (1-2*side)*(.32 if k==0 else .009)-bank*(.14-.08*trail)
 		var roll = (.085+.036*running)*sin(phase+.86)+.11*bank-.075*twist
 		var goal = Vector3(pitch+(.054+.05*running)*sin(phase),yaw+.069*cos(phase*.76)+.079*twist*cos(k*.64),roll)

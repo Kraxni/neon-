@@ -1,7 +1,8 @@
 extends RefCounted
-## The album: everybody who has ever stood in a ring, one picture each, and the
-## one being looked at turning slowly on a stand. Strangers are only outlines.
-## Champions show the music they play from, and can be asked for an encore.
+## What stands in the way: everything that has ever stood in a ring, one
+## picture each, and the one being looked at turning slowly on a stand. What has
+## not been met is only an outline. The seven hands show the order they strike
+## in, and can be fought once more.
 const Map = preload("res://game/chart.gd")
 const Text = preload("res://game/saga_script.gd")
 const Cast = preload("res://game/saga_cast.gd")
@@ -18,32 +19,32 @@ const CELL = 96.0
 const CORNER = Vector2(122,146)
 # Who they are, the hour they come from, what is known, and what helps.
 const FOES = [
-	{"role":0,"hour":0,"name":"Snooze","lore":"It was set for somebody. It rang until they had gone, and then it went on ringing.","tip":"Two bites close up, one pounce from afar. After either it is winded, and yours"},
-	{"role":7,"hour":0,"name":"Inkling","lore":"The dots of a great many i’s. Nobody asked them before the letters were thrown away.","tip":"Quick, small, gone in a blow or two. Let them come to you, then sweep"},
-	{"role":1,"hour":0,"name":"Quill","lore":"It has written down everything you did today. It has left the last column empty.","tip":"It backs away from anybody close. Follow it to the edge, where it runs out of room"},
-	{"role":4,"hour":0,"name":"Windup Beetle","lore":"Somebody turned the key and meant to come back.","tip":"It charges in one straight line. Let it run into the edge of the ring, and it sees stars"},
-	{"role":8,"hour":0,"name":"The Backlog","lore":"All the things that could wait. They have waited.","tip":"Every blow of its costs two hearts, and it never flinches. Get out of the circle, then hit back"},
-	{"role":13,"hour":0,"name":"Burnt Breakfast","lore":"Set for two. Only one of them ever came down.","tip":"Three slices, and it has to reload. That is when"},
-	{"role":6,"hour":1,"name":"Fusewick","lore":"It has a second and a quarter to live, and spends it running towards people.","tip":"Bat it with the blade. It goes off wherever it lands, and it does not mind among whom"},
-	{"role":12,"hour":1,"name":"Spiller","lore":"An apology, still in the bottle.","tip":"Keep out of the puddles. Fire lights them, and they do not care who is standing there"},
-	{"role":9,"hour":1,"name":"Knight of the Second Hand","lore":"It guards the exact moment at which it was too late.","tip":"Its shield stops plain cuts from the front. A heavy blow, an art or its own back will do"},
-	{"role":14,"hour":1,"name":"Boilover","lore":"It has been about to say something since noon.","tip":"Run around with the spout, or jump it. Three hits of Water put it out"},
-	{"role":11,"hour":2,"name":"Umbrella Keeper","lore":"It carried one for somebody else, every day, in case.","tip":"Nothing under the umbrella gets hurt. Beat the one who holds it first"},
-	{"role":10,"hour":2,"name":"Night Nurse","lore":"There is sand left in her. She will not say how much, or whose.","tip":"She mends the others for as long as she is on her feet. She is always the first to go for"},
-	{"role":5,"hour":2,"name":"Paper Crane","lore":"Make a thousand of them and you may have a wish. This is number nine hundred and ninety-nine.","tip":"Step off the line when it folds itself up. Its beak stays in the floor for a good while"},
-	{"role":15,"hour":2,"name":"Bookworm","lore":"It has eaten every last page, and still asks people how it ends.","tip":"It is under the pages. A plunge, a heavy blow or a hammer shakes it out"},
-	{"role":16,"hour":3,"name":"Weathercock","lore":"It always knew which way the wind was blowing. It never once went along.","tip":"Run from the pull, then hit it while it is dizzy"},
-	{"role":17,"hour":4,"name":"Snuffer","lore":"It goes round last, when everybody has gone to bed, and makes sure.","tip":"You only see it by its candle, and it has to light that to strike. Hit it then"},
-	{"role":18,"hour":5,"name":"Paper Doll","lore":"Cut out along the line, holding hands with somebody who was cut out too.","tip":"Half way through she comes in two. Keep out of the middle, and finish one half first"},
-	{"role":19,"hour":6,"name":"Metronome","lore":"It has never hurried in its life. It has only ever watched other people do it.","tip":"Jump the ring on every second beat. While it ticks everybody else is faster, so it goes first"}]
+	{"role":0,"hour":0,"name":"The Late","lore":"The first minute anybody wasted. It has been trying to be on time ever since.","tip":"Two bites close up, one pounce from afar. After either it is open for a moment"},
+	{"role":7,"hour":0,"name":"Seconds","lore":"They come in sixties. Nobody has ever missed one of them.","tip":"Quick, small, gone in a blow or two. Let them come to you, then sweep"},
+	{"role":1,"hour":0,"name":"The Record","lore":"It has written down everything you did today, in the past tense.","tip":"It backs away from anything close. Follow it to the edge, where it runs out of room"},
+	{"role":4,"hour":0,"name":"The Wound","lore":"Somebody turned the key and meant to come back.","tip":"It charges in one straight line. Let it run into the edge of the ring, and it is stunned"},
+	{"role":8,"hour":0,"name":"The Arrears","lore":"All the hours that could wait. They have waited.","tip":"Every blow of its costs two flames, and it never flinches. Get out of the circle, then hit back"},
+	{"role":13,"hour":0,"name":"The Ember Box","lore":"It keeps the fire the way a photograph keeps a face.","tip":"Three shots, and then it has nothing left for a moment. That is when"},
+	{"role":6,"hour":1,"name":"The Nearly","lore":"It has a second and a quarter to live, and spends it running towards you.","tip":"Swing just before it goes off. It lands among the others, and does not mind"},
+	{"role":12,"hour":1,"name":"The Spill","lore":"Ink that was meant for an apology.","tip":"Keep out of the pools. Fire lights them, and they do not care who is standing there"},
+	{"role":9,"hour":1,"name":"The Threshold","lore":"It guards the exact moment at which it was too late.","tip":"Its shield stops plain cuts from the front. A heavy blow, an art or its own back will do"},
+	{"role":14,"hour":1,"name":"The Pressure","lore":"It has been about to say something since noon.","tip":"Run around with the steam, or jump it. Three hits of Water put it out"},
+	{"role":11,"hour":2,"name":"The Shelter","lore":"It carried one for somebody else, every day, in case.","tip":"Nothing under the canopy gets hurt. Beat the one who holds it first"},
+	{"role":10,"hour":2,"name":"The Glass","lore":"There is sand left in it. It will not say how much, or whose.","tip":"It mends the others for as long as it stands. It is always the first to go for"},
+	{"role":5,"hour":2,"name":"The Folded","lore":"A letter that was never sent, folded until it could fly.","tip":"Step off the line when it folds itself up. Its beak stays in the floor for a good while"},
+	{"role":15,"hour":2,"name":"What Is Under","lore":"Root keeps things that have not happened. Not all of them want to be waited for.","tip":"It is under the floor. A plunge, a heavy blow or a hammer shakes it out"},
+	{"role":16,"hour":3,"name":"The Vane","lore":"It always knew which way the wind was going. It never once went along.","tip":"Run from the pull, then hit it while it is dizzy"},
+	{"role":17,"hour":4,"name":"The Snuffer","lore":"It goes round last, when everything is over, and makes sure.","tip":"You only see it by its candle, and it has to light that to strike. Hit it then"},
+	{"role":18,"hour":5,"name":"The Cut","lore":"A slice of somebody. The rest of them is in the next slice.","tip":"Half way through it comes in two. Keep out of the middle, and finish one half first"},
+	{"role":19,"hour":6,"name":"The Measure","lore":"It has never hurried. It has only ever counted while others did.","tip":"Jump the ring on every second beat. While it ticks everything else is faster, so it goes first"}]
 const CHAMPIONS = [
-	{"look":"nettle","name":"Dame Nettle","hour":0,"lore":"She taught half the town to stand up straight. The other half left before the end.","tip":"She always finishes on a lunge. Sidestep it, and she needs a moment"},
-	{"look":"overwinder","name":"The Overwinder","hour":1,"lore":"A clock that was so afraid to stop that it never once told the time.","tip":"The hands go round the floor, and one jump clears them. The charge comes last"},
-	{"look":"hushkeeper","name":"The Hushkeeper","hour":2,"lore":"It collects whatever people were about to say. The shelves are very nearly full.","tip":"When the ring becomes a book, run to the bright page. It shuts the book last of all"},
-	{"look":"rushhour","name":"Old Rush Hour","hour":3,"lore":"Everybody aboard is on the way home. It has not occurred to any of them to ask whose.","tip":"Three lanes. One is always left open. Find it before the lights change"},
-	{"look":"vesper","name":"The Evening","hour":4,"lore":"He keeps what other people cannot bear to. He has run out of pockets.","tip":"Four verses, and the colour that hurts him changes with every one of them"},
-	{"look":"unfiled","name":"The Unfiled","hour":5,"lore":"All the days that nobody wanted to look at again, wearing one another.","tip":"Stand on a square that is not marked, and do not grow fond of it"},
-	{"look":"almanac","name":"Miss Almanac","hour":6,"lore":"She has never thrown a day away. She has only ever done what she was asked.","tip":"Step off the dotted line before the scissors close. They always come last, and they always leave her open"}]
+	{"name":"The Second Hand","hour":0,"lore":"The quickest of the three. When the clock stopped it had the furthest to fall, and it is still falling.","tip":"It always finishes on a lunge. Sidestep it, and it needs a moment"},
+	{"name":"The Gnomon","hour":1,"lore":"It stands so that something else may lean. At noon it has nothing to do, and noon has not ended.","tip":"The shadows go round the floor, and one jump clears them. The charge comes last"},
+	{"name":"The Hush","hour":2,"lore":"The silence between two strokes of a bell. It was only ever meant to be short.","tip":"When the ring becomes a book, run to the bright page. It shuts the book last of all"},
+	{"name":"The Procession","hour":3,"lore":"Four of them carry it. They have been passing for longer than the road is long.","tip":"Three lanes. One is always left open. Find it before they come through"},
+	{"name":"The Minute Hand","hour":4,"lore":"There is one minute left in the day. This is what has hold of it.","tip":"Four verses, and the element that hurts it changes with every one of them"},
+	{"name":"The Omission","hour":5,"lore":"What was left out when the world was put back. It has the shape of whatever you did not mention.","tip":"Stand on a square that is not marked, and do not grow fond of it"},
+	{"name":"The Hour Hand","hour":6,"lore":"It goes round once in the time you need to become it.","tip":"Step off the dotted line before the blades close. They always come last, and they always leave it open"}]
 var saga
 var game
 var from = "board"
@@ -87,7 +88,7 @@ func tally(): return range(ENCORE).filter(known).size()
 func items():
 	var list = []
 	for i in ENCORE: list.append("album%d"%i)
-	return list+["Encore","Close the album"]
+	return list+["Once more","Close the page"]
 
 func steer(slot,across,down):
 	if slot>=ENCORE:
@@ -103,7 +104,6 @@ func open(where,at=0):
 	game.mode = "album"
 	game.slot = at
 	look(at)
-	saga.page.shown = ""
 
 func shut():
 	game.mode = from
@@ -120,7 +120,7 @@ func activate(choice):
 		look(i)
 		return true
 	match choice:
-		"Encore":
+		"Once more":
 			if not willing(shown):
 				game.sound.cue("warn",1.4,-12)
 				return true
@@ -128,11 +128,11 @@ func activate(choice):
 			shut()
 			saga.board.came_from = saga.board.ALBUM
 			saga.Outing.open(saga,"encore",h)
-		"Close the album": shut()
+		"Close the page": shut()
 		_: return false
 	return true
 
-# An encore is asked for at the notice board, of somebody who has been beaten.
+# Asked for at the tallies, of a hand that has been stopped before.
 func willing(i): return from=="board" and champion(i) and saga.done>card(i).hour
 
 # --- The stand and the booth ----------------------------------------------------
@@ -170,7 +170,6 @@ class Mannequin extends Node3D:
 	var joints = {}
 	var rests = {}
 	var sinew = null
-	var figure = null
 	var clock = 0.0
 	var tall = 2.0
 	var wide = 1.0
@@ -182,17 +181,10 @@ class Mannequin extends Node3D:
 			model = Foe.fetch(look)
 			model.scale = Vector3.ONE*(Foe.ROLES[entry.role][5] if Foe.ROLES.has(entry.role) else 1.0)
 			dress("foe_"+look,soft)
-		elif entry.look in ["overwinder","hushkeeper","rushhour","unfiled"]:
-			model = load("res://art/story/boss_%s.glb"%entry.look).instantiate()
-			dress("boss_"+entry.look,soft)
 		else:
-			# Measured before it is given a soft body, which moves its pieces about.
-			model = load("res://art/story/%s.glb"%entry.look).instantiate()
-			add_child(model)
-			measure()
-			model.free()
-			figure = load("res://game/saga_cast.gd").new().make(entry.look,self)
-			figure.turn = false
+			var look = Champion.LOOKS[entry.name][0]
+			model = load("res://art/story/boss_%s.glb"%look).instantiate()
+			dress("boss_"+look,soft)
 
 	func dress(shape,soft):
 		add_child(model)
@@ -225,9 +217,6 @@ class Mannequin extends Node3D:
 
 	func tick(dt,poke=0.0):
 		clock += dt
-		if figure:
-			figure.tick(dt)
-			return
 		var breath = sin(clock*2.1)
 		if joints.has("body"):
 			joints.body.scale = Vector3(1-.012*breath,1+.018*breath,1-.012*breath)*(1+.06*sin(poke*PI))
@@ -309,21 +298,21 @@ func tick(dt):
 # --- The page ---------------------------------------------------------------------
 
 func draw(h):
-	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("0b0d26d8"))
-	h.band(h.MID,1216,694,Color("241a34fa"),34)
-	h.words("The album",Vector2(336,72),36,h.PAPER,true,h.display)
-	h.words("%d of 25 faces"%tally(),Vector2(336,98),17,h.DIM)
+	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("08080ed8"))
+	h.band(h.MID,1216,694,Color("16151efa"),34)
+	h.words("What stands in the way",Vector2(336,72),38,h.PAPER,true,h.display)
+	h.words("%d of 25"%tally(),Vector2(336,98),17,h.DIM)
 	for i in ENCORE:
 		var p = CORNER+Vector2(i%COLUMNS,i/COLUMNS)*CELL+Vector2(16,18)
 		var bright = game.slot==i
 		var on = known(i)
 		h.hitboxes.append(Rect2(p-Vector2.ONE*46,Vector2.ONE*92))
-		var edge = h.GOLD if bright else (Color("c98f4a") if champion(i) else Color("5d5688"))
-		h.band(p,91,91,edge if bright or on else Color("3a3558"),12)
-		h.band(p,85,85,Color("384a86") if bright else (Color("2a2f5e") if on else Color("1a1b38")),10)
+		var edge = h.GOLD if bright else (Color("8a7048") if champion(i) else Color("3f3c48"))
+		h.band(p,91,91,edge if bright or on else Color("26242e"),12)
+		h.band(p,85,85,Color("3a3742") if bright else (Color("24222c") if on else Color("141319")),10)
 		if prints.has(i):
-			h.draw_texture_rect(prints[i],Rect2(p-Vector2.ONE*41,Vector2.ONE*82),false,Color.WHITE if on else Color(.03,.03,.09,.9))
-		if not on: h.words("?",p+Vector2(0,11),30,Color("7c78a8"),true,h.display)
+			h.draw_texture_rect(prints[i],Rect2(p-Vector2.ONE*41,Vector2.ONE*82),false,Color.WHITE if on else Color(.03,.03,.04,.9))
+		if not on: h.words("?",p+Vector2(0,11),30,Color("5d5a66"),true,h.display)
 		elif champion(i):
 			var e = saga.encores.get(str(card(i).hour))
 			if e: saga.board.coin(h,p+Vector2(31,30),9,saga.Outing.grade(e.hurts))
@@ -334,8 +323,8 @@ func draw(h):
 		var p = Vector2([212,476][k],662)
 		var bright = game.slot==slot
 		h.hitboxes.append(Rect2(p-Vector2(124,20),Vector2(248,40)))
-		h.band(p,252,40,h.GOLD if bright else Color("0f1230"),15)
-		h.words(["Encore","Close the album"][k],p+Vector2(0,7),19,h.NIGHT if bright else (h.PAPER if k or ready else h.DIM),true,null,0,226)
+		if bright: h.lit(p,290,40)
+		h.words(["Once more","Close the page"][k],p+Vector2(0,7),25,h.GLOW if bright else (h.PAPER if k or ready else h.DIM),true,h.display,0,236)
 
 func page(h):
 	var e = card(shown)
@@ -352,13 +341,13 @@ func page(h):
 	h.draw_set_transform(Vector2.ZERO)
 	for i in 14:
 		var q = Vector2(x-250+fmod(i*173.0,500),70+fmod(i*97.0+clock*7,300))
-		h.star(q,1.6+1.2*sin(i+clock*1.4),Color(h.GOLD,.35))
-	if doll: h.draw_texture_rect(stage.get_texture(),frame,false,Color.WHITE if on else Color(.05,.05,.13))
+		h.circle(q,1.2+.6*sin(i+clock*1.4),Color(h.GOLD,.28))
+	if doll: h.draw_texture_rect(stage.get_texture(),frame,false,Color.WHITE if on else Color(.05,.05,.07))
 	if not on:
 		h.words("Not met yet",Vector2(x,476),30,h.DIM,true,h.display)
-		h.words("Somebody from a later hour",Vector2(x,510),18,h.DIM)
+		h.words("It belongs to a later hour",Vector2(x,510),18,h.DIM)
 		return
-	h.words(e.name,Vector2(660,462),31,h.GOLD if champion(shown) else h.PAPER,false,h.display,0,380)
+	h.words(e.name,Vector2(660,462),36,h.GOLD if champion(shown) else h.PAPER,false,h.display,0,380)
 	h.words(Text.CHAPTERS[e.hour].name,Vector2(660,486),16,h.DIM,false,null,0,300)
 	var n = beaten(shown)
 	if n>0: h.words("Beaten once" if n==1 else "Beaten %d times"%n,Vector2(1200-h.measure("Beaten once" if n==1 else "Beaten %d times"%n,16),486),16,h.DIM,false)
@@ -368,7 +357,7 @@ func page(h):
 		y += 23
 	y += 6
 	for row in lines(h,e.tip,18,546):
-		h.words(row,Vector2(660,y),18,Color("ffd98a"),false)
+		h.words(row,Vector2(660,y),18,h.GOLD,false)
 		y += 23
 	if champion(shown): music(h,e)
 
@@ -393,7 +382,7 @@ func music(h,e):
 	if saga.done<=e.hour: return
 	var at = Vector2(1172,84)
 	saga.board.coin(h,at,15,saga.Outing.grade(best.hurts) if best else 0)
-	h.words("Encore",at+Vector2(-24-h.measure("Encore",16),6),16,h.PEARL,false)
+	h.words("Once more",at+Vector2(-24-h.measure("Once more",16),6),16,h.PEARL,false)
 	if best:
 		var lost = saga.board.lost(best.hurts)
 		h.words(lost,at+Vector2(8-h.measure(lost,15),36),15,h.DIM,false)

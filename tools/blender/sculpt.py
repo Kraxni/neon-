@@ -1,4 +1,4 @@
-"""Solid shapes for the protagonists of The Missing Tuesday.
+"""Solid shapes for the two who walk the hours.
 
 A shape is a function: it takes points in game space (X right, Y up, Z towards
 the viewer) and tells how far each one is from the surface, negative inside.
@@ -152,7 +152,7 @@ def studio():
         l=bpy.data.lights.new('l','AREA'); l.energy=e; l.color=rgb(c); l.size=z; o=bpy.data.objects.new('l',l); s.collection.objects.link(o); q=V3((p[0],-p[2],p[1])); o.location=q
         from mathutils import Vector
         o.rotation_euler=(Vector((0,0,1))-Vector(q)).to_track_quat('-Z','Y').to_euler()
-def shoot(path,views,size=(460,560),samples=20,tall=.98,span=1.72):
+def shoot(path,views,size=(460,560),samples=20,tall=.98,span=2.05):
     """The same thing from several sides, next to each other."""
     from mathutils import Vector
     from PIL import Image

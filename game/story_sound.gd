@@ -1,5 +1,5 @@
 extends Node
-## The Missing Tuesday's own score. Each hour keeps two stems running in the
+## The story's own score. Each hour keeps two stems running in the
 ## same bar, so the fight joins the tune instead of replacing it.
 const HOURS = {-1:"hub",0:"morning",1:"noon",2:"afternoon",3:"storm",4:"midnight",5:"thirteen",6:"minute"}
 const GAIN = {"tune":-4.0,"fight":-6.0,"solo":-4.0}
@@ -10,9 +10,6 @@ const FADE = {"tune":.8,"fight":2.6,"solo":1.1}
 var players = {}
 var levels = {"tune":0.0,"fight":0.0,"solo":0.0}
 var playing = {"tune":"","fight":"","solo":""}
-var syllables = {}
-var talkers = []
-var last = -1
 var mute = false
 var hush = 0.0
 
@@ -23,10 +20,6 @@ func setup(quiet):
 		add_child(p)
 		p.volume_db = -80
 		players[part] = p
-	for i in 3:
-		var t = AudioStreamPlayer.new()
-		add_child(t)
-		talkers.append(t)
 
 func titled(game):
 	return game.mode in ["title","bonus","story","story_confirm","stories"] or (game.mode in ["guide","help","settings","keys"] and game.previous in ["title","bonus"])
@@ -37,10 +30,11 @@ func wanted(game):
 	if titled(game): return {"tune":["title",1.0],"fight":["",0.0],"solo":["",0.0]}
 	if not saga.active: return {"tune":["",0.0],"fight":["",0.0],"solo":["",0.0]}
 	var hour = HOURS[saga.level]
-	var fighting = (not game.battle.enemies.is_empty() or saga.rushing()) and game.mode!="talk"
+	var fighting = not game.battle.enemies.is_empty() or saga.rushing()
 	var solo = ""
-	if game.mode=="talk" and saga.mood_music=="sad": solo = "sad"
-	elif fighting and is_instance_valid(saga.boss) and saga.boss.hp>0: solo = "almanac" if saga.arena and saga.arena.boss=="Miss Almanac" else "champion"
+	# The ending is read to the slow piece.
+	if game.mode=="read" and saga.finale: solo = "sad"
+	elif fighting and is_instance_valid(saga.boss) and saga.boss.hp>0: solo = "almanac" if saga.arena and saga.arena.boss=="The Hour Hand" else "champion"
 	return {"tune":[hour,0.0 if solo!="" else 1.0],"fight":[hour+"_fight",1.0 if fighting and solo=="" else 0.0],"solo":[solo,1.0 if solo!="" else 0.0]}
 
 func mix(dt,game,gain):
@@ -80,18 +74,3 @@ func rest():
 		levels[part] = 0.0
 		playing[part] = ""
 		players[part].stop()
-
-func say(who,db):
-	if who=="hero" or mute: return
-	if not syllables.has(who):
-		syllables[who] = []
-		for i in 6: syllables[who].append(load("res://audio/story/voice_%s_%d.wav"%[who,i]))
-	var pick = randi()%6
-	if pick==last: pick = (pick+1)%6
-	last = pick
-	var t = talkers.pop_front()
-	talkers.append(t)
-	t.stream = syllables[who][pick]
-	t.pitch_scale = randf_range(.95,1.07)
-	t.volume_db = db
-	t.play()

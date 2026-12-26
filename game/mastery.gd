@@ -9,7 +9,7 @@ const NOTES = [
 	["Finishers wash away nearby bolts.","Heavy casts launch five streams."],
 	["Heal every third Nature hit.","Finishers root nearby husks."],
 	["Air dodges recover twice as fast.","Finishers curl back for a second pass."]]
-const COATS = ["233c79","732f58","246376","453875","8f4732"]
+const COATS = ["2b3046","4a2638","25464e","392f55","5a3528"]
 const DYES = ["Midnight","Rosewood","Sea glass","Iris","Copper"]
 var branches = 0
 var dye = 0

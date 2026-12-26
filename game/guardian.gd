@@ -237,7 +237,7 @@ func pose(dt):
 				var a = clock*(.53+foe.phase*.17)+j*PI*.5
 				n.position = Vector3(sin(a),.26+.16*sin(clock*3+a),cos(a))*(1.13+.21*foe.ready_blend)
 				n.scale = Vector3.ONE*(1.26+.25*flare if j==foe.phase else .52)
-				n.visible = j>=foe.phase and game.mode!="talk"
+				n.visible = j>=foe.phase
 
 func choose():
 	var list = pages[foe.phase]

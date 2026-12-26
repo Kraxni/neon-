@@ -5,14 +5,15 @@ const Atlas = preload("res://game/atlas.gd")
 const Map = preload("res://game/chart.gd")
 const Tongue = preload("res://game/tongue.gd")
 const Keys = preload("res://game/keys.gd")
-const ROMAN = preload("res://art/fonts/cinzel/Cinzel.ttf")
-const TEXT = preload("res://art/fonts/nunito/Nunito.ttf")
-const GOLD = Color("ffd585")
-const PAPER = Color("fff2cd")
-const NIGHT = Color("18182f")
-const GLASS = Color("121831e8")
-const PEARL = Color("fefbf0")
-const DIM = Color("bfcadd")
+const ROMAN = preload("res://art/fonts/cormorant/Cormorant-SemiBold.woff2")
+const TEXT = preload("res://art/fonts/alegreya_sans/AlegreyaSans-Medium.woff2")
+const GOLD = Color("e6c48c")
+const GLOW = Color("fff3d8")
+const PAPER = Color("efe6d4")
+const NIGHT = Color("101017")
+const GLASS = Color("12121bdc")
+const PEARL = Color("e9e5dc")
+const DIM = Color("a3a0aa")
 const MID = Vector2(640,360)
 var game
 var bold = FontVariation.new()
@@ -23,26 +24,33 @@ var ink = 1.0
 var shade = GradientTexture2D.new()
 var menu_shade = GradientTexture2D.new()
 var damage = GradientTexture2D.new()
+# A band of light that thins out at both ends.
+var sheen = GradientTexture2D.new()
 
 func setup(scene):
 	game=scene
 	mouse_filter=MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	bold.base_font = TEXT
-	bold.variation_opentype = { 2003265652: 780 }
 	display.base_font = ROMAN
-	display.variation_opentype = { 2003265652: 690 }
+	bold.fallbacks = [ROMAN]
+	display.fallbacks = [TEXT]
 	for texture in [shade,menu_shade,damage]:
 		texture.gradient = Gradient.new()
 		texture.width = 512
 		texture.height = 288
+	sheen.gradient = Gradient.new()
+	sheen.width = 256
+	sheen.height = 4
+	sheen.gradient.colors = PackedColorArray([Color(1,1,1,0),Color(1,1,1,1),Color(1,1,1,0)])
+	sheen.gradient.offsets = PackedFloat32Array([0,.5,1])
 	shade.fill_from = Vector2(.5,.46)
 	shade.fill_to = Vector2(1.05,1.05)
 	shade.fill = GradientTexture2D.FILL_RADIAL
-	shade.gradient.colors = PackedColorArray([Color("10123b00"),Color("10123b00"),Color("0c163173")])
+	shade.gradient.colors = PackedColorArray([Color("0a0a1200"),Color("0a0a1200"),Color("0a0a1273")])
 	shade.gradient.offsets = PackedFloat32Array([0,.44,1])
 	menu_shade.fill_to = Vector2(.76,0)
-	menu_shade.gradient.colors = PackedColorArray([Color("0b1731fa"),Color("191331de"),Color("19133100")])
+	menu_shade.gradient.colors = PackedColorArray([Color("0b0b12fa"),Color("0d0d14de"),Color("0d0d1400")])
 	menu_shade.gradient.offsets = PackedFloat32Array([0,.51,1])
 	damage.fill=GradientTexture2D.FILL_RADIAL
 	damage.fill_from = Vector2(.5,.5)
@@ -92,6 +100,19 @@ func band(p,w,h,clr,tip=11):
 	var y = h*.5
 	poly(p,[[-x,0],[-x+tip,-y],[x-tip,-y],[x,0],[x-tip,y],[-x+tip,y]],clr)
 
+# What the hand is on: light lying across the line, and nothing round it.
+func lit(p,w,h):
+	draw_texture_rect(sheen,Rect2(p-Vector2(w,h)*.5,Vector2(w,h)),false,tone(Color(GOLD,.24)))
+	for s in [-.5,.5]: draw_texture_rect(sheen,Rect2(p+Vector2(-w*.5,s*h-.7),Vector2(w,1.4)),false,tone(Color(GOLD,.75)))
+
+func choice(p,w,h,text,bright,px=26,wide=0):
+	hitboxes.append(Rect2(p-Vector2(w,h)*.5,Vector2(w,h)))
+	if bright:
+		lit(p,w,h)
+		var out = minf(measure(text,px,display),wide if wide>0 else 9999)*.5+20
+		for s in [-1,1]: diamond(p+Vector2(s*out,0),4,GOLD)
+	words(text,p+Vector2(0,px*.29),px,GLOW if bright else Color(PEARL,.72),true,display,4,wide)
+
 func diamond(p,r,c):
 	poly(p,[[0,-1],[1,0],[0,1],[-1,0]],c,r)
 
@@ -140,7 +161,7 @@ func logo(p):
 	star(p,39,GOLD)
 	diamond(p,10,PAPER)
 	diamond(p,6,NIGHT)
-	words("Elementa",p+Vector2(0,135),92,Color("713647"),true,display,10)
+	words("Elementa",p+Vector2(0,135),92,Color("1b1822"),true,display,10)
 	words("Elementa",p+Vector2(0,130),92,GOLD,true,display)
 	words("Elementa",p+Vector2(0,128),92,PAPER,true,display)
 	var y = p.y+161
@@ -159,7 +180,7 @@ func menu():
 		logo(Vector2(x,151))
 		words("Where it all began: five islands, and four elements to wake.",Vector2(x,348),17,PEARL,true,null,0,560)
 	else:
-		draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0c1228af"))
+		draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0a0a11cc"))
 		y = 286
 		var caption = ""
 		var context = "The Bellwake Isles"
@@ -170,7 +191,7 @@ func menu():
 				if game.saga.active: y = 300
 			"lost":
 				caption = "Faded into mist"
-				context = "Wick is adding this one to the list." if game.saga.active else "Your sunseeds and restored chimes are safe."
+				context = "The last lantern is still lit." if game.saga.active else "Your sunseeds and restored chimes are safe."
 				y = 383
 			"confirm":
 				caption = "Start over?"
@@ -184,7 +205,7 @@ func menu():
 				var tale = game.saga.active or game.previous=="title"
 				var keys = ["{W}{A}{S}{D}  /  Arrows","Right drag  /  {Q} {E}","Wheel  /  {C}","{Space}  /  {Shift}","Hold click  /  {J}","1 – 4  /  Tab","{F}  /  {R}","{M}  /  F11"]
 				if game.pad: keys = ["Left stick","Right stick","Press right stick","A  /  B","Hold RT","LB  /  RB","Y  /  Left stick press","Menu"]
-				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dodge roll","Chain 3 casts / Counter","Switch elements","Use, talk  /  Nova","Mute  /  Full screen"]
+				var lines = ["Move","Turn the camera","Zoom  /  Reset camera","Jump  /  Dodge roll","Chain 3 casts / Counter","Switch elements","Use, read  /  Nova","Mute  /  Full screen"]
 				if game.pad:
 					lines[2]="Reset camera"
 					lines[7]="Pause"
@@ -199,14 +220,15 @@ func menu():
 				lines.append("Lock   /   Flick stick to switch" if game.pad else "Lock   /   {X} to switch")
 				if tale and not game.saga.company.friends().is_empty():
 					keys.append("D-pad left" if game.pad else "{Z}")
-					lines.append("Ring for a friend")
+					lines.append("Ring for another of you")
 				y += 26*(keys.size()-11)
 				band(Vector2(x,402+13*(keys.size()-11)),680,326+26*(keys.size()-11),GLASS,24)
 				for i in keys.size():
 					words(keys[i],Vector2(350,280+i*26),19,GOLD,false,null,0,330)
 					words(lines[i],Vector2(697,280+i*26),19,PEARL,false,null,0,245)
-		star(Vector2(x,117),23,GOLD)
-		words(caption,Vector2(x,195),48,PAPER,true,display,6,760)
+		for side in [-1,1]: line(Vector2(x+side*14,122),Vector2(x+side*120,122),Color(GOLD,.6),1.2)
+		diamond(Vector2(x,122),6,GOLD)
+		words(caption,Vector2(x,192),56,PAPER,true,display,6,760)
 		words(context,Vector2(x,235),21,PEARL,true,bold,5)
 	var choices = game.menu_items()
 	var pitch = 50 if first or choices.size()>6 else 58
@@ -222,26 +244,19 @@ func menu():
 		var p = Vector2(x,y+j*pitch)
 		var bright = game.slot==j
 		var tall = pitch-1 if slim else 49
-		hitboxes.append(Rect2(p-Vector2(155,tall*.5),Vector2(310,tall)))
-		band(p,326,tall,GOLD if bright else Color("ba9b7488"),21 if not slim else 16)
-		band(p,322,tall-3,NIGHT if bright else GLASS,20 if not slim else 15)
-		if bright:
-			band(p,314,tall-9,GOLD,17 if not slim else 12)
-			for sign_x in [-1,1]:
-				star(p+Vector2(sign_x*132,0),9,NIGHT)
-				diamond(p+Vector2(sign_x*171,0),5,GOLD)
-		words(choices[j],p+Vector2(0,7),21 if not slim else 19,NIGHT if bright else PAPER,true,null,0,246 if bright else 290)
+		choice(p,360,tall,choices[j],bright,26 if not slim else 22,300)
 	if game.mode in ["bonus","pause"]: footing(x)
 
 func footing(x):
 	var footer = "D-pad    Select      /      A    Confirm" if game.pad else "Arrows    Select      /      Enter    Confirm      /      {M}    "+("Unmute" if game.sound.muted else "Mute")
 	words(footer,Vector2(x,668),16,DIM,true,bold,3)
 
+# What is left of you is counted in flames.
 func heart(p,full):
-	var c = Color("ff5569") if full else Color("52455c")
-	poly(p,[[-11,2],[-12,-5],[-8,-10],[-3,-10],[0,-7],[4,-10],[9,-10],[13,-5],[12,1],[0,12]],NIGHT)
-	poly(p,[[-10,1],[-10,-5],[-7,-8],[-3,-8],[0,-5],[4,-8],[8,-8],[11,-4],[10,1],[0,10]],c)
-	if full: circle(p-Vector2(5,4),2.2,Color("ffd5ae"))
+	var c = Color("f08a3c") if full else Color("3a3742")
+	poly(p,[[0,-15],[5,-8],[9,-1],[9,6],[5,11],[0,13],[-5,11],[-9,6],[-9,0],[-5,-5],[-2,-9]],NIGHT,1.12)
+	poly(p,[[0,-13],[4,-7],[7,-1],[7,5],[4,9],[0,11],[-4,9],[-7,5],[-7,0],[-4,-5],[-1,-9]],c)
+	if full: poly(p,[[0,-4],[3,1],[4,5],[2,8],[0,9],[-2,8],[-4,5],[-2,1]],Color("ffe6b4"))
 
 func stats():
 	var width = 30*game.max_hearts()+42
@@ -440,20 +455,20 @@ func combat():
 			var width = 458+36.0*sin(PI*fade)
 			if game.saga.active:
 				# Slim, so that it never stands in front of whoever it belongs to.
-				band(Vector2(640,42),width+3,65,Color("a47646"),22)
+				band(Vector2(640,42),width+3,65,Color("6e6048"),22)
 				band(Vector2(640,42),width,62,GLASS,22)
 				words(actor.name_tag,Vector2(640,38),20,PAPER,true,display)
 				emblem(Vector2(442,32),11,enemy.weak,weak)
 				words("Use "+Map.ELEMENTS[enemy.weak],Vector2(458,37),14,weak,false)
 			else:
-				band(Vector2(640,60),width+3,95,Color("a47646"),28)
+				band(Vector2(640,60),width+3,95,Color("6e6048"),28)
 				band(Vector2(640,60),width,92,GLASS,28)
 				words(actor.name_tag,Vector2(640,46),22,PAPER,true,display)
 				emblem(Vector2(514,89),12,enemy.weak,weak)
 				words("Use "+Map.ELEMENTS[enemy.weak],Vector2(532,94),16,weak,false)
 			for beat in actor.phase_count:
 				var q = Vector2(842-(actor.phase_count-1-beat)*21,32) if game.saga.active else Vector2(708+beat*23,88)
-				diamond(q,8,Color("56607f") if beat!=enemy.phase else GOLD)
+				diamond(q,8,Color("4c4a56") if beat!=enemy.phase else GOLD)
 				diamond(q,5,GOLD if beat<=enemy.phase else NIGHT)
 			var hint = ""
 			if actor.opening>0: hint = "Guard broken"
@@ -647,10 +662,10 @@ func toast():
 	var w = measure(game.message,19)+72
 	var x = 640.0
 	# In a champion's ring the hero stands low and the champion high, so news
-	# keeps to the side, under whatever a friend is saying.
+	# keeps to the side.
 	if game.saga.active and is_instance_valid(game.saga.boss) and game.mode=="play":
 		x = 48+w*.5
-		lift = 389 if game.saga.bark_time<=0 else 319
+		lift = 389
 		if game.saga.scored(): lift -= 44
 	band(Vector2(x,579-lift),w,36,GLASS,16)
 	words(game.message,Vector2(x,586-lift),19,PAPER)
@@ -662,8 +677,8 @@ func fade():
 	draw_rect(Rect2(Vector2.ZERO,MID*2),Color(NIGHT,game.fading*1.85))
 
 func settings():
-	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0b0d26c2"))
-	band(MID,968,638,Color("0c1531e8"),62)
+	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("08080ec2"))
+	band(MID,968,638,Color("12121be8"),62)
 	for side in [-1,1]:
 		var d = Vector2(side,0)
 		var q = Vector2(640,92)
@@ -672,7 +687,7 @@ func settings():
 	words("Settings",Vector2(640,107),42,PAPER,true,display)
 	var o = game.options
 	var choices = game.menu_items()
-	var accent = Color("98ebe0")
+	var accent = Color("c9bfa4")
 	var last = choices.size()-1
 	var tabs = []
 	for j in choices.size():
@@ -681,39 +696,36 @@ func settings():
 		var w = 248 if j==last else 712
 		hitboxes.append(Rect2(p-Vector2(w*.5,24),Vector2(w,48)))
 		if bright:
-			band(p,w+4,46,GOLD,17)
-			band(p,w,42,Color("f6cf80"),16)
-		elif j==last: band(p,w,42,Color("343653"),16)
-		else: line(p+Vector2(-330,26),p+Vector2(330,26),Color("343650"),1)
+			lit(p,w+40,46)
+		elif j<last: line(p+Vector2(-330,26),p+Vector2(330,26),Color("34323e"),1)
 		var label = choices[j].split("   /   ")
 		if j==last:
-			words("Back",p+Vector2(0,7),21,NIGHT if bright else PAPER)
+			words("Back",p+Vector2(0,7),21,GLOW if bright else PAPER)
 			continue
 		var id = o.rows()[j]
-		var color = NIGHT if bright else PEARL
-		if bright: star(p-Vector2(318,0),9,NIGHT)
+		var color = GLOW if bright else PEARL
+		if bright: diamond(p-Vector2(314,0),5,GOLD)
 		words(label[0],p+Vector2(-292,7),20,color,false,null,0,300)
 		if label.size()<2:
-			for k in 3: diamond(p+Vector2(196+k*20,0),4,NIGHT if bright else accent)
+			for k in 3: diamond(p+Vector2(196+k*20,0),4,GOLD if bright else accent)
 			continue
 		if id in o.MIXES:
 			var level = o.volume(id)
 			for k in 4:
 				var q = p+Vector2(30+k*25,0)
-				band(q,24,9,(NIGHT if bright else accent) if k<level else Color("5c5b7388"),4)
-		words(label[1],p+Vector2(216,7),20,NIGHT if bright else accent,true,null,0,164)
+				band(q,24,9,(GLOW if bright else accent) if k<level else Color("55525c88"),4)
+		words(label[1],p+Vector2(216,7),20,GLOW if bright else accent,true,null,0,164)
 		if bright:
 			for side in [-1,1]:
 				var tip = p+Vector2(216+side*91,0)
-				line(tip+Vector2(-side*6,-6),tip,NIGHT,2)
-				line(tip,tip+Vector2(-side*6,6),NIGHT,2)
+				line(tip+Vector2(-side*6,-6),tip,GOLD,2)
+				line(tip,tip+Vector2(-side*6,6),GOLD,2)
 	for i in o.SHEETS.size():
 		var p = Vector2(640+(i-2)*152,154)
 		var open = o.sheet==i
 		hitboxes.append(Rect2(p-Vector2(72,20),Vector2(144,40)))
-		band(p,146,38,GOLD if open else Color("343653"),14)
-		if not open: band(p,142,34,Color("171d3f"),13)
-		words(o.SHEETS[i][0],p+Vector2(0,6),18,NIGHT if open else PEARL,true,null,0,122)
+		if open: lit(p,164,36)
+		words(o.SHEETS[i][0],p+Vector2(0,6),18,GLOW if open else PEARL,true,null,0,122)
 	var hint = "Settings could not be saved." if game.save_failed else o.HINTS[o.rows()[game.slot]] if game.slot<last else "Settings are saved as you change them."
 	words(hint,Vector2(640,617),18,GOLD,true,null,0,850)
 	words("D-pad to adjust     /     LB / RB to change page     /     B to return" if game.pad else "Arrows to adjust     /     {Q} / {E} to change page     /     Esc to return",Vector2(640,645),16,DIM,true,null,0,850)
@@ -721,24 +733,24 @@ func settings():
 # Every action beside its key, in two columns.
 func key_sheet():
 	var o = game.options
-	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0b0d26c2"))
-	band(MID,1080,660,Color("0c1531e8"),62)
+	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("08080ec2"))
+	band(MID,1080,660,Color("12121be8"),62)
 	words("Keys",Vector2(640,92),40,PAPER,true,display)
 	var choices = game.menu_items()
 	for j in choices.size():
 		var bright = game.slot==j
 		var p = Vector2(378+524*floori(j/13.0),144+(j%13)*36.5)
 		hitboxes.append(Rect2(p-Vector2(250,18),Vector2(500,36)))
-		if bright: band(p,504,36,GOLD,15)
-		else: line(p+Vector2(-236,18),p+Vector2(236,18),Color("343650"),1)
-		words(choices[j],p+Vector2(-230,7),19,NIGHT if bright else PEARL,false,null,0,300)
+		if bright: lit(p,540,36)
+		else: line(p+Vector2(-236,18),p+Vector2(236,18),Color("34323e"),1)
+		words(choices[j],p+Vector2(-230,7),19,GLOW if bright else PEARL,false,null,0,300)
 		if j>=Keys.ACTIONS.size(): continue
 		var asked = o.waiting==j
-		band(p+Vector2(168,0),124,30,NIGHT if bright else Color("232a55"),9)
+		band(p+Vector2(168,0),124,30,Color("2a2836"),9)
 		words("..." if asked else Keys.label(Keys.ACTIONS[j][1]),p+Vector2(168,7),18,GOLD if asked or bright else PAPER,true,null,0,112)
 	if o.waiting>=0:
-		band(Vector2(640,633),660,44,GOLD,16)
-		words("Press a new key     /     Esc to keep the old one",Vector2(640,640),19,NIGHT,true,null,0,620)
+		lit(Vector2(640,633),760,44)
+		words("Press a new key     /     Esc to keep the old one",Vector2(640,640),19,GLOW,true,null,0,620)
 	else: words("Pick an action, then press its new key.",Vector2(640,640),18,GOLD)
 
 # The colour aid: whatever is about to hurt gets a shape of its own, black and
@@ -774,16 +786,14 @@ func guide():
 		["Observatories","Seek blue glass paths off the main trail for permanent powers."],
 		["Weapon","Swing again just as a stroke ends to land it On the dot. Dash to thrust, jump to plunge."],
 		["Parry","A white glint means a blow is coming. Swing then to parry, or roll through it."]]
-	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0e1434e8"))
+	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("0e0e16e8"))
 	words("Field notes",Vector2(640,117),42,PAPER,true,display)
 	for j in decks.size():
 		var y=164+36*j
 		words(decks[j][0],Vector2(174,y),19,GOLD,false,null,0,190)
 		words(decks[j][1],Vector2(377,y),18,PEARL,false,null,0,790)
 	var pos=Vector2(640,616)
-	band(pos,303,48,GOLD,22)
-	hitboxes.append(Rect2(pos-Vector2(150,24),Vector2(300,48)))
-	words("Back",pos+Vector2(0,7),21,NIGHT)
+	choice(pos,303,48,"Back",true)
 
 func surge_meter():
 	var p=Vector2(90,617)
@@ -792,7 +802,7 @@ func surge_meter():
 	var gold=GOLD if full else Color("c6b9ad")
 	band(p+Vector2(60,0),198,37,GLASS)
 	circle(p,30,NIGHT)
-	rim(p,28,Color("746274"),2.4)
+	rim(p,28,Color("5d5660"),2.4)
 	if value>0: draw_arc(p,28,-PI/2,value*TAU-PI/2,66,GOLD,3.4,true)
 	star(p,19+sin(game.elapsed*6)*3 if full else 14.0,gold)
 	words(("LS" if game.pad else "R")+"   Nova",p+Vector2(43,6),18,gold,false)
@@ -826,7 +836,4 @@ func finale():
 	words("%d / 20  Sunseeds      •      %d / 3  Constellations"%[game.seed_count(),stars],Vector2(340,392),19,GOLD)
 	for j in 2:
 		var q=Vector2(340,491+j*59)
-		hitboxes.append(Rect2(q-Vector2(155,24),Vector2(310,48)))
-		band(q,326,49,GOLD,20)
-		if j!=game.slot: band(q,322,46,NIGHT,20)
-		words(game.menu_items()[j],q+Vector2(0,7),21,NIGHT if game.slot==j else PAPER)
+		choice(q,340,49,game.menu_items()[j],game.slot==j)

@@ -11,7 +11,7 @@ func _init():
 	var asked = OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(DIR+"soft")
 	for file in DirAccess.get_files_at(DIR):
-		if not file.ends_with(".glb") or file.begins_with("land") or file in ["props.glb","arms.glb"]: continue
+		if not file.ends_with(".glb") or file.begins_with("land") or file in ["props.glb","arms.glb","rides.glb"]: continue
 		if asked.is_empty() or file.get_basename() in asked: knit(file.get_basename())
 	quit()
 

@@ -35,15 +35,10 @@ var effects_level = 4:
 			if fx.has_meta("level"): fx.volume_db = fx.get_meta("level")+gain_db(effects_level)
 var ending = false
 var story
-var speech
-var duck = 1.0
 var silent_driver = false
 var region_track = -1
 var bird_time = 8.5
 var rng = RandomNumberGenerator.new()
-
-# Blows land a little softer while somebody is shouting advice.
-func aside(): return 4.5*float(speech!=null and speech.speaking())
 
 func gain_db(level):
 	return linear_to_db(VOLUMES[level]) if level>0 else -100.0
@@ -94,9 +89,6 @@ func _ready():
 	story = preload("res://game/story_sound.gd").new()
 	add_child(story)
 	story.setup(silent_driver)
-	speech = preload("res://game/speech.gd").new()
-	add_child(speech)
-	speech.setup(silent_driver)
 	play_song(false)
 
 func emitter(unit:float,reach:float):
@@ -122,7 +114,7 @@ func _process(dt):
 	mix(dt,get_parent())
 
 func mix(dt,game):
-	var menu = game.mode in ["shop","smith","tally","board","coats","album","favour","photo","result","pause","settings","guide","help","atlas","loom","mastery","lost"]
+	var menu = game.mode in ["shop","smith","tally","board","coats","album","favour","photo","result","pause","letters","read","settings","guide","help","atlas","loom","mastery","lost"]
 	var title = game.mode in ["title","bonus","story","story_confirm","stories"] or (game.mode in ["guide","help","settings","keys"] and game.previous in ["title","bonus"])
 	var combat = not title and not game.battle.enemies.is_empty()
 	var boss = battle and combat
@@ -134,12 +126,7 @@ func mix(dt,game):
 	if tale: region_track = -1
 	if game.archive.inside: region_track=7
 	var music_gain = VOLUMES[music_level]*(.62 if menu else 1.0)
-	# The band leans back while somebody is talking.
-	if title or game.mode=="lost": speech.hush()
-	var held = not game.mode in ["play","talk"]
-	speech.tick(dt,held)
-	duck = move_toward(duck,(.26 if combat else .5) if speech.speaking() and not held else 1.0,dt*2.6)
-	story.mix(dt,game,music_gain*duck if tale or title else 0.0)
+	story.mix(dt,game,music_gain if tale or title else 0.0)
 	for i in tracks.size():
 		var goal = 0.0
 		if i==0: goal = 0.0 if boss else (.77 if region_track>=0 else 1.0)
@@ -189,7 +176,7 @@ func cue(id,pitch=1.0,volume=-8.0):
 	fx.stream = clip(id)
 	fx.pitch_scale = pitch
 	fx.set_meta("level",volume)
-	fx.volume_db = volume+gain_db(effects_level)-aside()
+	fx.volume_db = volume+gain_db(effects_level)
 	fx.play()
 
 # A flourish belongs to the score: the tune steps back and it lands in key.
@@ -206,7 +193,7 @@ func cue_at(id,p,pitch=1.0,volume=-8.0):
 	fx.stream = clip(id)
 	fx.pitch_scale = pitch
 	fx.set_meta("level",volume)
-	fx.volume_db = volume+gain_db(effects_level)-aside()
+	fx.volume_db = volume+gain_db(effects_level)
 	fx.play()
 
 func surface(stage,p):
@@ -232,7 +219,7 @@ func mute(value):
 
 func stop_all():
 	ending = true
-	for fx in tracks+voices+space+story.players.values()+story.talkers+[speech.player]:
+	for fx in tracks+voices+space+story.players.values():
 		fx.stop()
 		fx.stream = null
 	for item in ambient:

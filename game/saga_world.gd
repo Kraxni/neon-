@@ -13,6 +13,8 @@ var saga
 var kit
 var look = {}
 var land = ""
+# Stone and bronze take on a little of whatever hour they stand in.
+var stain = "ffffff"
 var plats = []
 var props = []
 var arenas = []
@@ -51,11 +53,14 @@ func setup(controller):
 func rnd(lo,hi): return game.island.rnd(lo,hi)
 
 # Sculpted props: loose ones are batched, moving ones hang from a node.
-func put(piece,p,size=Vector3.ONE,tint="ffffff",yaw=0.0):
+func put(piece,p,size=Vector3.ONE,tint="",yaw=0.0):
+	if tint=="": tint = stain
 	kit.add("Prop"+piece,p,size,tint,kit.TREAD if piece=="Tile" else 40,Vector3(0,yaw,0))
 
-func fix(parent,piece,p=Vector3.ZERO,k=1.0,tint="ffffff",rot=Vector3.ZERO):
+func fix(parent,piece,p=Vector3.ZERO,k=1.0,tint="",rot=Vector3.ZERO):
 	var n = kit.part(parent,"Prop"+piece,p,Vector3.ONE*k,"ffffff",40,rot)
+	if tint=="" and not piece in ["Envelope","GlassLit","Bird"]: tint = stain
+	if tint=="": tint = "ffffff"
 	if tint!="ffffff": n.set_instance_shader_parameter("wash",Color(tint))
 	return n
 
@@ -135,11 +140,13 @@ func block(p,w,h,d,tint,opts={}):
 	plat.merge(opts,true)
 	return plat
 
+# Things nobody has to do anything about, so the way ahead does not count them.
+const ASIDE = ["stone","self","kin","relic","grave","bird","corner","figure","gathered","last_letter"]
 func prop(kind,p,extra={}):
 	var item = {"kind":kind,"p":p,"on":true,"node":null}
 	item.merge(extra,true)
 	props.append(item)
-	if not optional: route.append({"prop":item})
+	if not optional and not kind in ASIDE: route.append({"prop":item})
 	return item
 
 func coins(x0,y0,z0,x1,y1,z1,n,arch=0.0):
@@ -188,7 +195,7 @@ func arena(id,x,y,z,r,waves,rank,opts={}):
 		var d = Vector3.RIGHT.rotated(Vector3.UP,j*TAU/10)
 		if absf(d.x)<.4: continue
 		var turned = -j*TAU/10-PI/2
-		put("Pole",p+d*(r-.3),Vector3.ONE*1.08,"ffffff",turned)
+		put("Pole",p+d*(r-.3),Vector3.ONE*1.08,"",turned)
 		put("FlagDye",p+d*(r-.3),Vector3.ONE*1.08,look.banner,turned)
 	var ring = kit.part(self,"thread",p+Vector3.UP*.12,Vector3(r*1.9,9,r*1.9),"ff6f6a",1)
 	ring.hide()
@@ -226,7 +233,7 @@ func spinner(x,y,z,length,rate,arms=1):
 	var p = O+Vector3(x,y,z)
 	var node = own(func():
 		put("Hub",Vector3.ZERO)
-		for a in arms: put("Hand",Vector3.ZERO,Vector3(length,1.3,1.5),"ffffff",a*TAU/arms))
+		for a in arms: put("Hand",Vector3.ZERO,Vector3(length,1.3,1.5),"",a*TAU/arms))
 	node.position = p+Vector3.UP*.52
 	prop("spinner",p,{"node":node,"length":length,"rate":rate,"arms":arms,"angle":0.0})
 
@@ -260,15 +267,32 @@ func tube(id,x,y,z,tx,ty,tz,need=""):
 	for s in [-1,1]: fix(node,"Wheel",Vector3(s*.78,.56,-.1),1.05)
 	prop("tube",p,{"id":id,"node":node,"to":to,"need":need})
 
-func person(who,x,y,z,yaw,scene):
-	var model = saga.cast.make(who,self)
-	model.position = O+Vector3(x,y,z)
-	model.rotation.y = yaw
-	prop("person",model.position,{"node":model,"who":who,"scene":scene})
-	return model
+# Carved, and in nobody's way. It opens when it is asked to.
+func stone(id,x,y,z,yaw=0.0):
+	var p = O+Vector3(x,y,z)
+	block(p,1.0,2.0,.6,"")
+	put("Stele",p,Vector3.ONE,"",yaw)
+	prop("stone",p,{"id":id})
 
-func scene(id,x,y,z,r,need=""):
-	prop("scene",O+Vector3(x,y,z),{"id":id,"r":r,"need":need})
+# Yourself, from further along. `far` ones are out of reach and do as you do.
+func myself(id,x,y,z,yaw=0.0,stance="rest",weapon=-1,far=false):
+	if saga.has("self:"+id) or saga.outing: return
+	var one = preload("res://game/likeness.gd").new()
+	add_child(one)
+	one.setup(game,"dfe2f2",weapon)
+	one.hold(stance,true)
+	one.position = O+Vector3(x,y,z)
+	one.rotation.y = yaw
+	prop("self",one.position,{"id":id,"node":one,"far":far,"met":false})
+
+# A piece of ground nobody can get to, with somebody on it.
+func across(id,x,y,z):
+	var was = optional
+	optional = true
+	var p = O+Vector3(x,y,z)
+	kit.add(land+"IsleF",p,Vector3(2.6,3.0,2.6),"ffffff",40)
+	myself(id,x,y,z,0.0,"rest",-1,true)
+	optional = was
 
 func finish(x,y,z):
 	var p = O+Vector3(x,y,z)
@@ -278,18 +302,59 @@ func finish(x,y,z):
 	game.effects.halo(node,Vector3.ZERO,5,"ffcf6b")
 	prop("finish",p,{"node":node})
 
-func guest(who,p,yaw,quiet=false):
-	# Late arrivals step in while the chapter is running.
-	var model = saga.cast.make(who,self)
-	model.position = p
-	model.rotation.y = yaw
-	prop("person",p,{"node":model,"who":who,"scene":"","guest":true})
-	if not quiet: game.burst(p+Vector3.UP,"ffe2a4",26,4)
+# Where the stairs end: a rope that is not tied to a bell, and a door.
+func rope(x,y,z):
+	var p = O+Vector3(x,y,z)
+	put("Rope",p)
+	kit.add("line",p+Vector3.UP*.05,Vector3(2.4,3,2.4),look.glow,1)
+	var node = kit.node(self,p+Vector3.UP*1.4)
+	game.effects.halo(node,Vector3.ZERO,3.4,look.glow)
+	prop("rope",p,{"node":node})
 
-func dismiss_guests():
-	for item in props.filter(func(q): return q.get("guest",false)):
-		item.node.queue_free()
-		props.erase(item)
+func way(x,y,z):
+	var p = O+Vector3(x,y,z)
+	put("Door",p,Vector3.ONE*1.1)
+	put("DoorDye",p+Vector3(-.88,0,.02)*1.1+Basis(Vector3.UP,-1.2)*Vector3(.88,0,0)*1.1,Vector3.ONE*1.1,"3a2a34",-1.2)
+	kit.add("box",p+Vector3(0,1.6,-.07),Vector3(1.9,3.0,.03),"f4e4c8",1)
+	block(p+Vector3(0,0,-.5),3.0,3.6,.6,"")
+	prop("way",p+Vector3(0,0,1.0))
+
+# Everybody you have been on the way here, with a hand each on the rope.
+func gather(x,y,z):
+	for el in 4:
+		var one = preload("res://game/likeness.gd").new()
+		add_child(one)
+		one.setup(game,preload("res://game/secrets.gd").TINT[el],el)
+		var a = [-2.3,-.8,.8,2.3][el]
+		one.position = O+Vector3(x+sin(a)*1.9,y,z-cos(a)*1.9)
+		one.rotation.y = -a
+		one.want = .08
+		prop("gathered",one.position,{"node":one})
+
+# What all of it hangs from.
+func belfry(x,y,z):
+	var p = O+Vector3(x,y,z)
+	put("BellDye",p+Vector3(0,12.4,0),Vector3(9.5,9.5,9.5),"6e4f36")
+	for s in [-1,1]:
+		kit.beam("stone",p+Vector3(9.4*s,-3,-2.0),p+Vector3(6.4*s,19.5,0),1.5,look.rock)
+		kit.beam("stone",p+Vector3(6.4*s,19.5,0),p+Vector3(0,21.2,0),1.3,look.rock)
+
+func last_letter(x,y,z):
+	var p = O+Vector3(x,y+1.0,z)
+	var node = kit.node(self,p)
+	fix(node,"Envelope")
+	game.effects.halo(node,Vector3.ZERO,2.4,"f4ecd8")
+	prop("last_letter",p,{"node":node})
+
+# Whoever stayed behind in the corners you have passed.
+func kin(who,x,y,z,yaw):
+	var one = preload("res://game/likeness.gd").new()
+	add_child(one)
+	one.setup(game,saga.company.TINT[who],saga.company.ARMS[who])
+	one.position = O+Vector3(x,y,z)
+	one.rotation.y = yaw
+	one.want = .4
+	prop("kin",one.position,{"node":one,"who":who})
 
 # Reaching this ground settles a movement objective.
 func flagpost(flag,x,y,z,r):
@@ -300,11 +365,11 @@ func door(index,x,y,z,angle):
 	var open = index<=saga.done
 	var tint = ["ffb7a0","ffe272","e89a55","8fa6e8","a07af0","e8e2ff","ff7f94"][index]
 	var facing = Basis(Vector3.UP,-angle)
-	put("Door",p,Vector3.ONE,"ffffff",-angle)
+	put("Door",p,Vector3.ONE,"",-angle)
 	var ajar = .75 if open else 0.0
 	var leaf = p+facing*(Vector3(-.88,0,.02)+Basis(Vector3.UP,-ajar)*Vector3(.88,0,0))
 	put("DoorDye",leaf,Vector3.ONE,tint if open else "6b6280",-angle-ajar)
-	put("DoorKnob",leaf,Vector3.ONE,"ffffff",-angle-ajar)
+	put("DoorKnob",leaf,Vector3.ONE,"",-angle-ajar)
 	if open: kit.add("box",p+facing*Vector3(0,1.5,-.07),Vector3(1.74,2.8,.03),Color(tint).lightened(.35).to_html(false),1,Vector3(0,-angle,0))
 	# Each clock face shows the hour behind the door.
 	var node = kit.node(self,p+Vector3.UP*3.72)
@@ -320,7 +385,7 @@ func door(index,x,y,z,angle):
 func shop(x,y,z):
 	var p = O+Vector3(x,y,z)
 	block(p,2.6,1.0,1.0,"")
-	put("Counter",p,Vector3.ONE,"ffffff",PI)
+	put("Counter",p,Vector3.ONE,"",PI)
 	prop("shop",p+Vector3(-.2,0,-1.1),{})
 
 # Things to do again, pinned up by everybody who is sure they cannot be done.
@@ -328,21 +393,13 @@ func notices(x,y,z,angle):
 	var p = O+Vector3(x,y,z)
 	var front = Vector3(sin(angle),0,cos(angle))
 	block(p,1.1,3.0,3.4,"")
-	put("Board",p,Vector3.ONE,"ffffff",angle)
+	put("Board",p,Vector3.ONE,"",angle)
 	var node = kit.node(self,p+front*.6+Vector3.UP*2.0)
 	game.effects.halo(node,Vector3.ZERO,2.6,"ffd98a")
 	prop("board",p+front*1.0,{"node":node})
-	if not "met_board" in saga.bonds: goal("board",x+front.x,y+3.4,z+front.z,"Somebody has pinned up a board","")
+	if not "met_board" in saga.bonds: goal("board",x+front.x,y+3.4,z+front.z,"Something has been cut into the wall","")
 
 func lounge():
-	# Mismatched seats, an enormous ticket and a clock that disagrees with itself.
-	for i in 7:
-		var a = PI*.5+lerpf(-.62,.62,i/6.0)
-		var p = O+Vector3(cos(a)*5.4,0,sin(a)*5.4-1.4)
-		if i==3: continue
-		block(p,.9,.5,.9,"")
-		put("SeatDye",p,Vector3.ONE,["e8606c","55b0bf","f0b048"][i%3],-PI/2-a)
-		put("SeatLegs",p,Vector3.ONE,"ffffff",-PI/2-a)
 	tower()
 
 func tower():
@@ -350,14 +407,15 @@ func tower():
 	block(O,1.5,3.2,1.5,"")
 	var node = kit.node(self,O+Vector3.UP*4.1)
 	fix(node,"TowerHead")
-	for k in 4:
-		var face = kit.node(node)
-		face.rotation.y = k*PI/2
-		for hand in [[k*1.7+.4,.42,.07],[k*2.9+1.1,.3,.09]]:
-			kit.part(face,"box",Vector3(sin(hand[0])*hand[1]*.5,cos(hand[0])*hand[1]*.5,.8),Vector3(hand[2],hand[1],.03),"3b2348",0,Vector3(0,0,-hand[0]))
 	prop("sign",O+Vector3.UP*4.1,{"node":node})
-	kit.add("disc",O+Vector3.UP*.03,Vector3(8.4,.05,8.4),"8a4460")
-	kit.add("line",O+Vector3.UP*.08,Vector3(7.8,1,7.8),GOLD)
+	# The figure over the bell keeps account of the corners.
+	var figure = preload("res://game/simplex.gd").new()
+	add_child(figure)
+	figure.position = O+Vector3.UP*7.0
+	figure.found = saga.corners
+	figure.fifth = float(saga.corners==15)
+	figure.build(1.7)
+	prop("figure",figure.position,{"node":figure})
 
 func lectern(x,y,z):
 	var p = O+Vector3(x,y,z)
@@ -370,7 +428,7 @@ func shelves(x,y,z):
 		for j in 3:
 			var p = O+Vector3(x+5.45*s,y,z+3.0-j*3.0)
 			block(p,.8,3.2,2.4,"")
-			put("Shelf",p,Vector3.ONE,"ffffff",PI if s>0 else 0.0)
+			put("Shelf",p,Vector3.ONE,"",PI if s>0 else 0.0)
 
 func great_clock(x,y,z):
 	var p = O+Vector3(x,y+9,z)
@@ -434,7 +492,7 @@ func decorate(plat):
 		if rim: q = plat.p+d*(r+1.5)-Vector3.UP*.1
 		var free = true
 		for item in props:
-			if Map.flat(item.p-q).length()<(2.6 if item.kind in ["person","shroom","letter"] else 1.7) and absf(item.p.y-q.y)<6: free = false
+			if Map.flat(item.p-q).length()<(2.6 if item.kind in ["self","kin","shroom","letter","relic","rope"] else 1.7) and absf(item.p.y-q.y)<6: free = false
 		for other in plats:
 			if other!=plat and other.shape!="disc" and over(other,q,.9) and absf(other.p.y-q.y)<5: free = false
 		# Nothing stands in the doorway of a detour.
@@ -574,7 +632,7 @@ func answer(item,i):
 	if item.state=="idle":
 		begin_echo(item)
 		item.show = -.8
-		saga.bark("wick","Shh! It is going to sing. Watch the order.")
+		saga.note("They ring in an order. Watch",3.0)
 		return
 	if item.state!="listen": return
 	ring_bell(item,i)
@@ -589,7 +647,7 @@ func answer(item,i):
 	if item.heard<item.song.size(): return
 	item.round += 1
 	if item.round>=item.lengths.size():
-		saga.earn(item.id,"The bells remember you")
+		saga.earn(item.id,"The bells have it back")
 		return
 	game.shout("Verse %d of %d"%[item.round+1,item.lengths.size()],1.6)
 	begin_echo(item)
@@ -790,7 +848,7 @@ func tick_prop(item,dt):
 	var hero = game.player.position+Vector3.UP*game.spirit.position.y
 	var gap = item.p-hero
 	var near = gap.length_squared()<1600
-	if not near and item.kind in ["coin","letter","person"]: return
+	if not near and item.kind in ["coin","letter"]: return
 	match item.kind:
 		"coin":
 			item.node.rotation.y = clock*2.6+item.p.z
@@ -826,7 +884,6 @@ func tick_prop(item,dt):
 		"gap":
 			item.node.rotation.y = .5*sin(clock*.9)
 			item.node.scale = Vector3(1+.12*sin(clock*3.1),1+.06*sin(clock*2.3+1),1)
-			if item.way=="in" and gap.length()<6.5: saga.notice_gap()
 		"keep":
 			item.node.rotation.y = clock*1.4
 			item.node.position.y = item.p.y+1.7+.12*sin(clock*2.2)
@@ -925,16 +982,19 @@ func tick_prop(item,dt):
 			if here.lit:
 				for tile in item.tiles: tile.lit = false
 				game.sound.cue("warn",.9,-12)
-				game.shout("Each tile only once. The dream starts over.",1.8)
+				game.shout("Each tile only once. Begin again.",1.8)
 			here.lit = true
 			var done = 0
 			for tile in item.tiles:
 				tile.lamp.visible = tile.lit
 				done += int(tile.lit)
 			game.sound.cue("seed",.8+.06*done,-9)
-			if done==item.tiles.size(): saga.earn(item.id,"Every tile is awake")
-		"person":
-			item.node.tick(dt,-gap)
+			if done==item.tiles.size(): saga.earn(item.id,"Every tile is lit")
+		"figure": item.node.tick(dt)
+		"last_letter":
+			item.node.rotation.y = clock*.7
+			item.node.position.y = item.p.y+.1*sin(clock*1.6)
+		"bird": item.node.rotation = Vector3(.06*sin(clock*1.7),.35*sin(clock*.6),.08*sin(clock*2.3))
 		"flagpost":
 			if not saga.has(item.id) and saga.grounded() and Map.flat(gap).length()<item.r and absf(gap.y)<1: saga.earn(item.id)
 		"turner": item.node.rotate(item.axis,dt*item.rate)
@@ -979,7 +1039,7 @@ func struck(p,radius,el,dir,among=props):
 					var all = true
 					for other in props:
 						if other.kind=="crystal" and other.group==item.group and not other.lit: all = false
-					if all: saga.earn(item.group,"The crystals sing together")
+					if all: saga.earn(item.group,"The crystals answer")
 			"slider":
 				if shot or saga.has(item.id): continue
 				for b in item.blocks:
@@ -1056,19 +1116,21 @@ func usable():
 		var p = item.p
 		var text = ""
 		match item.kind:
-			"person":
-				if saga.outing: continue
-				text = "Talk to "+saga.cast.NAMES[item.who] if item.scene!="" or saga.level==saga.HUB else ""
-				if saga.owed_to(item.who)>=0: text = "Give something back"
+			"stone": text = "Read"
+			"last_letter": text = "Open it"
+			"kin": text = "" if saga.company.now()==item.who else "Have this one answer the bell"
+			"rope": text = "" if saga.outing else "Take the rope"
+			"way": text = "" if saga.outing else "Walk on"
+			"relic","grave","bird": text = "" if saga.outing else saga.secrets.label(item)
 			"mount": text = item.text
-			"tube": text = "Post yourself" if item.need=="" or saga.has(item.need) else ""
+			"tube": text = "Climb in" if item.need=="" or saga.has(item.need) else ""
 			"slider":
 				p = item.reset
 				if not saga.has(item.id): text = "Reset the blocks"
 			"finish": text = "Step through"
 			"gap": text = "Step between the minutes" if item.way=="in" else "Step back into the hour"
-			"shop": text = "Browse the counter"
-			"board": text = "Read the notice board"
+			"shop": text = "See what is laid out"
+			"board": text = "Read the tallies"
 			"door": text = "Enter "+saga.Script_.CHAPTERS[item.index].name if item.index<=saga.done else "Not open yet"
 			"beam":
 				if saga.has(item.id): continue

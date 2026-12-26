@@ -1,14 +1,11 @@
 extends RefCounted
 ## The Small Hours: one night of twelve rounds, a clock face long. Three rounds
-## to a place, somebody with a crown on at three and at nine, a champion at six
-## and at twelve. Hearts stay lost. After every round one of three favours may
+## to a place, something overdue at three and at nine, a champion at six
+## and at twelve. Flames stay lost. After every round one of three favours may
 ## be kept until the night is over. The rounds are written down here, not
 ## thrown together: what changes from night to night is which of them turn up.
-const NIGHT = {"name":"The Small Hours","who":"tock",
-	"text":"I found twelve hours behind the boiler. Very small ones. I believe they are the ones people lie awake in. Somebody ought to go through them, and I have a bad knee.",
-	"rule":"Twelve rounds in one night. Hearts stay lost. Keep one favour after every round",
-	"win":"All twelve! Then it is morning. I had better wind something.",
-	"lose":"Nobody gets through all of them. One simply notices, at some point, that the birds have started."}
+const NIGHT = {"name":"The Small Hours",
+	"rule":"Twelve rounds in one night. Flames stay lost. Keep one favour after every round"}
 const HOURS = ["One o’clock","Two o’clock","Three o’clock","Four o’clock","Five o’clock","Six o’clock","Seven o’clock","Eight o’clock","Nine o’clock","Ten o’clock","Eleven o’clock","Twelve o’clock"]
 const ROUNDS = 12
 const NEEDED = 3
@@ -21,7 +18,7 @@ const LAST = [2,4,5,6]
 const HOME = {0:0,1:0,4:0,7:0,8:0,13:0,6:1,9:1,12:1,14:1,5:2,10:2,11:2,15:2,16:3,17:4,18:5,19:6}
 const CROWN = 100
 # Rounds from easy to hard. Each is a list of waves, each wave a list of roles.
-# CROWN+role is one who works late.
+# CROWN+role is one who is overdue.
 const DECK = [
 	[[[0,7,7],[0,0]],[[1,7,7],[1,0]],[[13,7,7],[13,0]],[[4,7,7],[4,1]]],
 	[[[7,7,7],[CROWN+0,7,7]],[[0,7],[CROWN+9,7,7]],[[7,7,7],[CROWN+13,1]],[[0,1],[CROWN+4,0]]],
@@ -37,21 +34,21 @@ const PLACES = [[],[[0,-5]],[[-3.4,-4],[3.4,-4]],[[0,-5.4],[-4,-3],[4,-3]],[[0,-
 
 # What may be kept: how it is known, and how often it can be taken.
 const FAVOURS = [
-	{"id":"heart","name":"A Spare Heart","text":"One heart more, and it comes full","most":3},
+	{"id":"heart","name":"A Spare Flame","text":"One flame more, and it comes lit","most":3},
 	{"id":"edge","name":"A Sharper Minute","text":"Your blows hit 15% harder","most":4},
 	{"id":"voice","name":"A Raised Voice","text":"Your casts hit 30% harder","most":3},
-	{"id":"boots","name":"Soft Slippers","text":"You run faster, and you are ready to roll again sooner","most":2},
+	{"id":"boots","name":"Bare Feet","text":"You run faster, and you are ready to roll again sooner","most":2},
 	{"id":"blink","name":"A Longer Blink","text":"More time for a perfect dodge, and for a parry","most":2},
-	{"id":"air","name":"Thick Air","text":"Everybody else moves 8% slower","most":2},
+	{"id":"air","name":"Thick Air","text":"Everything else moves 8% slower","most":2},
 	{"id":"echo","name":"Said Twice","text":"Every fifth blow lands twice","most":1},
-	{"id":"first","name":"First Light","text":"The first blow on anybody counts three times","most":1},
-	{"id":"bell","name":"Last Orders","text":"A heart back after every second round","most":1},
-	{"id":"candle","name":"A Spare Candle","text":"Once, you get up again with two hearts","most":2},
-	{"id":"match","name":"The Last Match","text":"With two hearts or fewer you hit half as hard again","most":1},
+	{"id":"first","name":"First Light","text":"The first blow on anything counts three times","most":1},
+	{"id":"bell","name":"A Second Stroke","text":"A flame back after every second round","most":1},
+	{"id":"candle","name":"A Spare Candle","text":"Once, you get up again with two flames","most":2},
+	{"id":"match","name":"The Last Match","text":"With two flames or fewer you hit half as hard again","most":1},
 	{"id":"stone","name":"A Heavy Landing","text":"Plunges hit twice as hard","most":1},
-	{"id":"manners","name":"A Civil Answer","text":"A parry or a perfect dodge stings everybody near you","most":2},
+	{"id":"manners","name":"A Civil Answer","text":"A parry or a perfect dodge stings everything near you","most":2},
 	{"id":"art","name":"Nothing Else to Do","text":"Your weapon’s own art is ready a third sooner","most":2},
-	{"id":"bargain","name":"A Poor Bargain","text":"One heart less until morning. All you do hits 35% harder","most":2}]
+	{"id":"bargain","name":"A Poor Bargain","text":"One flame less until morning. All you do hits 35% harder","most":2}]
 
 static func favour(id):
 	for f in FAVOURS:
@@ -108,11 +105,11 @@ static func deal(have,rng):
 
 # --- How it looks ---------------------------------------------------------------
 
-const TINTS = {"heart":"ff6f86","edge":"ffd27a","voice":"c79bff","boots":"8ff0c0","blink":"8ed8ff","air":"b7c4ff","echo":"ffb36b","first":"fff0a8","bell":"ff9ec4","candle":"ffc46b","match":"ff7a4d","stone":"c9b49a","manners":"9df0b4","art":"7fe6ff","bargain":"ff5a6a"}
+const TINTS = {"heart":"f08a3c","edge":"e6c48c","voice":"a894c4","boots":"8fb09a","blink":"9ab4c4","air":"a3a8bc","echo":"d49a62","first":"efe6c4","bell":"c9a878","candle":"e8b870","match":"d9683c","stone":"a8967c","manners":"a4c09a","art":"8fb4bc","bargain":"a8504a"}
 
 # A drawing for each, on a round about as wide as r*2.
 static func icon(h,id,p,r,lit=true):
-	var c = Color(TINTS[id]) if lit else Color("6a6f92")
+	var c = Color(TINTS[id]) if lit else Color("55525c")
 	h.circle(p,r,h.NIGHT)
 	h.circle(p,r-3,c.darkened(.66))
 	h.rim(p,r-1.5,c,2.6)
@@ -177,15 +174,15 @@ static func icon(h,id,p,r,lit=true):
 # A round face with twelve marks: what is behind, and where the hand points now.
 static func dial(h,p,r,at,wake=0.0):
 	h.circle(p,r+3,h.NIGHT)
-	h.circle(p,r,Color("1b2550"))
+	h.circle(p,r,Color("16151e"))
 	h.rim(p,r,h.GOLD,2)
 	for i in ROUNDS:
 		var v = Vector2.from_angle(-PI/2+TAU*(i+1)/ROUNDS)
 		var big = TIER[i]<0
 		var q = p+v*(r-9)
-		if big: h.star(q,7,h.GOLD if i<at else Color("8d98c8"))
-		elif i%3==2: h.diamond(q,4.6,h.GOLD if i<at else Color("8d98c8"))
-		else: h.circle(q,2.6,h.GOLD if i<at else Color("6a78b0"))
+		if big: h.star(q,7,h.GOLD if i<at else Color("6d6a76"))
+		elif i%3==2: h.diamond(q,4.6,h.GOLD if i<at else Color("6d6a76"))
+		else: h.circle(q,2.6,h.GOLD if i<at else Color("55525c"))
 	var v = Vector2.from_angle(-PI/2+TAU*(at+wake)/ROUNDS)
 	h.line(p-v*4,p+v*(r-19),h.PAPER,3.2)
 	h.circle(p,3.4,h.PAPER)

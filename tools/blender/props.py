@@ -1,324 +1,237 @@
-"""Things the hours leave lying about: python props.py [--shots folder]
-A piece whose name ends in Dye is painted nearly white and tinted in the game."""
+"""Things the hours have left standing: python props.py [--shots folder]
+Stone the colour of nothing in particular, and bronze that has stopped being
+polished; the game washes both with the hour. A piece whose name ends in Dye is
+painted nearly white and tinted there."""
 import os, sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from forge import *
+import lands
+from lands import *
 from math import atan
+lands.L=dict(turf='c2bcc4',turf2='7d7684',path='bdb6bf',path2='857d8c',rock='655d70',rock2='2f2939',trim='463d50',leaf=['a8a49e','bdb6ae'],glow='ffd9a0')
+L=lands.L
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../art/story')
-INKY='241a3e'; WOOD=lambda p,n: mix('6a3a34','b0704a',max(0,min(1,.45+.4*n.y+.12*sin(p.y*31+p.x*9))))
-DARK=lambda p,n: mix('3c2340','74455c',.5+.5*n.y)
-PALE=lambda p,n: mix('cfc6d8','ffffff',.5+.5*n.y)
+DARK=lambda p,n: mix('1f1a28','463c54',clamp(.45+.5*n.y))
+PALE=lambda p,n: mix('b9b3c0','ffffff',.5+.5*n.y)
+EDGE=gilt('5a4e38','cbb888')
+EMBER='ffb060'
 made=[]
 def piece(fn): made.append(fn); return fn
 def S(): return Sketch()
-def face(m,p,r,rot=(pi/2,0,0),hands=None):
-    s=S(); s.lathe([(0,0),(r*.96,0),(r,.02),(r*.9,.045),(0,.045)],p,rot,44); m.add('root',s,'fff1cf',kind='paper',glow=.12)
-    s=S(); s.torus(p,r*1.04,r*.11,rot,48,12); m.add('root',s,gilt()); q=Matrix.Translation(p)@turn(rot); at=lambda a,k,h: tuple(q@Vector((sin(a)*k,h,-cos(a)*k)))
-    s=S()
-    for i in range(12): a=tau*i/12; s.ball(at(a,r*.76,.05),r*(.13 if i%3==0 else .075),seg=10)
-    m.add('root',s,'4a2c3e',kind='gloss')
 def slat(m,p,size,paint,rot=(0,0,0),b=.03,**k): s=S(); s.box(p,size,rot); m.add('root',s,paint,bevel=b,**k)
-@piece
-def SeatDye(m):
-    s=S(); s.ball((0,.42,.04),(1.12,.46,1.05)); s.ball((0,.95,-.36),(1.06,1.15,.42),(-.16,0,0))
-    for x in(-.52,.52): s.limb([(x,.4,-.3,.15),(x,.74,-.2,.16),(x,.74,.36,.17),(x,.4,.4,.13)],14)
-    m.add('root',s,PALE,fuse=.045,smooth=4,tris=1500,kind='cloth')
-    s=S()
-    for x in(-.22,.22):
-        for y in(.85,1.15): s.ball((x,y,-.17-.05*(y-.85)),.075,seg=10)
-    m.add('root',s,'8d8496',kind='gloss')
-@piece
-def SeatLegs(m):
-    s=S()
-    for x in(-.42,.42):
-        for z in(-.32,.38): s.cone((x,.12,z),.26,.045,.08,seg=12)
-    m.add('root',s,gilt())
-@piece
-def Tower(m):
-    s=S(); s.lathe([(0,0),(.95,0),(1.0,.1),(.86,.22),(.72,.3),(.66,.48),(.42,.62),(.36,.8),(.33,1.7),(.36,2.62),(.44,2.8),(.62,2.94),(.68,3.08),(.56,3.2),(0,3.22)],seg=40,wave=lambda a,y:1+(.035*sin(a*12) if .8<y<2.65 else 0)); m.add('root',s,DARK,kind='gloss')
-    for y,r in((.33,.72),(.7,.42),(2.74,.44),(3.02,.68)): s=S(); s.torus((0,y,0),r,.045); m.add('root',s,gilt())
-    for i,(a,y,c) in enumerate(((.6,1.3,'e5806a'),(2.5,1.9,'74bfae'),(4.4,1.45,'f0c25e'),(5.5,2.2,'a98be0'))):
-        q=(sin(a)*.4,y,cos(a)*.4); slat(m,q,(.3,.5,.03),c,(0,a,.18*(-1)**i),.012,kind='paper'); s=S(); s.torus((q[0],y+.27,q[2]),.06,.014,(pi/2,a,0),16,6); m.add('root',s,gilt())
-@piece
-def TowerHead(m):
-    s=S(); s.box((0,0,0),(1.42,1.42,1.42)); m.add('root',s,DARK,bevel=.16,kind='gloss')
-    for k in range(4): a=k*pi/2; face(m,(sin(a)*.72,0,cos(a)*.72),.62,(pi/2,0,-a) if False else tuple((Matrix.Rotation(a,3,'Y')@Matrix.Rotation(pi/2,3,'X')).to_euler('YXZ')))
-    s=S(); s.lathe([(0,1.55),(.05,1.5),(.1,1.25),(.42,1.02),(.95,.86),(1.12,.72),(1.02,.68),(0,.7)],seg=4); m.add('root',s,'c2584f',bevel=.03,flat=True)
-    s=S(); s.ball((0,1.62,0),.26); s.torus((0,.72,0),1.02,.05); s.torus((0,-.72,0),.72,.06); m.add('root',s,gilt())
-    for x in(-1,1): 
-        for z in(-1,1): s=S(); s.lathe([(.03,-.9),(.06,-.8),(.05,0),(.09,.7),(0,.78)],(.7*x,0,.7*z),seg=12); m.add('root',s,gilt())
+def stone(m,s,seed=1,k=.02,b=.025): m.add('root',rough(s,seed,k),worn(seed,.55),bevel=b)
+def mark(m,p,r,rot=(pi/2,0,0),kind=0,glow=.75,col=None):
+    """The four signs: what is over, what returns, what is to come, what passes."""
+    q=Matrix.Translation(p)@turn(rot); s=S(); at=lambda x,y: tuple(q@Vector((x*r,.0,y*r)))
+    s.torus(p,r,r*.07,rot,28,5)
+    if kind==0: s.tube([(*at(0,-.62),r*.07),(*at(.30,-.05),r*.07),(*at(0,.55),r*.07),(*at(-.30,-.05),r*.07),(*at(0,-.62),r*.07)],5)
+    elif kind==1: [s.tube([(*at(-.6+1.2*i/8,.22*sin(i/8*tau)+dy),r*.06) for i in range(9)],5) for dy in(-.2,.2)]
+    elif kind==2: s.tube([(*at(0,.6),r*.07),(*at(0,-.6),r*.07)],5); [s.tube([(*at(0,.1),r*.06),(*at(k*.4,-.3),r*.05)],5) for k in(-1,1)]
+    else: s.tube([(*at(-.6+.1*i,.45*cos(i*.62)*(1-i/14)),r*.06) for i in range(12)],5)
+    m.add('root',s,col or L['glow'],glow=glow,ao=0,kind='gloss')
+def dialface(m,p,r,rot=(pi/2,0,0),hands=(),deep=.05,broken=False):
+    s=S(); s.lathe([(0,0),(r*.98,0),(r,deep*.4),(r*.92,deep),(r*.86,deep*.55),(0,deep*.55)],p,rot,40); m.add('root',rough(s,3,.008),worn(4,.2,.3)); q=Matrix.Translation(p)@turn(rot); b=S()
+    for i in range(12): a=tau*i/12; c=q@Vector((sin(a)*r*.74,deep*.62,-cos(a)*r*.74)); b.box(tuple(c),(r*.04,r*.03,r*(.20 if i%3==0 else .10)),(rot[0],rot[1],rot[2])) if False else b.ball(tuple(c),r*(.09 if i%3==0 else .05),seg=6)
+    b.torus(p,r*1.0,r*.045,rot,40,6)
+    for a,l in hands: b.tube([(*tuple(q@Vector((0,deep*.9,0))),r*.05),(*tuple(q@Vector((sin(a)*l*r,deep*.9,-cos(a)*l*r))),r*.02)],5)
+    m.add('root',b,EDGE,kind='metal')
+
+# ---- Doors, gates, lights ----------------------------------------------------
 @piece
 def Door(m):
-    # A frame with somewhere to be.
-    for x in(-1.08,1.08):
-        s=S(); s.lathe([(0,0),(.27,0),(.29,.12),(.2,.24),(.15,.36),(.14,2.1),(.2,2.24),(.25,2.36),(0,2.4)],(x,0,0),seg=20); m.add('root',s,DARK,kind='gloss'); s=S(); s.torus((x,.3,0),.2,.035); s.torus((x,2.2,0),.19,.035); m.add('root',s,gilt())
-    s=S(); n=16
-    for i in range(n+1): a=pi*i/n; s.ball((1.08*cos(a),2.4+.82*sin(a),0),(.34,.34,.42),(0,0,a),12)
-    m.add('root',s,DARK,fuse=.05,smooth=2,tris=1500,kind='gloss'); s=S(); s.tube([(.92*cos(pi*i/n),2.4+.68*sin(pi*i/n),.17,.03) for i in range(n+1)],8); m.add('root',s,gilt())
-    slat(m,(0,.05,.1),(2.5,.12,1.0),WOOD); slat(m,(0,.02,.66),(2.9,.08,.5),WOOD)
-    slat(m,(0,1.5,-.12),(1.95,2.9,.05),INKY)
-    face(m,(0,3.72,.1),.46); s=S(); s.lathe([(0,-.12),(.52,-.1),(.56,0),(.52,.1),(0,.1)],(0,3.72,.02),(pi/2,0,0),40); s.box((0,3.2,0),(.5,.2,.32)); m.add('root',s,DARK,kind='gloss')
+    """One of seven. It has been leaned on a great deal."""
     s=S()
-    for x in(-.34,.34): s.ball((x,4.24,.02),(.34,.28,.28),(0,0,-x))
-    s.tube([(0,4.14,.02,.03),(0,4.46,.02,.03)],8); s.ball((0,4.46,.02),.12); m.add('root',s,gilt())
+    for x in(-1,1):
+        s.box((x*1.16,.16,0),(.62,.34,.74)); [s.box((x*1.16,.33+.62*(i+.5),0),(.46,.60,.52),(0,.03*sin(i*3+x),0)) for i in range(4)]; s.box((x*1.16,2.9,0),(.62,.2,.68))
+    for i in range(7): a=pi*(i+.5)/7; s.box((cos(a)*1.16,3.05+sin(a)*1.0,0),(.44,.56,.54),(0,0,a+ (pi/2 if False else 0)))
+    s.box((0,.05,.3),(2.5,.12,1.2)); stone(m,s,5,.03,.03); q=S(); q.plate([(cos(pi*i/16)*.96,sin(pi*i/16)*.86) for i in range(17)],.16,(0,3.02,0)); stone(m,q,7,.01,.02); dialface(m,(0,3.72,.1),.44,(pi/2,0,0),(),.06)
 @piece
 def DoorDye(m):
-    n=14; pts=[(-.88,.1),(.88,.1),(.88,2.35)]+[(.88*cos(pi*i/n),2.35+.66*sin(pi*i/n)) for i in range(1,n)]+[(-.88,2.35)]
-    s=S(); s.plate(pts,.13,(0,0,0)); m.add('root',s,lambda p,n: mix('b9b0c4','ffffff',max(0,min(1,.55+.45*n.y+.1*sin(p.x*18)))),bevel=.02,kind='gloss')
-    for x in(-.42,.42):
-        for y,h in((.72,.9),(1.85,1.0)): slat(m,(x,y,.08),(.62,h,.07),'efe8f4',b=.03,kind='gloss'); slat(m,(x,y,.12),(.42,h-.22,.04),'d5cbe0',b=.018,kind='gloss')
+    s=S()
+    for i in range(5): s.box((-.70+.35*i,1.54,0),(.335,2.86,.10))
+    m.add('root',s,lambda p,n: mix('6e6878','cfc8d6',clamp(.45+.5*nz((p.x*5,p.y*.4,p.z*5),2.2,3))),bevel=.015,kind='stone'); b=S(); [b.box((0,y,.055),(1.74,.09,.03)) for y in(.42,1.54,2.66)]; m.add('root',b,DARK,kind='metal')
 @piece
 def DoorKnob(m):
-    s=S(); s.ball((.68,1.28,.2),.17); s.lathe([(0,0),(.13,0),(.13,.03),(0,.04)],(.68,1.28,.1),(pi/2,0,0),18)
-    for y in(.5,2.2): s.box((-.74,y,.09),(.36,.1,.05))
-    m.add('root',s,gilt()); s=S(); s.box((0,2.45,.12),(.7,.2,.03)); m.add('root',s,'fff1cf',bevel=.012,kind='paper')
-@piece
-def Counter(m):
-    s=S(); s.box((0,.5,0),(2.5,.94,.92)); m.add('root',s,WOOD,bevel=.05)
-    for z in(-.47,.47):
-        for i in range(4): slat(m,(-.92+.613*i,.5,z),(.5,.62,.05),'8a4a56',b=.03); 
-        s=S(); [s.ball((-.92+.613*i,.5,z*1.07),.09,seg=10) for i in range(4)]; m.add('root',s,gilt())
-    slat(m,(0,1.03,0),(2.86,.13,1.24),lambda p,n: mix('a8623e','e9ab6a',max(0,min(1,.6+.3*n.y+.12*sin(p.z*26+sin(p.x*3)*2)))),b=.04); s=S(); s.box((0,.05,0),(2.66,.12,1.06)); m.add('root',s,gilt(),bevel=.03)
-    # Awning in stripes on turned posts.
-    for x in(-1.28,1.28): s=S(); s.lathe([(.05,1.05),(.075,1.2),(.04,1.4),(.04,2.6),(.07,2.72),(0,2.76)],(x,0,-.38),seg=12); m.add('root',s,gilt())
-    for i in range(9):
-        x=-1.36+.34*i; s=S(); w=.345
-        P=[(-.62,2.92),(-.2,2.98),(.3,2.84),(.72,2.56),(.76,2.34)]
-        for (z0,y0),(z1,y1) in zip(P,P[1:]): a=math.atan2(y1-y0,z1-z0); l=math.hypot(y1-y0,z1-z0); s.box((x,(y0+y1)/2,(z0+z1)/2),(w,.05,l+.03),(-a,0,0))
-        s.lathe([(0,0),(w/2,0),(w/2,.045),(0,.045)],(x,2.34,.74),(pi/2,0,0),16); m.add('root',s,'d9515e' if i%2 else 'fff0dc',kind='cloth')
-    # Scale, jars of saved seconds and a brass register.
-    s=S(); s.box((-.78,1.32,-.05),(.62,.42,.52)); s.box((-.78,1.6,-.16),(.5,.24,.2)); m.add('root',s,gilt(),bevel=.05); s=S(); [s.lathe([(0,0),(.045,0),(.045,.04),(0,.05)],(-.96+.12*(i%4),1.36+.1*(i//4),.22),(pi/2,0,0),12) for i in range(8)]; m.add('root',s,'fff1cf',kind='paper'); slat(m,(-.78,1.62,-.04),(.4,.15,.03),'243a4e',b=.01)
-    for x,c,h in((.06,'78d8ea',.44),(.4,'ffb25e',.34),(.72,'c79af4',.5)):
-        s=S(); s.lathe([(0,0),(.15,0),(.17,.05),(.17,h-.1),(.11,h),(0,h)],(x,1.1,.02),seg=22); m.add('root',s,c,glow=.35,kind='gloss'); s=S(); s.lathe([(0,0),(.12,0),(.12,.06),(0,.09)],(x,1.1+h,.02),seg=18); m.add('root',s,WOOD)
-    s=S(); s.lathe([(0,.16),(.03,.15),(.07,.09),(.15,.02),(.15,0),(0,0)],(1.12,1.1,.12),seg=24); m.add('root',s,gilt())
-@piece
-def Crate(m):
-    s=S(); s.box((0,.52,0),(1.0,.98,1.0)); m.add('root',s,lambda p,n: mix('a4683f','dca468',max(0,min(1,.5+.35*n.y+.14*sin(p.y*22)))),bevel=.03)
-    for y in(.09,.95):
-        for r in(0,pi/2): s=S(); s.box((0,y,0),(1.12,.15,1.12)); 
-        m.add('root',s,WOOD,bevel=.03)
-    s=S()
-    for x in(-.5,.5):
-        for z in(-.5,.5): s.box((x,.52,z),(.14,.98,.14))
-    m.add('root',s,WOOD,bevel=.03)
-    for k in range(4):
-        a=k*pi/2; q=Matrix.Rotation(a,4,'Y'); at=lambda x,y,z: tuple(q@Vector((x,y,z)))
-        s=S(); s.box(at(-.06,.55,.515),(.42,.5,.02),(0,a,.12)); m.add('root',s,'fff2d8',kind='paper'); s=S(); s.box(at(-.05,.58,.53),(.28,.3,.02),(0,a,.12)); m.add('root',s,['e5605a','4f9fc0','e8b040','6cab6a'][k],kind='paper'); s=S(); s.ball(at(-.05,.58,.545),(.13,.17,.03) if k%2==0 else (.03,.17,.13)); m.add('root',s,'fff2d8',kind='paper')
-    s=S(); s.tube([(-.58,1.045,0,.026),(.58,1.045,0,.026)],7); s.tube([(0,1.05,-.58,.026),(0,1.05,.58,.026)],7); s.torus((.1,1.09,0),.1,.024,(.3,0,.4),16,7); s.torus((-.1,1.09,0),.1,.024,(-.3,0,-.4),16,7); m.add('root',s,'d9484f',kind='cloth')
-@piece
-def LampPost(m):
-    s=S(); s.lathe([(0,0),(.5,0),(.52,.08),(.38,.2),(.2,.3),(.13,.45),(.12,.85),(.2,.96),(.3,1.02),(.3,1.1),(0,1.1)],seg=26); m.add('root',s,DARK,kind='gloss'); s=S(); s.torus((0,.22,0),.37,.035); s.torus((0,1.06,0),.3,.04); m.add('root',s,gilt())
-    for k in range(3): a=tau*k/3; s=S(); s.tube([(.3*cos(a),1.08,.3*sin(a),.022),(.4*cos(a),1.5,.4*sin(a),.022),(.24*cos(a),1.94,.24*sin(a),.022),(0,2.06,0,.022)],7); m.add('root',s,gilt())
-    s=S(); s.lathe([(0,2.24),(.05,2.18),(.12,2.08),(.33,1.98),(.34,1.92),(0,1.95)],seg=24); m.add('root',s,'c2584f',kind='gloss'); s=S(); s.torus((0,2.3,0),.08,.02,(pi/2,0,0),18,6); m.add('root',s,gilt())
-@piece
-def Glass(m): s=S(); s.lathe([(0,-.42),(.2,-.4),(.3,-.2),(.33,.05),(.24,.3),(.14,.38),(0,.4)],seg=24); m.add('root',s,'6d779c',kind='gloss')
-@piece
-def GlassLit(m): s=S(); s.lathe([(0,-.42),(.2,-.4),(.3,-.2),(.33,.05),(.24,.3),(.14,.38),(0,.4)],seg=24); m.add('root',s,lambda p,n: mix('ff9a3a','fff0a0',.5+.5*n.y),glow=1,ao=0)
-@piece
-def Pole(m):
-    s=S(); s.lathe([(0,0),(.2,0),(.2,.07),(.07,.16),(.05,.3),(.045,2.45),(.08,2.5),(0,2.52)],seg=12); s.ball((0,2.62,0),.2); s.tube([(-.03,2.36,0,.032),(.98,2.36,0,.032)],8); s.ball((1.0,2.36,0),.1); m.add('root',s,gilt())
-@piece
-def FlagDye(m):
-    # Cloth hanging in folds, cut in two tails.
-    s=S(); nx,ny=9,10; g=[]
-    for j in range(ny+1):
-        r=[]
-        for i in range(nx+1):
-            u,v=i/nx,j/ny; cut=.26*(1-abs(u*2-1)) if v>.99 else 0; x=.07+.84*u; y=2.33-1.35*v*(1-.0*u)+cut; z=.09*sin(u*9+v*1.6)*(.25+v)
-            r.append(s.bm.verts.new(TO@Vector((x,y,z))))
-        g.append(r)
-    for a,b in zip(g,g[1:]):
-        for i in range(nx): s.bm.faces.new((a[i],b[i],b[i+1],a[i+1]))
-    m.add('root',s,lambda p,n: mix('b3a8bc','ffffff',max(0,min(1,.72+.3*sin((p.x-.07)/.84*9+1.2)))),kind='leaf',ao=.25)
-    s=S(); s.lathe([(0,-.02),(.17,-.02),(.17,.02),(0,.02)],(.49,1.72,.05),(pi/2,0,0),20); s.box((.49,1.76,.08),(.03,.17,.02)); s.box((.53,1.7,.08),(.1,.03,.02)); m.add('root',s,'fff3d0',kind='leaf')
-@piece
-def Claw(m):
-    s=S(); s.lathe([(0,-1.2),(.52,-1.2),(.54,-1.1),(.36,-1.0),(.22,-.92),(.2,-.78),(.34,-.68),(0,-.64)],seg=24); m.add('root',s,DARK,kind='gloss')
-    for k in range(4): a=tau*k/4+pi/4; s=S(); s.tube([(.2*cos(a),-.72,.2*sin(a),.05),(.5*cos(a),-.6,.5*sin(a),.045),(.56*cos(a),-.3,.56*sin(a),.035),(.42*cos(a),-.1,.42*sin(a),.015)],8); m.add('root',s,gilt())
-@piece
-def GemDye(m):
-    for i,(x,z,h,r,t) in enumerate(((0,0,1.5,.34,0),(.24,.1,.95,.2,-.32),(-.22,.14,.85,.18,.35),(.02,-.24,.8,.17,.05))):
-        s=S(); s.lathe([(0,-h*.42),(r*.6,-h*.3),(r,.0),(r*.86,h*.32),(0,h*.58)],(x,-.05,z),(.22*(z>0) if i else 0,i,t),6); m.add('root',s,lambda p,n: mix('a8a2c8','ffffff',max(0,min(1,.5+.6*n.y+.3*n.x))),flat=True,kind='gloss',bevel=.012,glow=.18)
-@piece
-def BellPost(m):
-    s=S(); s.lathe([(0,0),(.55,0),(.57,.1),(.4,.2),(.3,.26),(0,.28)],seg=26); m.add('root',s,DARK,kind='gloss')
-    for x in(-.62,.62): s=S(); s.tube([(x*.5,.2,0,.06),(x*1.05,.6,0,.055),(x*1.05,1.35,0,.05),(x*.6,1.78,0,.05),(0,1.92,0,.06)],10); m.add('root',s,WOOD)
-    s=S(); s.ball((0,1.98,0),.2); s.torus((0,.22,0),.4,.035); m.add('root',s,gilt())
-@piece
-def BellDye(m):
-    s=S(); s.lathe([(0,.42),(.12,.4),(.24,.3),(.3,.1),(.34,-.2),(.5,-.42),(.52,-.5),(.46,-.5),(.3,-.24),(.2,.1),(0,.2)],seg=32); m.add('root',s,lambda p,n: mix('b4aac0','ffffff',max(0,min(1,.55+.5*n.x+.2*n.y))),kind='metal'); s=S(); s.torus((0,-.1,0),.33,.025); s.torus((0,.24,0),.27,.02); s.ball((0,-.5,0),.2); s.torus((0,.48,0),.09,.03,(pi/2,0,0),16,8); m.add('root',s,'fff0c0',kind='metal')
-@piece
-def Ringer(m):
-    # The bell off Tock's counter: a wooden handle and a good loud skirt.
-    s=S(); s.lathe([(0,.10),(.05,.095),(.10,.05),(.125,-.03),(.15,-.12),(.19,-.17),(.185,-.19),(.16,-.17),(.12,-.08),(.09,0),(0,.04)],seg=28); m.add('root',s,gilt(),kind='metal')
-    s=S(); s.torus((0,-.155,0),.168,.012); s.torus((0,.04,0),.108,.010); s.ball((0,-.18,0),.05); m.add('root',s,'fff0c0',kind='metal')
-    s=S(); s.lathe([(0,.40),(.045,.39),(.058,.34),(.04,.26),(.032,.18),(.045,.11),(.03,.09),(0,.09)],seg=18); m.add('root',s,'8a4a2c',kind='gloss')
-@piece
-def Trunk(m):
-    # A steamer trunk on casters. Push it and it goes until something says no.
-    s=S(); s.box((0,.62,0),(1.26,1.06,1.26)); m.add('root',s,lambda p,n: mix('2f5f92','6fb0dc',.5+.5*n.y),bevel=.07,kind='cloth')
-    s=S(); [s.box((0,y,0),(1.36,.13,1.36)) for y in(.14,.76,1.13)]; m.add('root',s,gilt(),bevel=.03)
-    s=S(); [s.ball((x,y,z),.2,seg=12) for x in(-.62,.62) for z in(-.62,.62) for y in(.14,1.12)]; m.add('root',s,gilt())
-    for k in range(4):
-        a=k*pi/2; q=Matrix.Rotation(a,4,'Y'); s=S(); s.plate([(0,.2),(.2,-.04),(.07,-.04),(.07,-.2),(-.07,-.2),(-.07,-.04),(-.2,-.04)],.05,tuple(q@Vector((0,.45,.65))),(0,a,0)); m.add('root',s,'b8fbff',glow=.9)
-@piece
-def WallDye(m):
-    s=S(); s.box((0,.39,0),(1.0,.78,1.0)); m.add('root',s,PALE,bevel=.06,kind='stone'); s=S(); s.box((0,.8,0),(1.06,.14,1.06)); m.add('root',s,'fff2da',bevel=.04,kind='stone')
-@piece
-def Tile(m): s=S(); s.box((0,0,0),(1,.08,1)); m.add('root',s,'ffffff',bevel=.022,kind='stone'); s=S(); s.box((0,.035,0),(.8,.02,.8)); m.add('root',s,'d9d0de',bevel=.008,kind='stone')
-@piece
-def Plate(m):
-    s=S(); s.torus((0,.05,0),.62,.07); m.add('root',s,gilt()); s=S(); s.lathe([(0,.0),(.58,0),(.58,.05),(0,.05)],seg=36); m.add('root',s,'1c3557',kind='gloss')
-    s=S(); s.torus((0,.06,0),.44,.03); s.plate([(0,.25),(.25,0),(0,-.25),(-.25,0)],.04,(0,.07,0),(-pi/2,0,0)); m.add('root',s,'6ff5da',glow=1,ao=0)
-@piece
-def Mirror(m):
-    s=S(); s.lathe([(0,-.05),(.7,-.05),(.74,0),(.7,.05),(0,.05)],(0,0,0),(pi/2,0,0),36,.68); m.add('root',s,'d8fbff',kind='metal',glow=.35); s=S(); s.torus((0,0,0),.7,.07,(pi/2,0,0),40,10,(1,1)); 
-    m.add('root',s,gilt()); s=S(); s.ball((0,.76,0),.2); s.tube([(0,-.72,0,.06),(0,-.95,0,.08)],10); m.add('root',s,gilt())
-@piece
-def Stand(m): s=S(); s.lathe([(0,0),(.5,0),(.52,.1),(.36,.2),(.2,.3),(.16,.5),(.26,.66),(.34,.74),(0,.78)],seg=26); m.add('root',s,DARK,kind='gloss'); s=S(); s.torus((0,.2,0),.36,.035); s.torus((0,.7,0),.32,.035); m.add('root',s,gilt())
-@piece
-def Projector(m):
-    s=S(); s.box((-.06,1.2,0),(.72,.56,.56)); m.add('root',s,'a84a55',bevel=.09,kind='gloss'); s=S(); s.lathe([(.12,0),(.16,.1),(.24,.34),(.2,.34),(0,.12)],(.26,1.2,0),(0,0,-pi/2),26); s.torus((-.06,1.52,0),.2,.05,(pi/2,0,0)); s.torus((-.3,1.6,0),.14,.04,(pi/2,0,0)); m.add('root',s,gilt()); s=S(); s.ball((.5,1.2,0),(.16,.34,.34)); m.add('root',s,'fff6b0',glow=1,ao=0)
-@piece
-def Envelope(m):
-    s=S(); s.box((0,0,0),(.96,.62,.06)); m.add('root',s,'fff3da',bevel=.02,kind='paper',glow=.25)
-    for a,b,c in(((-.47,.3),(.47,.3),(0,-.06)),((-.47,-.3),(0,.03),(.47,-.3))):
-        for z in(.036,-.036): s=S(); s.plate([a,c,b] if z>0 else [a,b,c],.012,(0,0,z)); m.add('root',s,'f3d9ad' if a[1]>0 else 'fbe8c6',kind='paper',glow=.2)
-    for z in(.05,-.05): s=S(); s.lathe([(0,-.02),(.12,-.02),(.13,.0),(.1,.02),(.07,.012),(0,.02)],(0,-.05,z),(pi/2,0,0),24,wave=lambda a,y:1+.07*sin(a*5)); m.add('root',s,'ea3f52',kind='gloss',glow=.3)
-    s=S(); [s.box((-.42+.105*i,.29,0),(.055,.05,.07),(0,0,.5)) for i in range(9)]; m.add('root',s,'e5606a',kind='paper')
-@piece
-def Pouffe(m):
-    s=S(); s.lathe([(0,.02),(.62,.02),(.8,.12),(.9,.3),(.78,.5),(.4,.6),(0,.58)],seg=48,wave=lambda a,y:1+.05*abs(sin(a*6))*(.1<y<.55)); m.add('root',s,lambda p,n: mix('c83d72','ff9fc0',.5+.5*n.y),kind='cloth'); s=S(); s.torus((0,.12,0),.8,.05); s.ball((0,.6,0),(.24,.12,.24)); m.add('root',s,gilt())
-    s=S(); s.torus((0,.56,0),.42,.035); m.add('root',s,'fff0b0',glow=.9)
-@piece
-def Gate(m):
-    # A pocket watch big enough to walk through. Centre at the origin.
-    s=S(); s.torus((0,0,0),1.42,.17,(pi/2,0,0),64,16); m.add('root',s,gilt()); s=S(); s.torus((0,0,.04),1.2,.05,(pi/2,0,0),64,10); m.add('root',s,'fff0a8',glow=1,ao=0)
-    for i in range(12): a=tau*i/12; slat(m,(1.42*sin(a),1.42*cos(a),.16),(.09,.28 if i%3==0 else .16,.06),'5a2c44',(0,0,-a),.015,kind='gloss')
-    s=S(); s.lathe([(0,0),(.16,0),(.16,.12),(.24,.16),(.27,.3),(.22,.42),(0,.44)],(0,1.56,0),seg=20,wave=lambda a,y:1+.04*sin(a*10)); s.torus((0,2.22,0),.26,.05,(pi/2,0,0)); m.add('root',s,gilt())
+    s=S(); s.torus((.60,1.45,.12),.13,.024,(pi/2-.2,0,0),20,7); s.ball((.60,1.58,.09),.07,seg=8); m.add('root',s,EDGE,kind='metal')
+    for y in(.55,2.45): c=S(); c.box((-.84,y,.09),(.12,.3,.05)); m.add('root',c,DARK,bevel=.01,kind='metal')
 @piece
 def GateFoot(m):
-    s=S(); s.box((0,.09,0),(3.4,.18,1.7)); s.box((0,.24,0),(2.7,.16,1.3)); m.add('root',s,DARK,bevel=.05,kind='gloss')
-    for x in(-1.28,1.28): s=S(); s.limb([(x*1.2,.3,0,.2),(x*1.08,.8,0,.14),(x*.92,1.15,0,.12)],14); m.add('root',s,gilt())
+    """The way out of an hour: a ring standing in two hands of stone."""
+    s=S(); s.lathe([(1.7,0),(1.72,.1),(1.5,.16),(1.48,.26),(1.2,.30),(0,.30)],seg=36,squash=.5)
+    for x in(-1,1): s.box((x*1.22,.55,0),(.46,.9,.62),(0,0,-x*.16)); s.box((x*1.36,.98,0),(.34,.5,.48),(0,0,-x*.42))
+    stone(m,s,4,.03,.04)
 @piece
-def Hand(m):
-    # One unit of clock hand, stretched along X in the game.
-    s=S(); s.plate([(0,.05),(.34,.05),(.46,.13),(.6,.05),(.86,.12),(1.0,0),(.86,-.12),(.6,-.05),(.46,-.13),(.34,-.05),(0,-.05)],.2,(0,0,0),(-pi/2,0,0)); m.add('root',s,'b02848',bevel=.02,kind='gloss'); s=S(); s.plate([(.36,.03),(.46,.08),(.58,.03),(.84,.07),(.95,0),(.84,-.07),(.58,-.03),(.46,-.08),(.36,-.03)],.24,(0,0,0),(-pi/2,0,0)); m.add('root',s,'ff6a62',glow=.85)
+def Gate(m):
+    s=S(); n=20
+    for i in range(n): a=tau*(i+.5)/n; s.box((sin(a)*1.38,cos(a)*1.38,0),(tau*1.38/n*.96,.34,.32),(0,0,-a))
+    stone(m,s,6,.018,.02); b=S(); b.torus((0,0,0),1.18,.035,(pi/2,0,0),48,7); [b.box((sin(tau*i/12)*1.42,cos(tau*i/12)*1.42,.17),(.05,.26 if i%3==0 else .13,.03),(0,0,-tau*i/12)) for i in range(12)]; m.add('root',b,EDGE,kind='metal')
 @piece
-def Hub(m): s=S(); s.lathe([(0,-.5),(.55,-.5),(.58,-.4),(.36,-.28),(.26,-.1),(.3,.12),(.2,.24),(0,.28)],seg=26); m.add('root',s,gilt())
+def LampPost(m):
+    s=S(); s.lathe([(.5,0),(.5,.1),(.36,.18),(.30,.24),(.16,.42),(.13,.75),(.16,.92),(.34,1.02),(.40,1.08),(.36,1.12),(0,1.12)],seg=8); stone(m,s,3,.012,.012); b=S()
+    for i in range(4): a=tau*i/4+pi/4; b.tube([(cos(a)*.33,1.1,sin(a)*.33,.024),(cos(a)*.36,1.55,sin(a)*.36,.02),(cos(a)*.28,1.96,sin(a)*.28,.022)],6)
+    b.lathe([(.44,1.94),(.40,2.0),(.16,2.2),(.05,2.28),(.07,2.36),(0,2.4)],seg=8); m.add('root',b,brass(),kind='metal')
 @piece
-def Barrel(m):
-    s=S(); s.lathe([(0,-.7),(.45,-.66),(.62,-.4),(.6,.2),(.52,.9),(.55,1.2),(.7,1.3),(.7,1.42),(.5,1.42),(.42,1.1),(.4,0),(0,0)],seg=36); m.add('root',s,lambda p,n: mix('a13a46','f0765e',.5+.5*n.x),kind='gloss'); s=S(); [s.torus((0,y,0),r,.05) for y,r in((-.4,.62),(.3,.6),(.95,.53),(1.36,.7))]; m.add('root',s,gilt()); slat(m,(0,.62,.57),(.5,.3,.05),'fff1cf',(.05,0,0),.015,kind='paper')
+def Glass(m):
+    s=S(); s.lathe([(0,-.38),(.16,-.36),(.2,-.24),(.14,-.12),(.03,-.02),(0,.0)],seg=9); m.add('root',s,'8d8698',kind='skin'); q=S(); q.lathe([(.012,-.02),(.012,.1),(0,.1)],seg=5); m.add('root',q,'1d1824')
 @piece
-def Wheel(m):
-    s=S(); s.torus((0,0,0),.48,.07,(0,0,pi/2),36,10); m.add('root',s,WOOD); s=S(); s.ball((0,0,0),(.24,.24,.24)); s.torus((0,0,0),.42,.025,(0,0,pi/2),36,8); [s.tube([(0,0,0,.035),(0,.45*sin(tau*k/6),.45*cos(tau*k/6),.03)],7) for k in range(6)]; m.add('root',s,gilt())
+def GlassLit(m):
+    s=S(); s.lathe([(0,-.1),(.10,-.04),(.15,.06),(.12,.18),(.05,.30),(0,.40)],seg=10); m.add('root',s,'ffc878',glow=.98,ao=0,kind='gloss')
+# ---- Things that are read ------------------------------------------------------
 @piece
-def Burner(m):
-    s=S(); s.lathe([(0,0),(1.0,0),(1.04,.08),(.9,.16),(.74,.1),(0,.06)],seg=40); m.add('root',s,DARK,kind='metal'); s=S(); s.torus((0,.12,0),.9,.05); [s.ball((.9*cos(tau*k/8),.16,.9*sin(tau*k/8)),.12,seg=10) for k in range(8)]; m.add('root',s,gilt()); s=S(); s.torus((0,.09,0),.5,.05); m.add('root',s,'ff8a3a',glow=1,ao=0)
+def Envelope(m):
+    """Folded once, sealed twice."""
+    s=S(); s.box((0,0,0),(.86,.56,.035)); m.add('root',s,lambda p,n: mix('a8957c','e6d8be',clamp(.55+.5*nz((p.x,p.y,p.z),4,2))),bevel=.012,kind='paper',glow=.10); f=S(); f.plate([(-.425,.27),(.425,.27),(.03,-.04),(-.03,-.04)],.02,(0,.0,.026)); f.tube([(-.42,-.26,.021,.006),(-.08,.02,.021,.006)],4); f.tube([(.42,-.26,.021,.006),(.08,.02,.021,.006)],4); m.add('root',f,'c9b797',kind='paper',glow=.06)
+    w=S(); w.lathe([(.11,0),(.12,.02),(.085,.045),(.075,.03),(0,.03)],(0,-.0,.038),(pi/2,0,0),14,wave=lambda a,y:1+.08*sin(a*5+1)); m.add('root',w,'5a1c26',kind='gloss'); c=S(); c.box((0,.0,.082),(.09,.014,.01)); c.box((0,-.0,.082),(.014,.09,.01),(0,0,.3)); m.add('root',c,'8d3a40')
 @piece
-def Shelf(m):
-    # Faces +X; books lean every which way.
-    random.seed(4); s=S(); s.box((-.28,1.6,0),(.14,3.2,2.4)); s.box((0,1.6,-1.17),(.7,3.2,.12)); s.box((0,1.6,1.17),(.7,3.2,.12)); s.box((0,3.24,0),(.84,.16,2.6)); s.box((0,.08,0),(.84,.16,2.6)); [s.box((0,.16+k*.76,0),(.66,.08,2.3)) for k in range(1,5)]; m.add('root',s,WOOD,bevel=.025)
-    for k in range(4):
-        z=-1.05
-        while z<1.0:
-            w=random.uniform(.09,.2); h=random.uniform(.42,.62); t=random.uniform(-.1,.1); c=random.choice(['c9505c','3f8d9c','dca03f','7a58a0','7f9f56','e8dcc4','46588f']); s=S(); s.box((.04,.2+k*.76+h/2,z+w/2),(.46,h,w*.9),(t,0,0)); m.add('root',s,c,bevel=.012,kind='cloth'); s=S(); s.box((.275,.2+k*.76+h*.72,z+w/2),(.015,.05,w*.86),(t,0,0)); m.add('root',s,gilt()); z+=w+.012
+def Stele(m):
+    """Somebody wrote it down where it could not be lost, and then lost the wall."""
+    s=S(); s.box((0,.12,0),(1.3,.26,.72)); s.box((0,.30,0),(1.1,.14,.56)); out=[(-.46,0),(-.43,1.35),(-.34,1.58),(-.12,1.70),(.10,1.66),(.30,1.50),(.42,1.28),(.46,0)]; s.plate(out,.24,(0,.34,0)); stone(m,s,8,.03,.03); p=S(); p.plate([(-.33,.0),(-.32,.92),(.31,.90),(.33,.0)],.02,(0,.58,.125)); m.add('root',p,lambda q,n: mix('3a3344','5a5266',.5+.5*nz((q.x,q.y,q.z),5)),kind='stone'); g=S(); rr=random.Random(4)
+    for i in range(6):
+        x=-.25
+        while x<.24: w=.03+.09*rr.random(); g.box((x+w/2,1.38-.135*i,.139),(w,.026,.008)); x+=w+.028
+    m.add('root',g,'d8c49a',glow=.38,ao=0); mark(m,(0,1.72,.13),.1,(pi/2,0,0),1,.5,'d8c49a')
 @piece
 def Lectern(m):
-    s=S(); s.lathe([(0,0),(.46,0),(.48,.1),(.3,.2),(.13,.34),(.12,.8),(.26,.98),(0,1.0)],seg=24); m.add('root',s,DARK,kind='gloss'); slat(m,(0,1.1,0),(1.1,.09,.8),WOOD,(.25,0,0))
-    for x in(-1,1): 
-        s=S(); s.ball((.27*x,1.2,0),(.56,.2,.7),(.25,0,.12*x)); m.add('root',s,lambda p,n: mix('dcc698','fffaf0',.5+.5*n.y),kind='paper'); s=S(); [s.box((.27*x,1.305+.055*k,.16-.13*k),(.34,.006,.02),(.25,0,.05*x)) for k in range(4)]; m.add('root',s,'8a7a90',kind='paper')
+    s=S(); s.box((0,.08,0),(1.06,.18,.9)); s.lathe([(.32,.17),(.2,.3),(.16,.85),(.3,1.0)],seg=8); s.box((0,1.12,.02),(1.0,.12,.72),(.42,0,0)); stone(m,s,5,.02,.02); p=S(); [p.box((x*.225,1.225,.03),(.42,.03,.56),(.42,0,-x*.07)) for x in(-1,1)]; m.add('root',p,lambda q,n: mix('a8957c','e6d8be',clamp(.6+.5*nz((q.x,q.y,q.z),4))),kind='paper',bevel=.008)
 @piece
 def Board(m):
-    # Cork, a little roof, and more paper than cork.
-    for x in(-1.62,1.62):
-        s=S(); s.lathe([(0,0),(.3,0),(.32,.12),(.19,.26),(.12,.42),(.11,2.7),(.17,2.84),(.12,2.98),(0,3.0)],(x,0,0),seg=20); m.add('root',s,DARK,kind='gloss'); s=S(); s.torus((x,.34,0),.17,.035); s.torus((x,2.8,0),.16,.035); s.ball((x,3.1,0),.24); m.add('root',s,gilt())
-    slat(m,(0,1.72,-.02),(3.1,1.92,.1),lambda p,n: mix('9a6238','d9a468',max(0,min(1,.55+.25*sin(p.x*31+sin(p.y*17)*2)*sin(p.y*29)))),b=.02,kind='cloth')
-    for y in(.76,2.68): slat(m,(0,y,.02),(3.3,.16,.22),WOOD,b=.04)
-    for x in(-1.52,1.52): slat(m,(x,1.72,.02),(.16,1.9,.22),WOOD,b=.04)
-    for sx in(-1,1): slat(m,(.92*sx,3.06,.1),(2.0,.12,.95),'c2584f',(.18,0,-.2*sx),.04)
-    s=S(); s.lathe([(0,-.1),(.4,-.08),(.43,0),(.4,.08),(0,.08)],(0,3.02,.52),(pi/2,0,0),36); m.add('root',s,DARK,kind='gloss'); face(m,(0,3.02,.6),.35)
-    random.seed(11); C=['fff1d6','ffe2b8','f7e8ff','e2f4ee','ffd9d0','fff6e6']
-    for i in range(15):
-        x=-1.2+.6*(i%5)+random.uniform(-.09,.09); y=2.3-.58*(i//5)+random.uniform(-.06,.06); t=random.uniform(-.16,.16); w=random.uniform(.4,.52); h=random.uniform(.42,.56); z=.055+.012*(i%3)
-        slat(m,(x,y,z),(w,h,.016),C[i%6],(random.uniform(-.09,0),0,t),.005,kind='paper')
-        s=S(); [s.box((x-.02*k,y+.08-.09*k,z+.016),(w*(.66-.12*k),.026,.008),(-.04,0,t)) for k in range(3)]; m.add('root',s,'7d6a88',kind='paper')
-        s=S(); s.ball((x,y+h*.42,z+.035),.075,seg=10); m.add('root',s,['e2566c','55b0bf','f0b048','8a6fd0'][i%4],kind='gloss')
-    s=S(); s.lathe([(0,.0),(.09,0),(.13,.05),(.12,.2),(.05,.32),(0,.33)],(1.95,1.5,.12),seg=16); m.add('root',s,'ffcf66',glow=.8,kind='gloss'); s=S(); s.tube([(1.62,2.1,.02,.03),(1.8,2.16,.06,.028),(1.95,2.05,.12,.025),(1.95,1.84,.12,.022)],8); m.add('root',s,gilt())
-
-# Small things that people hand to each other. Centred on the grip, about as big as a hand.
-def sheet(m,w,h,c,bend=.10,kind='paper',glow=.12):
-    n=12; s=S()
-    for i in range(n): y=-h/2+h*(i+.5)/n; s.box((0,y,bend*(y/h*2)**2),(w,h/n*1.10,.022),(atan(8*bend*y/h/h),0,0))
-    m.add('root',s,c,kind=kind,glow=glow)
-def lines(m,rows,c='6a5a86',z=.022,thick=.022,bend=.10,h=.8):
-    s=S(); [s.box((x,y,z+bend*(y/h*2)**2),(w,thick,.012),(atan(8*bend*y/h/h),0,0)) for x,y,w in rows]; m.add('root',s,c,kind='paper')
+    """A wall of tally marks. Four strokes, and one across. Then again."""
+    s=S(); out=[(-1.8,0),(-1.78,2.1),(-1.45,2.75),(-.7,3.2),(.2,3.32),(1.1,3.0),(1.62,2.45),(1.82,1.7),(1.85,0)]; s.plate(out,.42,(0,.1,0)); s.box((0,.12,0),(4.0,.26,1.0)); stone(m,s,7,.05,.05); g=S(); rr=random.Random(9)
+    for r in range(7):
+        y=2.75-.33*r; w=1.05 if r==0 else (1.45 if r==1 else 1.62); x=-w+.05
+        while x<w-.3:
+            for k in range(5 if rr.random()<.9 else 3):
+                if k<4: g.box((x+k*.06,y,.222),(.016,.2+.03*rr.random(),.012),(0,0,.08*(rr.random()-.5)))
+                else: g.box((x+.09,y,.226),(.30,.016,.012),(0,0,.5))
+            x+=.36
+    m.add('root',g,'e0cba0',glow=.32,ao=0)
 @piece
-def Form(m):
-    # Sixty seconds, payable to the Calendar. Sign here.
-    sheet(m,.62,.84,'fff6e2'); lines(m,[(-.04,.30,.36)],'c33a55',thick=.05); lines(m,[(-.02+.03*(i%2),.19-.075*i,.44-.06*(i%2)) for i in range(5)]); lines(m,[(-.08,-.30,.34)],'2a2344',thick=.014)
-    s=S(); s.lathe([(0,0),(.075,0),(.082,.016),(.06,.03),(0,.024)],(.2,-.28,.045),(pi/2,0,0),20,wave=lambda a,y:1+.09*sin(a*5)); m.add('root',s,'d92f49',kind='gloss',glow=.2)
+def Counter(m):
+    """An offering stone. Nobody attends it. The price is always right."""
+    s=S(); s.box((0,.12,0),(3.0,.26,1.2)); s.box((0,.52,0),(2.5,.58,.86)); s.box((0,.9,0),(2.8,.2,1.06)); stone(m,s,6,.03,.04); veil(m,1.5,31,'kneel'); q=m.parts[-1]['o']; q.data.transform(TO@Matrix.Translation((0,1.0,.12))@turn((0,pi,0))@TO.inverted())
+    wax(m,[(-1.1,1.0,-.2,.3,.07),(-.92,1.0,.1,.18,.05),(1.12,1.0,-.05,.36,.07),(.9,1.0,-.3,.16,.05),(1.0,1.0,.28,.22,.055)],5,.8); b=S(); b.lathe([(.20,0),(.3,.08),(.33,.16),(.28,.13),(.1,.05),(0,.05)],(0,1.0,-.34),seg=20); m.add('root',b,brass(),kind='metal')
+# ---- The hub --------------------------------------------------------------------
 @piece
-def Cloth(m):
-    # A clean strip of linen, folded over once.
-    for i,(x,t) in enumerate(((-.05,.12),(.06,-.10))):
-        s=S(); s.box((x,.10-.20*i,.03*i),(.16,.62-.12*i,.035),(.12-.24*i,0,t)); m.add('root',s,['fffdf6','f1e8f4'][i],bevel=.014,kind='cloth',glow=.15)
-    s=S(); s.torus((0,.36,.01),.10,.035,(0,0,0)); m.add('root',s,'fffaf0',kind='cloth')
+def Tower(m):
+    """What the bell used to hang in."""
+    s=S(); s.lathe([(1.0,0),(1.0,.18),(.86,.24),(.84,.40),(0,.40)],seg=8)
+    for i in range(4): a=tau*i/4+pi/4; [s.box((cos(a)*(.72-.03*k),.4+.42*(k+.5),sin(a)*(.72-.03*k)),(.26,.41,.26),(0,-a+.03*k,0)) for k in range(6)]
+    s.lathe([(.86,2.9),(.92,2.98),(.92,3.14),(.7,3.2),(0,3.2)],seg=8); stone(m,s,4,.025,.03); r=S(); r.tube([(0,2.95,0,.03),(.02,1.6,.02,.028),(-.03,.9,.0,.03),(.03,.62,.03,.034)],6); m.add('root',r,'a8906c',kind='cloth')
 @piece
-def Crayon(m):
-    # Thirty years old, drawn with the tongue out. One square is still white.
-    random.seed(3); sheet(m,.86,.74,'fff3d2',.05); C=['ff8a9a','8fd0ff','ffd36a','a8e08a','d3a8ff','ffb27a']
-    for r in range(4):
-        for c in range(6):
-            s=S(); s.box((-.33+.132*c,.12-.135*r,.024+.05*((.12-.135*r)/.37)**2),(.112,.112,.014),(0,0,random.uniform(-.06,.06))); m.add('root',s,'fffdf8' if (r,c)==(2,2) else C[(r*5+c*2)%6],kind='paper',glow=.1)
-    s=S(); s.torus((-.066,-.15,.045),.088,.014,(pi/2,0,0),26,8); m.add('root',s,'e02f45',glow=.3)
-    lines(m,[(-.05,.27,.5)],'e02f45',thick=.06,bend=.05,h=.74)
+def TowerHead(m):
+    """A bell with nothing in it."""
+    bell(m,(0,-.86,0),1.02); s=S(); s.torus((0,1.12,0),.2,.05,(pi/2,0,0),20,7); m.add('root',s,DARK,kind='metal')
+# ---- Working parts ---------------------------------------------------------------
 @piece
-def Page(m):
-    # Cut out along the dotted line, very neatly.
-    sheet(m,.60,.82,'fff7e4',.14); lines(m,[(-.10,.29,.26)],'c98a2a',thick=.05,bend=.14); lines(m,[(-.17,.14-.16*i,.07) for i in range(3)],'c98a2a',thick=.06,bend=.14); lines(m,[(.05,.14-.16*i,.28-.05*i) for i in range(3)],bend=.14)
-    s=S(); [s.box((.29,-.36+.09*i,.02),(.012,.05,.02)) for i in range(9)]; m.add('root',s,'8a7a9c',kind='paper')
+def Barrel(m):
+    """A bell the wrong way up. Whatever is put in it is somewhere else."""
+    s=S(); s.lathe([(0,-.68),(.16,-.68),(.2,-.6),(.42,-.52),(.56,-.2),(.6,.4),(.66,.9),(.74,1.28),(.75,1.38),(.68,1.4),(.6,1.0),(.5,.2),(.3,-.2),(0,-.24)],seg=36); m.add('root',s,brass(),kind='metal'); b=S(); [b.torus((0,y,0),r,.03,seg=36,sides=6) for y,r in((1.3,.75),(.9,.67),(-.1,.59))]; m.add('root',b,EDGE,kind='metal'); g=S(); g.lathe([(.5,.35),(0,.4)],seg=24); m.add('root',g,'cfe6ff',glow=.7,ao=0)
 @piece
-def Glove(m):
-    s=S(); s.lathe([(0,-.30),(.13,-.30),(.15,-.27),(.12,-.12),(.13,-.02),(0,.0)],seg=22); s.ball((0,.05,0),(.30,.32,.17))
-    for i,(x,h,t) in enumerate(((-.11,.20,.22),(-.035,.26,.06),(.045,.25,-.08),(.115,.19,-.24))): s.tube([(x,.12,0,.05),(x*1.25,.12+h*.6,0,.048),(x*1.4,.12+h,0,.034)],10)
-    s.tube([(.12,-.02,0,.05),(.21,.07,.03,.046),(.24,.16,.05,.034)],10); m.add('root',s,'c9854a',kind='cloth')
-    s=S(); s.torus((0,-.29,0),.145,.028); m.add('root',s,'8a4f2c',kind='cloth'); s=S(); s.box((0,.05,.09),(.022,.20,.012)); s.box((0,.0,.09),(.10,.022,.014)); m.add('root',s,'fff0b8',glow=.4)
+def Wheel(m):
+    s=S(); s.torus((0,0,0),.46,.07,(0,0,pi/2),22,7); [s.tube([(0,0,0,.04),(0,cos(tau*k/6)*.44,sin(tau*k/6)*.44,.032)],5) for k in range(6)]; s.ball((0,0,0),(.24,.22,.22),seg=10); m.add('root',s,brass(),kind='metal')
 @piece
-def Cog(m):
-    s=S(); s.lathe([(.07,-.05),(.24,-.05),(.25,0),(.24,.05),(.07,.05),(.06,0),(.07,-.05)],(0,0,0),(pi/2,0,0),40); [s.box((.28*sin(tau*i/10),.28*cos(tau*i/10),0),(.085,.10,.09),(0,0,-tau*i/10)) for i in range(10)]; m.add('root',s,gilt(),kind='metal')
-    s=S(); s.ball((-.075,.125,.052),.03); s.ball((.075,.125,.052),.03); [s.ball((.15*sin(a),-.0-.15*cos(a),.052),.022) for a in[-.9+.2*i for i in range(10)]]; m.add('root',s,'6a3a1c',kind='gloss')
+def BellPost(m):
+    gallows(m,1.12,1.98,.12,4)
 @piece
-def Marker(m):
-    # A bookmark, by somebody who stopped at page nine.
-    s=S(); s.box((0,.04,0),(.17,.62,.022)); m.add('root',s,'b83a5c',bevel=.008,kind='cloth'); s=S(); s.torus((0,.0,.016),.055,.014,(pi/2,0,0),20,8); s.box((0,.20,.014),(.10,.02,.012)); s.box((0,-.16,.014),(.10,.02,.012)); m.add('root',s,gilt())
-    s=S(); [s.tube([(0,.35,0,.012),(-.03+.02*i,.44,.01*i,.012),(-.06+.04*i,.52,0,.008)],6) for i in range(4)]; m.add('root',s,'ffd98a',kind='cloth')
+def BellDye(m):
+    s=S(); r=.5; s.lathe([(r*.9,-.52),(r*1.0,-.48),(r*.96,-.38),(r*.76,-.12),(r*.62,.18),(r*.52,.36),(r*.3,.46),(0,.48)],seg=30); s.lathe([(r*.9,-.52),(r*.6,-.2),(0,.3)],seg=24); s.torus((0,.54,0),.08,.026,(pi/2,0,0),14,6); [s.torus((0,y,0),k,.018,seg=30,sides=5) for y,k in((-.36,.485),(.14,.325))]; s.ball((0,-.5,0),.16,seg=10); m.add('root',s,PALE,kind='metal')
 @piece
-def Chart(m):
-    # One road, one house.
-    sheet(m,.80,.60,'f3dfb0',.06); s=S(); [s.ball((-.28+.075*i,-.14+.05*i+.05*sin(i*1.4),.035),.026) for i in range(7)]; m.add('root',s,'c4553a',kind='paper'); s=S(); s.box((.26,.13,.04),(.10,.08,.02)); m.add('root',s,'5b88c4',kind='paper'); s=S(); s.box((.26,.19,.04),(.075,.075,.02),(0,0,pi/4)); m.add('root',s,'d9503f',kind='paper')
-    for y in(-.31,.31): s=S(); s.lathe([(0,-.45),(.03,-.45),(.034,0),(.03,.45),(0,.45)],(0,y,.06),(0,0,pi/2),12); m.add('root',s,'dcb877',kind='paper')
+def Claw(m):
+    """A hand held out from underneath, for something that would not stay put."""
+    s=Clay(.05); s.ball((0,-1.0,0),(.34,.3,.34)); s.limb([(0,-1.2,0,.11),(0,-1.02,0,.13)])
+    for i in range(4): a=tau*i/4+pi/4; s.limb([(cos(a)*.10,-.96,sin(a)*.10,.075),(cos(a)*.42,-.78,sin(a)*.42,.065),(cos(a)*.50,-.45,sin(a)*.50,.05),(cos(a)*.40,-.18,sin(a)*.40,.03)])
+    m.form('root',s,None,.018,900,worn(3,.5),0,'stone',1.0,even=2)
 @piece
-def Button(m):
-    s=S(); s.lathe([(0,-.03),(.20,-.03),(.235,.0),(.225,.045),(.18,.03),(0,.02)],(0,0,0),(pi/2,0,0),40); m.add('root',s,lambda p,n: mix('4a2a8c','ff9a5a',.5+p.y*2.2),kind='gloss',glow=.25); s=S(); [s.ball((x,y,.024),.034) for x in(-.05,.05) for y in(-.05,.05)]; m.add('root',s,'2a1748')
+def GemDye(m):
+    s=S(); ringed=[(0,-.66),(.34,-.12),(.38,.1),(.2,.52),(0,.78)]; s.lathe(ringed,seg=6); m.add('root',s,PALE,kind='gloss',flat=True)
+    for x,z,h,t in((.33,.1,.4,-.4),(-.3,.16,.34,.42),(.02,-.3,.3,.1)): q=S(); q.lathe([(0,-.3),(.12,-.05),(.09,h*.5),(0,h)],(x,-.2,z),(0,0,t),5); m.add('root',q,PALE,kind='gloss',flat=True)
 @piece
-def Stub(m):
-    # A red crayon, worn right down and bitten.
-    s=S(); s.lathe([(0,-.20),(.075,-.20),(.08,-.17),(.08,.10),(.055,.13),(.03,.22),(0,.235)],seg=20); m.add('root',s,'e5394c',kind='gloss'); s=S(); s.lathe([(.082,-.12),(.084,-.12),(.084,.05),(.082,.05)],seg=20); m.add('root',s,'fff0d0',kind='paper'); s=S(); s.torus((0,-.08,0),.082,.009); s.torus((0,.02,0),.082,.009); m.add('root',s,'2d2247')
+def Hub(m):
+    s=S(); s.lathe([(.56,-.5),(.58,-.36),(.44,-.28),(.36,.0),(.42,.08),(.36,.16),(0,.2)],seg=16); stone(m,s,5,.012,.012); b=S(); b.lathe([(.26,.16),(.22,.24),(0,.28)],seg=18); m.add('root',b,EDGE,kind='metal')
 @piece
-def Candle(m):
-    s=S(); s.lathe([(0,-.28),(.05,-.28),(.05,.20),(.035,.225),(0,.22)],seg=18); m.add('root',s,'fff6ec',kind='gloss'); s=S(); [s.torus((0,-.22+.095*i,0),.050,.017,(.35,0,0),20,8) for i in range(5)]; m.add('root',s,'ff7fa0',kind='gloss'); s=S(); s.tube([(0,.21,0,.009),(.005,.25,0,.009),(.015,.29,0,.007)],6); m.add('root',s,'4a3040')
+def Hand(m):
+    s=S(); o=[(0,.05),(.42,.038),(.52,.034),(.60,.115),(.68,.05),(.72,.03),(.88,.024),(.93,.06),(1.0,0)]; s.plate(o+[(x,-y) for x,y in o[-2::-1]],.10,(0,0,0),(-pi/2,0,0)); m.add('root',s,brass(),bevel=.012,kind='metal'); r=S(); r.torus((.615,.055,0),.06,.012,(0,0,0),14,5); m.add('root',r,EDGE,kind='metal')
 @piece
-def Cup(m):
-    s=S(); s.lathe([(0,-.10),(.09,-.10),(.10,-.07),(.17,.0),(.20,.12),(.185,.12),(.155,.01),(0,-.05)],seg=30); s.torus((.21,.03,0),.065,.02,(pi/2,0,0),18,8); m.add('root',s,'fff5ea',kind='gloss'); s=S(); s.lathe([(0,.06),(.174,.06),(.174,.075),(0,.078)],seg=24); m.add('root',s,'a8602f',kind='gloss'); s=S(); s.torus((0,.12,0),.193,.011); m.add('root',s,gilt())
+def Burner(m):
+    s=S(); s.lathe([(1.02,0),(1.03,.12),(.92,.2),(.84,.2),(.8,.08),(0,.08)],seg=12); stone(m,s,4,.02,.02); b=S()
+    for i in range(5): z=-.6+.3*i; w=math.sqrt(max(0,.84**2-z*z)); b.box((0,.17,z),(w*2,.05,.07))
+    m.add('root',b,DARK,kind='metal'); g=S(); [g.ball((cos(i*2.4)*.13*(i%6),.1,sin(i*2.4)*.13*(i%6)),(.2,.09,.17),(0,i,0),6) for i in range(16)]; m.add('root',g,lambda p,n: mix('2a1a20','ff7a34',clamp(nz((p.x,p.y,p.z),6)*1.8+.2)),glow=lambda p,n:.8*clamp(nz((p.x,p.y,p.z),6)*1.8+.1),flat=True)
+@piece
+def Stand(m):
+    s=S(); s.box((0,.07,0),(1.0,.14,1.0)); s.lathe([(.42,.14),(.34,.22),(.30,.56),(.42,.68),(.46,.72),(.46,.78),(0,.78)],seg=8,rot=(0,pi/8,0)); stone(m,s,3,.018,.02)
+@piece
+def Mirror(m):
+    s=S(); s.lathe([(0,-.02),(.62,-.02),(.64,0),(.62,.02),(0,.02)],(0,.1,0),(pi/2,0,0),32); m.add('root',s,'cfe0ea',kind='gloss',glow=.18); b=S(); b.torus((0,.1,0),.68,.06,(pi/2,0,0),40,8); b.lathe([(.22,-.95),(.2,-.86),(.07,-.78),(.06,-.58)],seg=10); [b.box((sin(tau*i/12)*.70,.1+cos(tau*i/12)*.70,.05),(.03,.10,.03),(0,0,-tau*i/12)) for i in range(12)]; m.add('root',b,brass(),kind='metal')
+@piece
+def Projector(m):
+    """A lamp that has been told to look in one direction."""
+    s=S(); s.lathe([(.24,.92),(.1,1.0),(.09,1.08)],seg=10); s.ball((-.08,1.32,0),(.56,.56,.5),seg=14); s.lathe([(.12,0),(.17,.1),(.24,.42),(.27,.44),(.2,.36),(0,.2)],(.14,1.32,0),(0,0,-pi/2),16); s.lathe([(.12,1.56),(.09,1.66),(.13,1.72),(0,1.78)],(-.08,0,0),seg=10); m.add('root',s,brass(),kind='metal'); g=S(); g.ball((.42,1.32,0),(.08,.36,.36),seg=12); m.add('root',g,'ffe2a0',glow=.95,ao=0)
+@piece
+def Plate(m):
+    s=S(); s.lathe([(.68,0),(.68,.05),(.6,.08),(0,.08)],seg=28); stone(m,s,3,.008,.008); b=S(); b.torus((0,.085,0),.5,.022,seg=30,sides=5); m.add('root',b,EDGE,kind='metal'); mark(m,(0,.095,0),.24,(0,0,0),1,.6)
+@piece
+def Pole(m):
+    s=S(); s.lathe([(.2,0),(.2,.08),(.12,.16),(.07,.24)],seg=8); stone(m,s,2,.008,.01); b=S(); b.tube([(0,.2,0,.045),(0,2.6,0,.035)],8); b.lathe([(.035,2.5),(.075,2.56),(.03,2.62),(0,2.74)],seg=8); b.tube([(-.05,2.36,0,.028),(1.02,2.36,0,.022)],6); m.add('root',b,brass(),kind='metal')
+@piece
+def FlagDye(m):
+    cloth(m,.1,.92,1.0,2.35,0,5,('77707f','f4eff4'),.38,.10)
+@piece
+def Pouffe(m):
+    """A drum. Something large used to keep time on it."""
+    s=S(); s.lathe([(.86,.02),(.9,.1),(.80,.34),(.84,.48),(.9,.54)],seg=30); m.add('root',s,lambda p,n: mix(L['rock2'],L['trim'],clamp(.5+.6*nz((p.x*3,p.y*.4,p.z*3),2))),kind='stone'); k=S(); k.lathe([(.88,.52),(.86,.6),(.6,.64),(0,.66)],seg=30); m.add('root',k,lambda p,n: mix('8a7c70','d8ccb8',clamp(1.1-math.hypot(p.x,p.z))),kind='skin'); b=S(); b.torus((0,.54,0),.90,.03,seg=36,sides=6); b.torus((0,.1,0),.90,.03,seg=36,sides=6); [b.tube([(cos(tau*i/12)*.9,.1,sin(tau*i/12)*.9,.014),(cos(tau*(i+.5)/12)*.9,.54,sin(tau*(i+.5)/12)*.9,.014),(cos(tau*(i+1)/12)*.9,.1,sin(tau*(i+1)/12)*.9,.014)],4) for i in range(12)]; m.add('root',b,brass(),kind='metal'); mark(m,(0,.655,0),.42,(0,0,0),3,.6)
+@piece
+def Crate(m):
+    s=S(); s.box((0,.59,0),(1.08,1.06,1.08)); stone(m,s,6,.03,.05); b=S(); [b.box((0,y,0),(1.14,.09,1.14)) for y in(.22,.96)]; m.add('root',b,brass(),bevel=.015,kind='metal'); [mark(m,(0,.59,z),.27,(pi/2 if z>0 else -pi/2,0,0),2,.45) for z in(-.555,.555)]
+@piece
+def Trunk(m):
+    s=S(); s.box((0,.62,0),(1.34,1.1,1.34)); s.box((0,.1,0),(1.44,.12,1.44)); s.box((0,1.16,0),(1.42,.1,1.42)); stone(m,s,7,.025,.04); [mark(m,p,.34,r,0,.5) for p,r in(((0,.62,.685),(pi/2,0,0)),((0,.62,-.685),(-pi/2,0,0)),((.685,.62,0),(pi/2,pi/2,0)),((-.685,.62,0),(pi/2,-pi/2,0)))]; b=S(); [b.box((x*.66,.62,z*.66),(.1,1.0,.1)) for x in(-1,1) for z in(-1,1)]; m.add('root',b,brass(),bevel=.015,kind='metal')
+@piece
+def WallDye(m):
+    s=S(); [s.box(((i-.5)*.51,.22+.40*j,(k-.5)*.51),(.5,.39,.5)) for i in range(2) for j in range(2) for k in range(2)]; m.add('root',rough(s,5,.02),lambda p,n: mix('847c8c','d6d0da',clamp(.4+.35*n.y+.4*nz((p.x,p.y,p.z),2.4))),bevel=.03,kind='stone')
+@piece
+def Tile(m):
+    s=S(); s.box((0,0,0),(.98,.07,.98)); m.add('root',s,lambda p,n: mix('a49cac','ffffff',clamp(.55+.5*nz((p.x,p.y,p.z),1.8,3))),bevel=.02,kind='stone')
+@piece
+def Shelf(m):
+    """A standing stone, tired of it."""
+    s=S(); out=[(-1.22,0),(-1.16,2.3),(-.9,2.95),(-.2,3.25),(.6,3.1),(1.08,2.55),(1.2,0)]; s.plate(out,.62,(0,0,0),(0,pi/2,0)); stone(m,s,9,.07,.05); g=S(); rr=random.Random(3)
+    for sx in(-1,1):
+        for i in range(5): [g.box((sx*.335,2.5-.4*i,-.7+.35*j+.1*rr.random()),(.012,.03+.16*(rr.random()<.4),.05+.18*rr.random())) for j in range(5)]
+    m.add('root',g,'d8c49a',glow=.4,ao=0)
+# ---- One thing for each of the four, set down in one hour and found in another ----
+@piece
+def Brazier(m):
+    bowl(m,(0,0,0),.72,1.1,None,3); s=S(); [s.ball((cos(i*2.4)*.13*(i%5),1.02,sin(i*2.4)*.13*(i%5)),(.24,.13,.2),(0,i,0),7) for i in range(12)]; m.add('root',s,'241d28',flat=True); mark(m,(0,.62,.42),.12,(pi/2,0,0),0,.4)
+@piece
+def Basin(m):
+    s=S(); s.lathe([(1.25,0),(1.28,.2),(1.18,.46),(1.02,.46),(.95,.18),(0,.14)],seg=30); stone(m,s,4,.03,.03); [mark(m,(sin(a)*1.22,.27,cos(a)*1.22),.12,(pi/2,a,0),1,.4) for a in(0,tau/3,2*tau/3)]
+@piece
+def Plot(m):
+    s=S(); [s.box((sin(a)*.86,.13,cos(a)*.86),(.44,.3,.24),(0,a,0)) for a in[tau*i/11 for i in range(11)]]; stone(m,s,5,.03,.03); q=S(); q.lathe([(.84,.08),(.5,.2),(0,.24)],seg=24); m.add('root',rough(q,3,.03,5),lambda p,n: mix('2a2024','54423e',clamp(.5+nz((p.x,p.y,p.z),5))),kind='matte')
+@piece
+def Vane(m):
+    s=S(); s.lathe([(.46,0),(.46,.14),(.2,.26),(.1,.34)],seg=8); stone(m,s,3,.014,.015); b=S(); b.tube([(0,.3,0,.05),(0,2.2,0,.035)],7); b.torus((0,1.3,0),.34,.02,(0,0,0),24,5); [b.tube([(0,1.3,0,.018),(cos(tau*i/4)*.42,1.3,sin(tau*i/4)*.42,.012)],5) for i in range(4)]; m.add('root',b,brass(),kind='metal')
+@piece
+def VaneTop(m):
+    s=S(); s.tube([(-.62,0,0,.02),(.62,0,0,.02)],6); s.plate([(.9,0),(.6,.16),(.6,-.16)],.03); s.plate([(-.46,0),(-.88,.3),(-.74,0),(-.88,-.3)],.03); s.ball((0,.1,0),.12,seg=8); m.add('root',s,EDGE,kind='metal')
+@piece
+def Bird(m):
+    """Folded from a page."""
+    s=S(); f=lambda *q: s.sheet([[q[0],q[1]],[q[2],q[2]]])
+    for x in(-1,1): f((0,.02,-.12),(0,.02,.14),(x*.42,.20,.02)); f((0,.02,-.12),(x*.42,.20,.02),(0,-.06,.0))
+    f((0,.02,.14),(0,-.06,.0),(0,.16,.36)); f((0,.02,-.12),(0,-.06,0),(0,.10,-.38)); f((0,.16,.36),(.02,.14,.34),(0,.08,.46)); m.add('root',s,'f2e8d2',glow=.35,ao=0,kind='paper')
+@piece
+def Rope(m):
+    """It goes up. Seven metres of it, and the end worn smooth by hands."""
+    s=S(); s.tube([(0,7.0,0,.045),(0,3.0,0,.045),(.015,1.0,0,.045),(0,.62,0,.05)],7); s.ball((0,.54,0),(.2,.24,.2),seg=10); s.lathe([(.05,.44),(.09,.3),(.06,.1),(.02,.06)],seg=9,wave=lambda a,y:1+.2*sin(a*5)); m.add('root',s,lambda p,n: mix('6a5540','c9b08a',clamp(.5+.5*sin(p.y*34+math.atan2(p.z,p.x)))),kind='cloth')
+@piece
+def Clapper(m):
+    s=S(); s.torus((0,1.9,0),.12,.035,(pi/2,0,0),16,6); s.lathe([(.05,1.8),(.06,1.0),(.11,.6),(.26,.36),(.3,.18),(.22,.04),(.1,-.06),(0,-.08)],seg=18); m.add('root',s,brass(),kind='metal')
 
 if __name__=='__main__':
-    reset(); objs=[]
+    reset(); objs=[]; only=[a for a in sys.argv[1:] if a in[f.__name__ for f in made]]
     for fn in made:
-        m=Model(fn.__name__); fn(m); m.bake(16,.5); m.join(); o=[c for c in bpy.data.objects if c.parent==m.root and c.type=='MESH'][0]
+        if only and fn.__name__ not in only: continue
+        m=Model(fn.__name__); fn(m); m.bake(16,.55); m.join(); o=[c for c in bpy.data.objects if c.parent==m.root and c.type=='MESH'][0]
         o.parent=None; bpy.data.objects.remove(m.root); o.name=fn.__name__; o.data.name='prop_'+o.name; objs.append(o)
     print('props',{o.name:sum(len(p.vertices)-2 for p in o.data.polygons) for o in objs})
-    export(os.path.join(OUT,'props.glb'),objs)
-    if '--shots' in sys.argv:
-        for i,o in enumerate(objs): o.location=V(((i%9-4)*3.4,3.6*(3-i//9)-1.0+(1.5 if o.name in('Gate','GemDye','Claw','TowerHead','Mirror','Hub','Barrel','Wheel','Envelope','BellDye') else 0),0)); o.rotation_euler=(0,0,.35)
-        lamp('SUN',(-6,9,7),3.4,'fff0d8',.12,(0,0,0)); shoot(os.path.join(sys.argv[-1],'props.png'),(0,9,40),(0,5.8,0),42,(1500,760),10)
+    if not only: export(os.path.join(OUT,'props.glb'),objs)

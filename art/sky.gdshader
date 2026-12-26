@@ -21,22 +21,11 @@ float noise(vec2 p){
 	f = f*f*(3.0-2.0*f);
 	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
 }
-// Round heads packed side by side, the way a cauliflower grows.
-float puffs(vec2 p) {
-	// Heads melt into one another; a hard maximum would draw scales.
-	vec2 i = floor(p), f = fract(p); float all = 0.0;
-	for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
-		vec2 c = vec2(float(x),float(y)); float h = hash(i+c);
-		vec2 q = c+vec2(h,fract(h*17.3))-f;
-		all += exp(6.0*max(-.6,1.0-dot(q,q)*(1.15+1.1*fract(h*5.1))));
-	}
-	return clamp(log(all)/6.0,0.0,1.15);
-}
-// Big soft heads first, small ones only along the rim, and nothing smaller.
-float heap(vec2 p) {
-	vec2 bend = vec2(noise(p*.9+7.0),noise(p*.9+19.0))-.5;
-	p += bend*.55;
-	return noise(p*.45)*.34+puffs(p*.95)*.36+puffs(p*2.3+4.0)*.20;
+// Mist lies in long torn layers; nothing in it is round.
+float drift(vec2 p) {
+	vec2 bend = vec2(noise(p*.7+7.0),noise(p*.7+19.0))-.5;
+	p += bend*1.3;
+	return noise(p*.55)*.50+noise(p*1.35+4.0)*.28+noise(p*3.1+9.0)*.14+noise(p*7.0)*.08;
 }
 vec3 weather(vec3 d) {
 	float y = d.y;
@@ -59,31 +48,33 @@ vec3 weather(vec3 d) {
 	vec3 light = min(vec3(1.0),mix(horizon,lamp,.62)*1.06+.07);
 	vec3 shade = mix(horizon,zenith,.50);
 	vec3 deep = mix(horizon,zenith,.86);
-	vec2 to_sun = normalize(sun.xz)*.22;
-	if (y>.015) {
-		vec2 uv = d.xz/(y+.34)*1.9+vec2(.010,.004)*TIME;
-		float n = heap(uv);
-		float edge = 1.0-cover*.60;
-		float body = smoothstep(edge-.27,edge-.20,n);
-		float lit = smoothstep(-.10,.13,n-heap(uv+to_sun*.6));
-		vec3 cloud = mix(shade,light,smoothstep(0.0,1.0,lit*.75+.35*smoothstep(.0,.22,n-edge+.24)));
-		cloud += lamp*pow(near,8.0)*.30;
-		col = mix(col,cloud,body*smoothstep(.015,.16,y)*(1.0-smoothstep(.55,1.0,y)*.6)*.94);
+	vec2 to_sun = normalize(sun.xz)*.30;
+	if (y>.0) {
+		// High veils, drawn out sideways and lit along one edge.
+		vec2 uv = d.xz/(y+.22)*vec2(1.1,2.3)+vec2(.012,.003)*TIME;
+		float n = drift(uv);
+		float body = smoothstep(.62-cover*.30,.86-cover*.22,n);
+		float lit = smoothstep(-.08,.12,n-drift(uv+to_sun));
+		vec3 cloud = mix(shade,light,lit*.62+.10)+lamp*pow(near,10.0)*.34;
+		col = mix(col,cloud,body*smoothstep(.0,.10,y)*(1.0-smoothstep(.42,.95,y))*.80);
+		// Banks of it stand along the edge of the world.
+		float far = atan(d.x,d.z);
+		float bank = noise(vec2(far*3.2+TIME*.004,1.0))*.6+noise(vec2(far*8.0-TIME*.006,5.0))*.3;
+		col = mix(col,mix(horizon,light,.22),(1.0-smoothstep(.0,.05+.13*bank,y))*.86);
 	} else {
-		// A slow sea of them, two layers deep, melting into the haze far away.
-		float down = max(.0,-y);
-		vec2 uv = d.xz/(down+.26)*1.9;
-		float low = heap(uv*.62+vec2(.007,.003)*TIME+31.0);
-		float n = heap(uv+vec2(.016,.006)*TIME);
-		float lit = smoothstep(-.07,.09,n-heap(uv+vec2(.016,.006)*TIME+to_sun*.7));
-		vec3 bed = mix(deep,shade,smoothstep(.25,.62,low));
-		vec3 top = mix(mix(shade,horizon,.15),light,smoothstep(0.0,1.0,lit*.8+.25*smoothstep(.45,.70,n)));
-		vec3 sea = mix(bed,top,smoothstep(.43,.50,n));
-		sea = mix(sea,light,(1.0-smoothstep(.0,.05,abs(n-.50)))*.35);
-		col = mix(col,sea,smoothstep(.0,.20,down));
-		col = mix(col,mix(shade,zenith,.45),smoothstep(.40,1.0,down)*.5);
+		// Below there is no ground, only more of it, going down into the dark.
+		float down = -y;
+		vec2 uv = d.xz/(down+.20)*1.5;
+		float low = drift(uv*.7+vec2(.006,.002)*TIME+31.0);
+		float n = drift(uv*1.4+vec2(.014,.005)*TIME);
+		float lit = smoothstep(-.10,.14,n-drift(uv*1.4+vec2(.014,.005)*TIME+to_sun));
+		vec3 bed = mix(deep,shade,smoothstep(.30,.68,low));
+		vec3 top = mix(mix(shade,horizon,.35),light,lit*.55);
+		vec3 sea = mix(bed,top,smoothstep(.42,.72,n)*.80);
+		col = mix(mix(horizon,light,.22),sea,smoothstep(.0,.30,down));
+		col = mix(col,mix(deep,zenith,.6),smoothstep(.35,1.0,down)*.62);
 	}
-	return mix(horizon*1.02,col,smoothstep(.0,.045,abs(y)));
+	return col;
 }
 void sky() {
 	if (story>.5) { COLOR = weather(EYEDIR); } else {

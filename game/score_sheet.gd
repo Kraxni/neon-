@@ -29,9 +29,9 @@ static func paint(h,boss,y):
 		var known = i==n or actor.knows(boss.phase,i)
 		var r = TILE*.5+(2.5+1.2*sin(Time.get_ticks_msec()*.009) if live else 0.0)
 		if live: h.band(p,r*2+7,r*2+7,h.PAPER,9)
-		h.band(p,r*2,r*2,tone if known else Color("4b5674"),7)
-		h.band(p,r*2-5,r*2-5,h.NIGHT.lerp(tone,.30 if live else .13) if known else Color("222b45"),6)
-		var ink = h.PAPER if live else (tone.lerp(Color.WHITE,.45) if known else Color("8d98b8"))
+		h.band(p,r*2,r*2,tone if known else Color("4b4954"),7)
+		h.band(p,r*2-5,r*2-5,h.NIGHT.lerp(tone,.30 if live else .13) if known else Color("24232d"),6)
+		var ink = h.PAPER if live else (tone.lerp(Color.WHITE,.45) if known else Color("8c8a96"))
 		if past: ink.a = .38
 		if i==n: h.star(p,11,ink)
 		elif known: icon(h,phrase[i],p,ink)

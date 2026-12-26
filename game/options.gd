@@ -3,22 +3,22 @@ extends RefCounted
 ## The first ten numbers are the game's original settings; saves rely on them.
 const Tongue = preload("res://game/tongue.gd")
 const Keys = preload("res://game/keys.gd")
-enum {CAMERA,SPEED,EFFECTS,QUALITY,SOUND,MUSIC,NOISES,INVERT,IMPACT,MOUSE,LANGUAGE,LEVEL,RUMBLE,TEXT,COLOURS,SHADOWS,EDGES,FRAMES,VSYNC,SCREEN,REBIND,VOICES,PANELS}
+enum {CAMERA,SPEED,EFFECTS,QUALITY,SOUND,MUSIC,NOISES,INVERT,IMPACT,MOUSE,LANGUAGE,LEVEL,RUMBLE,TEXT,COLOURS,SHADOWS,EDGES,FRAMES,VSYNC,SCREEN,REBIND,PANELS}
 const SHEETS = [["Game",[LANGUAGE,LEVEL,CAMERA,MOUSE]],["Controls",[REBIND,SPEED,INVERT,RUMBLE]],["Picture",[QUALITY,SHADOWS,EDGES,FRAMES,VSYNC,SCREEN]],
-	["Sound",[SOUND,VOICES,MUSIC,NOISES]],["Comfort",[PANELS,TEXT,COLOURS,EFFECTS,IMPACT]]]
+	["Sound",[SOUND,MUSIC,NOISES]],["Comfort",[PANELS,TEXT,COLOURS,EFFECTS,IMPACT]]]
 const HINTS = ["Choose the height and distance behind the spirit.","Adjust camera speed for mouse and right stick.",
 	"Turn off camera shake and changes in field of view.","Light reduces shadows, surface detail, particles and viewing distance.",
 	"Mute the whole game without losing your mix.","Adjust the score, including its combat rhythm.",
 	"Adjust the world, menus, footsteps and attack cues.","Reverse vertical camera movement on mouse and stick.",
 	"Turn off the brief pause on strong hits and perfect dodges.","Free look: move the mouse to look, left click strikes, right click casts.",
 	"Choose the language of the whole game.","Gentle: more hearts, slower blows, sword hits heal. Balanced: heavy blows cost two hearts. Fierce: faster, and no help.",
-	"Let the gamepad shake on hits, parries and explosions.","Makes conversations and letters easier to read.",
+	"Let the gamepad shake on hits, parries and explosions.","Makes letters and carvings easier to read.",
 	"Adds bright outlines and shapes, so no danger is told by colour alone.","Turn shadows off to gain a lot of speed.",
 	"Softens jagged edges. Costs some speed.","A lower limit keeps the computer cool and quiet.","Stops the picture from tearing.",
-	"Play on the whole screen.","Give every action the key you like.","How loudly people talk. At nought they mumble, and you read.",
+	"Play on the whole screen.","Give every action the key you like.",
 	"When needed: hearts, tools and tasks show up as they change, or when you stand still."]
 # Settings drawn as four small bars.
-const MIXES = [MUSIC,NOISES,VOICES]
+const MIXES = [MUSIC,NOISES]
 const RATES = [0,30,60,120]
 const MODES = ["Gentle","Balanced","Fierce"]
 # How each difficulty bends a fight.
@@ -72,7 +72,6 @@ func restore():
 	game.impact_pause = read("impact_pause",true)
 	game.sound.music_level = clampi(read("music_level",4),0,4)
 	game.sound.effects_level = clampi(read("effects_level",4),0,4)
-	game.sound.speech.level = clampi(read("voice_level",4),0,4)
 	game.low = read("lite",game.low)
 	game.free_look = read("free_look",true)
 	game.camera.still_view = read("still",false)
@@ -83,7 +82,7 @@ func restore():
 func store():
 	for pair in [["language",Tongue.lang],["level",level],["rumble",rumble],["large",large],["colour_aid",aid],["quiet",quiet],["shadows",shadows],["edges",edges],
 		["frames",frames],["vsync",vsync],["keys",Keys.changed()],["mute",game.sound.muted],["sensitivity",game.sensitivity],["invert_y",game.invert_y],
-		["impact_pause",game.impact_pause],["music_level",game.sound.music_level],["effects_level",game.sound.effects_level],["voice_level",game.sound.speech.level],["lite",game.low],
+		["impact_pause",game.impact_pause],["music_level",game.sound.music_level],["effects_level",game.sound.effects_level],["lite",game.low],
 		["free_look",game.free_look],["still",game.camera.still_view],["camera",game.camera.preset],["full_screen",is_full()]]:
 		game.config.set_value("prefs",pair[0],pair[1])
 	game.save_failed = game.config.save(game.save_path)!=OK
@@ -119,9 +118,6 @@ func change(id,step=1):
 		SOUND: game.sound.mute(not game.sound.muted)
 		MUSIC: game.sound.music_level = posmod(game.sound.music_level+step,5)
 		NOISES: game.sound.effects_level = posmod(game.sound.effects_level+step,5)
-		VOICES:
-			game.sound.speech.level = posmod(game.sound.speech.level+step,5)
-			if game.sound.speech.level==0: game.sound.speech.hush()
 		INVERT: game.invert_y = not game.invert_y
 		IMPACT: game.impact_pause = not game.impact_pause
 		MOUSE: game.free_look = not game.free_look
@@ -151,7 +147,7 @@ func turn_page(step):
 	sheet = posmod(sheet+step,SHEETS.size())
 	game.slot = 0
 
-func volume(id): return {MUSIC:game.sound.music_level,NOISES:game.sound.effects_level,VOICES:game.sound.speech.level}[id]
+func volume(id): return {MUSIC:game.sound.music_level,NOISES:game.sound.effects_level}[id]
 
 func label(id):
 	var yes = func(on): return "On" if on else "Off"
@@ -163,7 +159,6 @@ func label(id):
 		SOUND: return "Sound   /   "+yes.call(not game.sound.muted)
 		MUSIC: return "Music   /   %d%%"%(25*game.sound.music_level)
 		NOISES: return "Effects   /   %d%%"%(25*game.sound.effects_level)
-		VOICES: return "Voices   /   %d%%"%(25*game.sound.speech.level)
 		INVERT: return "Invert vertical look   /   "+yes.call(game.invert_y)
 		IMPACT: return "Impact pause   /   "+yes.call(game.impact_pause)
 		MOUSE: return "Story mouse   /   "+("Free look" if game.free_look else "Hold to turn")

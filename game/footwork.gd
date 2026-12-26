@@ -1,10 +1,13 @@
 extends RefCounted
-## Analytic legs for the short bell coat. The ground phase subtracts the
+## Analytic legs under a long coat. The ground phase subtracts the
 ## distance travelled while the sole is planted. The return arc tucks the
 ## heel early, sweeps the toe through, then extends for the next contact.
-const THIGH = .135
-const SHIN = .116
-const ANKLE = .115
+const THIGH = .277
+const SHIN = .255
+const ANKLE = .100
+# Where a leg hangs from, and how far apart they stand.
+const HIP = .632
+const APART = .094
 const LONGEST = THIGH+SHIN-.0001
 const DOWN = Vector3.DOWN
 const UP = Vector3.UP
@@ -35,12 +38,12 @@ func step(s,dt,move,airborne,sprint,tuck,impact):
 	var old = s.gait
 	speed = lerpf(speed,gait_velocity,1-exp(-dt*18))
 	var walk = smoothstep(.0,2.7,gait_velocity)
-	var omega = lerpf(8.2,16.5,smoothstep(1.6,6.15,gait_velocity))+sprint*2.97
+	var omega = lerpf(6.6,12.2,smoothstep(1.6,6.15,gait_velocity))+sprint*2.2
 	if pace>.11 and s.dodge_weight<.29:
 		s.gait += dt*omega*lerpf(.54,1.0,walk)*(1.0-.72*airborne)
 	s.footfall = int(s.gait/PI)!=int(old/PI) and airborne<.08 and pace>1.02 and tuck<.08
 	var weight = smoothstep(.0,2.48,speed)*(1.0-airborne)*(1.0-tuck)
-	var stride = .108+.034*walk+.042*sprint
+	var stride = .170+.080*walk+.085*sprint
 	var stance = clampf(2.0*stride*omega/(TAU*maxf(.42,gait_velocity)),.091,.43)
 	contact = 0.0
 	for j in 2:
@@ -49,17 +52,17 @@ func step(s,dt,move,airborne,sprint,tuck,impact):
 		var swing = clampf((ph-stance)/(1.-stance),0,1)
 		var position = 1.-2.*minf(1,ph/stance)+2.*smoothstep(.09,.94,swing)
 		if ph<=stance: contact = maxf(contact,sin(PI*ph/stance)*weight)
-		var foot = Vector3(side*.155,ANKLE,0)+course*weight*position*stride
+		var foot = Vector3(side*APART,ANKLE,0)+course*weight*position*stride
 		foot.x += side*(.014*weight+.079*tuck+.05*airborne)
 		var flex = sin(PI*swing)
 		var heel = sin(PI*pow(swing,.72))
 		var pitch = weight*(.55*heel-.23*flex+.36*sprint*heel-.22*sin(PI*clampf((swing-.64)/.36,0,1)))
 		pitch += airborne*(.33+.21*s.float_pose+.21*side)+tuck*.32
-		foot.y += weight*(heel*(.072+.037*sprint)+.061*absf(pitch))
-		foot.y += airborne*(.054+.055*(side+1.)+.034*s.float_pose)+tuck*.099+airborne*(1.0-absf(s.float_pose))*.085
-		foot.z += airborne*side*(.133+.09*maxf(0,s.float_pose))+airborne*(1.0-absf(s.float_pose))*.07-tuck*(.113+.041*side)
-		var hip = Vector3(side*.155,.357,0)
-		hip.y += (.015*flex-.029*weight-.01*weight*absf(position))-.085*impact-.032*tuck
+		foot.y += weight*(heel*(.150+.085*sprint)+.070*absf(pitch))
+		foot.y += airborne*(.090+.090*(side+1.)+.050*s.float_pose)+tuck*.170+airborne*(1.0-absf(s.float_pose))*.130
+		foot.z += airborne*side*(.170+.12*maxf(0,s.float_pose))+airborne*(1.0-absf(s.float_pose))*.07-tuck*(.113+.041*side)
+		var hip = Vector3(side*APART,HIP-.016,0)
+		hip.y += (.015*flex-.045*weight-.02*weight*absf(position))-.150*impact-.060*tuck
 		hip.z -= .039*impact
 		# Root motion belongs to the controller. Let the hip follow a few
 		# centimetres to preserve ground contact instead of stretching the shin.
@@ -90,9 +93,9 @@ func brace(s,crouch,lead,amount):
 	for j in 2:
 		var side = j*2-1
 		var front = side*lead
-		var goal = Vector3(side*(.17+.03*absf(lead)),ANKLE+(.03*maxf(0,-front)),.13*front)
+		var goal = Vector3(side*(.135+.03*absf(lead)),ANKLE+(.05*maxf(0,-front)),.21*front)
 		var foot = targets[j].lerp(goal,amount*.9)
-		var hip = hips[j].lerp(Vector3(side*.15,.357-.07*maxf(0,crouch)+.03*maxf(0,-crouch),.07*lead),amount)
+		var hip = hips[j].lerp(Vector3(side*APART,HIP-.016-.12*maxf(0,crouch)+.02*maxf(0,-crouch),.07*lead),amount)
 		plant(s,j,hip,foot,Basis.from_euler(Vector3(.45*maxf(0,-front)*amount,.18*side,0)))
 
 func plant(s,j,hip,foot,sole):

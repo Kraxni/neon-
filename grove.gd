@@ -744,8 +744,8 @@ func _physics_process(dt):
 		island.tick(dt,opened)
 		battle.animate(dt)
 		return
-	if mode=="talk":
-		saga.talk_tick(dt)
+	if mode=="read":
+		saga.read_tick(dt)
 		return
 	if mode!="play": return
 	if not impact_pause: hit_pause = 0
@@ -793,9 +793,10 @@ func menu_items():
 			if saga.active:
 				if saga.outing: return ["Resume","The album","Take a picture","Controls","Settings","Start again","Back to the board","Save and return to title","Quit game"]
 				var list = ["Resume","The album","Take a picture","Controls","Settings","Return to lantern"]
-				if saga.level>=0: list.append("Leave for the Waiting Room")
-				if not saga.company.friends().is_empty(): list.insert(1,saga.company.card())
-				list.insert(5,"Player two leaves" if saga.duo.joined else "Play with a friend")
+				if saga.level>=0: list.append("Back to the landing")
+				list.insert(1,"What you have found")
+				if not saga.company.friends().is_empty(): list.insert(2,saga.company.card())
+				list.insert(6,"Player two leaves" if saga.duo.joined else "Play with a friend")
 				return list+["Save and return to title","Quit game"]
 			return ["Resume","Controls","Field notes","Settings","Return to checkpoint","New journey","Quit game"]
 		"confirm": return ["Keep my journey","Start over"]
@@ -946,18 +947,9 @@ func _unhandled_input(e):
 	var escape = key==KEY_ESCAPE or button==JOY_BUTTON_START
 	var map_key = act==KEY_V or button==JOY_BUTTON_BACK
 	var skills = act==KEY_P or button==JOY_BUTTON_DPAD_RIGHT
-	if mode=="talk":
-		if saga.asking():
-			var count = saga.options().size()
-			if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot = (slot+1)%count
-			if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot = posmod(slot-1,count)
-			if mouse==MOUSE_BUTTON_LEFT:
-				var index = hud.button_at(e.position)
-				if index>=0 and index<count: saga.choose(index)
-			elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or act==KEY_F or button==JOY_BUTTON_A: saga.advance()
-			return
-		if escape or button==JOY_BUTTON_B: saga.skip_scene()
-		elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or act in [KEY_F,KEY_J,KEY_H] or button in [JOY_BUTTON_A,JOY_BUTTON_Y,JOY_BUTTON_X] or mouse==MOUSE_BUTTON_LEFT: saga.advance()
+	if mode=="read":
+		if escape or button==JOY_BUTTON_B: saga.shut_page()
+		elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or act in [KEY_F,KEY_J,KEY_H] or button in [JOY_BUTTON_A,JOY_BUTTON_Y,JOY_BUTTON_X] or mouse==MOUSE_BUTTON_LEFT: saga.turn_page()
 		return
 	if mode=="mastery":
 		if escape or skills or button==JOY_BUTTON_B:
@@ -1017,11 +1009,11 @@ func _unhandled_input(e):
 		if mode=="keys":
 			var side = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
 			if side: slot = clampi(slot+13*side,0,choices.size()-1)
-		if mode in ["board","album"]:
+		if mode in ["board","album","letters"]:
 			var across = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
 			var down = int(key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN)-int(key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP)
 			if across or down:
-				slot = saga.board.steer(slot,across,down)
+				slot = saga.page.steer(slot,across,down) if mode=="letters" else saga.board.steer(slot,across,down)
 				return
 		if mode=="favour":
 			var side = int(key in [KEY_D,KEY_RIGHT] or button==JOY_BUTTON_DPAD_RIGHT)-int(key in [KEY_A,KEY_LEFT] or button==JOY_BUTTON_DPAD_LEFT)
@@ -1046,12 +1038,13 @@ func _unhandled_input(e):
 			elif mode=="confirm": activate("Keep my journey")
 			elif mode in ["story","bonus"]: activate("Back to title")
 			elif mode=="story_confirm": activate("Keep my story")
-			elif mode=="shop": activate("Leave the counter")
-			elif mode=="smith": activate("Back to the counter")
+			elif mode=="shop": activate("Step away")
+			elif mode=="smith": activate("Back to the slab")
 			elif mode=="board": activate("Leave the board")
 			elif mode=="coats": activate("Back to the board")
 			elif mode=="result": activate("Back to the board")
 			elif mode=="album": activate("Close the album")
+			elif mode=="letters": activate("Put them away")
 			return
 		if key in [KEY_DOWN,KEY_S] or button==JOY_BUTTON_DPAD_DOWN: slot = (slot+1)%choices.size()
 		if key in [KEY_UP,KEY_W] or button==JOY_BUTTON_DPAD_UP: slot = posmod(slot-1,choices.size())

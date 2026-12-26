@@ -1,4 +1,4 @@
-"""Sculpting helpers for The Missing Tuesday.
+"""Sculpting helpers for the story.
 
 Everything is described in game space: X right, Y up, Z towards the viewer.
 Soft forms are ellipsoids and tapered limbs fused by a voxel remesh, so a
@@ -254,7 +254,7 @@ class Model:
                         if h[0]: hit+=1-h[3]/reach
                     a=1-min(1,hit/rays*1.35)*q['ao']
                     # Shadowed paint leans violet rather than grey.
-                    c=(c[0]*(.42+.58*a),c[1]*(.36+.64*a),c[2]*(.5+.5*a))
+                    c=(c[0]*(.38+.62*a),c[1]*(.36+.64*a),c[2]*(.44+.56*a))
                 gl=q['glow'](g,gn) if callable(q['glow']) else q['glow']
                 data[i*4:i*4+4]=(*c,1-gl)
             attr.data.foreach_set('color',data)

@@ -99,7 +99,12 @@ static func direction(p,side=1.0):
 	var pitch = deg_to_rad(p[PITCH])
 	return Vector3(sin(yaw)*cos(pitch)*side,sin(pitch),cos(yaw)*cos(pitch))
 
-static func grip(p,side=1.0): return Vector3(p[0]*side,p[1]-.05*maxf(0,p[CROUCH]),p[2])
+# The keys were posed round a shoulder at .71; this is where it is now, and how
+# far the longer arms carry.
+const SHOULDER = 1.112
+static func grip(p,side=1.0):
+	var up = p[1]-.712
+	return Vector3(p[0]*side*.90,SHOULDER+up*(.80 if up>0 else 1.45)-.09*maxf(0,p[CROUCH]),p[2]*.86)
 
 # The blade in the hero's own space, turned by the spin of the stroke.
 static func edge(p,kind,side=1.0):
@@ -171,7 +176,7 @@ func apply(s,p,amount,tool,side=1.0,other=null):
 	s.body.rotation.y += chest
 	s.body.rotation.x += lean
 	s.body.rotation.z += deg_to_rad(p[ROLL])*amount*side
-	s.body.position += Vector3(.03*sin(chest),-.075*p[CROUCH],.10*p[LEAD])*amount
+	s.body.position += Vector3(.03*sin(chest),-.105*p[CROUCH],.08*p[LEAD])*amount
 	# The mask keeps looking at the work.
 	s.head.rotation.y -= chest*.78
 	s.head.rotation.x -= lean*.62

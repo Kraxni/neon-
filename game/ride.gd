@@ -31,7 +31,6 @@ var length = 0.0
 var item = null
 var things = []
 var chunks = []
-var says = []
 # The safe line: Vector2(metres, sideways) on a track, or a wave in the air.
 var way = []
 var turns = []
@@ -57,7 +56,6 @@ var age = 0.0
 var lean = 0.0
 var falling = 0.0
 var next_thing = 0
-var next_say = 0
 var got = 0
 var total = 0
 var combo = 0
@@ -88,7 +86,6 @@ func setup(world,style_name,tag,points,chart,opts={}):
 		var arm = (after-before)/6.0
 		line.add_point(O+points[i],-arm,arm)
 	length = line.get_baked_length()
-	says = opts.get("says",[])
 	for i in ceili(length/CHUNK):
 		var n = Node3D.new()
 		add_child(n)
@@ -492,7 +489,6 @@ func board():
 	game.sound.cue("open",1.3,-6)
 	game.camera.shake = maxf(game.camera.shake,.1)
 	game.shout(name_,2.6)
-	next_say = 0
 	age = 0.0
 	begin(0.0)
 	player = AudioStreamPlayer.new()
@@ -604,10 +600,6 @@ func tick(dt):
 		vb -= dt*23.5
 		b += vb*dt
 		if falling>.62: return tumble()
-	while next_say<says.size() and s>length*says[next_say][0]:
-		saga.bark_rest = 0
-		saga.bark(says[next_say][1],says[next_say][2],3.6)
-		next_say += 1
 	for q in posts:
 		if q<=s and q>post and falling==0: post = q
 	touch(dt)

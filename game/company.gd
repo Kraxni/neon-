@@ -1,22 +1,26 @@
 extends RefCounted
-## One bell, and one friend at a time to answer it. A good fight fills it. Ring,
-## and a door out of the Waiting Room opens in the middle of the floor: somebody
-## steps out of it, does the one thing nobody else can do, and goes home.
+## One small bell, and one of yourself at a time to answer it. In every corner
+## that has been passed, somebody stayed behind who is still the way you were
+## there. A good fight warms the bell. Ring, and that one steps out of the hour
+## it is standing in, does the one thing its element knows, and is gone again.
 const Map = preload("res://game/chart.gd")
-const Script_ = preload("res://game/saga_script.gd")
-const ORDER = ["nettle","tock","bombazine","vesper","almanac"]
+const Likeness = preload("res://game/likeness.gd")
+const Figure = preload("res://game/figure.gd")
+const ORDER = ["ember","tide","root","gale","fifth"]
 # The hour after which each of them will come, and what the bell is good for.
-const SINCE = {"nettle":1,"tock":2,"bombazine":4,"vesper":5,"almanac":7}
-const ACTS = {"nettle":"Second","tock":"Minus four minutes","bombazine":"Special delivery","vesper":"Lights out","almanac":"Snip"}
+const SINCE = {"ember":1,"tide":2,"root":3,"gale":4,"fifth":7}
+const NAMES = {"ember":"Ember","tide":"Tide","root":"Root","gale":"Gale","fifth":"The Fifth"}
+const ACTS = {"ember":"It has already burnt","tide":"It comes round again","root":"Not yet","gale":"Only passing","fifth":"All at once"}
 const DOES = {
-	"nettle":"She will stand in front, take two blows for you, and answer for them.",
-	"tock":"He can hold the minute back by the sleeve. Everything slows down but you.",
-	"bombazine":"He goes straight through everybody, twice, and leaves you a parcel.",
-	"vesper":"He puts the light out. For a while nobody can find you.",
-	"almanac":"She cuts out whatever they were about to do."}
-const STAY = {"nettle":8.0,"tock":5.2,"bombazine":3.4,"vesper":6.0,"almanac":1.9}
-const TINT = {"nettle":"a8ed80","tock":"ffa766","bombazine":"7fd4ff","vesper":"cf9dff","almanac":"ff7f94"}
-const TALL = {"nettle":1.0,"tock":1.0,"bombazine":1.06,"vesper":1.08,"almanac":1.12}
+	"ember":"What is over cannot be hurt. Stands in front, takes two blows, and answers for them.",
+	"tide":"What returns is in no hurry. Everything slows down but you.",
+	"root":"What has not come yet cannot be seen. For a while nobody can find you.",
+	"gale":"What passes, passes through. Twice, through everybody.",
+	"fifth":"Stands in every hour together, and cuts out whatever they were about to do."}
+const STAY = {"ember":8.0,"tide":5.2,"gale":3.4,"root":6.0,"fifth":1.9}
+const TINT = {"ember":"ff8a4a","tide":"62c0dc","root":"9ccf6a","gale":"b8a4f0","fifth":"f4e8cc"}
+# What each of them carries. The last has nothing in its hands.
+const ARMS = {"ember":0,"tide":1,"root":2,"gale":3,"fifth":-1}
 # What fills the bell: a blow, a parry, a dodge at the last moment, a foe sent home.
 const BLOW = .016
 const PARRY = .20
@@ -26,7 +30,7 @@ const OPEN = .38
 const SLOW = .34
 const BLOWS = 2
 # Who comes without being asked, at each verse of the last fight.
-const LAST_CALL = ["","tock","bombazine","nettle"]
+const LAST_CALL = ["","tide","gale","ember"]
 var saga
 var game
 var chosen = ""
@@ -42,7 +46,6 @@ var part = ""
 var age = 0.0
 var since = 0.0
 var node = null
-var door = null
 var blows = 0
 var aim = Vector3.FORWARD
 var goal = Vector3.ZERO
@@ -50,10 +53,8 @@ var touched = {}
 var legs = 0
 var flank = 1.0
 var beat = 0.0
-var hidden = null
-var faint = 0.0
+var pace = Vector3.ZERO
 var waiting = []
-var said = {}
 var dusked = false
 
 func setup(owner):
@@ -62,20 +63,14 @@ func setup(owner):
 
 # --- Who will come --------------------------------------------------------
 
-func knows(name):
-	if saga.done<SINCE[name]: return false
-	# While the others are lost in the thirteenth hour, a bell will not fetch them.
-	if saga.done==5 and name!="vesper": return saga.level==5 and saga.has("seen:%s6"%{"bombazine":"bomb"}.get(name,name))
-	return true
-
-func can(name): return knows(name) and not (saga.arena and saga.arena.actor==name)
+func knows(name): return saga.done>=SINCE[name]
 
 func friends(): return ORDER.filter(func(q): return knows(q))
 
 func now():
 	if saga.outing: return ""
-	if chosen!="" and can(chosen): return chosen
-	for i in range(ORDER.size()-1,-1,-1): if can(ORDER[i]): return ORDER[i]
+	if chosen!="" and knows(chosen): return chosen
+	for i in range(ORDER.size()-1,-1,-1): if knows(ORDER[i]): return ORDER[i]
 	return ""
 
 func choose(name):
@@ -89,7 +84,7 @@ func next():
 	saga.save()
 
 # What the pause menu says, and what pressing it does.
-func card(): return "With you: "+(saga.cast.NAMES[now()] if now()!="" else "nobody")
+func card(): return "The bell calls: "+(NAMES[now()] if now()!="" else "nobody")
 
 func ready(): return charge>=1 and part=="" and saga.arena!=null and game.mode=="play" and not game.battle.enemies.is_empty() and now()!=""
 
@@ -123,25 +118,27 @@ func come(name,last=false):
 	beat = 0
 	aim = heading()
 	flank = -signf(aim.dot(across())+.01)
-	goal = floored(beside({"nettle":2.3,"bombazine":3.2,"tock":2.7,"vesper":2.4,"almanac":2.7}[who],1.1))
+	goal = floored(beside({"ember":2.3,"gale":3.2,"tide":2.7,"root":2.4,"fifth":2.7}[who],1.1))
 	step("arrive")
-	hang(goal,lens())
-	node = saga.cast.make(who,saga.world)
-	node.turn = false
-	node.scale = Vector3.ONE*.01
+	node = Likeness.new()
+	saga.world.add_child(node)
+	node.setup(game,TINT[who],ARMS[who])
+	node.pace = 3.4
 	node.position = goal
 	node.rotation.y = atan2(aim.x,aim.z)
-	node.pose = "still"
 	node.reset_physics_interpolation()
-	faint = 0.0
-	hidden = saga.figure(who)
-	if hidden==node or not is_instance_valid(hidden): hidden = null
-	if hidden: hidden.hide()
+	tear_open(goal)
 	game.sound.cue("tinkle",.62,-3)
 	game.sound.cue("open",1.25,-6)
 	game.camera.punch(-aim,.12)
-	talk(3 if last else 0)
 	return true
+
+# A thin upright line of light, where one hour has been let into another.
+func tear_open(p):
+	game.flair.slit(p+Vector3.UP*1.3,Vector3.UP,"fffdf4",3.4,.34)
+	game.flair.slit(p+Vector3.UP*1.3,Vector3.UP,TINT[who],4.2,.5)
+	game.flair.wave(p,TINT[who],3.0,.4)
+	game.burst(p+Vector3.UP,TINT[who],16,2.4)
 
 # What they are aimed at: the foe in hand, the nearest one, or straight ahead.
 func mark():
@@ -173,90 +170,40 @@ func step(name):
 	part = name
 	since = 0.0
 
-# Lines are spent in order, so that nobody says the same thing twice running.
-func talk(kind):
-	var list = Script_.CALLS[who][kind]
-	var key = who+str(kind)
-	var i = said.get(key,-1)+1
-	said[key] = i
-	saga.bark_rest = 0
-	saga.bark(who,list[i%list.size()],2.8)
-	if is_instance_valid(node): node.talking = 1.6
-
-# --- The door -------------------------------------------------------------
-
-func hang(p,facing):
-	if is_instance_valid(door): door.queue_free()
-	door = Node3D.new()
-	saga.world.add_child(door)
-	door.position = p-facing*.35
-	door.rotation.y = atan2(facing.x,facing.z)
-	saga.world.fix(door,"Door",Vector3.ZERO,1.0)
-	var hinge = Node3D.new()
-	hinge.name = "Hinge"
-	hinge.position = Vector3(-.88,0,.02)
-	door.add_child(hinge)
-	saga.world.fix(hinge,"DoorDye",Vector3(.88,0,0),1.0,TINT[who])
-	saga.world.fix(hinge,"DoorKnob",Vector3(.88,0,0))
-	var light = saga.kit.part(door,"box",Vector3(0,1.5,-.07),Vector3(1.74,2.8,.03),Color(TINT[who]).lightened(.35).to_html(false),1)
-	light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	door.scale = Vector3(.8,.01,.8)
-	door.reset_physics_interpolation()
-	game.flair.puff(p,8,3.2)
-	game.flair.wave(p,TINT[who],3.0,.4)
-
-# Up out of the floor, open, shut, gone. `t` runs from nought to one.
-func swing(t):
-	if not is_instance_valid(door): return
-	var up = clampf(t/.22,0,1)
-	var tall = 1.0+.16*sin(up*PI) if up<1 else 1.0
-	var gone = smoothstep(.82,1.0,t)
-	door.scale = Vector3(.8,maxf(.01,.8*tall*smoothstep(0,1,up)*(1-gone)),.8)
-	door.get_node("Hinge").rotation.y = -1.9*smoothstep(.16,.34,t)*(1-smoothstep(.62,.80,t))
-	if t>=1:
-		door.queue_free()
-		door = null
-
 # --- While they are here --------------------------------------------------
 
 func here(name): return who==name and part=="act"
-func dark(): return here("vesper")
-func slowing(): return here("tock")
+func dark(): return here("root")
+func slowing(): return here("tide")
 
 func reset():
 	dismiss()
 	waiting = []
 	dusked = false
 
-# A scene is starting, or they have gone home.
+# They have gone back.
 func dismiss():
 	if is_instance_valid(node): node.queue_free()
-	if is_instance_valid(door): door.queue_free()
-	if is_instance_valid(hidden): hidden.show()
 	node = null
-	door = null
-	hidden = null
-	if who=="vesper" and part!="": saga.direction.wanted = 1.0
+	if who=="root" and part!="": saga.lamp_goal = 1.0
 	who = ""
 	part = ""
 
 func away():
 	step("leave")
-	if who=="vesper": saga.direction.wanted = 1.0
-	node.pose = {"nettle":"salute","bombazine":"cheer","tock":"bow","vesper":"bow","almanac":"clasp"}[who]
-	node.mood = {"nettle":"proud","bombazine":"happy","tock":"soft","vesper":"soft","almanac":"happy"}[who]
-	var cam = lens()
-	aim = cam
-	hang(node.position-cam*1.0,cam)
+	if who=="root": saga.lamp_goal = 1.0
+	node.want = 1.0
+	node.pace = 1.5
+	node.bowing = 1.0
+	node.hold("rest")
+	aim = lens()
 	game.sound.cue("open",1.05,-12)
 
 func tick(dt):
 	glow = maxf(0,glow-dt*1.4)
 	if dark() or slowing(): amber = slowing()
 	gloom = move_toward(gloom,float(dark() or slowing()),dt*2.2)
-	if game.mode!="play":
-		if is_instance_valid(node): node.tick(dt)
-		return
+	if game.mode!="play": return
 	greet()
 	if part=="":
 		if not waiting.is_empty() and saga.arena and not game.battle.enemies.is_empty():
@@ -266,51 +213,33 @@ func tick(dt):
 	if not is_instance_valid(node) or saga.arena==null and part!="leave":
 		# The last foe went down while somebody was still busy.
 		if not is_instance_valid(node): return dismiss()
-		if here("bombazine"): deliver() # a parcel is a parcel
+		if here("gale"): deliver()
 		else: away()
 	since += dt
 	age += dt
+	pace = Vector3.ZERO
 	match part:
-		"arrive":
-			swing(minf(.6,since/OPEN*.5))
-			var k = smoothstep(.12,.34,since)
-			node.scale = Vector3.ONE*maxf(.01,TALL[who]*k)
-			node.mood = {"nettle":"angry","bombazine":"happy","tock":"scared","vesper":"soft","almanac":"happy"}[who]
-			if since>=OPEN: begin()
+		"arrive": if since>=OPEN: begin()
 		"act":
-			if is_instance_valid(door): swing(.6+since*.9)
 			call(who,dt)
 			if part=="act" and since>=STAY[who]: finish()
-		"leave":
-			swing(minf(.6,since*.9))
-			if since>.75:
-				node.scale = Vector3.ONE*maxf(.01,TALL[who]*(1-smoothstep(.75,1.02,since)))
-				node.position = node.position.lerp(Map.flat(door.position)+Vector3.UP*node.position.y,1-exp(-dt*9)) if is_instance_valid(door) else node.position
-				node.stride = 1.0
-			if since>1.0:
-				node.hide()
-				swing(.6+(since-1.0)*1.1)
-				if door==null: return dismiss()
+		"leave": if node.gone>=.99: return dismiss()
 	if is_instance_valid(node):
 		if aim.length()>.1: node.rotation.y = lerp_angle(node.rotation.y,atan2(aim.x,aim.z),1-exp(-dt*16))
-		node.tick(dt)
 		thin(dt)
+		node.tick(dt,pace)
 
-# Anybody who does end up between you and the lens can be seen through.
+# Whoever ends up between you and the lens is mostly holes.
 func thin(dt):
+	if part=="leave": return
 	var gap = Map.flat(node.position-game.player.position)
-	var want = .88 if gap.dot(lens())>.1 and absf(gap.dot(across()))<1.9 and gap.length()<7 else 0.0
-	if faint==want: return
-	faint = move_toward(faint,want,dt*5)
-	for root in [node,door]:
-		if is_instance_valid(root):
-			for part_ in root.find_children("*","GeometryInstance3D",true,false): part_.set_instance_shader_parameter("veil",faint)
+	node.want = .62 if gap.dot(lens())>.1 and absf(gap.dot(across()))<1.9 and gap.length()<7 else 0.0
 
 func walk(to,speed,dt):
 	var gap = Map.flat(floored(to)-node.position)
-	var pace = gap.limit_length(speed*dt)
-	node.position += pace
-	node.stride = clampf(pace.length()/maxf(.0001,dt)/6.0,0,1.4)
+	var moved = gap.limit_length(speed*dt)
+	node.position += moved
+	pace = moved/maxf(.0001,dt)
 	return gap.length()
 
 func begin():
@@ -318,45 +247,40 @@ func begin():
 	var p = node.position
 	game.flair.wave(p,TINT[who],4.2,.4)
 	match who:
-		"tock":
-			node.pose = "reach"
+		"ember": node.hold("guard")
+		"tide":
+			node.hold("aloft")
 			game.sound.cue("shift",.7,-7)
-			game.flair.add(game.flair.DIAL,p+Vector3.UP*.08,TINT.tock,3.4,1.1,Vector3.ZERO,2.6,0)
-		"bombazine":
-			node.pose = "point"
+			game.flair.add(game.flair.DIAL,p+Vector3.UP*.08,TINT.tide,3.4,1.1,Vector3.ZERO,2.6,0)
+		"gale":
+			node.hold("lance")
 			game.sound.cue("rise",.8,-6)
-		"vesper":
-			node.pose = "cheer"
-			saga.direction.wanted = .30
+		"root":
+			node.hold("carry")
+			saga.lamp_goal = .30
 			game.sound.cue("shift",.55,-5)
 			for foe in game.battle.enemies: lose(foe)
-		"almanac":
-			node.pose = "cut"
-			node.mood = "sly"
+		"fifth":
 			game.sound.cue("warn",1.5,-9)
-		"nettle": node.pose = "point"
 
 func finish():
 	match who:
-		"nettle": lunge()
-		"tock":
-			# Everything the minute was holding back lets go at once.
-			game.flair.wave(node.position,TINT.tock,7.0,.45)
+		"ember": lunge()
+		"tide":
+			# Everything that was being held back lets go at once.
+			game.flair.wave(node.position,TINT.tide,7.0,.45)
 			game.sound.cue("answer",.9,-9)
 			for foe in near(node.position,6.5): shake(foe,.7)
-			talk(1)
-			away()
-		"vesper":
-			talk(1)
 			away()
 		_: away()
 
 # Between you and whoever is about to try something.
-func nettle(dt):
+func ember(dt):
 	if touched.has("lunge"):
 		var foe = instance_from_id(touched.lunge) if touched.lunge else null
 		var to = foe.position-aim*.6 if is_instance_valid(foe) else node.position+aim*4
 		var left = walk(to,24,dt)
+		node.stroke(4,minf(1.0,.5+since*1.5))
 		if since>.34 or left<.5+(foe.radius if is_instance_valid(foe) else 0.0): thrust(foe)
 		return
 	var threat = null
@@ -365,11 +289,10 @@ func nettle(dt):
 	if threat==null: threat = mark()
 	if threat: aim = Map.flat(threat.position-game.player.position).normalized()
 	walk(game.player.position+aim*1.35+across()*flank*(1.15-.5*absf(aim.dot(across()))),15,dt)
-	node.pose = "point"
 
 # Called before a blow is allowed to land. True means that it did not.
 func shields(from,source):
-	if not here("nettle") or blows<=0 or touched.has("lunge"): return false
+	if not here("ember") or blows<=0 or touched.has("lunge"): return false
 	blows -= 1
 	var way = Map.flat(from).normalized() if Map.flat(from).length()>.05 else aim
 	aim = way
@@ -381,11 +304,11 @@ func shields(from,source):
 	game.hit_pause = maxf(game.hit_pause,.085)
 	game.sound.cue("parry",.9,-5)
 	game.options.shake(.5,.3,.12)
-	game.flair.add(game.flair.STAR,p,"f4ffd8",1.3,.24,Vector3.ZERO,1.3,0)
-	game.flair.add(game.flair.BURST,p,TINT.nettle,1.6,.24,Vector3.ZERO,1.5,0)
-	game.flair.add(game.flair.RING,p,TINT.nettle,.5,.34,Vector3.ZERO,4.4,0)
-	game.flair.sparks(p,way,18,"e8ffb0",12,1.1)
-	game.flair.flash(p,TINT.nettle,4,.2)
+	game.flair.add(game.flair.STAR,p,"fff0d8",1.3,.24,Vector3.ZERO,1.3,0)
+	game.flair.add(game.flair.BURST,p,TINT.ember,1.6,.24,Vector3.ZERO,1.5,0)
+	game.flair.add(game.flair.RING,p,TINT.ember,.5,.34,Vector3.ZERO,4.4,0)
+	game.flair.sparks(p,way,18,"ffd0a0",12,1.1)
+	game.flair.flash(p,TINT.ember,4,.2)
 	game.battle.numbers.append({"pos":p+Vector3.UP*1.2,"text":"Parry","life":.8,"strong":true})
 	if is_instance_valid(source) and source.hp>0:
 		if source.has_method("parried"): source.parried()
@@ -394,8 +317,7 @@ func shields(from,source):
 		if Map.flat(source.position-game.player.position).length()>3.2:
 			game.battle.bolt(p,Map.flat(source.position-node.position).normalized(),2,false,0.0,source)
 			game.battle.shots.back().power = 1.8
-	if blows==0: since = maxf(since,STAY.nettle-.55)
-	else: talk(1)
+	if blows==0: since = maxf(since,STAY.ember-.55)
 	return true
 
 func lunge():
@@ -404,51 +326,49 @@ func lunge():
 	step("act")
 	touched["lunge"] = foe.get_instance_id()
 	aim = Map.flat(foe.position-node.position).normalized()
-	node.pose = "cut"
+	node.stroke(4,.5)
 	game.sound.cue("swing_wind",.8,-5)
-	game.flair.echo(TINT.nettle,.5,.3)
+	game.flair.echo(TINT.ember,.5,.3)
 
 func thrust(foe):
 	var p = node.position+Vector3.UP*1.2+aim*.8
-	game.flair.slit(p,aim,"f4ffd8",2.6,.2)
-	game.flair.slit(p,aim.cross(Vector3.UP)+Vector3.UP*.7,TINT.nettle,1.8,.2)
+	game.flair.slit(p,aim,"fff0d8",2.6,.2)
+	game.flair.slit(p,aim.cross(Vector3.UP)+Vector3.UP*.7,TINT.ember,1.8,.2)
 	if is_instance_valid(foe):
 		hurt(foe,.42,.07,2,aim)
 		shake(foe,1.0)
 	game.sound.cue("heavy",1.15,-6)
 	game.hit_pause = maxf(game.hit_pause,.06)
-	talk(2)
+	node.stroke(4,1.3)
 	away()
 
-func tock(dt):
+func tide(dt):
 	var hero = game.player.position
 	walk(beside(2.7,1.1),4.5,dt)
 	aim = heading()
-	node.mood = "scared" if fmod(since,1.6)<.8 else "proud"
 	beat -= dt
 	if beat>0: return
 	beat = .52
 	game.sound.cue("tinkle",.5+.06*int(since/.52),-19)
-	game.flair.add(game.flair.DIAL,hero+Vector3.UP*.07,TINT.tock,2.5,.62,Vector3.ZERO,1.35,0,0,1,.55)
-	for foe in game.battle.enemies: if foe.hp>0: game.flair.add(game.flair.CLOCK,foe.position+Vector3.UP*(2.1+foe.radius),TINT.tock,.42,.6,Vector3.UP*.4,1.1,1.0)
+	game.flair.add(game.flair.DIAL,hero+Vector3.UP*.07,TINT.tide,2.5,.62,Vector3.ZERO,1.35,0,0,1,.55)
+	for foe in game.battle.enemies: if foe.hp>0: game.flair.add(game.flair.CLOCK,foe.position+Vector3.UP*(2.1+foe.radius),TINT.tide,.42,.6,Vector3.UP*.4,1.1,1.0)
 
-# Straight through, straight back, and something to sign for.
-func bombazine(dt):
+# Straight through, straight back, and the way of going stays with you.
+func gale(dt):
 	if legs>=2:
 		aim = Map.flat(game.player.position-node.position).normalized()
-		node.pose = "offer"
+		node.hold("carry")
 		if walk(beside(1.7,.7),9,dt)<.6 or since>2.6: deliver()
 		return
 	if goal==Vector3.ZERO or beat==0:
 		beat = 1.0
 		aim = Map.flat((mark().position if mark() else game.player.position+aim)-node.position).normalized()
 		goal = floored(node.position+aim*(13.0 if legs==0 else 11.0))
-		# He is a large gentleman. He runs behind you, not between you and the lens.
+		# Behind you, not between you and the lens.
 		var near_side = Map.flat(goal-game.player.position).dot(lens())+1.2
 		if near_side>0:
 			goal = floored(goal-lens()*near_side)
 			aim = Map.flat(goal-node.position).normalized()
-	node.pose = "cheer"
 	var left = walk(goal,19,dt)
 	game.flair.puff(node.position,1,1.8)
 	for foe in near(node.position,1.9):
@@ -466,34 +386,30 @@ func bombazine(dt):
 	legs += 1
 	beat = 0
 	touched = {}
-	# He hands it over from whichever side he has ended up on.
 	flank = 1.0 if Map.flat(node.position-game.player.position).dot(across())>=0 else -1.0
-	if legs==1: talk(1)
 
 func deliver():
 	game.battle.surge = minf(1,game.battle.surge+.5)
 	var hero = game.player.position
-	var parcel = "+ Nova"
+	var gift_ = "+ Nova"
 	if game.health<=1:
 		game.heal()
-		parcel = "+ 1 heart"
-	game.battle.numbers.append({"pos":hero+Vector3.UP*2.9,"text":parcel,"life":1.2,"strong":true})
+		gift_ = "+ 1 flame"
+	game.battle.numbers.append({"pos":hero+Vector3.UP*2.9,"text":gift_,"life":1.2,"strong":true})
 	game.burst(hero+Vector3.UP,"ffe2a4",22,3)
-	game.flair.add(game.flair.RING,hero+Vector3.UP,TINT.bombazine,.5,.4,Vector3.ZERO,3.8,0)
+	game.flair.add(game.flair.RING,hero+Vector3.UP,TINT.gale,.5,.4,Vector3.ZERO,3.8,0)
 	game.sound.cue("back",1.0,-8)
-	talk(2)
 	away()
 
 # The first thing you do in the dark, nobody sees coming.
-func vesper(dt):
+func root(dt):
 	walk(beside(2.3,1.5),5,dt)
 	aim = heading()
-	node.pose = "cheer" if since<1.0 else "reach"
 	beat -= dt
 	if beat>0: return
 	beat = 1.3
 	for foe in game.battle.enemies: if foe.hp>0 and foe.dazed<=0: game.battle.numbers.append({"pos":foe.position+Vector3.UP*2.6,"text":"?","life":.8,"strong":false})
-	game.flair.add(game.flair.STAIN,game.player.position+Vector3.UP*.04,"3a2a72",3.4,1.5,Vector3.ZERO,1.1,0,0,1,.5)
+	game.flair.add(game.flair.STAIN,game.player.position+Vector3.UP*.04,"1d2c1a",3.4,1.5,Vector3.ZERO,1.1,0,0,1,.5)
 
 # Whoever had not begun yet forgets what it was going to do.
 func lose(foe):
@@ -506,18 +422,18 @@ func weight(foe):
 	if touched.has(id): return 1.25
 	touched[id] = true
 	game.battle.numbers.append({"pos":foe.position+Vector3.UP*2.9,"text":"From the dark","life":.9,"strong":true})
-	game.flair.add(game.flair.BURST,foe.position+Vector3.UP*1.2,TINT.vesper,1.6,.26,Vector3.ZERO,1.4,0)
+	game.flair.add(game.flair.BURST,foe.position+Vector3.UP*1.2,TINT.root,1.6,.26,Vector3.ZERO,1.4,0)
 	return 1.6 if foe.guardian else 2.2
 
-# She does not fight anybody. She takes out the part where they were going to.
-func almanac(_dt):
+# It does not fight anybody. It takes out the part where they were going to.
+func fifth(_dt):
 	aim = heading()
 	if since<.55 or touched.has("cut"): return
 	touched["cut"] = true
 	var at = saga.arena.center
 	var side = aim.cross(Vector3.UP)
 	for k in [-1,1]: game.flair.slit(game.player.position+aim*4+Vector3.UP*1.3,side+Vector3.UP*.22*k,"fff4f6",9.0,.32)
-	game.flair.wave(at,TINT.almanac,saga.arena.radius,.5)
+	game.flair.wave(at,TINT.fifth,saga.arena.radius,.5)
 	game.sound.cue("crack",.72,-1)
 	game.sound.cue("facet",1.3,-6)
 	game.hit_pause = maxf(game.hit_pause,.12)
@@ -529,14 +445,13 @@ func almanac(_dt):
 		if foe.hp<=0: continue
 		hurt(foe,.18,.03,0,aim)
 		if not is_instance_valid(foe) or foe.hp<=0: continue
-		game.battle.numbers.append({"pos":foe.position+Vector3.UP*2.7,"text":"Snipped","life":1.0,"strong":true})
+		game.battle.numbers.append({"pos":foe.position+Vector3.UP*2.7,"text":"Not any more","life":1.0,"strong":true})
 		if foe.guardian:
 			if foe.guardian.scored and not foe.guardian.watching and foe.state!="winded": foe.guardian.tire()
 			else: foe.guardian.interrupt(foe.weak,true)
 		else:
 			foe.interrupt(true)
 			foe.stun = maxf(foe.stun,2.4)
-	talk(1)
 
 # --- Hands ----------------------------------------------------------------
 
@@ -557,7 +472,7 @@ func shake(foe,much):
 
 # --- The last fight, and being introduced ---------------------------------
 
-# They said that they would all be there, and nobody had to ring.
+# At the very top they come without being rung for.
 func verse(i):
 	if saga.level!=saga.LAST or saga.outing or i>=LAST_CALL.size() or LAST_CALL[i]=="": return
 	waiting.append([LAST_CALL[i],1.2])
@@ -565,9 +480,9 @@ func verse(i):
 func last_light(boss):
 	if saga.level!=saga.LAST or saga.outing or dusked or boss.hp>boss.maximum*.13: return
 	dusked = true
-	waiting.append(["vesper",.1])
+	waiting.append(["root",.1])
 
-# Said once, the first time you can walk about after somebody has joined.
+# Said once, the first time you can walk about after passing a corner.
 func greet():
 	if saga.outing or saga.arena: return
 	var fresh = ORDER.filter(func(q): return knows(q) and not "bell:"+q in saga.bonds)
@@ -576,5 +491,5 @@ func greet():
 	# Whoever is new comes first. The pause menu brings an old favourite back.
 	chosen = fresh.back()
 	charge = maxf(charge,.6)
-	if game.mode=="play": game.shout(saga.cast.NAMES[fresh.back()]+" will come when you ring",4.4)
+	if game.mode=="play": game.shout(NAMES[fresh.back()]+"    •    you left somebody behind there. Ring, and they will come",5.0)
 	saga.save()

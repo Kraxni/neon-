@@ -5,10 +5,10 @@ extends RefCounted
 ## tools/flesh.gd weighs the surfaces.
 const DIR = "res://art/story/soft/%s.res"
 # How much of a body bends. Clocks, trains and glass keep most of their shape.
-const GIVE = {"tock":.4,"boss_overwinder":.35,"boss_rushhour":.3,"boss_hushkeeper":.6,"boss_unfiled":.8,"foe_glass":.5,"foe_spiller":.45,"foe_beetle":.3,"foe_fuse":.6,"foe_knight":.75}
+const GIVE = {"boss_gnomon":.10,"boss_procession":.12,"boss_hush":.6,"boss_omission":.7,"boss_second":.55,"boss_minute":.6,"boss_hour":.6,"foe_glass":.5,"foe_spiller":.35,"foe_beetle":.2,"foe_fuse":.3,"foe_knight":.55,"foe_popper":.12,"foe_stoker":.2,"foe_metronome":.10,"foe_cock":.5}
 # Spring, damping, and the furthest a loose end may stray, in radians.
 const LOOSE = {"spine":[150.0,15.0,.34],"arm":[210.0,17.0,.55],"head":[170.0,11.0,.20],"cape":[46.0,6.5,.85],"wing":[190.0,15.0,.45],"tip":[90.0,9.0,.6],"hem":[60.0,7.0,.42],"tail":[70.0,7.0,.8],"crest":[90.0,7.0,.5],"ribbon":[40.0,5.0,1.1],"flame":[120.0,8.0,.6],"canopy":[200.0,18.0,.12]}
-const FLOPPY = {"wick":.6,"foe_inkling":.5,"almanac":.3,"foe_blot":.32}
+const FLOPPY = {"foe_inkling":.42,"foe_blot":.26,"boss_hush":.2}
 static var shelf = {}
 static var skins = {}
 var shape = ""

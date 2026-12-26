@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_back, specular_disabled;
 
-// What the two heroes are made of. The shape of every fold and stitch comes
+// What the two walkers are made of. The shape of every fold and stitch comes
 // from one sheet per hero, painted by tools/blender/heroes.py: the bent normal
 // in red and green, the shade in blue, worn edges and deep seams in alpha.
 // The key light is their own, so that they read from every side at any hour;
@@ -14,62 +14,29 @@ uniform vec4 accent : source_color = vec4(1.0);
 uniform sampler2D pattern : repeat_disable, filter_linear_mipmap_anisotropic, hint_default_white;
 #include "relief.gdshaderinc"
 const int MADE[7] = { 2,2,1,4,2,2,3 };
-const float SIZE[7] = { 7.0,9.0,2.4,1.0,6.5,8.0,3.2 };
-const float GRAIN[7] = { .26,.07,.10,.0,.28,.0,.20 };
-// The face: two lights behind dark glass.
+const float SIZE[7] = { 7.0,8.0,2.4,1.0,6.5,8.0,3.2 };
+const float GRAIN[7] = { .30,.24,.16,.0,.28,.0,.22 };
+// The face: a dial with no numbers, and two hands that never agree on the
+// hour. What they feel shows in how they lie.
 uniform float opening = 1.;
 uniform float arch = .0;
 uniform float width = 1.;
 uniform float focus = .0;
 uniform float lean = .0;
 uniform vec2 look = vec2(0.);
-const vec2 EYE = vec2(.128,1.142);
+const vec2 DIAL = vec2(.0,1.448);
 varying vec3 at;
-// The hood: ears dipped in a second colour, and a strip of it let in over the
-// crown, wide enough at the back to carry the seal. Drawn, so it is always sharp.
-uniform vec4 panel : source_color = vec4(0.);
-uniform vec4 trim : source_color = vec4(1.);
-// The dipped part of an ear: which way it points, and from how far along.
-uniform vec3 dip = vec3(0.,1.,9.);
-
 void vertex() {
 	// Where every point rests before anything moves.
 	at = vec3(UV2.x,UV2.y,CUSTOM0.x);
 }
 
-// Distances: into the coloured cloth, and from the line of its piping.
-vec2 pieced(vec3 p) {
-	float q = atan(-p.z,p.y-1.15)/PI;
-	float half_ = (.050+.092*exp(-pow((q-.455)/.150,2.)))*sqrt(clamp((q+.300)/.24,0.,1.));
-	float strip = half_-abs(p.x);
-	// The strip belongs to the hood and not to the ears.
-	strip = min(strip,(.62-abs(p.x)*1.2-abs(p.y-1.15))*4.);
-	float side = abs(p.x);
-	float tip = dot(vec2(side,p.y),dip.xy)-dip.z+.0045*sin(dot(vec2(side,p.y),vec2(-dip.y,dip.x))*95.+p.z*70.);
-	return vec2(max(strip,tip),abs(strip-.013));
-}
-
-float star(vec2 p) {
-	vec2 cell = floor(p);
-	vec3 h = fract(sin(vec3(dot(cell,vec2(127.1,311.7)),dot(cell,vec2(269.5,183.3)),dot(cell,vec2(419.2,371.9))))*43758.5453);
-	float d = length(p-cell-.2-.6*h.xy);
-	return step(.62,h.z)*smoothstep(.10*h.z,.0,d)*(.55+.45*sin(TIME*(1.+2.*h.x)+h.y*40.));
-}
-
-// How much of an eye there is here, and how much of its glow.
-vec2 lamp(vec2 p,out vec2 q) {
-	float side = p.x<0. ? -1. : 1.;
-	q = p-vec2(side*EYE.x,EYE.y)-look;
-	q.x *= side;
-	q = mat2(vec2(cos(lean),-sin(lean)),vec2(sin(lean),cos(lean)))*q;
-	q.x /= max(.3,width);
-	q.y -= arch*(.030-19.*q.x*q.x);
-	vec2 size = vec2(.072,.104*opening+.008);
-	vec2 k = q/size;
-	float d = (length(k)-1.)*min(size.x,size.y);
-	float aa = max(fwidth(d),.0008);
-	q = k;
-	return vec2(smoothstep(aa,-aa,d),exp(-max(0.,d)*26.));
+// A blade that swells a third of the way along and ends in a point.
+float hand(vec2 p,float turn,float reach,float thick) {
+	p = mat2(vec2(cos(turn),-sin(turn)),vec2(sin(turn),cos(turn)))*p;
+	float t = clamp(p.y/reach,0.,1.);
+	float w = thick*mix(smoothstep(-.10,.34,t),1.-smoothstep(.30,1.02,t),step(.32,t))+.0010;
+	return length(vec2(max(abs(p.x)-w,0.),p.y-clamp(p.y,.014,reach)))-.0014;
 }
 
 void fragment() {
@@ -99,15 +66,9 @@ void fragment() {
 	float rim = pow(1.-v,3.);
 	// Light that comes round from behind, stronger towards the sky.
 	float back = rim*smoothstep(-.25,.75,dot(n,normalize(vec3(.62,.55,-.55)))+.25*n.y);
-	vec3 key = mix(vec3(.40,.38,.62),vec3(1.08,.99,.88),clamp(.30*sky+.72*wrap,0.,1.))*(surface==1 ? .93 : 1.);
+	vec3 key = mix(vec3(.34,.35,.50),vec3(1.04,.98,.90),clamp(.30*sky+.72*wrap,0.,1.))*(surface==1 ? .93 : 1.);
 	vec3 half_way = normalize(sun+view);
 	vec3 ink = dye.rgb;
-	if(surface == 1 && panel.a>.0) {
-		vec2 cloth = pieced(at);
-		float aa = max(fwidth(cloth.x),.0006);
-		ink = mix(ink,panel.rgb,smoothstep(-aa,aa,cloth.x));
-		ink = mix(ink,trim.rgb,smoothstep(.0052+aa,.0052-aa,cloth.y));
-	}
 	// Threadbare edges are lighter, the bottom of a seam is darker.
 	ink *= 1.+worn*(surface==2 ? .35 : .62);
 	vec3 color;
@@ -121,28 +82,41 @@ void fragment() {
 		color += accent.rgb*magic*.35;
 		diffuse = .05;
 	} else if(surface == 3) {
-		// Deep behind the glass there is a night with a few stars in it.
-		vec2 p = at.xy;
-		vec2 drift = (view*mat3(vec3(1,0,0),vec3(0,1,0),vec3(0,0,1))).xy;
-		float down = smoothstep(1.34,.86,p.y);
-		vec3 deep = mix(ink*.42,ink*1.15+accent.rgb*.05,down);
-		deep += vec3(.75,.85,1.)*(star((p-VIEW.xy*.05)*23.)*.55+star((p-VIEW.xy*.10+3.)*13.)*.35)*smoothstep(.98,1.2,p.y+.10*abs(p.x));
-		vec2 q;
-		vec2 e = lamp(p,q);
-		vec3 warm = mix(vec3(1.10,1.04,.90),accent.rgb*1.05+.12,smoothstep(.1,-1.15,q.y)*.62);
-		warm += .30*smoothstep(.55,.0,length((q-vec2(-.28,.36))/vec2(.55,.40)))+.10*focus;
-		vec3 halo = mix(accent.rgb,vec3(1.,.93,.78),.35);
-		deep += halo*(e.y*e.y*.55+.10*e.y)*(.35+.65*opening);
-		color = mix(deep,warm,e.x);
-		// Warmth in the cheeks.
-		vec2 c = (vec2(abs(p.x)-look.x*sign(p.x),p.y)-vec2(.226,1.047))/vec2(.044,.024);
-		color = mix(color,vec3(1.,.50,.47),.62*smoothstep(1.25,.35,length(c))*(1.-e.x));
-		color *= mix(.55,1.,smoothstep(.05,.5,ao));
-		// The window across the top of it, and the bright edge of the glass.
-		float pane = smoothstep(.30,.60,r.y)*smoothstep(.98,.80,r.y);
-		color += vec3(.50,.62,.95)*pane*(.16+.34*rim);
-		color += vec3(1.,.97,.9)*pow(max(0.,dot(r,normalize(vec3(-.40,.70,.62)))),90.)*.55;
-		color += mix(vec3(.30,.40,.85),accent.rgb,.4)*rim*.55+accent.rgb*magic*.10;
+		vec2 p = at.xy-DIAL-look*.6;
+		vec3 deep = ink*mix(.55,1.5,smoothstep(1.62,1.30,at.y));
+		// Behind the glass, wheels that are not turning.
+		vec2 q = at.xy-DIAL+VIEW.xy*vec2(-.050,-.050);
+		float r1 = length(q-vec2(.030,-.050)); float a1 = atan(q.y+.050,q.x-.030);
+		float r2 = length(q-vec2(-.062,.034)); float a2 = atan(q.y-.034,q.x+.062);
+		float teeth = smoothstep(.0022,.0,abs(r1-.066-.0032*sign(sin(a1*18.)))-.0016)+smoothstep(.0022,.0,abs(r2-.044-.0030*sign(sin(a2*13.)))-.0014)+.7*smoothstep(.0018,.0,abs(r1-.040)-.0010);
+		deep += accent.rgb*teeth*.060;
+		// Twelve strokes round the edge, thin as scratches.
+		float r = length(p*vec2(1.,.86));
+		float turn = atan(p.x,p.y);
+		float k = turn*12./TAU;
+		float each = abs(fract(k+.5)-.5)*TAU/12.*r;
+		float tick = smoothstep(.0022,.0008,each)*smoothstep(.0020,.0,abs(r-.122)-.008-.004*step(.5,1.-abs(sin(k*PI/3.))));
+		vec3 pale = mix(vec3(.86,.82,.74),accent.rgb,.35);
+		deep += pale*tick*.42;
+		// The hands. Wide and level at rest, steep when they mean it, fallen when hurt.
+		float open_ = clamp(opening,0.,1.);
+		float spread = mix(1.60,.98,open_)-.34*focus+lean*.9;
+		vec2 c = p+vec2(.0,.030-arch*.012);
+		float left = hand(vec2(-c.x,c.y),spread,.098*width,.0125);
+		float right = hand(c,spread-.10*open_,.082*width,.0165);
+		float d = min(min(left,right),length(c)-.0088);
+		float aa = max(fwidth(d),.0006);
+		float lit = smoothstep(aa,-aa,d);
+		vec3 halo = mix(accent.rgb,vec3(1.,.95,.86),.30);
+		float dim = .30+.70*open_;
+		deep += halo*(exp(-max(0.,d)*55.)*.50+exp(-max(0.,d)*17.)*.16)*dim;
+		color = mix(deep,mix(vec3(1.12,1.07,.96),halo*1.25,.30+.25*focus),lit);
+		color *= mix(.45,1.,smoothstep(.05,.5,ao));
+		vec3 mirror = reflect(-view,n);
+		float pane = smoothstep(.34,.62,mirror.y)*smoothstep(.98,.80,mirror.y);
+		color += vec3(.46,.52,.66)*pane*(.07+.22*rim)*(1.-lit);
+		color += vec3(1.,.97,.9)*pow(max(0.,dot(mirror,normalize(vec3(-.40,.70,.62)))),110.)*.32;
+		color += mix(vec3(.32,.36,.52),accent.rgb,.4)*rim*.40+accent.rgb*magic*.10;
 		diffuse = .0;
 	} else {
 		color = ink*key;

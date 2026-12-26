@@ -75,7 +75,7 @@ func show(h,id,painter):
 	h.ink = 1.0
 
 func pool(h,p,wide,tall,dark=.30):
-	h.draw_texture_rect(soft,Rect2(p-Vector2(wide,tall)*.5,Vector2(wide,tall)),false,h.tone(Color(.10,.06,.24,dark)))
+	h.draw_texture_rect(soft,Rect2(p-Vector2(wide,tall)*.5,Vector2(wide,tall)),false,h.tone(Color(.04,.04,.07,dark)))
 
 func right(h,s,p,px,tint,f=null,wide=0):
 	while wide>0 and px>11 and h.measure(s,px,f)>wide: px -= 1
@@ -104,7 +104,7 @@ func hearts(h):
 	# The heart just lost can still be won back while its ring lasts.
 	var q = Vector2(48+33*game.health,46)
 	var part = saga.repaid/saga.price()
-	var glow = Color("8ef6ff")
+	var glow = Color("ffd59a")
 	for k in 5: h.diamond(q+Vector2.from_angle(-PI/2+TAU*k/5)*22,4,glow if k<part*5-.01 else h.NIGHT)
 	h.circle(q+Vector2(0,1),7*part+1.5*sin(game.elapsed*14)*(1-part)+2,glow)
 	h.draw_arc(q,17,-PI/2,-PI/2+TAU*saga.owed/saga.OWED,32,h.tone(glow),2.6,true)
@@ -122,7 +122,7 @@ func purse(h):
 		var p = Vector2(x+27*i,86)
 		var got = (saga.letters>>saga.post(saga.level,i))&1
 		h.poly(p,[[-11,-8],[11,-8],[11,8],[-11,8]],h.NIGHT)
-		h.poly(p,[[-9,-6],[9,-6],[9,6],[-9,6]],h.GOLD if got else Color("5c5b73"))
+		h.poly(p,[[-9,-6],[9,-6],[9,6],[-9,6]],h.GOLD if got else Color("55525c"))
 		h.line(p+Vector2(-9,-6),p+Vector2(0,1),h.NIGHT,1.6)
 		h.line(p+Vector2(0,1),p+Vector2(9,-6),h.NIGHT,1.6)
 
@@ -224,7 +224,7 @@ func powers(h):
 		var full = b.surge>=1
 		var p = Vector2(x,652)
 		h.circle(p,24,h.NIGHT)
-		h.rim(p,21,Color("5b4f6c"),2.4)
+		h.rim(p,21,Color("4c4854"),2.4)
 		h.draw_arc(p,21,-PI/2,minf(b.surge,1)*TAU-PI/2,56,h.tone(h.GOLD),3.4,true)
 		h.star(p,15.0+(2.4*sin(game.elapsed*6) if full else 0.0),h.GOLD if full else Color("a99c94"))
 		if full: h.words("LS" if game.pad else "{R}",p+Vector2(0,42),14,h.GOLD,true,null,4)
@@ -234,7 +234,7 @@ func powers(h):
 		var ink = h.ink
 		h.ink *= seen.label
 		if label=="nova": h.words("Nova",Vector2(36,612),17,h.GOLD,false,null,5)
-		elif saga.company.now()!="": h.words(saga.cast.NAMES[saga.company.now()],Vector2(36,612),17,h.GOLD,false,null,5)
+		elif saga.company.now()!="": h.words(saga.company.NAMES[saga.company.now()],Vector2(36,612),17,h.GOLD,false,null,5)
 		h.ink = ink
 
 func friend(h,p):
@@ -247,10 +247,14 @@ func friend(h,p):
 	h.circle(p,r+5,h.NIGHT)
 	h.circle(p,r,tint.darkened(.55 if full or here else .72))
 	var i = c.ORDER.find(who)
-	var disc = Array(saga.page.DISC)
-	var cut = PackedVector2Array(disc.map(func(q): return Vector2((i+.5+q.x*.46)/c.ORDER.size(),.5+q.y*.46)))
-	h.draw_colored_polygon(disc.map(func(q): return p+q*r),h.tone(Color.WHITE if full or here else Color(.55,.55,.68)),cut,saga.page.FRIENDS)
-	h.rim(p,r+3,Color("5b4f6c"),2.4)
+	var bright = tint.lightened(.25) if full or here else Color(tint,.6)
+	if i<4: h.emblem(p,r*.72,i,bright)
+	else:
+		# The fifth has a line to each of the four.
+		for k in 4: h.line(p,p+Vector2.from_angle(PI*.25+PI*.5*k)*r*.62,bright,2.0)
+		for k in 4: h.circle(p+Vector2.from_angle(PI*.25+PI*.5*k)*r*.62,3.0,bright)
+		h.circle(p,4.6,bright)
+	h.rim(p,r+3,Color("4c4854"),2.4)
 	var part = clampf(1-c.since/c.STAY[who],0,1) if c.part=="act" else (float(here) if here else c.charge)
 	if part>0: h.draw_arc(p,r+3,-PI/2,part*TAU-PI/2,60,h.tone(tint if here else h.GOLD if full else tint.lerp(h.PEARL,.35)),3.6,true)
 	if full: h.words("D-pad left" if game.pad else "{Z}",p+Vector2(0,42),14,h.GOLD,true,null,4)

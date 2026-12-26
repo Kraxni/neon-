@@ -1,15 +1,15 @@
 extends RefCounted
-## The notice board in the Waiting Room, the coat hooks behind it, the clock
-## over an outing, the favours between two rounds of the long night, and the
-## page that closes it all.
+## The tallies on the landing: every hour can be walked again, under terms that
+## are scratched into the slab. Also the coats, the clock over an outing, the
+## favours between two rounds of the long night, and the page that closes it.
 const Map = preload("res://game/chart.gd")
 const Text = preload("res://game/saga_script.gd")
 const Outing = preload("res://game/outing.gd")
 const Book = preload("res://game/wagers.gd")
 const Night = preload("res://game/small_hours.gd")
-const METAL = [Color("3c3f5c"),Color("d98a55"),Color("cfd8ea"),Color("ffd585")]
-const GOOD = Color("9df0b4")
-const BAD = Color("ff9a94")
+const METAL = [Color("3b3944"),Color("a8704a"),Color("b9bcc4"),Color("e6c48c")]
+const GOOD = Color("a4c09a")
+const BAD = Color("c9705c")
 const RUSH = 28
 const NIGHT = 29
 const ALBUM = 30
@@ -33,12 +33,12 @@ func items(mode):
 		"board":
 			var list = []
 			for i in 28: list.append("notice%d"%i)
-			return list+["notice28","notice29","The album","The coat hooks","Leave the board"]
+			return list+["notice28","notice29","What stands in the way","Coats","Step away"]
 		"coats":
 			var list = []
 			for i in Book.COATS.size(): list.append("coat%d"%i)
-			return list+["Back to the board"]
-		"result": return ["Once more","Back to the board"]
+			return list+["Back to the tallies"]
+		"result": return ["Once more","Back to the tallies"]
 		"album": return album.items()
 		"favour":
 			var list = []
@@ -77,14 +77,14 @@ func activate(choice):
 		else: game.sound.cue("warn",1.4,-12)
 		return true
 	match choice:
-		"The album": album.open(game.mode)
-		"The coat hooks":
+		"What stands in the way": album.open(game.mode)
+		"Coats":
 			game.mode = "coats"
 			game.slot = saga.coat
 			view = Vector2(game.camera.reach,game.camera.orbit)
-		"Leave the board": game.mode = "play"
+		"Step away": game.mode = "play"
 		"Once more","Start again": saga.outing.again()
-		"Back to the board":
+		"Back to the tallies":
 			var hooks = game.mode=="coats"
 			var hour = saga.outing.hour if saga.outing else 0
 			if hooks:
@@ -97,7 +97,6 @@ func activate(choice):
 			if came_from==ALBUM and not hooks:
 				came_from = 0
 				album.open("board",album.FOES.size()+hour)
-			elif came_from==NIGHT and not hooks and saga.night.has("time"): tell("won",func(): game.mode = "board")
 		_: return false
 	return true
 
@@ -111,19 +110,11 @@ func take(slot):
 		return
 	came_from = slot
 	if slot==RUSH: Outing.open(saga,"rush",0)
-	elif slot==NIGHT: tell("open",func(): Outing.open(saga,"night",0))
+	elif slot==NIGHT: Outing.open(saga,"night",0)
 	elif slot%4==0: Outing.open(saga,"trial",slot/4)
 	else: Outing.open(saga,"wager",slot/4,wager(slot))
 
-# Something is said about the Small Hours once before the first of them, and once
-# after the last.
-func tell(part,then):
-	if saga.night.get(part,false): return then.call()
-	saga.night[part] = true
-	saga.save()
-	saga.play("night_"+part,then)
-
-func lost(n): return "No heart lost" if n==0 else ("One heart lost" if n==1 else "%d hearts lost"%n)
+func lost(n): return "Not touched" if n==0 else ("One flame lost" if n==1 else "%d flames lost"%n)
 
 func ready(slot):
 	if slot==RUSH: return saga.done>saga.LAST
@@ -131,47 +122,38 @@ func ready(slot):
 
 # --- The board ---------------------------------------------------------------
 
-func pin(h,p,tint):
-	h.circle(p+Vector2(1.5,2.5),6,Color(0,0,0,.35))
-	h.circle(p,6,tint)
-	h.circle(p+Vector2(-1.8,-1.8),2,Color(1,1,1,.7))
-
 func board(h):
-	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("0b0d26b4"))
-	h.band(h.MID,1180,690,Color("241a34f6"),34)
-	h.words("The notice board",Vector2(640,66),36,h.PAPER,true,h.display)
+	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("08080eb4"))
+	h.band(h.MID,1180,690,Color("16151ef6"),34)
+	h.words("The tallies",Vector2(640,70),44,h.PAPER,true,h.display)
 	var marks = 0
 	for i in 7: marks += Outing.marks(saga,i)
-	h.star(Vector2(1006,60),13,h.GOLD)
 	h.words("%d of 28 marks"%marks,Vector2(1026,67),18,h.PEARL,false)
 	for row in 7:
 		var y = 117+row*53
 		var open = open_hour(row)
-		h.words(Text.CHAPTERS[row].name if open else "An hour still to come",Vector2(74,y+6),19,h.PAPER if open else h.DIM,false,h.display,0,238)
+		h.words(Text.CHAPTERS[row].name if open else ". . .",Vector2(74,y+6),19,h.PAPER if open else h.DIM,false,h.display,0,238)
 		for col in 4:
 			var slot = row*4+col
 			var p = Vector2(424+col*210,y)
 			var bright = game.slot==slot
 			h.hitboxes.append(Rect2(p-Vector2(100,24),Vector2(200,48)))
-			var paper = Color("fff1d6") if open else Color("4a3f5c")
-			if bright: h.draw_rect(Rect2(p-Vector2(102,25),Vector2(204,50)),h.GOLD)
-			h.draw_rect(Rect2(p-Vector2(98,21),Vector2(196,42)),paper if not bright else paper.lightened(.4))
+			if bright: h.lit(p,232,46)
+			h.line(p+Vector2(-98,22),p+Vector2(98,22),Color(h.DIM,.22),1)
 			if not open:
-				h.words(". . .",p+Vector2(0,5),17,Color("8f84a4"))
+				h.diamond(p,3,Color(h.DIM,.4))
 				continue
-			var ink = Color("3b2545")
+			var ink = h.GLOW if bright else Color(h.PEARL,.82)
 			if col==0:
 				var best = saga.trials.get(str(row))
 				var medal = Outing.rating(row,best.time) if best else 0
-				pin(h,p+Vector2(-84,-13),Color("6fb7d8"))
-				h.words("Against the clock" if best==null else Book.clock(best.time),p+Vector2(-66,7),17 if best==null else 20,ink,false,null,0,120)
-				if best: coin(h,p+Vector2(74,0),15,medal)
+				h.words("Against the clock" if best==null else Book.clock(best.time),p+Vector2(-90,7),18 if best==null else 21,ink,false,null,0,140)
+				if best: coin(h,p+Vector2(76,0),13,medal)
 			else:
 				var w = wager(slot)
 				var won = w.id in saga.dares
-				pin(h,p+Vector2(-84,-13),Color(saga.cast.TINT[w.who]))
-				h.words(w.name,p+Vector2(-66,6),16,ink,false,null,0,122 if won else 154)
-				if won: stamp(h,p+Vector2(76,0))
+				h.words(w.name,p+Vector2(-90,7),18,ink,false,null,0,144 if won else 178)
+				if won: stamp(h,p+Vector2(78,0))
 	details(h)
 	var x = 74.0
 	for i in 5:
@@ -180,104 +162,80 @@ func board(h):
 		x += wide+6
 		var bright = game.slot==RUSH+i
 		h.hitboxes.append(Rect2(p-Vector2(wide*.5-2,21),Vector2(wide-4,42)))
-		h.band(p,wide,42,h.GOLD if bright else Color("0f1230"),16)
-		h.words([Book.ROUND.name,Night.NIGHT.name,"The album","The coat hooks","Leave the board"][i],p+Vector2(0,7),18,h.NIGHT if bright else (h.PAPER if i>1 or ready(RUSH+i) else h.DIM),true,null,0,wide-34)
-
-# The face keeps breathing while nothing else moves.
-func portrait(h,p,r,who):
-	if saga.page.shown!=who or not saga.page.faces.has(who):
-		saga.page.portrait(who)
-		saga.page.tick(.02)
-		saga.page.portrait(who)
-	saga.page.tick(1/60.0)
-	saga.page.face(h,p,r,who)
+		if bright: h.lit(p,wide+30,42)
+		h.words([Book.ROUND.name,Night.NIGHT.name,"What stands in the way","Coats","Step away"][i],p+Vector2(0,7),24,h.GLOW if bright else (h.PAPER if i>1 or ready(RUSH+i) else h.DIM),true,h.display,0,wide-26)
 
 func coin(h,p,r,medal):
 	h.circle(p,r+2.5,h.NIGHT)
 	h.circle(p,r,METAL[medal])
-	h.star(p,r*.8,h.NIGHT if medal else Color("5c5b73"))
+	h.diamond(p,r*.55,h.NIGHT if medal else Color("55525c"))
 
 func stamp(h,p):
-	h.draw_arc(p,14,0,TAU,32,Color("c23a4e"),2.6,true)
-	h.star(p,11,Color("c23a4e"))
+	# Four strokes and one across, the way days are counted on a wall.
+	for i in 4: h.line(p+Vector2(-9+6*i,-9),p+Vector2(-9+6*i+1,9),h.GOLD,2)
+	h.line(p+Vector2(-13,6),p+Vector2(13,-6),h.GOLD,2)
 
-# Who pinned it up, in their own words, and what they are asking.
+# What it asks for.
 func details(h):
 	var slot = game.slot
-	h.band(Vector2(640,548),1120,146,Color("0c1531f2"),22)
+	h.band(Vector2(640,548),1120,132,Color("12121be6"),22)
 	if slot==HOOKS or slot==LEAVE:
 		var n = Outing.wardrobe(saga).size()
 		h.words("%d of %d coats are yours"%[n,Book.COATS.size()] if slot==HOOKS else "Every hour stays the way you left it",Vector2(640,555),21,h.PEARL)
 		return
 	if slot==ALBUM:
-		h.words("Everybody you have ever fought, how to beat them, and an encore from every champion",Vector2(640,543),20,h.PEARL,true,null,0,1060)
-		h.words("%d of 25 faces"%album.tally(),Vector2(640,573),18,h.GOLD)
+		h.words("Everything you have fought, and what it cannot do",Vector2(640,543),21,h.PEARL,true,null,0,1060)
+		h.words("%d of 25"%album.tally(),Vector2(640,573),18,h.GOLD)
 		return
 	if not ready(slot):
-		h.words({RUSH:"Finish the story first",NIGHT:"Restore three hours first"}.get(slot,"Restore this hour first"),Vector2(640,555),21,h.DIM)
+		h.words({RUSH:"Reach the bell first",NIGHT:"Walk three hours first"}.get(slot,"Walk this hour first"),Vector2(640,555),21,h.DIM)
 		return
-	var who = "wick"
-	var text = "Same hour, only FASTER! The puzzles have already been solved! By you! You’re very organised!"
-	var rule = "Reach the champion’s ring. Golden clocks give back eight seconds"
+	var rule = "Reach the last ring. Every bronze dial takes eight seconds off"
 	var name_ = "Against the clock"
 	if slot==RUSH:
-		who = Book.ROUND.who
-		text = Book.ROUND.text
 		rule = Book.ROUND.rule
 		name_ = Book.ROUND.name
 	elif slot==NIGHT:
-		who = Night.NIGHT.who
-		text = Night.NIGHT.text
 		rule = Night.NIGHT.rule
 		name_ = Night.NIGHT.name
 	elif slot%4>0:
-		var w = wager(slot)
-		who = w.who
-		text = w.text
-		rule = w.rule
-		name_ = w.name
-	portrait(h,Vector2(148,548),54,who)
-	h.words(name_,Vector2(224,504),23,Color(saga.cast.TINT[who]),false,h.display)
-	var rows = saga.page.fold(h.say(text),h.bold,18,860 if slot%4 or slot>=RUSH else 700)
-	for i in rows.size(): h.words(rows[i],Vector2(224,532+i*24),18,h.PEARL,false)
-	h.words(rule,Vector2(224,532+rows.size()*24+8),18,h.GOLD,false,null,0,880 if slot%4 or slot>=RUSH else 700)
+		rule = wager(slot).rule
+		name_ = wager(slot).name
+	h.words(name_,Vector2(124,540),32,h.GOLD,false,h.display)
+	h.words(rule,Vector2(124,574),19,h.PEARL,false,null,0,840 if slot%4 or slot>=RUSH else 800)
 	if slot<RUSH and slot%4==0:
 		for k in 3:
-			var p = Vector2(1000,510+k*35)
+			var p = Vector2(1040,513+k*35)
 			coin(h,p,12,3-k)
 			h.words(Book.clock(Book.TIMES[slot/4][k],false),p+Vector2(28,7),19,h.PAPER,false)
-	elif slot==RUSH and saga.rush.get("time",0.0)>0: h.words("Best   "+Book.clock(saga.rush.time),Vector2(1080,506),19,h.GOLD)
-	elif slot==NIGHT and saga.night.has("time"): h.words("Best   "+Book.clock(saga.night.time),Vector2(1080,506),19,h.GOLD)
-	elif slot==NIGHT and saga.night.get("count",0)>0: h.words("Best   %d of 12"%saga.night.count,Vector2(1080,506),19,h.GOLD)
-	elif slot==RUSH and saga.rush.get("count",0)>0: h.words("Best   %d of 7"%saga.rush.count,Vector2(1080,506),19,h.GOLD)
+	elif slot==RUSH and saga.rush.get("time",0.0)>0: h.words("Best   "+Book.clock(saga.rush.time),Vector2(1084,540),19,h.GOLD)
+	elif slot==NIGHT and saga.night.has("time"): h.words("Best   "+Book.clock(saga.night.time),Vector2(1084,540),19,h.GOLD)
+	elif slot==NIGHT and saga.night.get("count",0)>0: h.words("Best   %d of 12"%saga.night.count,Vector2(1084,540),19,h.GOLD)
+	elif slot==RUSH and saga.rush.get("count",0)>0: h.words("Best   %d of 7"%saga.rush.count,Vector2(1084,540),19,h.GOLD)
 
 # --- The coat hooks -----------------------------------------------------------
 
 func coats(h):
 	h.draw_texture_rect(h.menu_shade,Rect2(Vector2(1280,0),Vector2(-1280,720)),false)
-	h.band(Vector2(956,360),560,672,Color("0c1531f0"),40)
-	h.words("The coat hooks",Vector2(956,72),34,h.PAPER,true,h.display)
+	h.band(Vector2(956,360),560,672,Color("12121bf0"),40)
+	h.words("Coats",Vector2(956,72),34,h.PAPER,true,h.display)
 	var mine = Outing.wardrobe(saga)
 	for i in Book.COATS.size():
 		var p = Vector2(956,112+i*44)
 		var bright = game.slot==i
 		var have = i in mine
 		h.hitboxes.append(Rect2(p-Vector2(250,21),Vector2(500,42)))
-		if bright: h.band(p,508,43,h.GOLD,16)
+		if bright: h.lit(p,540,43)
 		var tint = Book.COATS[i].tint
 		for k in 3:
 			var q = p+Vector2(-222+k*17,0)
 			h.circle(q,11,h.NIGHT)
-			h.circle(q,9,Color(tint[k]) if have else Color("3a3d58"))
-		var ink = h.NIGHT if bright else (h.PAPER if have else h.DIM)
+			h.circle(q,9,Color(tint[k]) if have else Color("33313c"))
+		var ink = h.GLOW if bright else (h.PAPER if have else h.DIM)
 		h.words(Book.COATS[i].name,p+Vector2(-158,-1),18,ink,false,null,0,270)
-		h.words(Outing.condition(i),p+Vector2(-158,15),13,Color("4a3a20") if bright else h.DIM,false,null,0,390)
+		h.words(Outing.condition(i),p+Vector2(-158,15),13,h.PEARL if bright else h.DIM,false,null,0,390)
 		if have and saga.coat==i: h.words("Worn",p+Vector2(222,2),16,ink)
-	var q = Vector2(956,655)
-	h.hitboxes.append(Rect2(q-Vector2(160,21),Vector2(320,42)))
-	var last = game.slot==Book.COATS.size()
-	h.band(q,324,42,h.GOLD if last else Color("0f1230"),16)
-	h.words("Back to the board",q+Vector2(0,7),19,h.NIGHT if last else h.PAPER)
+	h.choice(Vector2(956,655),324,42,"Back to the tallies",game.slot==Book.COATS.size(),24)
 
 # --- While it is on -------------------------------------------------------------
 
@@ -321,12 +279,12 @@ func tally(h,o):
 	if o.kind!="wager": return
 	var c = o.card
 	var bits = []
-	if c.has("hurts"): bits.append(["Hearts you may lose",maxi(0,c.hurts-o.hurts)])
+	if c.has("hurts"): bits.append(["Flames you may lose",maxi(0,c.hurts-o.hurts)])
 	if c.has("knocks"): bits.append(["Knocks left",maxi(0,c.knocks-o.knocks())])
 	if c.has("falls"): bits.append(["Falls left",maxi(0,c.falls-o.fallen())])
 	if c.has("gather"): bits.append(["Seconds",str(o.gathered())+" / "+str(o.wanted())])
-	if c.has("by"): bits.append([{"plunge":"Only plunges count","cast":"Only casts count","blast":"Only bangs count","riposte":"Parry or dodge, then strike"}[c.by],""])
-	if c.has("candle"): bits.append(["Next heart",ceili(c.candle-o.burnt)])
+	if c.has("by"): bits.append([{"plunge":"Only plunges count","cast":"Only casts count","blast":"Only what goes off counts","riposte":"Parry or dodge, then strike"}[c.by],""])
+	if c.has("candle"): bits.append(["Next flame",ceili(c.candle-o.burnt)])
 	if c.has("turn"): bits.append(["Next colour",ceili(c.turn-o.turned)])
 	for i in bits.size():
 		var y = 88+i*30
@@ -350,18 +308,18 @@ func kept(h,o,p,r,row):
 # Between two rounds: three cards on the table, and only one of them comes along.
 func favour(h):
 	var o = saga.outing
-	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("090a20c4"))
+	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("08080ec4"))
 	Night.dial(h,Vector2(640,92),54,o.beaten,1.0)
-	h.words("Keep one of these until morning",Vector2(640,190),32,h.PAPER,true,h.display,6,900)
-	h.words("%d of %d hearts left"%[game.health,saga.max_hearts()],Vector2(640,220),19,h.PEARL)
+	h.words("Keep one of these until morning",Vector2(640,190),40,h.PAPER,true,h.display,6,900)
+	h.words("%d of %d flames left"%[game.health,saga.max_hearts()],Vector2(640,220),19,h.PEARL)
 	for i in o.hand.size():
 		var f = Night.favour(o.hand[i])
 		var bright = game.slot==i
 		var p = Vector2(640+(i-(o.hand.size()-1)*.5)*310,392-(12 if bright else 0))
 		var tint = Color(Night.TINTS[f.id])
 		h.hitboxes.append(Rect2(p-Vector2(140,146),Vector2(280,292)))
-		h.band(p,288,300,h.GOLD if bright else Color("4a4478"),26)
-		h.band(p,280,292,Color("2c2a5a") if bright else Color("191a3a"),24)
+		h.band(p,288,300,Color(h.GOLD,.8) if bright else Color("3c3947"),26)
+		h.band(p,280,292,Color("2b2834") if bright else Color("16151e"),24)
 		h.band(p+Vector2(0,-120),190,3,tint)
 		Night.icon(h,f.id,p+Vector2(0,-66),44)
 		h.words(f.name,p+Vector2(0,16),24,h.PAPER if bright else h.PEARL,true,h.display,0,256)
@@ -375,17 +333,17 @@ func favour(h):
 func task():
 	var o = saga.outing
 	if o.kind=="night": return Night.HOURS[mini(o.beaten,11)]
-	if o.kind=="encore": return "Encore"
+	if o.kind=="encore": return "Once more"
 	if o.kind=="wager": return o.card.name
-	return "Against the clock" if o.kind=="trial" else "%d of 7 champions"%o.beaten
+	return "Against the clock" if o.kind=="trial" else "%d of 7"%o.beaten
 
 # --- And after --------------------------------------------------------------------
 
 func result(h):
 	var o = saga.outing
-	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("0b0d26a8"))
-	h.band(Vector2(640,356),860,600,Color("0c1531f2"),50)
-	h.words(o.title(),Vector2(640,116),36,h.PAPER,true,h.display,0,760)
+	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("08080ea8"))
+	h.band(Vector2(640,356),860,600,Color("12121bf2"),50)
+	h.words(o.title(),Vector2(640,118),46,h.PAPER,true,h.display,0,760)
 	if o.kind=="encore": h.words(h.say(Book.ENCORES[o.hour].title)+"      "+h.say("Won" if o.won else "Lost"),Vector2(640,150),20,GOOD if o.won else BAD)
 	elif o.kind=="trial": h.words(Text.CHAPTERS[o.hour].name,Vector2(640,147),18,h.DIM)
 	else: h.words("Won" if o.won else "Lost",Vector2(640,150),22,GOOD if o.won else BAD)
@@ -401,7 +359,7 @@ func result(h):
 	elif o.kind=="rush":
 		for i in 7:
 			var p = Vector2(640+(i-3)*62,214)
-			h.star(p,24,h.GOLD if i<o.beaten else Color("3c3f5c"))
+			h.diamond(p,16,h.GOLD if i<o.beaten else Color("3b3944"))
 		h.words(Book.clock(o.time),Vector2(640,268),26,h.GOLD if o.won else h.DIM,true,h.display)
 	elif o.kind=="night":
 		Night.dial(h,Vector2(468,222),52,o.beaten)
@@ -413,30 +371,23 @@ func result(h):
 		h.words(Outing.NAMES[o.medal] if o.won else "Not this time",Vector2(468,276),18,METAL[o.medal] if o.won else h.DIM)
 		h.words(lost(o.hurts),Vector2(690,216),32,h.GOLD if o.won else h.DIM,true,h.display,0,330)
 		h.words(Book.clock(o.time),Vector2(690,250),20,h.PEARL)
-		if o.won and o.medal<3: h.words("Gold for not losing any" if o.medal==2 else "Silver for losing two at most",Vector2(690,278),17,h.DIM)
+		if o.won and o.medal<3: h.words("Gold for not being touched" if o.medal==2 else "Silver for losing two at most",Vector2(690,278),17,h.DIM)
 	else:
 		stamp_big(h,Vector2(640,214),o.won)
 		h.words(o.card.rule,Vector2(640,270),17,h.DIM,true,null,0,760)
-	var who = o.speaker()
-	var tint = Color(saga.cast.TINT[who])
-	h.band(Vector2(640,356),780,112,Color("1a2348"),18)
-	portrait(h,Vector2(316,356),46,who)
-	h.words(saga.cast.NAMES[who],Vector2(384,330),18,tint,false,h.display)
-	var rows = saga.page.fold(h.say(o.verdict()),h.bold,19,610)
-	for i in rows.size(): h.words(rows[i],Vector2(384,358+i*25),19,h.PEARL,false)
-	if o.kind=="night" and not o.gifts.is_empty(): kept(h,o,Vector2(640-(o.gifts.values().filter(func(n): return n>0).size()-1)*18.5,434),14,16)
+	if o.kind=="night" and not o.gifts.is_empty(): kept(h,o,Vector2(640-(o.gifts.values().filter(func(n): return n>0).size()-1)*18.5,352),14,16)
 	if o.kind=="trial":
 		for k in 3:
-			var p = Vector2(504+k*112,446 if o.prize==0 else 438)
+			var p = Vector2(504+k*112,340)
 			coin(h,p,11,3-k)
 			h.words(Book.clock(Book.TIMES[o.hour][k],false),p+Vector2(20,7),18,h.PAPER if o.time<=Book.TIMES[o.hour][k] else h.DIM,false)
 	if o.prize>0:
-		saga.page.shard(h,Vector2(560,468),9)
-		h.words("+%d seconds"%o.prize,Vector2(580,475),20,h.PEARL,false)
-	for i in o.fresh.size(): h.words(h.say("New coat on the hooks")+"  •  "+h.say(Book.COATS[o.fresh[i]].name),Vector2(640,500+i*22),19,h.GOLD)
-	saga.page.buttons(h,items("result"),Vector2(640,566))
+		saga.page.shard(h,Vector2(560,404),9)
+		h.words("+%d seconds"%o.prize,Vector2(580,411),20,h.PEARL,false)
+	for i in o.fresh.size(): h.words(h.say("A coat, left for you")+"  •  "+h.say(Book.COATS[o.fresh[i]].name),Vector2(640,456+i*24),19,h.GOLD)
+	saga.page.buttons(h,items("result"),Vector2(640,548))
 
 func stamp_big(h,p,won):
-	var c = Color("e2566c") if won else Color("3c3f5c")
-	h.draw_arc(p,36,0,TAU,64,c,5,true)
-	h.star(p,29,c)
+	var c = h.GOLD if won else Color("3b3944")
+	for i in 4: h.line(p+Vector2(-27+18*i,-28),p+Vector2(-24+18*i,28),c,5)
+	if won: h.line(p+Vector2(-40,18),p+Vector2(40,-18),c,5)
