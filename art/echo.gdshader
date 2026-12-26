@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, unshaded, blend_mix, depth_draw_never;
+render_mode cull_disabled, unshaded, blend_premul_alpha, depth_draw_never;
 // Everything the floor says about what is coming, in one handwriting.
 // Red means be somewhere else. Blue means jump. Mint means stand here.
 // The bright edge that travels across a mark arrives exactly with the blow.
@@ -14,23 +14,25 @@ uniform float opening = 1.76;
 uniform float cell = 6.;
 uniform int mask = 0;
 varying vec2 local;
+varying vec2 place;
+#include "res://art/danger.gdshaderinc"
 
 void vertex(){
-	local = (MODEL_MATRIX*vec4(VERTEX,1.)).xz-center;
+	place = (MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+	local = place-center;
 }
 
-// A mark with a clear rim, a body that fills up, and an edge that keeps time.
+// All of these hand back a colour that is already multiplied by its cover.
 vec4 mark(float inside, float rim, float filled, float beat, float weave){
-	vec3 ink = mix(vec3(.52,.02,.20),vec3(1.,.13,.20),.35+.65*filled);
-	ink = mix(ink,vec3(1.,.42,.28),weave*(.35+.4*filled));
-	ink = mix(ink,vec3(1.,.93,.70),max(rim,beat));
-	float a = inside*(.36+.24*filled+.14*weave);
-	return vec4(ink,max(a,max(rim*.95,beat*.9*inside)));
+	float grain = grit(place);
+	return burn(place,grain,filled,filled*travel,beat,weave*(.5+grain),rim,rim*.4,smoothstep(.55,1.,travel))*inside;
 }
+
+vec4 flat_(vec3 ink, float a){ return vec4(ink*a,a); }
 
 vec4 safe(float inside, float rim, float weave){
-	vec3 ink = mix(vec3(.10,.78,.62),vec3(.80,1.,.90),max(rim,weave*.7));
-	return vec4(ink,max(inside*(.24+.22*weave),rim*.9));
+	vec3 ink = mix(vec3(.05,.34,.31),vec3(.70,.98,.88),max(rim,weave*.6));
+	return flat_(ink,max(inside*(.30+.20*weave),rim*.9));
 }
 
 void fragment(){
@@ -41,9 +43,10 @@ void fragment(){
 		float crest = 1.-smoothstep(.03,.11,abs(dist-.30));
 		float heel = 1.-smoothstep(.02,.07,abs(dist+.42));
 		float wake = smoothstep(-2.6,-.3,dist)*(1.-step(-.3,dist))*step(0.,travel);
-		vec3 ink = mix(vec3(.05,.36,.86),vec3(.30,.92,1.),smoothstep(-.4,.4,dist));
-		ink = mix(ink,vec3(.93,1.,1.),max(crest,heel*.7));
-		paint = vec4(ink,max(body*(.70+.28*crest),wake*.20));
+		float foam = grit(place*1.3+vec2(TIME*.6,0.));
+		vec3 ink = mix(vec3(.015,.11,.30),vec3(.12,.58,.86),smoothstep(-.42,.36,dist+.22*(foam-.5)));
+		ink = mix(ink,vec3(.88,.98,1.),max(crest,heel*.55));
+		paint = flat_(ink,max(body*(.74+.24*crest),wake*(.10+.22*foam)));
 	}else if(shape==1){
 		float across = dot(local,vec2(-axis.y,axis.x));
 		float along = dot(local,axis);
@@ -53,9 +56,9 @@ void fragment(){
 		float wake = 1.-smoothstep(.34,.72,abs(along-max(0.,travel)));
 		float far = 1.-smoothstep(.0,1.,abs(along-clamp(along,0.,18.)));
 		float arrow = abs(fract(along*.52+abs(across-gap)*.31+TIME*.5)-.5);
-		vec3 ink = mix(vec3(.94,.07,.24),vec3(.19,.94,.74),gate);
+		vec3 ink = mix(mix(BLOOD,EMBER,.55*grit(place)),vec3(.12,.66,.55),gate);
 		ink = mix(ink,vec3(1.,.95,.72),max(border,.76*gate*(1.-smoothstep(.026,.11,arrow))));
-		paint = vec4(ink,max(wake*.66,(.06+.36*gate+.46*border)*far)*smoothstep(-2.0,0.,along-travel));
+		paint = flat_(ink,max(wake*.66,(.06+.36*gate+.46*border)*far)*smoothstep(-2.0,0.,along-travel));
 	}else if(shape==2){
 		float dist = length(local)/1.78;
 		float inside = 1.-smoothstep(.975,1.,dist);
@@ -71,8 +74,8 @@ void fragment(){
 		float line = smoothstep(.955,.975,d);
 		float weave = smoothstep(.36,.40,abs(fract((local.x+local.y)*.62)-.5));
 		if (bad) {
-			float cross_ = 1.-smoothstep(.035,.075,abs(f.x-f.y));
-			paint = mark(1.,max(line*.55,cross_*(.35+.65*travel)),step(1.-travel,d),0.,weave);
+			float cross_ = (1.-smoothstep(.012,.035,abs(f.x-f.y)))*(1.-smoothstep(.16,.30,d));
+			paint = mark(1.,max(line*.6,cross_*(.4+.6*travel)),step(1.-travel,d),0.,weave);
 		} else {
 			float ring = 1.-smoothstep(.03,.07,abs(length(f)-.62-.06*sin(TIME*7.)));
 			paint = safe(1.,line,ring);

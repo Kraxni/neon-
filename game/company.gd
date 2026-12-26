@@ -134,12 +134,24 @@ func come(name,last=false):
 	game.camera.punch(-aim,.12)
 	return true
 
-# A thin upright line of light, where one hour has been let into another.
+# Each of them comes out of the thing it was: a fire, a wave, a thicket, a
+# draught. The last one was nothing, and comes out of a line in the air.
 func tear_open(p):
-	game.flair.slit(p+Vector3.UP*1.3,Vector3.UP,"fffdf4",3.4,.34)
-	game.flair.slit(p+Vector3.UP*1.3,Vector3.UP,TINT[who],4.2,.5)
-	game.flair.wave(p,TINT[who],3.0,.4)
-	game.burst(p+Vector3.UP,TINT[who],16,2.4)
+	var fx = game.flair
+	fx.add(fx.DIAL,p+Vector3.UP*.06,TINT[who],1.25,.9,Vector3.ZERO,1.12,0)
+	fx.flash(p+Vector3.UP,TINT[who],2.2,.3)
+	match who:
+		"ember":
+			fx.sheets.blaze(p,1.0,1.5,.6)
+			fx.sheets.jet(p,.55,2.9,.55)
+		"tide": fx.sheets.surge(p,1.5,1.7,.7)
+		"gale": fx.sheets.funnel(p,1.1,2.8,.8)
+		"root":
+			for k in 6:
+				var way = Vector3.RIGHT.rotated(Vector3.UP,TAU*k/6+.3)
+				fx.sheets.root(p+way*.95,.8+.16*(k%3),.03*k,way*.4)
+		_: fx.add(fx.CUT,p+Vector3.UP*1.4,"fff0d2",.62,.5,Vector3.UP*1.4,1.1,1.0,0,4.6)
+	game.burst(p+Vector3.UP,TINT[who],10,2.2)
 
 # What they are aimed at: the foe in hand, the nearest one, or straight ahead.
 func mark():
@@ -433,7 +445,7 @@ func fifth(_dt):
 	touched["cut"] = true
 	var at = saga.arena.center
 	var side = aim.cross(Vector3.UP)
-	for k in [-1,1]: game.flair.slit(game.player.position+aim*4+Vector3.UP*1.3,side+Vector3.UP*.22*k,"fff4f6",9.0,.32)
+	for k in [-1,1]: game.flair.add(game.flair.CUT,game.player.position+aim*4+Vector3.UP*1.3,"fff0d2",1.5,.4,(side+Vector3.UP*.22*k).normalized()*1.4,1.1,1.0,0,7.0)
 	game.flair.wave(at,TINT.fifth,saga.arena.radius,.5)
 	game.sound.cue("crack",.72,-1)
 	game.sound.cue("facet",1.3,-6)

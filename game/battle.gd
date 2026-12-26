@@ -236,9 +236,10 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 	if enemy:
 		# In the story they are stolen seconds: a thin hand, thrown point first.
 		if hand:
-			core.scale *= .62
+			core.scale *= Vector3(.22,.22,.80)
+			core.material_override = kit.material("ffab7c",1)
 			kit.part(n,"PropNeedle",Vector3.BACK*s*.5,Vector3(1.25,1.0,1.6),"ffffff",40,Vector3(-PI/2,0,0))
-			kit.part(n,"drop",Vector3.FORWARD*s*1.5,Vector3(s*.30,s*3.2,s*.30),tint,1,Vector3(-PI/2,0,0))
+			game.flair.sheets.shot(n,4,s)
 		else: kit.part(n,"drop",Vector3.FORWARD*s*.89,Vector3(s*.92,s*2,s*.92),tint,1,Vector3(-PI/2,0,0))
 	elif not plain:
 		kit.part(n,"drop",Vector3.FORWARD*s*.72,Vector3(s*.75,s*1.32,s*.75),tint,13+element,Vector3(-PI/2,0,0))

@@ -92,6 +92,11 @@ void fragment() {
 			col = mix(vec3(.06,.018,.03),vec3(.74,.08,.03),smoothstep(.05,.30,heat));
 			col = mix(col,vec3(1.0,.44,.09),smoothstep(.28,.56,heat));
 			col = mix(col,vec3(1.0,.93,.64),smoothstep(.64,.92,heat));
+		} else if (el==4) {
+			// A second somebody has thrown at you: ink outside, a hot wire inside.
+			col = mix(vec3(.035,.0,.012),vec3(.66,.02,.07),smoothstep(.16,.46,heat*round_+.12));
+			col = mix(col,vec3(1.0,.40,.26),smoothstep(.52,.82,heat*round_+.08));
+			body = smoothstep(y-.16,y+.04,n*.55+.42)*mix(.55,1.0,round_);
 		} else {
 			float vein = smoothstep(.10,.01,abs(n-.5));
 			col = mix(tint.rgb*.32,tint.rgb,heat);

@@ -110,6 +110,7 @@ func worn(parent,kind,shape,basis_,tint,el,age=0.0):
 func shot(parent,el,s):
 	var back = Basis(Vector3.RIGHT,-PI/2)
 	match el:
+		4: worn(parent,TAIL,"jet",back.scaled_local(Vector3(s*.27,s*4.8,s*.27)),"c81e34",4)
 		0: worn(parent,TAIL,"jet",back.scaled_local(Vector3(s*.62,s*4.6,s*.62)),"ff7a2e",0)
 		1: worn(parent,TAIL,"jet",back.scaled_local(Vector3(s*.60,s*5.2,s*.60)),game.flair.HOT[1],1)
 		2:

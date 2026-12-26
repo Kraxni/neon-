@@ -101,7 +101,7 @@ func bind(actor):
 		4:
 			for j in 4:
 				var note = kit.node(foe.body)
-				if game.saga.active: kit.part(note,"PropGemDye",Vector3.DOWN*.16,Vector3.ONE*.36,Map.COLORS[WARD[j]],1)
+				if game.saga.active: kit.part(note,"PropGemDye",Vector3.DOWN*.09,Vector3(.15,.24,.15),Map.COLORS[WARD[j]],1)
 				else: kit.part(note,"box",Vector3.ZERO,Vector3(.17,.17,.17),Map.COLORS[WARD[j]],1,Vector3(0,0,PI/4))
 				kit.part(note,"line",Vector3.ZERO,Vector3.ONE*.37,BRASS,1,Vector3(PI/2,0,0))
 				pieces.append(note)
@@ -157,7 +157,7 @@ func tire():
 	foe.trace.hide()
 	var top = foe.position+Vector3.UP*2.2
 	game.sound.cue_at("answer",foe.position,.74,-5)
-	game.flair.add(game.flair.RING,top,"8ef6ff",.7,.5,Vector3.ZERO,5.0,0)
+	game.flair.add(game.flair.CLOCK,top,Map.GOLD,.9,.7,Vector3.ZERO,1.3,0)
 	game.flair.puff(foe.position,12,3.6,"f2e6da",.7)
 
 # Back on its feet. Whoever is still standing close is shoved, not hurt.

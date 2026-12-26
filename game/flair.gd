@@ -211,7 +211,7 @@ func dizzy(p,wide,size=.17):
 		for k in 12:
 			if k==gone or k==(gone+11)%12: continue
 			var turn_ = k*TAU/12-clock*.5
-			add(TICK,p+Vector3(cos(turn_)*wide,.10*sin(turn_*2.0+clock*2.0),sin(turn_)*wide),Map.GOLD if k%3 else "fff3d0",size*(.95 if k%3==0 else .6),.03,Vector3.ZERO,1.0,0)
+			add(TICK,p+Vector3(cos(turn_)*wide,.10*sin(turn_*2.0+clock*2.0),sin(turn_)*wide),"c99a4e" if k%3 else "ffe9bd",size*(.62 if k%3==0 else .36),.03,Vector3.ZERO,1.0,0)
 		return
 	for k in 5:
 		var a = clock*3.4+k*TAU/5

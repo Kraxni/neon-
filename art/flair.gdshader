@@ -69,7 +69,7 @@ void fragment() {
 		col = mix(tint.rgb,vec3(1.0,.99,.93),max(core,max(a1,a2)*.8));
 	} else if (kind==3) {
 		// A ring that thins as it leaves.
-		float w = .085*out_*out_+.010;
+		float w = .046*out_*out_+.006;
 		float ring = smoothstep(w,w*.3,abs(r-(.92-w)));
 		alpha = ring*smoothstep(0.0,.25,out_);
 		col = mix(tint.rgb,vec3(1.0),smoothstep(.55,1.0,ring)*.6);
