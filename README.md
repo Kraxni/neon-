@@ -10,7 +10,7 @@ You wake beside a fire that has already burnt out, on an island cut out of its h
 
 One thing on its own is a place. Two make a distance, three a floor, four an inside. Fire, Water, Root and Wind are those four. There was a fifth, as far from each of them as they are from one another, and there is no room for it in here. The direction it lies in is time.
 
-![Drowned Noon](docs/story_noon.png)
+![Drowned Noon](docs/story_noon.jpg)
 
 - **Nothing is told to you.** No voices, no scenes that stop you, no conversations. Twenty-four stones and twenty-eight letters are out there to be found, and every one of them can be read again from the pause menu. You can also walk past them all.
 - **Four corners.** Some hours remember what you did in another one, and not always in the order you would expect. Each element keeps one such secret. There are three endings, and one of them needs all four.
@@ -47,7 +47,7 @@ One thing on its own is a place. Two make a distance, three a floor, four an ins
 
 ![The tallies](docs/story_board.jpg)
 
-![One favour to keep until morning](docs/story_night.jpg)
+![The Held Storm, and the way up](docs/story_storm.jpg)
 
 ![The Omission, in the hour that was never on the clock](docs/story_unfiled.jpg)
 
