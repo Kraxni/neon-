@@ -115,10 +115,22 @@ def Clip(m):
     s=S(); s.tube([(-.82,.05,0,.05),(-.4,.42,.02,.07),(.1,.5,0,.07),(.55,.36,-.02,.06),(.84,.06,0,.04)],7); [s.tube([(x,y,0,.035),(x+dx,y+.24,.04,.004)],5) for x,y,dx in((-.5,.36,-.08),(-.1,.48,.05),(.35,.44,.08),(.62,.28,.12))]; m.add('root',s,lambda p,n: mix('07060d','4a4660',.5+.5*n.y),kind='gloss')
 @piece
 def Rubber(m):
-    """The edge of nothing. It is perfectly smooth, and it is coming."""
-    rr=random.Random(4); s=S(); s.box((0,.5,.1),(1.96,1.0,1.1)); m.add('root',s,lambda p,n: mix('d8d2dc','ffffff',.5+.5*n.y),bevel=.02,glow=.30,kind='stone'); q=S()
-    for i in range(16): k=.10+.22*rr.random(); q.box((rr.uniform(-.9,.9),rr.uniform(.1,.95),-.52-.2*rr.random()),(k,k,k),(0,0,0))
-    m.add('root',q,'ffffff',bevel=.01,glow=.4); c=S(); [c.box((x,.5,-.46),(.02,.9,.02)) for x in(-.6,-.1,.5)]; m.add('root',c,'0c0a14')
+    """The hand that takes things out. It wipes, and what was written under it was never there. Palm down, reaching towards -Z."""
+    c=Clay(.16); c.ball((0,.44,.20),(1.02,.44,.98),(.10,0,0)); c.limb([(0,.50,.66,.36),(0,.58,1.05,.29),(.02,.74,1.55,.30),(.03,.90,1.95,.33)]); L_=[(-.38,-.24,.62,.115),(-.13,-.31,.76,.125),(.13,-.29,.71,.120),(.36,-.18,.52,.100)]
+    for x,z,l,r in L_: sx=x*1.42; c.limb([(x*.92,.50,.02,r*1.25),(x*1.12,.60,z,r*1.18),(sx,.56,z-l*.36,r*.98),(sx*1.03,.32,z-l*.72,r*.92),(sx*1.03,.09,z-l*.95,r*.62)])
+    c.limb([(-.40,.42,.44,.17),(-.72,.40,.20,.145),(-.92,.27,-.06,.125),(-.98,.10,-.28,.085)])
+    def carve(p,d):
+        x,y,z=p; d=d-.018*np.sin(x*9+2*np.sin(z*6))*np.sin(z*8+y*5); k=np.zeros_like(x)
+        for a,b,l,r in L_: k=k+np.exp(-((x-a*.98)/.045)**2)*np.clip((z+.15)/.25,0,1)*np.clip((.75-z)/.4,0,1)
+        return d-.022*k
+    c.op(carve); ink=lambda p,n: clamp((-.50-p.z)*2.6+.9*nz((p.x*2,p.y*2,p.z*2),2,3)-.05)*clamp((.62-p.y)*3)
+    m.form('root',c,None,.030,5200,lambda p,n: mix(mix(mix('4a4456','b9b1bf',clamp(.36+.42*n.y+.7*nz((p.x,p.y,p.z),2.2,1)-.25*clamp((.25-p.y)*4))),'2c2838',.75*clamp(1-abs(nz((p.x,p.y,p.z),1.7,6))*26)),'100e18',ink(p,n)),0,'stone',1.0,even=3)
+    # Broken off at the wrist, with the pieces still keeping up.
+    rr=random.Random(4); s=S()
+    for i in range(9): a=tau*i/9+rr.random(); k=.10+.12*rr.random(); s.box((.03+.30*cos(a),1.02+.30*sin(a)+.05*i*.3,2.12+.45*rr.random()),(k,k*1.2,k),(rr.random()*3,rr.random()*3,0))
+    m.add('root',rough(s,5,.03),worn(5,.6,.6),bevel=.02); dialface(m,(0,.845,.20),.30,(.10,0,0),(),.03); n_=S()
+    for x,z,l,r in L_: n_.ball((x*1.42*1.03,.17,z-l*.955),(r*1.05,.16,.05),(-.5,0,0),10)
+    m.add('root',n_,'0c0a14',kind='gloss')
 @piece
 def Cog(m):
     s=S(); gear(s,(0,0,0),1.0,.2,18,(pi/2,0,0),tooth=.13); m.add('root',s,brass(),bevel=.012,kind='metal'); b=S(); [b.torus((0,y,0),.66,.03,seg=40,sides=6) for y in(-.11,.11)]; b.ball((0,0,0),(.4,.34,.4),seg=14); m.add('root',b,EDGE,kind='metal'); h=S(); [h.ball((cos(tau*i/6)*.44,y,sin(tau*i/6)*.44),(.24,.05,.24),seg=10) for i in range(6) for y in(-.1,.1)]; m.add('root',h,'15121a',ao=0)

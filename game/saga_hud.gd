@@ -537,8 +537,8 @@ func tally(h):
 		h.words(names[i],p+Vector2(0,60),17,h.PEARL if medals[i] else h.DIM,true,null,0,140)
 	var found = range(4).filter(func(i): return (saga.letters>>saga.post(saga.level,i))&1).size()
 	var par = saga.place().par
-	var rows = [["Seconds found",str(saga.earned)],["Letters",("%d / 4"%found)],["Falls","%d     3 or fewer for a star"%saga.level_falls],
-		["Time","%d:%02d     under %d:%02d for a star"%[int(saga.level_time)/60,int(saga.level_time)%60,par/60,par%60]]]
+	var rows = [["Seconds found",str(saga.earned)],["Letters",("%d / 4"%found)],["Falls","%d     3 or fewer to count"%saga.level_falls],
+		["Time","%d:%02d     under %d:%02d to count"%[int(saga.level_time)/60,int(saga.level_time)%60,par/60,par%60]]]
 	for i in rows.size():
 		h.words(rows[i][0],Vector2(400,342+i*30),19,h.DIM,false)
 		h.words(rows[i][1],Vector2(600,342+i*30),19,h.PEARL,false)

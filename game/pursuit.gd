@@ -85,9 +85,14 @@ func make():
 		"press":
 			# A head of steam behind, and a hammer hung over every plate.
 			for i in 22:
-				var n = kit.part(body,"orb",Vector3(sin(i*2.4)*3.2,-.4+i%5*1.05,cos(i*1.9)*1.3+1.2),Vector3.ONE,["fff3e2","ffe9d6","f6daca"][i%3],0)
+				var n = kit.part(body,"orb",Vector3(sin(i*2.4)*3.2,-.4+i%5*1.05,cos(i*1.9)*1.3+1.2),Vector3.ONE,"ffffff",0)
+				n.material_override = ShaderMaterial.new()
+				n.material_override.shader = preload("res://art/steam.gdshader")
+				n.material_override.set_shader_parameter("tint",Color(["9db4b2","84a09f","b6c6c0"][i%3]))
+				n.material_override.set_shader_parameter("seed",i*.37)
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				n.set_meta("rest",n.position)
-				n.set_meta("big",1.5+.35*(i%4))
+				n.set_meta("big",2.3+.5*(i%4))
 				parts.append(n)
 			for plat in plats:
 				var n = Node3D.new()
@@ -117,7 +122,7 @@ func make():
 				var n = piece(body,"RideBlot",Vector3(cos(a)*d,-.5,sin(a)*d),1.5+.5*(i%3))
 				parts.append(n)
 		"eraser":
-			var n = piece(body,"RideRubber",Vector3.ZERO,Vector3(3.4,3.0,3.0),Vector3.ZERO)
+			var n = piece(body,"RideRubber",Vector3.ZERO,Vector3.ONE*3.2,Vector3.ZERO)
 			# The lens never cuts a window in the thing that is chasing.
 			n.material_override = kit.material("ffffff",40).duplicate()
 			n.material_override.set_shader_parameter("scenery",false)
@@ -287,7 +292,7 @@ func ruin(plat):
 	plat.on = false
 	game.sound.cue_at("cobble",plat.p,randf_range(.6,.8),-3)
 	for k in 5: game.battle.mote(plat.p+Vector3(randf_range(-1.4,1.4),0,randf_range(-1.4,1.4)),"fff2e2" if kind!="dark" else "847ca3",Vector3(randf_range(-2,2),randf_range(1,5),randf_range(-1,3)),.16,.8)
-	if kind=="eraser": game.flair.puff(plat.p,7,3.0,"ffdde5",.6)
+	if kind=="eraser": game.flair.puff(plat.p,7,3.0,"e6e0ea",.6)
 	for e in extras:
 		if e.plat==plat and e.fall==0:
 			e.fall = .001
@@ -384,7 +389,7 @@ func show_front(dt):
 			body.position = Vector3(hero.x*.5+O.x*.5+x,floor_+.15+.35*absf(sin(age*6.2)),front+2.3)
 			body.rotation = Vector3(-.10,.16*cos(age*3.1),-.14*cos(age*3.1))
 			if state=="run" and int(age*26)!=int((age-dt)*26):
-				game.battle.mote(body.position+Vector3(randf_range(-3,3),0,-2.4),["ffc2ce","fff2f4","ffb2c3"][randi()%3],Vector3(randf_range(-4,4),randf_range(2,6),randf_range(-1,5)),.2,.9)
+				game.battle.mote(body.position+Vector3(randf_range(-3,3),0,-2.4),["d8d2dc","f4f0f4","8d8698"][randi()%3],Vector3(randf_range(-4,4),randf_range(2,6),randf_range(-1,5)),.2,.9)
 
 # The height of the nearest floor to a given line across the way.
 func level_at(z):

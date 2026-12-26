@@ -11,12 +11,12 @@ const O = Vector3(420,0,0)
 const CHUNK = 24.0
 const POST = 95.0
 const STYLES = {
-	"milk":{"form":"trough","pace":17.5,"half":2.75,"seat":"RideSaucer","tall":"RideSugar","low":"RideSpoon","across":"RideSpoon","sound":"rush","pitch":1.15,"mote":"ffffff","text":"Climb into the saucer","boom":8.4},
-	"cogs":{"form":"lanes","pace":18.5,"half":2.4,"seat":"RideCart","tall":"RideStopper","low":"RideBuffer","across":"RideBuffer","sound":"grind","pitch":1.0,"mote":"ffd07e","text":"Climb into the cart","boom":9.2},
-	"dream":{"form":"air","pace":15.0,"seat":"","sound":"rush","pitch":.7,"mote":"ffe8c0","text":"Fall into the book","boom":8.6},
-	"gust":{"form":"air","pace":17.0,"seat":"RideBrolly","sound":"rush","pitch":.95,"mote":"dfe8ff","text":"Open the umbrella","boom":8.8},
-	"stars":{"form":"lanes","pace":19.5,"half":2.4,"seat":"","tall":"RideTaper","low":"RideStarbar","across":"RideStarbar","sound":"grind","pitch":1.5,"mote":"ffe9ae","text":"Slide down the banister","boom":8.8},
-	"ink":{"form":"trough","pace":18.5,"half":3.0,"seat":"RidePencil","tall":"RideBlot","low":"RideClip","across":"RideClip","sound":"rush","pitch":1.35,"mote":"645e82","text":"Ride the pencil","boom":8.6},
+	"milk":{"form":"trough","pace":17.5,"half":2.75,"seat":"RideSaucer","tall":"RideSugar","low":"RideSpoon","across":"RideSpoon","sound":"rush","pitch":1.15,"mote":"ffb98a","text":"Step into the bowl","boom":8.4},
+	"cogs":{"form":"lanes","pace":18.5,"half":2.4,"seat":"RideCart","tall":"RideStopper","low":"RideBuffer","across":"RideBuffer","sound":"grind","pitch":1.0,"mote":"ffd07e","text":"Step into the cart","boom":9.2},
+	"dream":{"form":"air","pace":15.0,"seat":"","sound":"rush","pitch":.7,"mote":"ffe8c0","text":"Step over the edge","boom":8.6},
+	"gust":{"form":"air","pace":17.0,"seat":"RideBrolly","sound":"rush","pitch":.95,"mote":"dfe8ff","text":"Take hold of the banner","boom":8.8},
+	"stars":{"form":"lanes","pace":19.5,"half":2.4,"seat":"","tall":"RideTaper","low":"RideStarbar","across":"RideStarbar","sound":"grind","pitch":1.5,"mote":"ffe9ae","text":"Take the rail","boom":8.8},
+	"ink":{"form":"trough","pace":18.5,"half":3.0,"seat":"RidePencil","tall":"RideBlot","low":"RideClip","across":"RideClip","sound":"rush","pitch":1.35,"mote":"645e82","text":"Step onto the ink","boom":8.6},
 	"rewind":{"form":"air","pace":15.5,"seat":"","sound":"rush","pitch":.55,"mote":"ffdb95","text":"Fall upwards","boom":8.6}}
 var w
 var saga
@@ -292,7 +292,7 @@ func air(opts):
 				var n = place(q,x,"RideThunder",1.35,4.6)
 				var bolt = Node3D.new()
 				n.add_child(bolt)
-				for k in 7: kit.part(bolt,"needle",Vector3(.32*(k%2*2-1),-1.6-1.15*k,0),Vector3(.42,1.7,.42),"fff5ae",1,Vector3(0,0,.5*(1-k%2*2)))
+				for k in 7: kit.part(bolt,"needle",Vector3(.32*(k%2*2-1),-1.6-1.15*k,0),Vector3(.26,1.75,.26),"dfe6ff",1,Vector3(0,0,.5*(1-k%2*2)))
 				put({"kind":"bolt","s":q,"a":x,"wide":1.0,"node":n,"flash":bolt})
 			else:
 				for k in 1+int(hard>.25)+int(hard>.6):
@@ -310,14 +310,14 @@ func air(opts):
 
 const PROFILES = {
 	# a, y, colour, material, glow for each corner of the cross-section.
-	"milk":[[-3.0,.52,"cdbfd6",0,0],[-2.2,.27,"d9cddd",0,0],[-1.1,.08,"c9bcd8",0,0],[0,.0,"dcd2e0",0,0],[1.1,.08,"c9bcd8",0,0],[2.2,.27,"d9cddd",0,0],[3.0,.52,"cdbfd6",0,0],null,
-		[3.0,.45,"afbad5",4,0],[3.35,1.05,"ccd4e7",4,0],null,[3.35,1.05,"f2c47a",1,0],[3.5,1.2,"ffe6a1",1,0],[3.72,1.08,"d0985a",1,0],null,[3.7,1.08,"7b93be",4,0],[3.55,.6,"869eca",4,0],null,[3.55,.6,"f7f4ff",4,0],[2.6,-.5,"d0d4e3",4,0],[0,-1.0,"a3a7be",4,0],[-2.6,-.5,"d0d4e3",4,0],[-3.55,.6,"f7f4ff",4,0],null,
-		[-3.55,.6,"869eca",4,0],[-3.7,1.08,"7b93be",4,0],null,[-3.72,1.08,"d0985a",1,0],[-3.5,1.2,"ffe6a1",1,0],[-3.35,1.05,"f2c47a",1,0],null,[-3.35,1.05,"ccd4e7",4,0],[-3.0,.45,"afbad5",4,0]],
+	"milk":[[-3.0,.52,"5b4a4b",0,0],[-2.2,.27,"6b5756",0,0],[-1.1,.08,"7a6461",0,0],[0,.0,"8b726c",0,0],[1.1,.08,"7a6461",0,0],[2.2,.27,"6b5756",0,0],[3.0,.52,"5b4a4b",0,0],null,
+		[3.0,.45,"4a3d42",4,0],[3.35,1.05,"7d6b69",4,0],null,[3.35,1.05,"6e4a34",1,0],[3.5,1.2,"d98a4e",1,0],[3.72,1.08,"5a3c30",1,0],null,[3.7,1.08,"51434a",4,0],[3.55,.6,"5d4e54",4,0],null,[3.55,.6,"6d5c5c",4,0],[2.6,-.5,"4d4046",4,0],[0,-1.0,"2f272d",4,0],[-2.6,-.5,"4d4046",4,0],[-3.55,.6,"6d5c5c",4,0],null,
+		[-3.55,.6,"5d4e54",4,0],[-3.7,1.08,"51434a",4,0],null,[-3.72,1.08,"5a3c30",1,0],[-3.5,1.2,"d98a4e",1,0],[-3.35,1.05,"6e4a34",1,0],null,[-3.35,1.05,"7d6b69",4,0],[-3.0,.45,"4a3d42",4,0]],
 	"ink":[[-3.3,.02,"423e5d",4,0],[-1.6,-.01,"575178",4,.08],[0,-.02,"746d99",4,.16],[1.6,-.01,"575178",4,.08],[3.3,.02,"423e5d",4,0],null,
 		[3.3,.02,"fff5d3",0,.9],[3.55,.05,"ffedc6",0,.9],null,[3.55,.05,"2b293e",4,0],[3.3,-.35,"201e2e",4,0],[0,-.5,"171521",4,0],[-3.3,-.35,"201e2e",4,0],[-3.55,.05,"2b293e",4,0],null,[-3.55,.05,"ffedc6",0,.9],[-3.3,.02,"fff5d3",0,.9]]}
 const RAIL = {
-	"cogs":[[-.2,-.34,"6b4432",1,0],[-.2,-.04,"b57f47",1,0],[-.13,.0,"ffe6a1",1,0],[.13,.0,"ffe6a1",1,0],[.2,-.04,"b57f47",1,0],[.2,-.34,"6b4432",1,0],[-.2,-.34,"4a302c",1,0]],
-	"stars":[[-.24,-.42,"50486b",4,0],[-.3,-.1,"877aab",4,0],[-.17,0.0,"ffecb8",1,.55],[.17,0.0,"ffecb8",1,.55],[.3,-.1,"877aab",4,0],[.24,-.42,"50486b",4,0],[-.24,-.42,"36314c",4,0]]}
+	"cogs":[[-.2,-.34,"3a3a3a",1,0],[-.2,-.04,"6f6852",1,0],[-.13,.0,"cdbf95",1,0],[.13,.0,"cdbf95",1,0],[.2,-.04,"6f6852",1,0],[.2,-.34,"3a3a3a",1,0],[-.2,-.34,"26282a",1,0]],
+	"stars":[[-.24,-.42,"50486b",4,0],[-.3,-.1,"877aab",4,0],[-.17,0.0,"e2d2ac",1,.4],[.17,0.0,"e2d2ac",1,.4],[.3,-.1,"877aab",4,0],[.24,-.42,"50486b",4,0],[-.24,-.42,"36314c",4,0]]}
 
 func hole(q,x):
 	for h in holes:
@@ -360,7 +360,7 @@ func lay(n):
 				for v in [0,1,2,0,2,3]:
 					var f = quad[v][0]
 					var c = quad[v][1]
-					# Milk is never still: long folds run down the middle of it.
+					# Ash is never still: long folds run down the middle of it.
 					var fold = .045*sin(quad[v][2]*.9+c[0]*2.0)+.03*sin(quad[v][2]*2.3-c[0]) if kind in ["milk","ink"] and strip[0]==strips[0][0] else 0.0
 					pos.append(f.origin+f.basis.x*(strip[1]+c[0])+f.basis.y*(c[1]+fold))
 					nor.append((f.basis.x*flat.x+f.basis.y*flat.y).normalized())
@@ -400,13 +400,13 @@ func dress(n):
 				var p = f.origin+f.basis.x*k*rng.randf_range(9.5,13)-Vector3.UP*rng.randf_range(2,6)
 				if (i+k)%2==0: kit.add(land+"IsleF",p,Vector3(3.2,3.6,3.2),"ffffff",40,Vector3(0,i,0))
 				kit.add(land+"Decor%d"%posmod(i*2+k,6),p,Vector3.ONE*2.0,"ffffff",40,Vector3(0,i*1.3,0))
-			# The gutter is held up by spoons, naturally.
+			# The gutter is held up by fallen hands.
 			for k in [-1,1]: kit.add("RideSpoon",frame(from+4).origin+frame(from+4).basis.x*k*2.2-Vector3.UP*3.6,Vector3(1.4,1.4,1.4),"ffffff",40,Vector3(0,0,PI*.5+.3*k))
 		"cogs":
 			for k in 14:
 				var q = from+k*CHUNK/14.0
 				var g = frame(q)
-				kit.add("box",g.origin-g.basis.y*.42,Vector3(6.0,.16,.42),"8a5b45",0,g.basis)
+				kit.add("box",g.origin-g.basis.y*.42,Vector3(6.0,.16,.42),"59605a",4,g.basis)
 			for k in [-1,1]:
 				var p = f.origin+f.basis.x*k*rng.randf_range(8,12)+Vector3.UP*rng.randf_range(-5,1.5)
 				var big = rng.randf_range(2.6,4.6)
@@ -415,7 +415,7 @@ func dress(n):
 		"stars":
 			for k in 6:
 				var g = frame(from+k*4.0)
-				kit.beam("box",g.origin-g.basis.x*2.6-g.basis.y*.5,g.origin+g.basis.x*2.6-g.basis.y*.5,.12,"b89164",0)
+				kit.beam("box",g.origin-g.basis.x*2.6-g.basis.y*.5,g.origin+g.basis.x*2.6-g.basis.y*.5,.12,"77709a",4)
 				if k%3==0:
 					for c in 3: kit.add("needle",g.origin+g.basis.x*column(c,3)-g.basis.y*1.6,Vector3(.3,2.0,.3),"ffe1a1",1,Vector3(PI,0,0))
 			for k in [-1,1]:

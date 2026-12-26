@@ -246,16 +246,19 @@ func menu():
 	if slim:
 		pitch = 39 if choices.size()<11 else 36
 		y = 282 if choices.size()<11 else 278
+	if choices.size()>11:
+		pitch = 33
+		y = 276
 	for j in choices.size():
 		var p = Vector2(x,y+j*pitch)
 		var bright = game.slot==j
 		var tall = pitch-1 if slim else 49
 		choice(p,360,tall,choices[j],bright,26 if not slim else 22,300)
-	if game.mode in ["bonus","pause"]: footing(x)
+	if game.mode in ["bonus","pause"]: footing(x,690 if choices.size()>11 else 668)
 
-func footing(x):
+func footing(x,y=668):
 	var footer = "D-pad    Select      /      A    Confirm" if game.pad else "Arrows    Select      /      Enter    Confirm      /      {M}    "+("Unmute" if game.sound.muted else "Mute")
-	words(footer,Vector2(x,668),16,DIM,true,bold,3)
+	words(footer,Vector2(x,y),16,DIM,true,bold,3)
 
 # What is left of you is counted in flames.
 func heart(p,full):

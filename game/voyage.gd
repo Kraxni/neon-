@@ -156,7 +156,7 @@ func danger(dt):
 		if not hazard.visible:
 			hazard.show()
 			hazard.position = c+Vector3(0,.95,-46)
-			game.shout("Low bridge!",1.5)
+			game.shout("Jump!",1.5)
 			game.sound.cue("warn",.9,-2)
 			for foe in game.battle.enemies: foe.set_meta("swept",false)
 		var was = hazard.position.z-c.z

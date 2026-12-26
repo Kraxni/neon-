@@ -34,7 +34,7 @@ func press(code,down=true):
 const PARTS = ["GeometryInstance3D","MeshInstance3D","Node3D","Elementa","Next medal at ","Prop","Tile","Envelope","GlassLit","Bird","Ring","IsleS","IsleM","IsleF","SlabCrack","SlabMove","Slab","LampPost","Glass",
 	"Stand","WpnFire","WpnWater","WpnNature","WpnWind","Pole","FlagDye","Claw","GemDye","PropGemDye","Crate","Pouffe","Hub","Hand","Burner","Ring%d","Windrose","Barrel","Stele","GateFoot","Gate",
 	"Rope","Door","DoorDye","DoorKnob","Counter","Board","Tower","TowerHead","Lectern","Shelf","Decor%d","Far%d","WallDye","Plate","Trunk","PropBellDye","Projector","DuskOpal","Mirror",
-	"Brazier","Basin","Plot","Vane","VaneTop","The bell calls: ","This crystal wants ","Take the ","It needs "]
+	"Brazier","Elder","Ctrl","Alt","Basin","Plot","Vane","VaneTop","The bell calls: ","This crystal wants ","Take the ","It needs "]
 
 func spoken():
 	var all = [Words.TITLE,Words.HALL.name,Words.HALL.sub]
@@ -48,7 +48,7 @@ func spoken():
 	for name in Secrets.NAMES: for tail in ["1 of 4","Four of them, and you"]: all.append(name+"    •    "+tail)
 	all += load("res://game/saga.gd").BOSSES.keys()
 	var Moments = load("res://game/moments.gd")
-	all += Moments.TRACK+Moments.RAILS+Moments.AIR+["Run!","Low bridge!","7 of 9","7 in a row"]
+	all += Moments.TRACK+Moments.RAILS+Moments.AIR+["Run!","Jump!","7 of 9","7 in a row"]
 	for table in [Moments.RIDES,Moments.CHASES,Moments.DECKS]:
 		for id in table:
 			all += [table[id].title,table[id].goal]
@@ -74,9 +74,9 @@ func spoken():
 	all += Wagers.COATS.map(func(c): return c.name)
 	var quoted = RegEx.create_from_string("\"([^\"]*)\"")
 	var starts = RegEx.create_from_string("^[A-Z%].*[a-z]{2}")
-	for file in ["notice_board","outing","album","darkroom","saga","saga_hud","saga_world","secrets","company","foyer","glance","gaps"]:
+	for file in ["notice_board","outing","album","darkroom","saga","saga_hud","saga_world","secrets","company","foyer","glance","gaps","arsenal","duo","foe","brawl","keys","options","voyage","pursuit","tricks","spill"]:
 		var found = quoted.search_all(FileAccess.get_file_as_string("res://game/%s.gd"%file)).map(func(m): return m.get_string(1))
-		found = found.filter(func(t): return starts.search(t)!=null and not t in PARTS and not t.begins_with("Bell"))
+		found = found.filter(func(t): return starts.search(t)!=null and not t in PARTS and not t.begins_with("Bell") and not (t.contains(" ")==false and (t.begins_with("Ride") or t.begins_with("Prop"))))
 		all += found.map(func(t): return t.strip_edges())
 	all.append("Next medal at 1:55")
 	# Every objective, read straight out of the levels.
