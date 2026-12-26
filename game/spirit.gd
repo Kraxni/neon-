@@ -299,25 +299,28 @@ func animate_form(running,release):
 		if form==3: p.scale.x *= 3.0
 		p.rotation = Vector3(a,elapsed*4+i,a*.5)
 
+# On one knee, as far as `drop` says, with the head breathing over it.
+func down(drop):
+	var bow = drop*(.93+.07*cos(elapsed*1.9))
+	body.rotation = body.rotation.lerp(Vector3(.30*bow,-.10,.05),drop)
+	body.position = body.position.lerp(SEAT-Vector3(0,steps.KNEEL,0),drop)
+	steps.kneel(self,drop)
+	head.rotation = head.rotation.lerp(Vector3(.52*bow,.10,.07),drop)
+	for j in 2:
+		arms[j].rotation = arms[j].rotation.lerp(Vector3(-.62 if j==0 else -.26,0,(j*2-1)*.10),drop)
+		elbows[j].rotation = elbows[j].rotation.lerp(Vector3(-.55 if j==0 else -.22,0,0),drop)
+
 func defeat(dt):
 	fallen = minf(1,fallen+dt*1.6)
 	visible = true
 	focus_orb.hide()
 	elapsed += dt
 	var drop = smoothstep(0,1,fallen)
-	# The knee lands, and what is above it goes on down a little longer.
-	var bow = drop*(.93+.07*cos(elapsed*1.9))
-	body.rotation = body.rotation.lerp(Vector3(.30*bow,-.10,.05),drop)
-	body.position = body.position.lerp(SEAT-Vector3(0,steps.KNEEL,0),drop)
-	steps.kneel(self,drop)
-	head.rotation = head.rotation.lerp(Vector3(.52*bow,.10,.07),drop)
+	down(drop)
 	sway_speed = move_toward(sway_speed,0,dt*3)
 	paint_eyes(drop,0.,0.,drop,dt)
 	was_defeated = true
-	for j in 2:
-		arms[j].rotation = arms[j].rotation.lerp(Vector3(-.62 if j==0 else -.26,0,(j*2-1)*.10),drop)
-		elbows[j].rotation = elbows[j].rotation.lerp(Vector3(-.55 if j==0 else -.22,0,0),drop)
-		sway_scarf(dt,j,0,0,0,0)
+	for j in 2: sway_scarf(dt,j,0,0,0,0)
 	for mote in form_motes: mote.hide()
 	for j in 2:
 		ears[j].rotation.z = (1-j*2)*(.17+.71*drop)
@@ -325,7 +328,7 @@ func defeat(dt):
 
 func reset_pose():
 	fallen = 0.0
-	recovery_time = .86 if was_defeated else 0.
+	recovery_time = .98 if was_defeated else 0.
 	was_defeated = false
 	previous_speed = 0.0
 	gait = 0.0
@@ -519,6 +522,8 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 		wings[j].rotation.z = sign_x*.68*sin(elapsed*24)
 	hem[2].rotation.x = -.056-.30*running*(1.-airborne)-.141*absf(stride)-.166*compress-.30*up_-.34*curl-.50*down_-.42*tuck
 	hem[3].rotation.x = .079+.32*running+.10*up_+.30*curl+.62*down_-.23*sway_speed+.24*tuck+.075*sin(gait*2.)*running
+	# Back at the lantern the hero gets up off that same knee, unless in a hurry.
+	if recovery_time>0: down(smoothstep(.06,.80,recovery_time)*(1.-running)*(1.-airborne))
 	acting.perform(self,dt,move,airborne,smoothstep(.30,.85,-sway_speed)*(1.-smoothstep(.2,1.4,move.length())))
 	spark.position = Vector3(.948+.125*sin(elapsed*2.3),1.37+.117*sway,-.22-.096*running)
 	spark.position.y += .117*salute+.16*hello
