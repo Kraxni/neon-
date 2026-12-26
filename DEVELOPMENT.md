@@ -151,7 +151,8 @@ A second mode with its own save section, `story`, in the same file. Classic keys
 | `game/resident.gd` | The seven enemies that belong to one hour each |
 | `game/stagecraft.gd` | What each champion's ring does: clock hands, book, traffic, crossed out days |
 | `game/story_sound.gd` | Score layers and spoken syllables, `audio/story` |
-| `game/music.gd` | Music and effects of the whole game. A sound that is not imported yet is skipped, because an error here opens the script in the editor and the next game keys are typed into it. `game/audio.gd` and `game/sound.gd` are old copies that nothing loads: they stay only because Git refuses to pull over a file that somebody has edited by accident |
+| `game/orchestra.gd` | Music and effects of the whole game. A sound that is not imported yet is skipped, because an error here opens the script in the editor. `game/audio.gd`, `game/sound.gd` and `game/music.gd` are old copies that nothing loads: they stay only because Git refuses to pull over a file that somebody has edited by accident |
+| `tools/script_lock.gd` | Keeps scripts read-only in the Godot editor, so game keys are never typed into them. Started by `addons/debug_menu/plugin.gd`, switched off in Project > Tools |
 | `tools/blender/` | `cast`, `husks`, `bosses`, `arms`, `lands`, `flora`, `props`, `rides` and `pages`, all built on `forge.py` (Blender 5.3 Python module) |
 
 A jump clears about 4.2 m and rises 1.5 m. The second Wind jump roughly doubles the rise. Story arenas register in `Map.arenas` from index `STORY_BASE`, so enemies, warnings and guardian patterns work there unchanged. Champion stamina and phrases are in `saga.BOSSES`.

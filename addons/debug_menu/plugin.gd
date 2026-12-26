@@ -3,6 +3,11 @@ extends EditorPlugin
 
 func _enter_tree() -> void:
 	add_autoload_singleton("DebugMenu", "res://addons/debug_menu/debug_menu.tscn")
+	# ELEMENTA: keeps stray keys out of the scripts. Started here because this
+	# addon is already switched on in everybody's project.godot.
+	var lock = load("res://tools/script_lock.gd").new()
+	lock.plugin = self
+	add_child(lock)
 
 	# FIXME: This appears to do nothing.
 #	if not ProjectSettings.has_setting("application/config/version"):

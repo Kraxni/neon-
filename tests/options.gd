@@ -15,6 +15,49 @@ func check(ok,what):
 
 func _initialize(): call_deferred("run")
 
+# Keys meant for the game once went into an open script and stopped it, three times.
+func desk():
+	var lock = load("res://tools/script_lock.gd").new() if ResourceLoader.exists("res://tools/script_lock.gd") else null
+	check(lock!=null,"scripts can be locked in the editor")
+	var plugin = FileAccess.get_file_as_string("res://addons/debug_menu/plugin.gd")
+	check(plugin.contains("res://tools/script_lock.gd") and "res://addons/debug_menu/plugin.cfg" in ProjectSettings.get_setting("editor_plugins/enabled"),"the editor starts the lock by itself")
+	var all = FileAccess.get_file_as_string("res://grove.gd")
+	for f in DirAccess.get_files_at("res://game"): if f.ends_with(".gd"): all += FileAccess.get_file_as_string("res://game/"+f)
+	for old in ["audio","sound","music"]: check(not all.contains('"res://game/%s.gd"'%old),"a damaged %s.gd cannot stop the game"%old)
+	if lock==null: return
+	var page = CodeEdit.new()
+	root.add_child(page)
+	root.add_child(lock)
+	var type = func():
+		page.grab_focus()
+		for letter in "zsd":
+			var e = InputEventKey.new()
+			e.unicode = letter.unicode_at(0)
+			e.pressed = true
+			root.push_input(e)
+	type.call()
+	check(page.text=="zsd","keys do reach an open script")
+	lock.settle([page])
+	type.call()
+	check(page.text=="zsd","a locked script takes no keys")
+	for case in [[KEY_K,true,false,false],[KEY_UP,false,true,false],[KEY_V,true,false,false],[KEY_DELETE,false,false,false],[KEY_C,true,false,true],[KEY_DOWN,false,false,true],[KEY_F5,false,false,true]]:
+		var e = InputEventKey.new()
+		e.keycode = case[0]
+		e.ctrl_pressed = case[1]
+		e.alt_pressed = case[2]
+		check(lock.guarded() and lock.harmless(e)==case[3],"shortcut %s on a locked script"%e.as_text())
+	lock.writing = true
+	lock.settle([page])
+	type.call()
+	check(page.text.length()==6 and not lock.guarded(),"it can be written in again on request")
+	var fixed = CodeEdit.new()
+	fixed.editable = false
+	for writing in [false,true]:
+		lock.writing = writing
+		lock.settle([fixed])
+	check(not fixed.editable,"a page Godot keeps shut stays shut")
+	for n in [page,fixed,lock]: n.free()
+
 func spawn(path):
 	if g: g.free()
 	g = load("res://grove.tscn").instantiate()
@@ -238,6 +281,7 @@ func run():
 	difficulty()
 	books()
 	glass()
+	desk()
 	g.free()
 	for p in [path]: DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	print("%d option checks, %d failed"%[count,failed])

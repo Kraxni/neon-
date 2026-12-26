@@ -189,7 +189,9 @@ To play or to share the game, take the [Windows or the Mac file from the Release
 
 Every push runs these suites on GitHub, builds the game for Windows, Mac and Linux, and opens it once on each. Those builds wait under **Actions → Game**. Publishing a release on GitHub puts them on its page.
 
-Press **F3** in game to cycle the performance overlay: off, frame rate, then detailed CPU and GPU timings. It comes from the bundled [Debug Menu](addons/debug_menu/LICENSE.md) addon 1.2.0, with one local change marked `ELEMENTA` in `debug_menu.gd`. Keep that change when updating the addon.
+Press **F3** in game to cycle the performance overlay: off, frame rate, then detailed CPU and GPU timings. It comes from the bundled [Debug Menu](addons/debug_menu/LICENSE.md) addon 1.2.0, with two local changes marked `ELEMENTA`, in `debug_menu.gd` and `plugin.gd`. Keep them when updating the addon.
+
+Scripts are read-only in the Godot editor, so that keys meant for the game cannot end up in the code. To write in them, choose **Project > Tools > Allow typing in scripts**. It lasts until Godot is closed.
 
 The optional **Windows Local** preset uses a verified Godot 4.8 standard release template at `build/windows_release_x86_64.exe`. The template is local to the workspace. Create `build/windows` and an empty `build/.gdignore` before exporting. The distribution includes the font licenses and the engine credits.
 
