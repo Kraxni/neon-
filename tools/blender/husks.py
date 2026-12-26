@@ -62,6 +62,7 @@ def dial(m,pv,c,w,h,dome,ac,tilt=0.0,gone=.95,shape=None,hole=.17,seed=1,paint=e
         if gone is None: return base(a)
         d=(a-gone+pi)%tau-pi; return base(a)*(1-(.24+.07*sin(a*23))*math.exp(-(d/.24)**4))
     M=Mask(c,w,h,dome,sh,tilt); s=Sketch(); R=9; N=64; g=[]
+    m.dials=getattr(m,'dials',[])+[dict(pv=pv,c=M.c,w=w,h=h,dome=dome,M=M.M,ac=ac)]
     for r in range(R+1):
         t=r/R; ring=[]
         for i in range(N): e=M.edge(tau*i/N)*t; ring.append(s.bm.verts.new(TO@(M.c+M.M@Vector((e.x,e.y,dome*math.sqrt(max(0,1-t**2.4)))))))
@@ -106,10 +107,26 @@ def cowl(m,pv,c,w,h,paint,depth=.30,peak=(0,.12,-.10),thick=.045,fuse=.022,tris=
     if fall: s.limb([(c.x,c.y-h*.6,c.z-depth,w*.8),(c.x,c.y-h*.8-fall,c.z-depth*1.1,w*1.15)],14)
     m.add(pv,s,paint,fuse=fuse,smooth=4,tris=tris,kind='cloth')
 
-def cloak(m,pv,rows,paint,tears=9,depth=.12,seg=72,c=(0,0),squash=1.0,sway=.0,sharp=1.6,kind='cloth',seed=1,fold=.08,lining='0e0d13',ember=None,**k):
+def cloak(m,pv,rows,paint,tears=9,depth=.12,seg=72,c=(0,0),squash=1.0,sway=.0,sharp=1.6,kind='cloth',seed=1,fold=.08,lining='0e0d13',ember=None,raw=True,**k):
     # rows: (radius,height,z shift) from the neck down; the hem is torn. ember:
     # a thread of the hour's colour still going out along it.
-    if lining: cloak(m,pv,[(r*.93,y+.01,z) for r,y,z in rows],lining,tears+2,depth*.6,seg,c,squash,sway,sharp,kind,seed+3,fold*.8,None)
+    if raw:
+        # A cloth falls in a curve: one more turn of it between any two given.
+        from sculpt import curve as through
+        rows=[tuple(p) for p in through(rows,len(rows)*2-1).tolist()]
+    if lining:
+        # The inside follows every fold of the outside, a finger's width behind it.
+        inner=[]
+        for j,(r,y,z) in enumerate(rows):
+            a,b=rows[max(0,j-1)],rows[min(len(rows)-1,j+1)]; dr,dy=b[0]-a[0],b[1]-a[1]; l=math.hypot(dr,dy) or 1; e=.010+.022*r; inner.append((r-e*abs(dy)/l,y-e*abs(dr)/l+(.02*abs(dy)/l if j==len(rows)-1 else 0),z))
+        cloak(m,pv,inner,lining,tears,depth,seg,c,squash,sway,sharp,kind,seed,fold,None,raw=False)
+    if lining and fold:
+        # Shade lies in the valleys, deeper towards the hem.
+        cloth=paint; hi,lo=rows[0][1],rows[-1][1]
+        def paint(p,n):
+            t=clamp((hi-p.y)/(hi-lo)); a=math.atan2((p.z-c[1]-lerp_(rows[0][2],rows[-1][2],t))/squash,p.x-c[0]); v=1-abs(sin(a*tears*.5+seed)); q=cloth(p,n) if callable(cloth) else cloth
+            return mix(q,'0d0b14',clamp(fold*9)*(.25+.40*t)*v**2.2)
+        if metallic(cloth): paint.metal=True
     if ember:
         low=rows[-1][1]; old=paint; edge=lambda p: clamp((low-depth*.10-p.y)/(depth*.5))
         paint=lambda p,n: mix(old(p,n) if callable(old) else old,ember,edge(p)**1.2); k['glow']=lambda p,n: .75*edge(p)**1.5
@@ -119,7 +136,7 @@ def cloak(m,pv,rows,paint,tears=9,depth=.12,seg=72,c=(0,0),squash=1.0,sway=.0,sh
         for i in range(seg):
             a=tau*i/seg; w=1+fold*(.3+t)*(abs(sin(a*tears*.5+seed))**.7*2-1.2)+.025*sin(a*3+seed*2)
             tooth=abs(((a*tears/tau+.13*sin(a*2+seed))%1)*2-1)**sharp
-            ring.append(s.bm.verts.new(TO@Vector((c[0]+r*w*cos(a),y-depth*(tooth-.35+.45*sin(a*2.3+seed)+.2*sin(a*7+seed))*t**4,c[1]+z+r*w*sin(a)*squash))))
+            ring.append(s.bm.verts.new(TO@Vector((c[0]+r*w*cos(a),y-depth*(tooth-.35+.45*sin(a*2+seed)+.2*sin(a*7+seed))*t**4,c[1]+z+r*w*sin(a)*squash))))
         g.append(ring)
     for a,b in zip(g,g[1:]):
         for i in range(seg): s.bm.faces.new((a[i],b[i],b[(i+1)%seg],a[(i+1)%seg]))
@@ -134,17 +151,32 @@ def bell(m,pv,p,r,rot=(0,0,0),paint=None,inner=None,band=True):
         for y,q in((-.30,.67),(-.88,.82)): m.add(pv,Sketch().torus(Vector(p)+R@Vector((0,y*r,0)),q*r,.030*r,rot),bronze())
     if inner: m.add(pv,Sketch().ball(Vector(p)+R@Vector((0,-.95*r,0)),.62*r),inner,glow=.6)
 def claws(m,pv,p,s_,k=1.0,n=4,paint=bone,down=(0,-.17,.07),spread=.06):
-    # Fingers, all bone and one joint too long.
+    """One hand, all bone and in one piece: a narrow back that comes out of the
+    sleeve, knuckles, fingers a joint too long, and a thumb on the inside."""
+    p=Vector(p); d=Vector(down)*k; e=d.normalized(); up=Vector((0,-e.z,e.y)); up=up if up.z+.4*up.y>0 else -up; X=Vector((1,0,0))
+    if abs(e.x)>.6: X=Vector((0,0,-1 if e.x>0 else 1)); up=X.cross(e); up=up if up.y>0 else -up; X=(X-e*X.dot(e)).normalized(); s_=1
+    at=lambda x,y,z: p+X*x*k+e*y*k+up*z*k; L=d.length/k; c=Clay(.013*k)
+    c.limb([(*at(0,-.055,0),.027*k),(*at(0,-.01,.002),.026*k)],k=.02*k)
+    half=spread*(n-1)*.36
     for i in range(n):
-        x=(i-(n-1)/2)*spread*k; a=Vector(p)+Vector((x,0,.015)); d=Vector(down)*k; l=1-.18*abs(i-(n-1)/2)
-        m.add(pv,horn([(*a,.020*k),(*(a+d*.45*l+Vector((x*.30,0,.045*k))),.017*k),(*(a+d*.55*l+Vector((x*.34,-.01,.045*k))),.020*k),(*(a+d*l*1.05+Vector((x*.16,0,.0))),.0025)],7),paint)
+        q=(i-(n-1)/2); x=q*spread; l=1-.15*abs(q); y=.052-.007*q*q
+        # The back of the hand is the bones of it, close together.
+        c.limb([(*at(x*.30,-.004,.004),.019*k),(*at(x*.72,y,.012),.0185*k)],k=.020*k)
+        c.limb([(*at(x*.72,y,.012),.0205*k),(*at(x*1.02,y+(L*1.05*l-y)*.40,.046),.0145*k)]); c.limb([(*at(x*1.02,y+(L*1.05*l-y)*.40,.046),.0175*k),(*at(x*1.04,y+(L*1.05*l-y)*.72,.038),.0125*k),(*at(x*.94,L*1.08*l,.0),.0035*k)])
+    t=-s_; c.limb([(*at(t*.018,.0,.004),.020*k),(*at(t*(half+.034),.040,.030),.0165*k)],k=.018*k); c.limb([(*at(t*(half+.034),.040,.030),.0175*k),(*at(t*(half+.040),.092,.052),.0125*k),(*at(t*(half+.026),.142,.046),.003*k)])
+    m.add(pv,c,(lambda q,n_: mix(paint(q,n_) if callable(paint) else paint,'2a2430',.55*clamp(1-((q-p).dot(e)/k+.045)/.075))),step=.0052*k,tris=560+130*(n-4),even=3)
 def arm(m,k,pts,paint,wrap='8d857c',hand=None,s_=1,grip=1.0,down=(0,-.17,.07),n=4,fuse=.018):
     s=Sketch().limb(pts,12); m.add('arm_'+k,s,paint,fuse=fuse,smooth=3,tris=900,kind='cloth')
     a,b=Vector(pts[-2][:3]),Vector(pts[-1][:3]); ra,rb=pts[-2][3],pts[-1][3]
     if wrap:
-        P=[]
-        for i in range(37): t=.30+.66*i/36; q=a.lerp(b,t); r=lerp_(ra,rb,t)*1.05+.004; w=i*.95; d=(b-a).normalized(); u=d.cross(Vector((0,0,1))).normalized(); v=d.cross(u); P.append((*(q+(u*cos(w)+v*sin(w))*r),.011))
-        m.add('arm_'+k,Sketch().tube(P,5),lambda p,n: mix('4c4642',wrap,clamp(.5+.5*n.y+.5*nz(p,16))),kind='cloth')
+        # A strip of linen, each turn lying half over the last one.
+        s=Sketch(); prev=None; d=(b-a).normalized(); u=d.cross(Vector((0,0,1))).normalized(); v=d.cross(u); far=(b-a).length*.70; N=108; pitch=far/6; half=pitch*.62
+        for i in range(N+1):
+            t=i/N; w=t*6*tau; g=min(1,t*14,(1-t)*14); o=.30*(b-a).length+far*t+.10*pitch*sin(t*31+s_); r=lambda x: lerp_(ra,rb,clamp(x/(b-a).length))*1.03; q=u*cos(w)+v*sin(w); row=[]
+            for y,z in((-half,.001),(-half*.86,.0095),(half*.7,.0125),(half,.004)): row.append(s.bm.verts.new(TO@(a+d*(o+y*(.4+.6*g))+q*(r(o+y)+z*(.5+.5*g)))))
+            if prev: [s.bm.faces.new((prev[j],row[j],row[j+1],prev[j+1])) for j in range(3)]
+            prev=row
+        m.add('arm_'+k,s,lambda p,n: mix('4c4642',wrap,clamp(.42+.5*n.y+.5*nz(p,16))),kind='cloth')
     if hand!=False: claws(m,'arm_'+k,b+(b-a).normalized()*.02,s_,grip,n,bone,down)
 def chain(m,pv,a,b,sag=.1,r=.030,n=0,paint=None):
     A,B=Vector(a),Vector(b); n=n or max(3,int((B-A).length/(r*2.3))); s=Sketch()
@@ -242,7 +274,7 @@ def beetle():
             g.append(ring)
         for a_,b_ in zip(g,g[1:]):
             for j in range(N): s.bm.faces.new((a_[j],b_[j],b_[j+1],a_[j+1]))
-        bmesh.ops.remove_doubles(s.bm,verts=s.bm.verts,dist=1e-4); bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=.05); m.add('shell_'+k,s,patina(2,'6b7a62'),kind='metal')
+        bmesh.ops.remove_doubles(s.bm,verts=s.bm.verts,dist=1e-4); s.thick(.05); m.add('shell_'+k,s,patina(2,'6b7a62'),kind='metal')
         m.add('shell_'+k,Sketch().tube([(s_*(.045+.68*cos(a)),.50,-.12+.88*sin(a),.028) for a in [-pi/2+pi*i/20 for i in range(21)]],7),bronze())
         for z,q,l in((.34,'arm_',.0),(-.14,'foot_',.0),(-.52,'foot_',.1)):
             m.add(q+k,horn([(.40*s_,.52,z,.075),(.66*s_,.60-l,z+(.10 if z>0 else -.06),.052),(.70*s_,.57-l,z+(.12 if z>0 else -.07),.060),(.84*s_,.26,z+(.24 if z>0 else -.12),.034),(.80*s_,.02,z+(.36 if z>0 else -.16),.006)],9),iron(s=5),kind='metal')
@@ -308,10 +340,10 @@ def knight():
     cloak(m,'hem',[(.21,1.0,0),(.27,.82,0),(.34,.58,-.02),(.42,.34,-.05),(.50,.13,-.08)],body,10,.18,squash=.92,seed=5,fold=.10)
     s=Sketch(); g=[]   # a cape on one shoulder only
     for i in range(12):
-        t=i/11; g.append([s.bm.verts.new(TO@Vector((lerp_(-.10,.40,u/10)*(1+.45*t)+.02*sin(u*2+t*4),1.54-1.36*t-.10*t*(u%3==0)-.05*abs(u-5)/5*(1-t),-.20-.20*t-.06*sin(u*1.6+t*3)*t))) for u in range(11)])
+        t=i/11; g.append([s.bm.verts.new(TO@Vector((lerp_(-.10,.40,u/10)*(1+.45*t)+.02*sin(u*2+t*4),1.54-1.36*t-.10*t*(u%3==0)-.05*abs(u-5)/5*(1-t),-.285-.15*t-.06*sin(u*1.6+t*3)*t))) for u in range(11)])
     for a_,b_ in zip(g,g[1:]):
         for u in range(10): s.bm.faces.new((a_[u],b_[u],b_[u+1],a_[u+1]))
-    bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=.02); m.add('hem',s,body,kind='cloth')
+    s.thick(.02); m.add('hem',s,body,kind='cloth')
     nar=lambda a:1+.24*clamp(sin(a))**4+.10*clamp(-sin(a))**4
     dial(m,'head',(0,1.88,.13),.150,.225,.09,A,-.04,1.0,nar,hole=.22,seed=15); s=Sketch().lathe([(.10,1.58),(.20,1.66),(.245,1.84),(.225,2.04),(.12,2.22),(.02,2.40),(0,2.42)],(0,0,-.05),seg=30,squash=1.0); m.add('head',s,plate,kind='metal')
     m.add('head',Sketch().tube([(.176*cos(a),1.885+.262*sin(a)*(1+.16*max(0,sin(a))**3),.145-.05*abs(cos(a)),.026) for a in [tau*i/28 for i in range(29)]],7),bronze())
@@ -351,7 +383,7 @@ def glass():
         g.append(ring)
     for a_,b_ in zip(g,g[1:]):
         for u in range(18): s.bm.faces.new((a_[u],b_[u],b_[u+1],a_[u+1]))
-    bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=.014); m.add('head',s,veil,kind='cloth',ao=.7)
+    s.thick(.014); m.add('head',s,veil,kind='cloth',ao=.7)
     broken_ring(m,'head',(0,2.02,-.12),.40,.013,(-.12,0,0),(3.9,5.2))
     def side(s_,k):
         arm(m,k,[(.23*s_,1.48,0,.060),(.42*s_,1.22,.06,.040),(.44*s_,.98,.26,.031)],body,s_=s_,hand=None if s_<0 else False,grip=1.0,down=(0,-.18,.08))
@@ -377,7 +409,7 @@ def fuse():
             g.append(row)
         for a_,b_ in zip(g,g[1:]):
             for u in range(12): s.bm.faces.new((a_[u],b_[u],b_[u+1],a_[u+1]))
-        bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=.026); m.add('body',s,iron(s=i),kind='metal')
+        s.thick(.026); m.add('body',s,iron(s=i),kind='metal')
     dial(m,'body',(0,.62,.42),.27,.27,.08,A,-.05,2.3,hole=.26,seed=19)
     m.add('body',Sketch().tube([(0,1.22,0,.050),(.03,1.30,.01,.030),(.06,1.36,0,.016)],8),bronze()); flame(m,'flame',(.06,1.34,0),.34,.075,A)
     def side(s_,k): m.add('foot_'+k,horn([(.18*s_,.30,.02,.055),(.30*s_,.24,.10,.036),(.28*s_,.02,.20,.008)],8),iron(),kind='metal'); m.add('foot_'+k,horn([(.16*s_,.28,-.08,.045),(.26*s_,.20,-.20,.030),(.24*s_,.02,-.26,.006)],8),iron(),kind='metal')
@@ -399,7 +431,7 @@ def brolly():
         for a_,b_ in zip(g,g[1:]):
             for u in range(6): s.bm.faces.new((a_[u],b_[u],b_[u+1],a_[u+1]))
         c=s.bm.verts.new(TO@(rib(a0,0)+Vector((0,-.008,0)))); [s.bm.faces.new((c,g[0][u],g[0][u+1])) for u in range(6)]
-        bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=.012); m.add('canopy',s,lambda p,n,i=i: mix(ash('5c4e3a',1.9,3.0,s=i)(p,n),'b8a888',.55*clamp((math.hypot(p.x-X,p.z-Z)-.86)*5)),kind='cloth',ao=.6)
+        s.thick(.012); m.add('canopy',s,lambda p,n,i=i: mix(ash('5c4e3a',1.9,3.0,s=i)(p,n),'b8a888',.55*clamp((math.hypot(p.x-X,p.z-Z)-.86)*5)),kind='cloth',ao=.6)
         q=rib(a0,1.0); bell(m,'canopy',q+Vector((0,-.03,0)),.050,(0,0,0),bronze(),None,False)
         if i%2==0: strips(m,'canopy',[(q.x*.97,q.y-.02,q.z*.97)],.50,.030,'b0a48c',i)
     m.add('canopy',Sketch().tube([(X,2.92,Z,.030),(X,3.06,Z,.020),(X,3.20,Z,.004)],8),bronze()); m.add('arm_r',Sketch().tube([(X-.02,.70,Z+.18,.018),(X,1.6,Z+.10,.018),(X,2.94,Z,.016)],8),iron(s=2),kind='metal')
@@ -532,27 +564,32 @@ def doll():
     two(lambda s,k:(b('arm_'+k,'body',(.24*s,1.3,0)),b('foot_'+k,'root',(.15*s,.66,0))))
     A='ff7a8c'; page=lambda p,n: mix(mix('8f8a92','f2eee8',clamp(.62+.30*n.y+.20*n.z+.25*nz(p,6))),'1a1820',clamp(1.7*nz(p,3.2,4)-.55)+.75*clamp((.34-p.y)*2.2+.6*nz(p,7)))
     lines=lambda p,n: mix(page(p,n),'4d4854',.55*((p.y*17)%1<.12)*(abs(p.x)<.9))
-    def sheet(pv,rows,z,t=.016,bend=0,paint=lines):
-        s=Sketch(); g=[]
-        for y,x0,x1 in rows: g.append([s.bm.verts.new(TO@Vector((lerp_(x0,x1,u/6),y+.012*sin(u*2.1+y*9),z+bend*(u/6-.5)**2*4+.012*sin(u*1.7+y*6)))) for u in range(7)])
-        for a_,b_ in zip(g,g[1:]):
-            for u in range(6): s.bm.faces.new((a_[u],b_[u],b_[u+1],a_[u+1]))
-        bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=t); m.add(pv,s,paint,kind='paper')
-    sheet('body',[(1.46,-.10,.10),(1.38,-.25,.24),(1.22,-.21,.21),(1.04,-.15,.16),(.90,-.19,.19)],.04,.018,-.06); sheet('body',[(1.44,-.09,.09),(1.36,-.22,.22),(1.04,-.14,.14),(.88,-.17,.18)],-.05,.018,.06)
-    # A skirt folded like a fan, each fold a line of it.
-    s=Sketch(); g=[]; N=36
-    for r,y in((.17,.98),(.27,.82),(.38,.62),(.50,.40)): g.append([s.bm.verts.new(TO@Vector((r*(1+(.10 if i%2 else -.10))*cos(tau*i/N),y-(.05*(i%3==0)+.07*(i%7==2))*(y<.5),r*(1+(.10 if i%2 else -.10))*sin(tau*i/N)*.72))) for i in range(N)])
-    for a_,b_ in zip(g,g[1:]):
-        for i in range(N): s.bm.faces.new((a_[i],b_[i],b_[(i+1)%N],a_[(i+1)%N]))
-    bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=.014); m.add('hem',s,lines,kind='paper',flat=True); m.add('hem',Sketch().tube([(.19*cos(tau*i/30),.965+.01*sin(i),.14*sin(tau*i/30),.016) for i in range(31)],6),A,kind='cloth',glow=.25); strips(m,'hem',[(.10,.96,.15),(.15,.95,.13)],.62,.020,A,2)
+    cloak(m,'body',[(.075,1.48,0),(.17,1.41,0),(.225,1.30,0),(.185,1.12,0),(.150,.95,0)],lines,8,0,84,squash=.62,seed=3,fold=.07,kind='paper',lining='8d8792'); cloak(m,'body',[(.10,1.505,0),(.21,1.462,0),(.31,1.405,.01)],page,13,.09,104,squash=.70,seed=5,fold=.10,kind='paper',lining='8d8792')
+    # A skirt folded like a fan, and torn along the fold.
+    cloak(m,'hem',[(.150,.985,0),(.25,.84,0),(.37,.64,0),(.52,.42,0)],lines,19,.11,152,squash=.74,seed=2,fold=.13,sharp=1.1,kind='paper')
+    m.add('hem',Sketch().tube([(.172*cos(tau*i/30),.965+.01*sin(i),.128*sin(tau*i/30),.016) for i in range(31)],8),A,kind='cloth',glow=.25); strips(m,'hem',[(.08,.96,.15),(.13,.95,.13)],.62,.020,A,2)
     dial(m,'head',(0,1.78,.05),.245,.265,.07,A,0,2.5,hole=.20,seed=37,paint=lambda p,n: mix('b5b0b4','faf7f2',clamp(.7+.3*n.y+.3*nz(p,6)))); m.add('head',Sketch().ball((0,1.78,-.03),(.40,.44,.14)),'1a1820',kind='paper'); m.add('head',Sketch().tube([(0,1.40,0,.035),(0,1.56,0,.030)],8),'1a1820',kind='paper')
     # A crown of torn strips, standing out like the rays round a saint.
     for i in range(17):
-        a=lerp_(-1.85,1.85,i/16); l=.30+.13*(i%2)+.05*sin(i*2.3); m.add('crest',Sketch().plate([(-.022,0),(.022,0),(.034,l*.7),(.006,l),(-.030,l*.82)],.010,(.235*sin(a),1.80+.255*cos(a),-.02-.012*(i%2)),(.05*(i%3-1),0,-a)),page,kind='paper')
+        a=lerp_(-1.85,1.85,i/16); l=.32+.13*(i%2)+.05*sin(i*2.3); T=turn((0,0,-a)).to_3x3(); o=Vector((.235*sin(a),1.80+.255*cos(a),-.02-.014*(i%2))); s=Sketch(); prev=None; R=11
+        for u in range(R+1):
+            t=u/R; w=.040*sin(pi*(.16+.84*t))**.75*(1+.12*sin(i*3+t*9)); now=[s.bm.verts.new(TO@(o+T@Vector((x*w+.03*sin(i*1.7)*t*t,l*t,-.09*t*t+z)))) for x,z in((-1,0),(-.35,.008),(0,.013),(.35,.008),(1,0),(.35,-.006),(-.35,-.006))]
+            if prev: [s.bm.faces.new((prev[j],now[j],now[(j+1)%7],prev[(j+1)%7])) for j in range(7)]
+            else: s.bm.faces.new(now)
+            prev=now
+        s.bm.faces.new(prev); m.add('crest',s,page,kind='paper')
     def side(s_,k):
-        for z,w in((.022,1.0),(-.022,.86)): m.add('arm_'+k,Sketch().plate([(.20*s_,.05),(.52*s_,.045*w),(.80*s_,.10*w),(.78*s_,-.02),(.92*s_,-.10),(.70*s_,-.075*w),(.66*s_,-.20*w),(.54*s_,-.06*w),(.20*s_,-.05)],.014,(0,1.32,z)),page,kind='paper')
-        for i in range(3): m.add('arm_'+k,Sketch().plate([(0,.016),(.24*s_,0),(0,-.016)],.010,(.86*s_,1.27-.045*i,.012*(i-1)),(0,0,(-.16-.22*i)*s_)),'1a1820',kind='paper')
-        m.add('foot_'+k,Sketch().plate([(-.045,.0),(.045,.0),(.035,-.46),(.055,-.64),(-.055,-.64),(-.030,-.40)],.020,(.13*s_,.68,0)),page,kind='paper'); m.add('foot_'+k,Sketch().plate([(-.05,0),(.05,0),(.03,.22),(0,.26),(-.03,.22)],.016,(.13*s_,.035,0),(pi/2,0,0)),'1a1820',kind='paper')
+        # Sleeves rolled from a sheet, open at the cuff; what reaches out of them is ink.
+        g=[]; s=Sketch(); N=28
+        for j in range(11):
+            t=j/10; x=.13+.70*t; r=.052+.020*t+.062*t**4; ring=[]
+            for i in range(N): b_=tau*i/N; q=r*(1+.10*t*sin(b_*3+s_)); ring.append(s.bm.verts.new(TO@Vector(((x+.055*t**6*sin(b_*5+s_*2)+.03*t**6*sin(b_*9))*s_,1.335-.05*t*t+q*sin(b_)*(1+.25*t*(sin(b_)<0)),.05*t+q*cos(b_)*.92))))
+            g.append(ring)
+        for a_,b_ in zip(g,g[1:]):
+            for i in range(N): s.bm.faces.new((a_[i],b_[i],b_[(i+1)%N],a_[(i+1)%N]))
+        bmesh.ops.recalc_face_normals(s.bm,faces=s.bm.faces[:]); s.thick(.012); m.add('arm_'+k,s,page,kind='paper')
+        m.add('arm_'+k,Sketch().tube([(.20*s_,1.33,.0,.030),(.55*s_,1.32,.03,.028),(.84*s_,1.285,.05,.024)],10),'1a1820',kind='paper'); claws(m,'arm_'+k,(.85*s_,1.285,.05),s_,1.05,4,'24212e',(.19*s_,-.045,.02))
+        m.add('foot_'+k,Sketch().tube([(.10*s_,.74,0,.050),(.125*s_,.42,.02,.036),(.13*s_,.10,.0,.026)],12),page,kind='paper'); m.add('foot_'+k,Sketch().limb([(.13*s_,.06,-.02,.042),(.13*s_,.045,.10,.038),(.13*s_,.05,.20,.012)],12),'1a1820',fuse=.012,smooth=3,tris=260,kind='paper')
     two(side); return m
 def metronome():
     # A stone that counts. Nobody has asked it to stop, because it would.
@@ -580,7 +617,9 @@ def metronome():
     two(side); return m
 ALL={f.__name__:f for f in(blot,inkling,quill,beetle,brute,crane,knight,glass,fuse,brolly,spiller,popper,stoker,worm,cock,snuffer,doll,metronome)}
 if __name__=='__main__':
+    from broken import shatter
+    Sketch.soft=True
     for name in [a for a in sys.argv[1:] if a in ALL] or list(ALL):
         reset(); m=ALL[name](); m.bake(28,.45,skip=()); m.join()
         print(name,sum(len(p.vertices)-2 for o in bpy.data.objects if o.type=='MESH' for p in o.data.polygons),'triangles')
-        export(os.path.join(OUT,'foe_%s.glb'%name),[m.root])
+        export(os.path.join(OUT,'foe_%s.glb'%name),[m.root]); shatter(m,os.path.join(OUT,'broken/foe_%s.glb'%name),small=name=='inkling')

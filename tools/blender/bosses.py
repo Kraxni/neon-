@@ -22,7 +22,7 @@ def drape(m,pv,rows,paint,seg=10,thick=.018,**k):
         g.append(ring)
     for a,b in zip(g,g[1:]):
         for u in range(seg): s.bm.faces.new((a[u],b[u],b[u+1],a[u+1]))
-    bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=thick); m.add(pv,s,paint,kind='cloth',ao=.8,**k)
+    s.thick(thick); m.add(pv,s,paint,kind='cloth',ao=.8,**k)
 def hand_blade(m,pv,p,length,width,rot,paint,ember=None,thick=.03,ring=True):
     """A clock hand, long enough to be used for something else."""
     L,w=length,width; out=[(-.5*w*.4,0),(.5*w*.4,0),(.5*w*.34,L*.50),(w*.62,L*.60),(w*.50,L*.68),(w*.22,L*.76),(0,L),(-w*.22,L*.76),(-w*.50,L*.68),(-w*.62,L*.60),(-.5*w*.34,L*.50)]
@@ -126,10 +126,28 @@ def hush():
             c=s.bm.verts.new(TO@O); [s.bm.faces.new((c,g[0][i],g[0][i+1])) for i in range(n-1)]
             for a_,b_ in zip(g,g[1:]):
                 for i in range(n-1): s.bm.faces.new((a_[i],b_[i],b_[i+1],a_[i+1]))
-            bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=.022); E=O+Vector((eye[0]*s_,eye[1],0))
-            def dye(p,n_):
-                d=(Vector((p.x,p.y,0))-Vector((E.x,E.y,0))).length/eye[2]; q=(Vector((p.x,p.y,0))-Vector((O.x,O.y,0))).length; c_=mix('6a6358','ece4cf',clamp(.52+.45*nz(p,2.6,seed_)+.20*sin(q*15+2*nz(p,2))+.25*nz(p,19))); c_=mix(c_,'2b2824',.75*(abs(d-1.0)<.14)+.5*(abs(d-1.32)<.07)); c_=mix(c_,'1b1a1c',.9*(d<.80)); c_=mix(c_,A,.95*(d<.34)); return mix(c_,'2e2a28',.8*clamp(q*1.5-1.9+.35*sin(math.atan2(p.y-O.y,p.x-O.x)*9)))
-            m.add(pv,s,dye,kind='leaf',ao=.6,glow=lambda p,n_: .85*((Vector((p.x,p.y,0))-Vector((E.x,E.y,0))).length/eye[2]<.34))
+            s.thick(.022); E=O+Vector((eye[0]*s_,eye[1],0)); from mathutils.bvhtree import BVHTree; skin=BVHTree.FromBMesh(s.bm)
+            def dye(p,n_,near=False):
+                d=(Vector((p.x,p.y,0))-Vector((E.x,E.y,0))).length/eye[2]; q=(Vector((p.x,p.y,0))-Vector((O.x,O.y,0))).length; c_=mix('6a6358','ece4cf',clamp(.52+.45*nz(p,2.6,seed_)+.20*sin(q*15+2*nz(p,2))+.25*nz(p,19)))
+                if near:
+                    # A hole with a ring alight at the bottom of it, feathered at the rim.
+                    a=math.atan2(p.y-E.y,p.x-E.x); rag=.07*sin(a*17+seed_)+.04*sin(a*29); soft=lambda e,w: clamp((e-d)/w+.5)
+                    c_=mix(c_,'2b2824',.80*soft(1.36+rag*.5,.06)*(1-soft(1.24,.06))+.85*soft(1.10+rag,.08)*(1-soft(.96,.10))); c_=mix(c_,'141217',.95*soft(.84+rag,.10)); c_=mix(c_,A,.95*soft(.40,.03)*(1-soft(.22,.04)))
+                return mix(c_,'2e2a28',.8*clamp(q*1.5-1.9+.35*sin(math.atan2(p.y-O.y,p.x-O.x)*9)))
+            m.add(pv,s,dye,kind='leaf',ao=.6)
+            for way in(1,-1):
+                s=Sketch(); prev=None; N=32
+                for r in(.0,.12,.21,.24,.30,.38,.42,.60,.76,.86,.95,1.02,1.12,1.22,1.29,1.36,1.46):
+                    ring=[]
+                    for i in range(N if r else 1):
+                        x,y=E.x+r*eye[2]*cos(tau*i/N),E.y+r*eye[2]*sin(tau*i/N); hit=skin.ray_cast(TO@Vector((x,y,9*way)),TO.to_3x3()@Vector((0,0,-way)))[0]
+                        z=(TO.inverted()@hit).z if hit else E.z-.12; ring.append(s.bm.verts.new(TO@Vector((x,y,z+way*(.006 if r<1.4 else -.004)))))
+                    if prev and len(prev)==1: [s.bm.faces.new((prev[0],ring[i],ring[(i+1)%N])) for i in range(N)]
+                    elif prev: [s.bm.faces.new((prev[i],ring[i],ring[(i+1)%N],prev[(i+1)%N])) for i in range(N)]
+                    prev=ring
+                s.bm.normal_update(); face=TO.to_3x3()@Vector((0,0,way))
+                keep=[f_ for f_ in s.bm.faces if f_.normal.dot(face)<0]; keep and bmesh.ops.reverse_faces(s.bm,faces=keep)
+                m.add(pv,s,lambda p,n_: dye(p,n_,True),kind='leaf',ao=.5,turned=True,glow=lambda p,n_: .9*(.22<(Vector((p.x,p.y,0))-Vector((E.x,E.y,0))).length/eye[2]<.41))
             for i in range(0,n,10): x,y=pts[i]; m.add(pv,Sketch().tube([(O.x+x*s_*t,O.y+y*t,O.z-.16*sin(t*1.8)*t+wavy(i,t)+.016,.020*(1-t)+.006) for t in [q/6 for q in range(7)]],5),bone)
         up=[(.42,1.42),(.80,1.66),(1.24,1.70),(1.62,1.52),(1.86,1.22),(1.92,.86),(1.80,.54),(1.58,.28),(1.30,.10),(.96,-.02),(.60,-.10),(.26,-.14)]
         lo=[(.55,.02),(.92,.05),(1.22,-.06),(1.40,-.28),(1.42,-.54),(1.28,-.80),(1.10,-1.10),(1.02,-1.44),(.84,-1.30),(.62,-1.02),(.40,-.76),(.22,-.50)]
@@ -286,7 +304,9 @@ def hour():
     m.add('arm_r',Sketch().ball((-.50,1.44,.52),(.10,.08,.10),seg=14),bronze()); return m
 ALL={f.__name__:f for f in(second,gnomon,hush,procession,minute,omission,hour)}
 if __name__=='__main__':
+    from broken import shatter
+    Sketch.soft=True
     for name in [a for a in sys.argv[1:] if a in ALL] or list(ALL):
         reset(); m=ALL[name](); m.bake(28,.6,skip=()); m.join()
         print(name,sum(len(p.vertices)-2 for o in bpy.data.objects if o.type=='MESH' for p in o.data.polygons),'triangles')
-        export(os.path.join(OUT,'boss_%s.glb'%name),[m.root])
+        export(os.path.join(OUT,'boss_%s.glb'%name),[m.root]); shatter(m,os.path.join(OUT,'broken/boss_%s.glb'%name),big=True)

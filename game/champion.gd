@@ -48,6 +48,8 @@ func setup(actor,title):
 			n.lod_bias = Cast.DETAIL
 			skins.append(n)
 	sinew.wear("boss_"+who,joints)
+	# Found now, while everybody is looking at the entrance, not at the last blow.
+	if foe.game and foe.game.flair: foe.game.flair.wreck.cut("boss_"+who)
 
 func jolt(dir,amount): rocked_speed += dir.rotated(Vector3.UP,-foe.rotation.y)*amount*6.5
 
@@ -136,6 +138,9 @@ func tick(dt,_gap=Vector3.ZERO):
 		sinew.fold[1-i] = .16+.75*smoothstep(.2,1.4,absf(turns["arm"+k].x))*(1-cast)+.25*absf(step)*pace
 	sinew.tick(dt)
 
+# How far into its leave a champion comes to pieces.
+const BREAK = .74
+
 # Beaten: it winds down, forgets what it was holding, and lets every second go.
 func leave(dt):
 	leaving += dt
@@ -143,9 +148,8 @@ func leave(dt):
 	var t = leaving/1.7
 	var fall = smoothstep(.12,.55,t)
 	body.rotation = Vector3(.55*fall+.05*sin(clock*31)*(1-fall),sin(clock*6)*.35*(1-fall),.14*sin(clock*22)*(1-t))
-	var gone = smoothstep(.72,1.0,t)
-	var puff = .16*sin(PI*clampf((t-.55)/.2,0,1))
-	body.scale = Vector3(1+puff+.1*fall,1-.22*fall+puff,1+puff+.1*fall)*size*maxf(.001,1-gone)
+	var gone = smoothstep(.55,BREAK,t)
+	body.scale = Vector3(1+.06*fall,1-.12*fall,1+.06*fall)*size*(1+.03*gone*sin(clock*70))
 	bend("head",Vector3(.5*fall,.4*sin(clock*7)*(1-fall),.25*sin(clock*5)))
 	bend("jaw",Vector3.ZERO,Vector3(0,-.12,0))
 	for k in ["_l","_r"]:
@@ -156,17 +160,19 @@ func leave(dt):
 	bend("hand",Vector3(0,0,clock*16*(1-fall)),Vector3.ZERO,60)
 	sinew.tick(dt)
 	for skin in skins:
-		skin.set_instance_shader_parameter("flash",.7*gone)
-		if skin==joints.get("head_mesh"): skin.set_instance_shader_parameter("ember",1.0-.9*fall)
+		skin.set_instance_shader_parameter("flash",.55*gone*gone)
+		if skin==joints.get("head_mesh"): skin.set_instance_shader_parameter("ember",1.0-.9*fall+4.0*gone)
 	var fx = game.flair
 	if randf()<dt*26:
 		var a = randf()*TAU
 		fx.add(fx.BEAD,global_position+Vector3(cos(a)*.9,randf_range(.4,2.4),sin(a)*.9),"9fe8ff",.17,.9,Vector3(cos(a)*1.4,2.6,sin(a)*1.4),.4,1,-1)
-	if leaving>=1.7:
+	if t>=BREAK:
+		fx.wreck.fall_apart("boss_"+who,joints,size,Vector3.ZERO,global_position*Vector3(1,0,1)+Vector3.UP*fx.game.player.position.y,{"life":fx.wreck.LINGER,"force":1.35})
 		fx.quake(global_position,colour,1.2)
 		fx.puff(global_position,14,5.0,"f4e6da",.7)
 		fx.flash(global_position+Vector3.UP,Color("fff0c8"),3.4,.35)
-		game.sound.cue_at("bloom",global_position,.8,-6)
+		game.sound.cue_at("crack",global_position,.6,-3)
+		game.sound.cue_at("open",global_position,.55,-8)
 		queue_free()
 		return false
 	return true

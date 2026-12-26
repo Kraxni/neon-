@@ -1,0 +1,239 @@
+extends Node3D
+## What is left of somebody whose time has run out: the dial first, then a robe
+## with nobody in it, then whatever the hands were holding. tools/blender/broken.py
+## cuts every figure into pieces with the light still showing in the breaks; the
+## engine's own physics lets them fall.
+const Map = preload("res://game/chart.gd")
+const Cast = preload("res://game/saga_cast.gd")
+const DIR = "res://art/story/broken/%s.glb"
+# No more than this many pieces lie about at once: the oldest go first.
+const ROOM = 84
+const ROOM_LOW = 26
+# Nothing that lies on the floor may be taken for something to look out for.
+const LIE = 2.1
+const LINGER = 4.2
+const SINK = .7
+# How bright the breaks are when they are new.
+const HOT = 7.0
+const FLOOR = 1<<19
+# Directions a piece is felt from to find a simple shape for it.
+const FEELERS = 26
+static var shelf = {}
+var game
+var pieces = []
+var stages = []
+var ticked = false
+var clinks = 0.0
+var rng = RandomNumberGenerator.new()
+
+func setup(world):
+	game = world
+	rng.seed = 7
+
+# Every piece of a figure: which joint it hung from, where, its surface and a plain hull.
+static func cut(shape):
+	if shelf.has(shape): return shelf[shape]
+	shelf[shape] = null
+	if not ResourceLoader.exists(DIR%shape): return null
+	var root = load(DIR%shape).instantiate()
+	var out = []
+	for n in root.find_children("*","MeshInstance3D",true,false):
+		var verts = n.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var box = n.mesh.get_aabb()
+		var name_ = String(n.name)
+		out.append({"joint":name_.substr(0,name_.rfind("__")),"at":n.position,"mesh":n.mesh,"hull":hull(verts),"size":box.size.length(),"face":false})
+	root.free()
+	# Whatever is lightest is let go first when the room is full.
+	out.sort_custom(func(a,b): return a.size>b.size)
+	shelf[shape] = out
+	return out
+
+static func hull(verts):
+	var points = PackedVector3Array()
+	for i in FEELERS:
+		var y = 1-2*(i+.5)/FEELERS
+		var r = sqrt(1-y*y)
+		var way = Vector3(cos(i*2.39996)*r,y,sin(i*2.39996)*r)
+		var best = verts[0]
+		var far = -INF
+		for v in verts:
+			var d = v.dot(way)
+			if d>far:
+				far = d
+				best = v
+		if not points.has(best): points.append(best)
+	return points
+
+static func fits(shape): return cut(shape)!=null
+
+# The figure lets go of itself. `joints` still hold the pose it had.
+func fall_apart(shape,joints,size,push,where,opts={}):
+	var parts = cut(shape)
+	if parts==null: return false
+	var room = ROOM_LOW if game.low else ROOM
+	var most = mini(parts.size(),room if not game.low else room/2)
+	while pieces.size()+most>room and pieces.size()>0: drop(0)
+	var ground = stage(where)
+	ground.users += most
+	var heart = joints.body.global_position if joints.has("body") else where+Vector3.UP*size
+	var life = opts.get("life",LIE)
+	var eye = get_viewport().get_camera_3d() if is_inside_tree() else null
+	var lens = Map.flat(eye.global_position-heart).normalized() if eye else Vector3.ZERO
+	for i in most:
+		var part = parts[i]
+		var from = joints.get(part.joint)
+		if from==null: from = joints.get("body")
+		if from==null: continue
+		var body = RigidBody3D.new()
+		body.collision_layer = 0
+		body.collision_mask = FLOOR
+		body.gravity_scale = 1.7
+		body.linear_damp = .15
+		body.angular_damp = .9
+		body.mass = clampf(part.size*part.size*2.0,.2,12.0)
+		var stuff = PhysicsMaterial.new()
+		stuff.bounce = .34 if part.size<.6*1.2 else .16
+		stuff.friction = .85
+		body.physics_material_override = stuff
+		var basis_ = from.global_basis
+		var scale_ = basis_.get_scale().x
+		var bulk = CollisionShape3D.new()
+		var shape_ = ConvexPolygonShape3D.new()
+		var points = PackedVector3Array()
+		for p in part.hull: points.append(p*scale_)
+		shape_.points = points
+		bulk.shape = shape_
+		body.add_child(bulk)
+		var skin = MeshInstance3D.new()
+		skin.mesh = part.mesh
+		skin.scale = Vector3.ONE*scale_
+		skin.material_override = Cast.skin()
+		skin.lod_bias = 2.0
+		skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part.size*scale_>.45 and not game.low else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		skin.set_instance_shader_parameter("flash",.85)
+		skin.set_instance_shader_parameter("ember",HOT)
+		body.add_child(skin)
+		add_child(body)
+		body.global_transform = Transform3D(basis_.orthonormalized(),from.global_transform*part.at)
+		body.reset_physics_interpolation()
+		# Out from the heart, along with the blow, and never straight at the lens.
+		var out = body.global_position-heart
+		out.y *= .5
+		out = out.normalized() if out.length()>.05 else Vector3(rng.randf_range(-1,1),.4,rng.randf_range(-1,1)).normalized()
+		var light = clampf(1.25-part.size*scale_*.30,.45,1.25)
+		var kick = opts.get("force",1.0)
+		var speed = (out*rng.randf_range(1.6,3.4)+push*rng.randf_range(.55,1.0)+Vector3.UP*rng.randf_range(1.8,4.4))*light*kick
+		var near = speed.dot(lens)
+		if near>0: speed -= lens*near*.85
+		body.linear_velocity = speed
+		body.angular_velocity = Vector3(rng.randf_range(-1,1),rng.randf_range(-1,1),rng.randf_range(-1,1))*7.0*light+Vector3.UP.cross(push)*.6*light
+		pieces.append({"body":body,"skin":skin,"scale":scale_,"age":0.0,"life":life+rng.randf_range(-.25,.35),"last":body.linear_velocity.y,"size":part.size*scale_,"stage":ground,"knocks":0})
+	return true
+
+# The floor under a fight, as the engine's physics sees it: only the decks close by.
+func stage(where):
+	for s in stages:
+		if s.at.distance_to(where)<5.0:
+			s.age = 0.0
+			return s
+	var body = StaticBody3D.new()
+	body.collision_layer = FLOOR
+	body.collision_mask = 0
+	add_child(body)
+	body.global_position = where
+	var out = {"body":body,"at":where,"users":0,"age":0.0}
+	var decks = []
+	if game.saga.active and game.saga.world:
+		for plat in game.saga.world.plats:
+			if not plat.on or absf(plat.p.y-where.y)>9.0: continue
+			if Map.flat(plat.p-where).length()>12.0+maxf(plat.size.x,plat.size.y): continue
+			decks.append(plat)
+	for plat in decks:
+		var node = CollisionShape3D.new()
+		if plat.shape=="disc":
+			node.shape = CylinderShape3D.new()
+			node.shape.radius = plat.size.x
+			node.shape.height = 2.0
+		else:
+			node.shape = BoxShape3D.new()
+			node.shape.size = Vector3(plat.size.x*2,2.0,plat.size.y*2)
+		body.add_child(node)
+		node.global_position = plat.p-Vector3.UP*1.0
+	if decks.is_empty():
+		var node = CollisionShape3D.new()
+		node.shape = BoxShape3D.new()
+		node.shape.size = Vector3(40,2,40)
+		body.add_child(node)
+		node.global_position = where-Vector3.UP*1.0
+	stages.append(out)
+	return out
+
+func drop(i):
+	var e = pieces[i]
+	e.stage.users -= 1
+	e.body.queue_free()
+	pieces.remove_at(i)
+
+func sweep():
+	while pieces.size()>0: drop(0)
+	for s in stages: s.body.queue_free()
+	stages.clear()
+
+func tick(dt):
+	ticked = true
+	clinks = maxf(0,clinks-dt)
+	for i in range(pieces.size()-1,-1,-1):
+		var e = pieces[i]
+		e.age += dt
+		var body = e.body
+		# Light goes out of the breaks first.
+		if e.age<1.4:
+			e.skin.set_instance_shader_parameter("flash",.85*maxf(0,1-e.age/.10))
+			e.skin.set_instance_shader_parameter("ember",HOT*(1-smoothstep(.15,1.35,e.age)))
+		var v = body.linear_velocity.y
+		if e.last<-2.6 and v>-.6 and e.knocks<2:
+			e.knocks += 1
+			land(e,-e.last)
+		e.last = v
+		var going = (e.age-e.life)/SINK
+		if going>=1 or body.global_position.y<e.stage.at.y-14:
+			drop(i)
+			continue
+		# Ash, not litter: it is gone before it is in anybody's way.
+		if going>0:
+			body.freeze = true
+			e.skin.scale = Vector3.ONE*e.scale*maxf(.001,1-smoothstep(0,1,going))
+			if game.flair and rng.randf()<dt*7.0: game.flair.add(game.flair.PUFF,body.global_position,"cfc6d6",.16*e.size,.5,Vector3.UP*.5,1.6,1)
+	for i in range(stages.size()-1,-1,-1):
+		var s = stages[i]
+		s.age += dt
+		if s.users>0 or s.age<1.0: continue
+		s.body.queue_free()
+		stages.remove_at(i)
+
+func land(e,speed):
+	var p = e.body.global_position
+	if game.flair and e.size>.4: game.flair.puff(p-Vector3.UP*.1,2,1.0,"d9d0dc",.16+.1*e.size)
+	if clinks>0: return
+	clinks = .07
+	game.sound.cue_at("block",p,rng.randf_range(1.5,2.1)-minf(.7,e.size*.4),-26+minf(8,speed))
+
+# The world holds its breath now and then: when a blow lands, behind a menu, in
+# a picture. Whatever is in the air holds still with it.
+func _physics_process(_dt):
+	if pieces.is_empty():
+		ticked = false
+		return
+	for e in pieces:
+		if e.age<=e.life and e.body.freeze==ticked: hold(e,not ticked)
+	ticked = false
+
+func hold(e,still):
+	if still:
+		e.v = e.body.linear_velocity
+		e.w = e.body.angular_velocity
+		e.body.freeze = true
+	else:
+		e.body.freeze = false
+		e.body.linear_velocity = e.get("v",Vector3.ZERO)
+		e.body.angular_velocity = e.get("w",Vector3.ZERO)

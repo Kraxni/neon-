@@ -48,6 +48,73 @@ func strokes(n):
 		if g.blade.step==n-1 and g.blade.landed: return true
 	return false
 
+# Whoever is beaten comes to pieces, and the pieces do not stay.
+func pieces():
+	var w = g.flair.wreck
+	var Foe = load("res://game/foe.gd")
+	for role in Foe.ROLES:
+		ring()
+		w.sweep()
+		var f = foe(role,0,-3)
+		ticks(40)
+		if not is_instance_valid(f): continue
+		f.hp = 0
+		f.last_blow = Vector3.FORWARD
+		ticks(1)
+		var name_ = Foe.ROLES[role][0]
+		check(w.pieces.size()>=5 and w.pieces.size()<=w.ROOM,"%s comes to pieces (%d)"%[name_,w.pieces.size()])
+		var near = w.pieces.all(func(e): return e.body.global_position.distance_to(g.saga.arena.center)<12)
+		check(near,"%s breaks where it stood"%name_)
+		var hulls = w.pieces.all(func(e): return e.body.get_child(0).shape.points.size()>=4)
+		check(hulls,"every piece of %s has a shape to land on"%name_)
+	check(w.stages.size()>0 and w.stages[0].body.get_child_count()>0,"there is a floor for them to land on")
+	g.saga.arena = g.saga.world.arenas[0]
+	for i in 260: w.tick(1/60.0)
+	check(w.pieces.is_empty() and w.stages.is_empty(),"nothing is left on the floor")
+	for title in ["The Second Hand","The Gnomon","The Hush","The Procession","The Minute Hand","The Omission","The Hour Hand"]:
+		var who = load("res://game/champion.gd").LOOKS[title][0]
+		check(w.cut("boss_"+who).size()>=12,"%s comes in pieces too"%title)
+	check(w.cut("foe_fuse").size()>=5,"so does a walking bomb")
+	# However many fall at once, the floor stays readable, and a slow computer gets less.
+	g.battle.clear()
+	for low in [false,true]:
+		g.low = low
+		w.sweep()
+		for i in 9:
+			var joints = {}
+			w.fall_apart("foe_knight",joints,1.0,Vector3.ZERO,g.saga.arena.center)
+		check(w.pieces.size()<=(w.ROOM_LOW if low else w.ROOM),"the pile has a limit (%d)"%w.pieces.size())
+	g.low = false
+	# A held breath holds them too.
+	w.sweep()
+	w.fall_apart("foe_doll",{},1.0,Vector3.ZERO,g.saga.arena.center)
+	w.tick(1/60.0)
+	w._physics_process(1/60.0)
+	check(w.pieces.all(func(e): return not e.body.freeze),"pieces fall while the game runs")
+	w._physics_process(1/60.0)
+	check(w.pieces.all(func(e): return e.body.freeze),"and hold still when it stops")
+	w.tick(1/60.0)
+	w._physics_process(1/60.0)
+	check(w.pieces.all(func(e): return not e.body.freeze),"then go on falling")
+	w.sweep()
+	check(w.pieces.is_empty(),"a new place starts clean")
+
+# Without a sound card nobody hears that a sound is missing.
+func cues():
+	var seek = RegEx.create_from_string("cue(?:_at)?\\(\"([a-z_/0-9]+)\"([^,)]*)")
+	var also = RegEx.create_from_string("\"([a-z_/0-9]+)\"")
+	var missing = []
+	for file in Array(DirAccess.get_files_at("res://game")).map(func(q): return "res://game/"+q)+["res://grove.gd"]:
+		if not file.ends_with(".gd"): continue
+		for hit in seek.search_all(FileAccess.get_file_as_string(file)):
+			if hit.get_string(2).begins_with("+") or hit.get_string(1).ends_with("_") or hit.get_string(1).ends_with("/"): continue
+			var names = [hit.get_string(1)]
+			if " else " in hit.get_string(2):
+				for more in also.search_all(hit.get_string(2).get_slice(" else ",1)): names.append(more.get_string(1))
+			for id in names:
+				if not g.sound.clips.has(id) and not g.sound.TAKES.has(id): missing.append(file.get_file()+":"+id)
+	check(missing.is_empty(),"every sound that is asked for exists "+str(missing))
+
 func run():
 	DirAccess.remove_absolute(PATH)
 	g = load("res://grove.tscn").instantiate()
@@ -73,6 +140,8 @@ func run():
 	acting()
 	champions()
 	residents()
+	pieces()
+	cues()
 	floating()
 	manners()
 	price()

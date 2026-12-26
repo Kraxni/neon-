@@ -5,6 +5,7 @@ const Cast = preload("res://game/saga_cast.gd")
 const FUSE = 1.25
 const BLAST = 2.7
 var fuse = -1.0
+var joints = {}
 var flying = 0.0
 var heading = Vector3.ZERO
 var flame
@@ -22,7 +23,6 @@ func build(world,index,type,element,p):
 	body.add_child(shell)
 	shell.position = Vector3.DOWN*.8
 	shell.scale = Vector3.ONE*1.2
-	var joints = {}
 	for n in shell.find_children("*","Node3D",true,false):
 		joints[String(n.name)] = n
 		if n is MeshInstance3D: n.material_override = Cast.skin()
@@ -64,6 +64,7 @@ func explode():
 	game.battle.pulse(position+Vector3.UP*.6,"fff0b0",BLAST*1.7)
 	game.burst(position+Vector3.UP*.6,"ff8a3a",28,5)
 	game.sound.cue_at("downbeat",position,.7,-2)
+	if game.flair: game.flair.wreck.fall_apart("foe_fuse",joints,1.0,Vector3.ZERO,position*Vector3(1,0,1)+Vector3.UP*game.player.position.y,{"force":1.9,"life":1.5})
 	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.12)
 	for foe in game.battle.enemies:
 		if foe==self or foe.hp<=0: continue

@@ -30,6 +30,7 @@ var clock = 0.0
 var last_ring = 0.0
 var hand = 1.0
 var sheets = preload("res://game/sheets.gd").new()
+var wreck = preload("res://game/wreck.gd").new()
 
 func setup(world):
 	game = world
@@ -55,6 +56,8 @@ func setup(world):
 	dress(cut,"res://art/slash.gdshader")
 	add_child(sheets)
 	sheets.setup(game)
+	add_child(wreck)
+	wreck.setup(game)
 	lamp = OmniLight3D.new()
 	lamp.omni_range = 6.5
 	lamp.shadow_enabled = false
@@ -107,6 +110,7 @@ func reset():
 		g.rig.visible = false
 	for entry in leaving: entry.node.queue_free()
 	leaving.clear()
+	wreck.sweep()
 	lamp_life = 0
 	lamp.visible = false
 	power = 0
@@ -384,6 +388,11 @@ func echo(tint,strength=.6,life=.26):
 # A beaten foe spins off along the last blow, then bursts into ink.
 func farewell(foe,dir,tint):
 	if not foe.model or not is_instance_valid(foe.model): return
+	var blow = Map.flat(dir)
+	blow = blow.normalized()*(4.6 if not foe.heavyweight() else 1.8) if blow.length()>.01 else Vector3.ZERO
+	if wreck.fall_apart("foe_"+foe.ROLES[foe.role][0],foe.joints,foe.size,blow,Vector3(foe.position.x,game.player.position.y,foe.position.z)):
+		give_back(foe.position+Vector3.UP*.9*foe.size,foe.size,tint)
+		return
 	var body = foe.model
 	var at = body.global_transform
 	foe.remove_child(body)
@@ -394,6 +403,14 @@ func farewell(foe,dir,tint):
 	var push = Map.flat(dir)
 	push = push.normalized()*(6.5 if not foe.heavyweight() else 2.5) if push.length()>.01 else Vector3.ZERO
 	leaving.append({"node":body,"v":push+Vector3.UP*(5.2 if not foe.heavyweight() else 3.0),"age":0.0,"life":.42,"tint":tint,"size":body.scale.x,"spin":Vector3(randf_range(-9,-5),randf_range(-6,6),0)})
+
+# A minute that was used too often has been given back.
+func give_back(p,size,tint):
+	add(STAR,p,"fff6d8",.8*size,.16,Vector3.ZERO,1.3,0)
+	add(CLOCK,p,Map.GOLD,.40*minf(1.3,size),.7,Vector3.UP*1.5,1.35,1,0,1,.85)
+	puff(p,4,3.4,"d8cfe2",.42*size)
+	for k in 6: add(INK,p,tint,randf_range(.08,.2)*size,randf_range(.35,.6),Vector3(randf_range(-1,1),randf_range(.4,1.5),randf_range(-1,1))*4.0,.7,1,15)
+	game.sound.cue_at("crack",p,randf_range(1.15,1.4)-.12*size,-13)
 
 func curtain(dt):
 	for i in range(leaving.size()-1,-1,-1):
@@ -452,6 +469,7 @@ func tick(dt):
 	draw_cuts(dt)
 	sheets.tick(dt)
 	curtain(dt)
+	wreck.tick(dt)
 	for g in ghosts:
 		if g.left<=0: continue
 		g.left = maxf(0,g.left-dt)

@@ -107,6 +107,7 @@ func build(world,index,type,element,p):
 	arrive = .42
 	animate(0)
 	if game.flair:
+		game.flair.wreck.cut("foe_"+card[0])
 		game.flair.stain(position,INKS.get(role,"3b2a9c"),1.1*size,.9)
 		game.flair.add(game.flair.RING,position+Vector3.UP*.7*size,"fff3dc",.3*size,.34,Vector3.ZERO,4.2,0)
 		game.flair.puff(position,6,2.4,"efe3f2",.38*size)

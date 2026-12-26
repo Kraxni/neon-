@@ -36,7 +36,7 @@ def gilt(lo='b5722c',hi='ffe08a'):
 def metallic(paint): return paint in GOLD if isinstance(paint,str) else getattr(paint,'metal',False)
 
 from mathutils.geometry import tessellate_polygon
-def eased(pts):
+def eased(pts,most=5):
     """The same way with its corners taken off: more points where it bends most."""
     P=[Vector(p) if len(p)==4 else Vector((*p[:3],p[3])) for p in pts]; n=len(P)
     if n<3: return pts
@@ -48,7 +48,7 @@ def eased(pts):
     out=[]
     for i in range(n-1):
         a=P[i-1] if i else (P[-2] if loop else P[0]*2-P[1]); b,c=P[i],P[i+1]; d=P[i+2] if i+2<n else (P[1] if loop else P[-1]*2-P[-2])
-        k=max(1,min(5,math.ceil(max(bend[i],bend[i+1])/.24)))
+        k=max(1,min(most,math.ceil(max(bend[i],bend[i+1])/.24)))
         # Slopes are kept short of the step itself, or a long piece would overshoot a short one.
         u,v=(c-a)*.5,(d-b)*.5; l=(c-b).length; u*=min(1,1.1*l/max(1e-6,u.length)); v*=min(1,1.1*l/max(1e-6,v.length))
         for j in range(k):
@@ -56,6 +56,7 @@ def eased(pts):
     out.append(tuple(P[-1])); return out
 class Sketch:
     """Collects raw triangles in game space before they are finished."""
+    soft=False # turned shapes are rounded along their height too
     def __init__(self): self.bm=bmesh.new()
     def _put(self,make,m):
         verts=make(self.bm)
@@ -76,15 +77,19 @@ class Sketch:
                 q=[v for i,v in enumerate(q) if v not in q[:i]]
                 if len(q)>2: self.bm.faces.new(q)
         return self
+    def thick(self,t):
+        # A skin has to know which way it faces before it can be given a depth,
+        # or both its sides end up in the same place.
+        bmesh.ops.recalc_face_normals(self.bm,faces=self.bm.faces[:]); self.bm.normal_update(); bmesh.ops.solidify(self.bm,geom=self.bm.faces[:],thickness=t); return self
     def cut(self,p,n):
         # Slices off whatever lies beyond the plane through p, on the side n points to.
         bmesh.ops.bisect_plane(self.bm,geom=self.bm.verts[:]+self.bm.edges[:]+self.bm.faces[:],plane_co=V(p),plane_no=V(n),clear_outer=True)
         return self
     def limb(self,pts,seg=16):
         # pts: (x,y,z,radius), swept as a chain of round cones
-        for a,b in zip(pts,pts[1:]):
+        for k,(a,b) in enumerate(zip(pts,pts[1:])):
             A,B=Vector(a[:3]),Vector(b[:3]); n=max(2,int((B-A).length/max(.02,min(a[3],b[3])*.55)))
-            for i in range(n+1):
+            for i in range(1 if k else 0,n+1): # a joint is one ball, not two in the same place
                 t=i/n; self.ball(A.lerp(B,t),2*(a[3]+(b[3]-a[3])*t),seg=seg)
         return self
     def box(self,p,size,rot=(0,0,0)):
@@ -98,6 +103,7 @@ class Sketch:
         # rows: (radius,height); a closed profile turned round local Y. Eight
         # sides or fewer are meant to be seen; anything else has to look round.
         if seg>8: seg=max(seg,min(64,round(16+34*max(r for r,_ in rows))))
+        if self.soft and seg>8 and len(rows)>3: rows=[(max(0,q[0]),q[1]) for q in eased([(r,y,0,0) for r,y in rows],3)]
         m=TO@Matrix.Translation(p)@turn(rot)
         rings=[]
         for r,y in rows:
@@ -192,6 +198,24 @@ def slopes(full,thin):
             if ns[i].dot(v.normal)>.2: s+=ns[i]/(d+1e-4)**2
         out.append((s if s.length>1e-9 else v.normal).normalized())
     return out
+def tidy(bm):
+    """No side without a length, and every closed shape facing outwards."""
+    bmesh.ops.dissolve_degenerate(bm,dist=2e-6,edges=bm.edges[:]); bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    left=set(bm.faces)
+    while left:
+        # A shape with a turned-in collar can come back inside out, one by one.
+        todo=[left.pop()]; isle=[]
+        while todo:
+            q=todo.pop(); isle.append(q)
+            for e in q.edges:
+                for o in e.link_faces:
+                    if o in left: left.discard(o); todo.append(o)
+        if any(not e.is_manifold for q in isle for e in q.edges): continue
+        o=isle[0].verts[0].co.copy(); vol=0
+        for q in isle:
+            v=[l.vert.co-o for l in q.loops]
+            for i in range(1,len(v)-1): vol+=v[0].dot(v[i].cross(v[i+1]))
+        if vol<0: bmesh.ops.reverse_faces(bm,faces=isle)
 class Model:
     """A named tree of pivots, each holding finished and painted meshes."""
     def __init__(self,name):
@@ -205,13 +229,12 @@ class Model:
         if parent is not None:
             po,pw=self.pivots[parent]; o.parent=po; o.location=V(world-pw)
         return o
-    def add(self,pivot,sketch,paint,fuse=0,smooth=0,bevel=0,sub=0,tris=0,glow=0,flat=False,name=None,ao=1.0,shade=None,kind=None,face=None,mold=None,step=0,even=12):
+    def add(self,pivot,sketch,paint,fuse=0,smooth=0,bevel=0,sub=0,tris=0,glow=0,flat=False,name=None,ao=1.0,shade=None,kind=None,face=None,mold=None,step=0,even=12,turned=False):
         if kind is None: kind='metal' if metallic(paint) else getattr(self,'kind','matte')
         if isinstance(sketch,Clay): return self.form(pivot,sketch,None,step or .010,tris or 3000,paint,glow,kind,ao,name,shade,even,mold)
         me=bpy.data.meshes.new(name or 'piece')
-        bmesh.ops.recalc_face_normals(sketch.bm,faces=sketch.bm.faces)
-        # A closed shape with a turned-in collar can come back inside out.
-        if all(e.is_manifold for e in sketch.bm.edges) and sketch.bm.calc_volume(signed=True)<0: bmesh.ops.reverse_faces(sketch.bm,faces=sketch.bm.faces)
+        # turned: an open piece whose maker has already said which way it looks.
+        if not turned: tidy(sketch.bm)
         sketch.bm.to_mesh(me); sketch.bm.free()
         o=bpy.data.objects.new(name or 'piece',me); bpy.context.scene.collection.objects.link(o)
         def mod(t,**k):
