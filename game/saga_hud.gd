@@ -512,21 +512,38 @@ func invite(h):
 			h.words(rows[j][1],Vector2(x+244,312+j*27),18,h.PEARL,false,null,0,220)
 	buttons(h,game.menu_items(),Vector2(640,548),54)
 
-# A fight's result, one line, gone before the next step.
+# A fight's result: one word, a thread under it, and what it was worth.
+var hush = null
 func outcome(h):
 	var r = saga.report
 	var fade = minf(1,minf(r.left*2.4,(3.6-r.left)*7))
-	var p = Vector2(640,178-14*(1-fade))
+	var age = 3.6-r.left
 	var parts = ["%d:%02d"%[int(r.time)/60,int(r.time)%60]]
 	if r.rank>0: parts.append(game.battle.brawl.RANKS[r.rank])
 	if r.has("got"): parts = ["%d of %d"%[r.got,r.total]]
 	elif r.time==0: parts = []
 	if r.clean: parts.append("Untouched")
 	if r.prize>0: parts.append("+%d seconds"%r.prize)
-	var text = "       ".join(parts)
-	var w = h.measure(text,20)+90
-	h.band(p,w,46,Color(h.GLASS,.92*fade),18)
-	h.words(text,p+Vector2(0,7),20,Color(h.GOLD if r.clean else h.PEARL,fade))
+	var y = 158.0
+	# A soft dark behind the words: some of these skies are nearly white.
+	if hush==null:
+		hush = GradientTexture2D.new()
+		hush.gradient = Gradient.new()
+		hush.gradient.offsets = PackedFloat32Array([0,.35,.7,1])
+		hush.gradient.colors = PackedColorArray([Color(.03,.03,.06,.74),Color(.03,.03,.06,.52),Color(.03,.03,.06,.14),Color(.03,.03,.06,0)])
+		hush.fill = GradientTexture2D.FILL_RADIAL
+		hush.fill_from = Vector2(.5,.5)
+		hush.fill_to = Vector2(1,.5)
+		hush.width = 256
+		hush.height = 256
+	h.draw_texture_rect(hush,Rect2(640-390,y-88,780,186),false,Color(1,1,1,fade))
+	if r.has("title"):
+		h.words(r.title,Vector2(640,y),46,Color(h.PAPER,fade),true,h.display,7,860)
+		y += 20
+	var out = 190*(1-pow(1-minf(1,age/.6),3))
+	h.line(Vector2(640-out,y),Vector2(640+out,y),Color(h.GOLD,.8*fade),2)
+	h.diamond(Vector2(640,y),5,Color(h.GOLD,fade))
+	h.words("       ".join(parts),Vector2(640,y+30),20,Color(h.GOLD if r.clean else h.PEARL,fade*smoothstep(.25,.55,age)),true,null,6)
 
 # The held minute: a clock drawn on the air, running out.
 func stillness(h):

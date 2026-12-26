@@ -1,11 +1,14 @@
 extends Node3D
 ## It went wrong. Whatever was about to land goes out, the lens comes down to
 ## the one who fell, and a dial opens on the floor round them, running the wrong
-## way. Nobody has to wait for any of it.
+## way. Nobody has to wait for any of it. When a ring is won the same dial opens,
+## the right way round, and goes out by itself.
 var game
 var saga
 var age = 0.0
 var on = false
+var cheer = -1.0
+const CHEER = 3.0
 var from = Transform3D.IDENTITY
 var lens = 54.0
 var dial = MeshInstance3D.new()
@@ -35,6 +38,27 @@ func here(): return game.mode=="lost" and saga.active and saga.outing==null
 func _physics_process(dt):
 	if here(): sink(dt)
 	elif on: rise()
+	# Not while everybody is looking at a champion coming apart.
+	elif cheer>=0 and game.camera.sitter==null: shine(dt)
+
+func ring(big):
+	if on: return
+	cheer = 0.0
+	dial.scale = Vector3.ONE*(1.75 if big else 1.15)
+	paint.set_shader_parameter("way",1.0)
+	paint.set_shader_parameter("tint",Color(game.Map.COLORS[game.element]).lerp(Color("fff0cc"),.62))
+
+func shine(dt):
+	if cheer==0:
+		dial.global_position = game.player.position+Vector3.UP*.10
+		dial.rotation.y = game.camera.global_rotation.y
+		dial.show()
+	cheer += dt
+	paint.set_shader_parameter("age",cheer*1.5)
+	paint.set_shader_parameter("gone",smoothstep(CHEER-1.0,CHEER,cheer))
+	if cheer<CHEER: return
+	cheer = -1.0
+	dial.hide()
 
 func rise():
 	on = false
@@ -79,7 +103,12 @@ func sink(dt):
 	var view = game.camera
 	if not on:
 		on = true
+		cheer = -1.0
 		age = 0.0
+		dial.scale = Vector3.ONE
+		paint.set_shader_parameter("way",-1.0)
+		paint.set_shader_parameter("gone",0.0)
+		paint.set_shader_parameter("tint",Color("ffdf9e"))
 		from = view.global_transform
 		lens = view.fov
 		game.battle.numbers.clear()

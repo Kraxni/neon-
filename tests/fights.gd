@@ -209,11 +209,18 @@ func presented():
 		s.boss.take_hit(9999,s.boss.weak,Vector3.FORWARD)
 		ticks(10)
 		check(g.camera.sitter!=null and g.camera.sitter.fallen and g.camera.sitter.title==a.boss,"and one more look when it falls")
-		var words = g.message_time
-		ticks(40)
-		check(g.message_time>=words-.05,"what there is to say waits for that")
+		check(s.report!=null and s.report.title=="The hour moves again","it is said what that did")
+		var words = s.report.left
+		for i in 40:
+			ticks(1)
+			s.dirge._physics_process(1/60.0)
+		check(s.report.left>=words-.05 and s.dirge.cheer==0 and not s.dirge.dial.visible,"what there is to say waits for that, and so does the dial")
 		ticks(170)
 		check(g.camera.sitter==null and s.farewells.is_empty(),"then it is in pieces, and the lens is back")
+		for i in 60: s.dirge._physics_process(1/60.0)
+		check(s.dirge.dial.visible and s.dirge.paint.get_shader_parameter("way")==1.0,"the dial goes the right way round")
+		for i in 150: s.dirge._physics_process(1/60.0)
+		check(not s.dirge.dial.visible and s.dirge.cheer<0,"and goes out by itself")
 	s.arena = null
 	if s.boss: s.boss.queue_free()
 	g.battle.enemies.clear()

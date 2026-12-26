@@ -843,6 +843,9 @@ func wave_done():
 	boss = null
 	a.ring.hide()
 	judge()
+	report.title = "The hour moves again" if a.boss else "Clear"
+	margin_time = 0
+	dirge.ring(a.boss!="")
 	game.quiet = true
 	# Between champions the outing has its own sums.
 	if duo.on: for i in 2: duo.rise(i,1)
@@ -851,7 +854,7 @@ func wave_done():
 	game.sound.play_song(false)
 	game.sound.flourish("triumph" if a.boss else "clear",level)
 	game.spirit.acting.rejoice()
-	earn(a.id,"The hour moves again" if a.boss else "Clear")
+	earn(a.id,"")
 	if outing: outing.cleared(a)
 
 # How well it went, said once and paid for.
