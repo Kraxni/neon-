@@ -1,0 +1,54 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+// A tear in the hour. It always faces whoever looks, because it has no side of
+// its own, and what shows through is the same tear again, a slice further on.
+uniform vec4 light : source_color = vec4(1.0,.97,.88,1.0);
+uniform vec4 deep : source_color = vec4(.10,.09,.20,1.0);
+uniform vec4 far : source_color = vec4(.85,.55,.35,1.0);
+uniform float seed = 0.0;
+
+float hash(vec2 p) { p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+float noise(vec2 x) {
+	vec2 i = floor(x); vec2 f = fract(x); f = f*f*(3.0-2.0*f);
+	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+}
+// Hard corners, like torn paper.
+float torn(float y,float k) {
+	float t = y*k; float i = floor(t);
+	return mix(hash(vec2(i,seed*7.0+k)),hash(vec2(i+1.0,seed*7.0+k)),fract(t))-.5;
+}
+
+void vertex() {
+	vec3 at = MODEL_MATRIX[3].xyz;
+	vec3 look = CAMERA_POSITION_WORLD-at; look.y = 0.0; look = normalize(look+vec3(1e-4,0,0));
+	vec3 side = normalize(cross(vec3(0,1,0),look));
+	VERTEX = (inverse(MODEL_MATRIX)*vec4(at+side*VERTEX.x+vec3(0,1,0)*VERTEX.y,1.0)).xyz;
+}
+
+void fragment() {
+	vec2 p = (UV*2.0-1.0)*vec2(1.0,-1.0);
+	float y = p.y;
+	float mid = torn(y,2.6)*.34+torn(y+9.0,7.0)*.10;
+	float taper = pow(max(0.0,1.0-pow(abs(y)/.93,1.7)),.8);
+	float breath = 1.0+.10*sin(TIME*1.3+seed)+.05*sin(TIME*3.7+y*5.0);
+	float wide = (.21+torn(y+3.0,4.3)*.13)*taper*breath;
+	float d = abs(p.x-mid)-wide;
+	float ends = smoothstep(1.0,.80,abs(y));
+	// The edge burns; the light it throws is soft and thin.
+	float edge = exp(-abs(d)*46.0)*ends;
+	float glow = exp(-max(d,0.0)*8.5)*.34*ends*smoothstep(1.0,.55,abs(p.x));
+	float inside = smoothstep(.010,-.012,d);
+	vec2 q = vec2(p.x-mid,y);
+	float mist = noise(q*vec2(6.0,3.0)+vec2(seed,-TIME*.22))*.6+noise(q*vec2(13.0,7.0)+vec2(TIME*.17,seed))*.4;
+	vec3 col = mix(deep.rgb,far.rgb,smoothstep(.42,.95,mist+.32*(1.0-abs(y))));
+	// The same tear, and the same tear.
+	float slices = 0.0;
+	for (int i = 1; i<6; i++) {
+		float k = fract(float(i)/5.0-TIME*.07);
+		float w = wide*(1.0-k*.96);
+		slices += exp(-abs(abs(q.x)-w)*110.0)*smoothstep(1.0,.2,k)*smoothstep(0.0,.12,k);
+	}
+	col += light.rgb*slices*.55;
+	ALBEDO = mix(light.rgb,col,inside*(1.0-edge*.9));
+	ALPHA = clamp(max(inside,edge+glow),0.0,1.0);
+}

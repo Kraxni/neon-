@@ -241,8 +241,15 @@ func jet(x,y,z,r,period,phase):
 	var p = O+Vector3(x,y,z)
 	put("Burner",p,Vector3(r,1,r))
 	var node = kit.node(self,p)
-	kit.part(node,"drop",Vector3.UP*1.25,Vector3(r*1.5,2.5,r*1.5),"ff7a3d",13)
-	kit.part(node,"drop",Vector3.UP*.95,Vector3(r*.9,1.9,r*.9),"ffe58c",1)
+	var blast = MeshInstance3D.new()
+	blast.mesh = QuadMesh.new()
+	blast.mesh.size = Vector2(r*3.0,3.1)
+	blast.mesh.center_offset = Vector3(0,1.6,0)
+	blast.material_override = ShaderMaterial.new()
+	blast.material_override.shader = preload("res://art/blaze.gdshader")
+	blast.material_override.set_shader_parameter("seed",fposmod(x*.37+z*.11,1.0))
+	blast.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(blast)
 	prop("jet",p,{"node":node,"r":r,"period":period,"phase":phase})
 
 func updraft(x,y,z,r,height,need=""):
@@ -882,8 +889,7 @@ func tick_prop(item,dt):
 				item.node.queue_free()
 				saga.take_weapon(item)
 		"gap":
-			item.node.rotation.y = .5*sin(clock*.9)
-			item.node.scale = Vector3(1+.12*sin(clock*3.1),1+.06*sin(clock*2.3+1),1)
+			item.node.position.y = item.p.y+1.35+.07*sin(clock*1.1)
 		"keep":
 			item.node.rotation.y = clock*1.4
 			item.node.position.y = item.p.y+1.7+.12*sin(clock*2.2)

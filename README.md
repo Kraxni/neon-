@@ -1,61 +1,55 @@
 # ELEMENTA — The Bellwake Isles
 
-A small spirit follows a lost sky ray through five floating islands. Wake the bells with Fire, Water, Nature and Wind. Find the glass paths between the trees for three extra puzzles, or head straight for the Hollow Keeper.
+Four things hold a place open. Ask when the fifth one is.
 
-![The creek and lantern path at Lantern Rise](docs/lantern.png)
+![The front page. The landing is behind it](docs/story_title.jpg)
 
-## The Missing Tuesday
+## The Fifth Corner
 
-The game opens on a full story of its own. Yesterday was Monday and today is Wednesday. There is a day missing, and only a small spark called Wick seems to mind. A week with a hole in it does not hold: people lose the ends of their sentences first, then each other, and by Sunday night there will be nobody left to notice. Hour by hour you climb back into the day, to find out who took it, and why your hands know the way.
+You wake beside a fire that has already burnt out, on an island cut out of its hour. Nobody explains anything, because nobody is there. What happened is carved in stones, folded into envelopes, and hidden in places that only make sense once you have been somewhere else.
 
-![The front page, which changes with the story](docs/story_title.jpg)
+One thing on its own is a place. Two make a distance, three a floor, four an inside. Fire, Water, Root and Wind are those four. There was a fifth, as far from each of them as they are from one another, and there is no room for it in here. The direction it lies in is time.
 
-![Some of the people you meet](docs/story_cast.jpg)
+![Drowned Noon](docs/story_noon.png)
 
-![Noon, wound a little too tight](docs/story_noon.png)
+- **Nothing is told to you.** No voices, no scenes that stop you, no conversations. Twenty-four stones and twenty-eight letters are out there to be found, and every one of them can be read again from the pause menu. You can also walk past them all.
+- **Four corners.** Some hours remember what you did in another one, and not always in the order you would expect. Each element keeps one such secret. There are three endings, and one of them needs all four.
+- **Seven hours.** The First Hour, Drowned Noon, The Long Afternoon, The Held Storm, Midnight Without Hands, The Thirteenth Hour and The Bell.
 
-The hours of the lost day have become places. There are seven of them, from Six in the Morning to The Last Minute, and one that should not exist. What you say to people along the way is remembered, and Tuesday can end in three ways.
+![The Landing, with a door for every hour](docs/story_hub.jpg)
 
-![Outrunning the alarm clock](docs/story_chase.jpg)
-
-![The Waiting Room, with a door for every hour](docs/story_hub.jpg)
-
-- **Company.** Wick keeps a list of every time you nearly die. Bombazine is an explorer who is certainly not lost. Dame Nettle is a tortoise and the best duelist at noon. Tock is a very accurate clock, twice a day. The Evening collects the last light. Miss Almanac would like a word about the paperwork.
-- **Ring for a friend.** Good fighting warms a small bell: blows, parries, last-moment dodges, foes sent home. When it is warm, press Z or D-pad left and somebody steps out of a door in the middle of the fight. Dame Nettle takes two blows for you and answers for them. Tock holds the minute back by the sleeve. Bombazine goes straight through everybody, twice, and leaves you a parcel. The Evening puts the light out, and nobody can find you. Miss Almanac cuts out whatever they were about to do. Choose who comes from the pause menu.
-- **Four weapons.** Strike with left click, H or pad X, and cast with right click or J. Each element has its own weapon, earned hour by hour: the Bellblade for Fire, the spear High Tide for Water, the hammer The Long Nap for Nature and the paired Second Hands for Wind. Changing element changes weapon, even in the middle of a combo. Hold the strike or press G for the weapon's art. **Settings → Story mouse** brings back the classic buttons.
+- **Four weapons.** Strike with left click, H or pad X, and cast with right click or J. Each element has its own weapon, found hour by hour: the Bellblade for Fire, the spear High Tide for Water, the hammer The Long Wait for Root and the paired Two Hands for Wind. Changing element changes weapon, even in the middle of a combo. Hold the strike or press G for the weapon's art. **Settings → Story mouse** brings back the classic buttons.
 - **Fighting well.** Dash and strike to thrust, strike in the air to plunge and bounce back up off whatever you hit, and strike just as a blow lands to parry. Launch, juggle and finish dazed enemies. Varied hits raise your rank from On Time to Timeless.
-- **One at a time.** Enemies take turns. Only one of them attacks at any moment, and it always shows where it will land first. In return a mistake costs you: a heavy blow takes two hearts, and hearts come back only when you earn them.
+- **One at a time.** Enemies take turns. Only one of them attacks at any moment, and it always shows where it will land first. In return a mistake costs you: a heavy blow takes two flames, and flames come back only when you earn them.
+- **Ring for another of you.** Good fighting warms a small bell. When it is warm, press Z or D-pad left, and one of the selves you left behind steps out of the hour it is standing in, does the one thing its element knows, and is gone. Choose who comes from the pause menu.
 - **The held minute.** Late in the story, V holds the whole world still for a moment while you keep moving.
-- **Champions.** Every hour ends in a fight you can learn. A champion plays its moves in set phrases, shown as small signs under its name, and ends each phrase out of breath. That is when you hit. A sign stays blank until you have seen the move once, and stays known after a defeat. The Overwinder sends clock hands round the ring, the Hushkeeper shuts the floor like a book, Old Rush Hour brings the traffic and the Unfiled crosses out the days you stand on.
-- **Climbing.** Story ground has real edges. Expect crumbling steps, moving and blinking platforms, steam pistons, mushrooms, updrafts and a pneumatic post tube. A fall costs one heart, never the last one.
-- **A foe that lives there.** Every hour has one enemy of its own, with its own answer: a toaster that must reload, a kettle Water puts out, a bookworm a heavy blow shakes loose, a weathercock that gets dizzy, a snuffer you can only see by its candle, a paper doll that fights on as two halves, and a metronome that hurries everybody.
-- **A floor with rules.** Kitchen scales sink on your side and lift the other. Conveyor belts carry you. Pages turn over each time you jump. Balloons do the climbing. Star stairs last as long as their lamp, and coloured paper holds only the matching element. The last hour uses all six.
-- **Two big moments an hour.** Slide down spilt milk in a saucer, outrun an alarm clock the size of a house, fall into a book, glide through a storm on somebody’s umbrella, ride one long pencil line and fall upwards through the clockwork. On two moving decks the scenery hits back, and it hits the enemies as well. Lose your way and you start again at the last bend, never with fewer than one heart.
-- **Between the minutes.** Every hour has a crack of light in it. Step through for a hidden course, and something that somebody lost. Give it back in the Waiting Room and they will show you a trick worth having.
-- **Puzzles.** Slide blocks, aim mirrors, sing lullabies back to sleeping bells and cross tile fields without stepping on a tile twice. The bell beside a block puzzle resets it.
-- **The Waiting Room.** Spend loose seconds at Tock’s counter on seven upgrades, have a weapon reworked in one of two ways, reread the day, or try the Endless Queue. Every hour hides four undelivered letters and awards three stars. One of the three endings has to be earned from friends and letters.
+- **Champions.** Every hour ends in a fight you can learn. A champion plays its moves in set phrases, shown as small signs under its name, and ends each phrase out of breath. That is when you hit. A sign stays blank until you have seen the move once, and stays known after a defeat.
 
-- **Once more.** The notice board in the Waiting Room takes you back into any hour you have restored. Run it against the clock for bronze, silver or gold, next to a see-through copy of your best run. Or take a wager: three in every hour, twenty-one in all, each with its own rule. After the story, fight all seven champions in a row. Medals and wagers earn nine new coats. Nothing you do there changes the story.
+![The Hush, out of breath](docs/story_champion.jpg)
 
-- **Encores.** Every champion you have beaten will play once more, with a longer phrase, a quicker hand and nobody to help. Gold means not losing a single heart.
-- **The Small Hours.** Restore three hours and a new card appears on the board: twelve short rounds in one night. Lost hearts stay lost. After each round you keep one of three favours, so no two nights go the same way.
-- **The album.** Everybody you have met and everything you have fought, on a turntable, with what it does and what beats it. Encores and mastered enemies are marked there.
-- **Take a picture.** Pause → Take a picture stops the world and hands you the camera. There are poses, borders and six kinds of paper. Pictures are saved in your Pictures folder.
+- **Climbing.** Story ground has real edges. Expect crumbling steps, moving and blinking platforms, updrafts and a length of pipe or two. A fall costs one flame, never the last one.
+- **A foe that lives there.** The husks are minutes that have been used too often: cracked clock faces worn over ink. Every hour has one of its own, with its own answer.
+- **A floor with rules.** Scales sink on your side and lift the other. Stone belts carry you. Pages turn over each time you jump. Star stairs last as long as their lamp, and coloured ground holds only the matching element. The last hour uses all six.
+- **Two big moments an hour.** Rides, chases and moving decks. Lose your way and you start again at the last bend, never with fewer than one flame.
 
-![Bombazine, with a special delivery](docs/story_bell.jpg)
+![Something is wiping out the way behind you](docs/story_chase.jpg)
 
-![The notice board](docs/story_board.jpg)
+- **Between the minutes.** Every hour has a crack of light in it. Step through for a hidden course, and something that you have not lost yet.
+- **Puzzles.** Slide blocks, aim mirrors, answer sleeping bells and cross tile fields without stepping on a tile twice. The bell beside a block puzzle resets it.
+- **The Landing.** Spend loose seconds at the slab on seven upgrades, have a weapon reworked in one of two ways at the whetstone, or read what has been scratched on the board.
+- **Once more.** The tallies take you back into any hour you have walked. Run it against the clock for bronze, silver or gold, next to a see-through copy of your best run. Or take a wager: three in every hour, twenty-one in all, each with its own rule. After the story, fight all seven champions in a row, or each of them again with a longer phrase and a quicker hand. Medals and wagers earn new coats. Nothing you do there changes the story.
+- **The Small Hours.** Walk three hours and a night of twelve short rounds opens. Lost flames stay lost. After each round you keep one of three favours, so no two nights go the same way.
+- **What you have met.** Everything you have fought, on a turntable, with what it does and what beats it.
+- **Take a picture.** Pause → Take a picture stops the world and hands you the camera. There are poses, borders and seven kinds of paper. Pictures are saved in your Pictures folder.
+- **Two at once.** A friend can join the story at any moment and leave again whenever they like, on the same screen, with every weapon and element you have found. Press Start on a second controller, or open **Pause → Play with a friend** to use one controller or share the keyboard. Stand close to help each other up. Lay an element on a foe and let your friend answer it for a stronger reaction, or fire both novas in one breath. A friend who falls or strays comes back beside you, and it costs nothing. The races, the wagers and the classic journey are still for one.
+
+![Two of you](docs/story_two.jpg)
+
+![The tallies](docs/story_board.jpg)
 
 ![One favour to keep until morning](docs/story_night.jpg)
 
-- **Everybody talks.** Every line of the story is spoken, in English and in French: the scenes, the shouts across a fight and the small talk in the Waiting Room. Mouths follow the words, and the music leans back to let you hear them. **Settings → Sound → Voices** sets how loudly, or brings back the old mumbling.
-- **Two at once.** A friend can join the story at any moment and leave again whenever they like, on the same screen. They play Dally, with every weapon and element you have found. Press Start on a second controller, or open **Pause → Play with a friend** to use one controller or share the keyboard. Stand close to help each other up. Lay an element on a foe and let your friend answer it for a stronger reaction, or fire both novas in one breath. A friend who falls or strays comes back in a bubble, and it costs nothing. The board’s races and wagers, and the classic journey, are still for one.
-
-![Two against a ring of paper birds](docs/story_two.jpg)
-
-![The good china, and two toasters](docs/story_brunch.jpg)
-
-![The Unfiled, in the hour that does not exist](docs/story_unfiled.jpg)
+![The Omission, in the hour that was never on the clock](docs/story_unfiled.jpg)
 
 The whole game is in English and French. **Settings** also has three difficulties, larger text, colour-blind markers, gamepad vibration, frame limits and a page where every key can be changed.
 
@@ -89,7 +83,7 @@ To run from source in the Godot editor, follow these steps.
 2. Open **Godot 4.8 Standard**. In Project Manager, open Elementa from that folder or choose **Import** and select its `project.godot`.
 3. Let the import finish, then press **F5** and choose **New story**. No plugins, API keys or paid assets are needed. The older game is kept under **Bonus: the first journey**.
 
-In the first journey, hold the left mouse button to cast at nearby husks. Approach the lantern marked with a flame, then press **F**. Light both lanterns and clear the husks to open the first bridge. Crossing to the Copper Baths unlocks Water.
+The first journey follows a lost sky ray through five floating islands. In it, hold the left mouse button to cast at nearby husks. Approach the lantern marked with a flame, then press **F**. Light both lanterns and clear the husks to open the first bridge. Crossing to the Copper Baths unlocks Water.
 
 ## Controls
 
@@ -104,13 +98,13 @@ In the first journey, hold the left mouse button to cast at nearby husks. Approa
 | Cast | Hold left click or J. In the story, right click or J |
 | Charged cast | Hold L until the chime and release |
 | Switch elements | 1–4 on the top row, or Tab to cycle |
-| Talk, open, use, chime at a shrine | F |
+| Use, read, chime at a shrine | F |
 | Nova when the star fills | R |
 | Weapon strike, parry, plunge | H, a short right click, a mouse side button or pad X. In the story, left click or H |
 | Weapon art | Hold the strike button, or G |
 | Rotate or tilt camera | In the story, just move the mouse. Elsewhere, drag with the right mouse button, or turn with Q/E (A/E on AZERTY) |
 | Zoom or reset the camera | Wheel or C |
-| Ring for a friend (story) | Z / D-pad left |
+| Ring for another of you (story) | Z / D-pad left |
 | Map and fast travel (classic) / hold the minute (story) | V / pad Back |
 | Elemental mastery and dye | P or D-pad right |
 | Pause and settings | Esc |
@@ -186,7 +180,7 @@ godot --headless --script tests/options.gd
 godot --windowed --resolution 1280x720 --script tests/showcase.gd
 ```
 
-The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. The story suite plays The Missing Tuesday from the title menu to its epilogue with real key events, solves each puzzle and checks falls, defeat, the shop and saves. Add `-- --hour=3` to play a single hour, numbered from 0. It also walks every hidden course and every side path, and picks up all twenty-eight letters. The tricks suite checks the rules of the six special floors and what each hour must contain. The fights suite covers the husks, weapon reworks, champion gestures and the staging of conversations. The options suite covers settings, keys, difficulty and both languages. All of them use isolated save files.
+The combat suite checks version 0.2 mechanics and legacy profile loading. The main suite covers progression, combat, movement, puzzles and saves. The journey suite drives movement and actions from the title to the ending. The story suite plays The Fifth Corner from the title menu to its ending with real key events, solves each puzzle and checks falls, defeat, the shop and saves. Add `-- --hour=3` to play a single hour, numbered from 0. It also walks every hidden course and every side path, and picks up all twenty-eight letters. The tale suite checks the stones, the letters, the four secrets and the three endings. The tricks suite checks the rules of the six special floors and what each hour must contain. The fights suite covers the husks, weapon reworks, and champion gestures. The options suite covers settings, keys, difficulty and both languages. All of them use isolated save files.
 
 To play or to share the game, take the [Windows or the Mac file from the Releases page](https://github.com/Kraxni/neon-/releases/latest). It needs no account and says how to start.
 
@@ -194,7 +188,7 @@ Every push runs these suites on GitHub, builds the game for Windows, Mac and Lin
 
 Press **F3** in game to cycle the performance overlay: off, frame rate, then detailed CPU and GPU timings. It comes from the bundled [Debug Menu](addons/debug_menu/LICENSE.md) addon 1.2.0, with one local change marked `ELEMENTA` in `debug_menu.gd`. Keep that change when updating the addon.
 
-The optional **Windows Local** preset uses a verified Godot 4.8 standard release template at `build/windows_release_x86_64.exe`. The template is local to the workspace. Create `build/windows` and an empty `build/.gdignore` before exporting. The distribution includes both font licenses and the engine credits.
+The optional **Windows Local** preset uses a verified Godot 4.8 standard release template at `build/windows_release_x86_64.exe`. The template is local to the workspace. Create `build/windows` and an empty `build/.gdignore` before exporting. The distribution includes the font licenses and the engine credits.
 
 ```sh
 godot --headless --script res://tools/notices.gd -- res://build/windows/NOTICES.txt
@@ -205,8 +199,8 @@ For other exports, install the matching **4.8 stable export templates**. Create 
 
 ## Credits
 
-The rigged spirit and elemental ornaments are original Blender meshes. The [36-joint spirit](docs/porcelain.png) is generated by `tools/blender/heroes.py`. `game/spirit.gd` poses the arms, face and mantle, while `game/footwork.gd` solves knee and ankle bends. The scenery and husks use original Blender meshes generated by `tools/isle_meshes.py`, `tools/west_meshes.py`, `tools/crossings.py`, `tools/tidevault.py` and `tools/husk_meshes.py`. Their animation and effects use GDScript and shaders. The base effects can be regenerated with `tools/score.py` using NumPy, SciPy and FFmpeg. The new regional arrangements, combat percussion, outdoor ambience, footfalls and combat sounds are original compositions rendered by `godot --headless --script tools/score_layers.gd`. The noises of the story’s fights come from `tools/blows.py`, which needs only NumPy. Reimport the project after rendering. The story score, the title theme, the journey’s two themes and the character voices are original compositions rendered by `tools/story_score.py`, which also needs FluidSynth and the MuseScore General sound font (by S. Christian Collins and contributors, MIT licence). The spoken lines are computer voices, not actors: `tools/voices/perform.py` reads them with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and shapes each character with Praat. Playing the game needs none of these audio tools.
+The rigged spirit and elemental ornaments are original Blender meshes. The [36-joint spirit](docs/porcelain.png) is generated by `tools/blender/heroes.py`. `game/spirit.gd` poses the arms, face and mantle, while `game/footwork.gd` solves knee and ankle bends. The scenery and husks use original Blender meshes generated by `tools/isle_meshes.py`, `tools/west_meshes.py`, `tools/crossings.py`, `tools/tidevault.py` and `tools/husk_meshes.py`. Their animation and effects use GDScript and shaders. The base effects can be regenerated with `tools/score.py` using NumPy, SciPy and FFmpeg. The new regional arrangements, combat percussion, outdoor ambience, footfalls and combat sounds are original compositions rendered by `godot --headless --script tools/score_layers.gd`. The noises of the story’s fights come from `tools/blows.py`, which needs only NumPy. Reimport the project after rendering. The story score, the title theme and the journey’s two themes are original compositions rendered by `tools/story_score.py`, which also needs FluidSynth and the MuseScore General sound font (by S. Christian Collins and contributors, MIT licence). Playing the game needs none of these audio tools.
 
-The cast, champions, weapons, islands, props and picture pages of The Missing Tuesday are sculpted by the Blender scripts in `tools/blender/`. The enemies are one family, the emptied hours: cracked clock faces worn over ink, built joint by joint in `tools/blender/husks.py` and animated on springs in `game/foe.gd`.
+The figures, champions, weapons, islands and props of The Fifth Corner are sculpted by the Blender scripts in `tools/blender/`. The enemies are one family, the emptied hours: cracked clock faces worn over ink, built joint by joint in `tools/blender/husks.py` and animated on springs in `game/foe.gd`.
 
-Made with [Godot Engine](https://godotengine.org/license/). [Cinzel](art/fonts/cinzel/OFL.txt) and [Nunito](art/fonts/nunito/OFL.txt) are bundled under the SIL Open Font License. [Debug Menu](https://github.com/godot-extended-libraries/godot-debug-menu) by Hugo Locurcio and contributors is bundled under the [MIT License](addons/debug_menu/LICENSE.md).
+Made with [Godot Engine](https://godotengine.org/license/). [Cormorant](art/fonts/cormorant/OFL.txt), [Alegreya Sans](art/fonts/alegreya_sans/OFL.txt) and [Nothing You Could Do](art/fonts/hands/NothingYouCouldDo-OFL.txt) are bundled under the SIL Open Font License, and [Homemade Apple](art/fonts/hands/HomemadeApple-LICENSE.txt) under the Apache License 2.0. [Debug Menu](https://github.com/godot-extended-libraries/godot-debug-menu) by Hugo Locurcio and contributors is bundled under the [MIT License](addons/debug_menu/LICENSE.md).

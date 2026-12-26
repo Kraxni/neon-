@@ -787,7 +787,7 @@ func _physics_process(dt):
 func menu_items():
 	match mode:
 		"title":
-			return (["Continue story","The story books"] if saga.exists() else ["New story"]+(["The story books"] if saga.shelved() else []))+["Settings","Controls","Bonus: the first journey","Quit game"]
+			return (["Continue story","The days"] if saga.exists() else ["New story"]+(["The days"] if saga.shelved() else []))+["Settings","Controls","Bonus: the first journey","Quit game"]
 		"bonus": return (["Continue","New journey"] if exists else ["Begin journey"])+["Field notes","Back to title"]
 		"pause":
 			if saga.active:

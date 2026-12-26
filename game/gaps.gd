@@ -5,6 +5,8 @@ extends RefCounted
 ## of it is yours. You have not lost most of it yet.
 const FAR = 92.0
 const LIFT = 16.0
+# The light of each hour, as it looks from outside.
+const BEYOND = ["e08a55","58b8b4","b8b45c","6f8ee0","8f78d8","dcd8e4","e0694a"]
 # What fell out, and what carrying it does.
 const KEEPS = [
 	{"name":"A glove for the left hand","perk":"Parries are easier to time."},
@@ -59,11 +61,19 @@ func open(levels,index,px,py,pz):
 
 func crack(way,p,to,index):
 	var node = w.kit.node(w,p+Vector3.UP*1.35)
-	for s in [-1,1]:
-		w.kit.part(node,"needle",Vector3(0,s*.62,0),Vector3(.62,1.35,.16),"efe9dc",1,Vector3(PI if s<0 else 0.0,0,0))
-		w.kit.part(node,"needle",Vector3(0,s*.66,-.03),Vector3(1.0,1.5,.12),"8f8aa4",1,Vector3(PI if s<0 else 0.0,0,0))
-	for i in 4: w.kit.part(node,"needle",Vector3([.5,-.55,.42,-.4][i],[.5,.25,-.35,-.7][i],-.02),Vector3(.16,.55,.08),"c4bfd0",1,Vector3(0,0,[-.9,1.1,-2.0,2.3][i]))
-	w.game.effects.halo(node,Vector3.ZERO,3.6,"b9b4cc")
+	var tear = MeshInstance3D.new()
+	tear.mesh = QuadMesh.new()
+	tear.mesh.size = Vector2(2.3,4.1)
+	var skin = ShaderMaterial.new()
+	skin.shader = preload("res://art/rift.gdshader")
+	skin.set_shader_parameter("seed",index*1.7+(.6 if way=="out" else 0.0))
+	# Through it you see the hour that comes next, or the one you left.
+	skin.set_shader_parameter("far",Color(BEYOND[index if way=="out" else (index+1)%BEYOND.size()]))
+	tear.material_override = skin
+	tear.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(tear)
+	tear.position.y = .45
+	w.game.effects.halo(node,Vector3.ZERO,3.0,"b9b4cc")
 	w.prop("gap",p,{"node":node,"way":way,"to":to,"index":index})
 
 func keep(index,p):
@@ -100,9 +110,11 @@ static func model(kit,n,index):
 			for s in [-1,1]:
 				for t in [-1,1]: kit.part(n,"bud",Vector3(.08*s,.08*t,.08),Vector3.ONE*.075,"141218")
 		5:
-			kit.part(n,"disc",Vector3.ZERO,Vector3(.2,.8,.2),"8c3530",0,Vector3(0,0,.5))
-			kit.part(n,"disc",Vector3.ZERO,Vector3(.215,.42,.215),"b9a99a",0,Vector3(0,0,.5))
-			kit.part(n,"needle",Vector3(-.24,.44,0),Vector3(.19,.24,.19),"8c3530",0,Vector3(0,0,.5))
+			# A stub, broken off, and rubbed flat along one side of the end.
+			kit.part(n,"disc",Vector3(.05,-.09,0),Vector3(.23,.52,.23),"9c4a40",0,Vector3(0,0,.5))
+			kit.part(n,"disc",Vector3(-.10,.18,0),Vector3(.215,.14,.20),"a8574b",0,Vector3(.16,0,.72))
+			kit.part(n,"box",Vector3(.17,-.31,.02),Vector3(.13,.09,.14),"8a3d35",0,Vector3(.4,.5,.9))
+			for i in 4: kit.part(n,"box",Vector3([-.26,.30,-.02,.36][i],[-.30,.04,-.44,-.24][i],.06),Vector3.ONE*[.07,.05,.06,.04][i],"a8574b",0,Vector3(i,i*.7,i*1.9))
 		6:
 			kit.part(n,"disc",Vector3.DOWN*.1,Vector3(.17,.7,.17),"cfc4ae")
 			for i in 3: kit.part(n,"disc",Vector3(0,-.34+.22*i,0),Vector3(.185,.06,.185),"b8a588",0,Vector3(.35,0,0))

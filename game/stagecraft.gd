@@ -5,7 +5,7 @@ extends Node3D
 ## score says so, and nothing else happens until it is over.
 const Map = preload("res://game/chart.gd")
 const TRICKS = {"The Gnomon":"hands","The Hush":"book","The Procession":"traffic","The Omission":"squares"}
-const HINTS = {"hands":"The clock has started. Jump its hands!","book":"The book is closing. Get to the bright page!","traffic":"Rush hour! Keep out of the red lanes.","squares":"It is crossing out days. Stand on a clean one!"}
+const HINTS = {"hands":"The hands are going round. Jump them!","book":"The book is closing. Get to the bright page!","traffic":"They are coming through. Keep out of the red lanes.","squares":"It is striking out the hours. Stand on a clean one!"}
 var game
 var kit
 var boss

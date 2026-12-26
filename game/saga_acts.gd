@@ -397,17 +397,17 @@ func cupboard():
 
 func week():
 	var c = rest(1.6,.4,5.6,"weekdays",-1)
-	# Monday, weighed.
+	# The first of them, weighed.
 	pans(1.7,.2,.8,1.8,-1.6)
 	pans(1.9,.2,1.2,1.9,-1.2)
 	c = ring(1.7,.3,9.2,"tempo6",[[[0,-5,19,2],[-3,-3,7,0],[3,-3,7,1]],[[0,-6,19,0],[-4,-3,9,1],[4,-3,18,3]],[[-4,-4,19,1],[4,-4,19,3],[0,-6,14,0],[0,-2,1,2]]],3)
 	w.goal("tempo6",c.x,c.y+1,c.z,"Jump on the second beat","tempo")
-	# Tuesday, which nobody has drawn.
+	# A day that nobody has drawn.
 	c = rest(1.6,.3,5.0,"blank",1)
 	for i in 6: step(1.7,.25,2.9,2.9,[1.4,-2.0,1.8,-1.6,1.8,-1.4][i],{"drawn":true})
 	w.coins(x,y-1.4,z+27,x,y,z+1.4,9,.5)
 	c = isle(1.6,.3,4.6)
-	# Wednesday, on its way to work.
+	# And one on its way somewhere.
 	belt(1.8,.2,3.6,10.0,Vector3(0,0,4.0))
 	w.jet(x-.7,y,z+7.0,.8,3.0,.1)
 	w.jet(x+.7,y,z+3.0,.8,3.0,.55)

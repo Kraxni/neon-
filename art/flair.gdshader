@@ -131,16 +131,18 @@ void fragment() {
 		alpha = smoothstep(w,w*.45,abs(bow))*step(abs(along),1.0);
 		col = mix(tint.rgb,vec3(1.0,.995,.96),smoothstep(w*.62,w*.22,abs(bow)));
 	} else if (kind==13) {
-		// A hard flat burst, hollow a moment later. It reads at any distance.
-		float k = 9.0+floor(seed*3.99);
+		// One white instant, and thin lines leaving it at uneven lengths.
+		float k = 11.0+floor(seed*3.99);
 		float turn = (a+seed*6.0)/6.2832*k;
-		float spike = 1.0-abs(fract(turn)-.5)*2.0;
-		float tall = .55+.45*hash(vec2(mod(floor(turn),k),seed*9.0));
-		float edge = .40+.56*tall*spike*spike;
-		float hole = 1.08*smoothstep(.12,1.0,age);
-		float gap_ = edge*hole+.04*spike;
-		alpha = smoothstep(edge,edge-.045,r)*(age<.10 ? 1.0 : smoothstep(gap_-.05,gap_,r));
-		col = mix(vec3(1.0,.99,.93),tint.rgb,smoothstep(edge*.50,edge*.86,r)*smoothstep(0.0,.22,age+.08));
+		float n = mod(floor(turn),k);
+		float tall = .42+.56*pow(hash(vec2(n,seed*9.0)),1.4);
+		float across = abs(fract(turn)-.5)/k*6.2832*r;
+		float inner = 1.02*tall*smoothstep(.10,1.0,age);
+		float width = .058*(1.0-r/tall)*(1.0-.5*age);
+		float ray = smoothstep(width,width*.35,across)*step(r,tall)*smoothstep(inner-.10,inner+.02,r);
+		float heart = pow(max(0.0,1.0-r/.40),1.6)*smoothstep(.42,.0,age)*1.5;
+		alpha = clamp(ray+heart,0.0,1.0);
+		col = mix(tint.rgb,vec3(1.0,.985,.93),clamp(heart*1.2+smoothstep(.62,.10,r),0.0,1.0));
 	} else if (kind==14) {
 		// The five-pointed kind, for whoever is seeing them.
 		float t = mod(a+3.1416*.5,1.25664)-.62832;

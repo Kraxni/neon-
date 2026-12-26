@@ -174,7 +174,7 @@ func shelf():
 	var list = []
 	for n in 3:
 		var hours = game.config.get_value(section(n),"done",0)
-		list.append("Story %d"%(n+1)+("       %d of 7 hours lit"%hours if game.config.get_value(section(n),"started",false) else "       Empty page"))
+		list.append("Day %d"%(n+1)+("       %d of 7 hours walked"%hours if game.config.get_value(section(n),"started",false) else "       Nobody yet"))
 	return list
 
 func save():
@@ -1350,7 +1350,7 @@ func paint_sky(fx):
 
 func menu_items(mode):
 	match mode:
-		"story": return (["Continue story","Start the story over"] if exists() else ["New story"])+["Other stories","Back to title"]
+		"story": return (["Continue story","Start the story over"] if exists() else ["New story"])+["Another day","Back to title"]
 		"stories": return shelf()+["Back"]
 		"story_confirm": return ["Keep my story","Erase and start over"]
 		"shop":
@@ -1374,12 +1374,12 @@ func activate(choice):
 		company.next()
 		return true
 	match choice:
-		"The story books":
+		"The days":
 			game.mode = "story"
 			game.slot = 0
 		"Continue story": begin(true)
 		"New story": begin(false)
-		"Other stories":
+		"Another day":
 			game.mode = "stories"
 			game.slot = volume
 		"Start the story over": game.mode = "story_confirm"

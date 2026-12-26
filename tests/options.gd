@@ -1,5 +1,5 @@
 extends SceneTree
-## Languages, keys, difficulty, comfort settings and the three story books.
+## Languages, keys, difficulty, comfort settings and the three saved days.
 const Tongue = preload("res://game/tongue.gd")
 const Keys = preload("res://game/keys.gd")
 const Words = preload("res://game/saga_script.gd")
@@ -191,10 +191,10 @@ func books():
 	s.wallet = 41
 	s.save()
 	s.close()
-	check(g.menu_items().slice(0,2)==["Continue story","The story books"],"the front page offers the open story first")
-	g.activate("The story books")
+	check(g.menu_items().slice(0,2)==["Continue story","The days"],"the front page offers the open story first")
+	g.activate("The days")
 	check(g.mode=="story","a saved story opens the book")
-	g.activate("Other stories")
+	g.activate("Another day")
 	check(g.mode=="stories" and g.menu_items().size()==4,"three books and a way back")
 	g.activate(g.menu_items()[1])
 	check(s.volume==1 and g.menu_items()[0]=="New story","the second book is empty")
