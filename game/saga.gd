@@ -507,6 +507,9 @@ func smashed(tag):
 
 # A few seconds go free. Now and then there is something in with them, and one
 # jar in every hour has a label.
+# Time runs slower where somebody has spilt some.
+func slack(at): return world.slack(at) if active and world else 1.0
+
 func jar_broken(item):
 	if item.count%3==0: pay(1,item.p)
 	if not item.get("label",false) or outing or "jar%d"%level in bonds: return

@@ -99,6 +99,44 @@ func pieces():
 	w.sweep()
 	check(w.pieces.is_empty(),"a new place starts clean")
 
+# An hourglass broken in a fight leaves its minute on the floor.
+func minutes():
+	ring()
+	var w = g.saga.world
+	var a = g.saga.arena
+	var glass = w.jars.filter(func(q): return q.form==2 and Map.flat(q.p-a.center).length()<a.radius+1)
+	check(not glass.is_empty(),"there is an hourglass at the edge of the ring")
+	if glass.is_empty(): return
+	w.smash(glass[0],Vector3.FORWARD)
+	check(w.lulls.size()==1,"its minute is let out")
+	var l = w.lulls[0]
+	check(Map.flat(l.p-a.center).length()<=a.radius,"inside the ring")
+	check(w.slack(l.p)<.5 and w.slack(l.p+Vector3(9,0,0))==1.0,"time is slow there and nowhere else")
+	var near = foe(0,0,-2)
+	var far = foe(0,0,-2)
+	near.position = l.p
+	far.position = l.p+Vector3(8,0,0)
+	check(g.battle.own_pace(near,.016,.016)<g.battle.own_pace(far,.016,.016)*.5,"whoever is in it is slower")
+	for i in 60*6: w.tick_lulls(1/60.0)
+	check(w.lulls.is_empty() and w.slack(l.p)==1.0,"and then it is over")
+	for i in 5: w.let_out(a.center)
+	check(w.lulls.size()<=3,"no more than three at once")
+	g.saga.arena = null
+	for i in 40: w.tick_lulls(1/60.0)
+	check(w.lulls.is_empty(),"none is left when the fight is")
+	# Run into the crockery and you see stars.
+	ring()
+	w.urn(g.saga.arena.center+Vector3(5,0,0),0,0.0,1.0)
+	var jar = [w.jars.back()]
+	var f = foe(0,0,-2)
+	ticks(30)
+	f.position = jar[0].foot+Vector3(.4,0,0)
+	f.lift = 0.0
+	f.state = "charge"
+	w.jar_clock = 0
+	w.mind_the_jars(.1)
+	check(not jar[0].on and f.dazed>0,"a foe that charges into a jar is dazed")
+
 # Without a sound card nobody hears that a sound is missing.
 func cues():
 	var seek = RegEx.create_from_string("cue(?:_at)?\\(\"([a-z_/0-9]+)\"([^,)]*)")
@@ -141,6 +179,7 @@ func run():
 	champions()
 	residents()
 	pieces()
+	minutes()
 	cues()
 	floating()
 	manners()

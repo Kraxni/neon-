@@ -528,7 +528,7 @@ func drive(foes,pace,dt):
 		if sorted[i].is_empty(): continue
 		if i==1: swap()
 		for foe in sorted[i]:
-			if is_instance_valid(foe): foe.step(maxf(pace,dt*.35) if foe.guardian else pace,foes)
+			if is_instance_valid(foe): foe.step(game.battle.own_pace(foe,pace,dt),foes)
 		if i==1: swap()
 
 # One lays the note, the other answers it. That is worth more than either.

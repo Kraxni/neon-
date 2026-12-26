@@ -20,6 +20,10 @@ var plats = []
 # What stands about to be broken.
 var jars = []
 var jar_clock = 0.0
+var lulls = []
+const LULL = .34
+const LULL_WIDE = 3.6
+const LULL_LONG = 5.0
 var dice = RandomNumberGenerator.new()
 var props = []
 var arenas = []
@@ -290,9 +294,63 @@ func smash(item,dir):
 		# Whatever was kept inside goes up, a second or two of it.
 		for i in 5: game.flair.add(game.flair.BEAD,item.p+Vector3(randf_range(-.2,.2),randf_range(-.1,.3),randf_range(-.2,.2)),"ffe2a0",randf_range(.05,.09),randf_range(.7,1.3),Vector3(randf_range(-.5,.5),randf_range(1.4,2.8),randf_range(-.5,.5)),.8,1,-1)
 	item.node.queue_free()
+	# An hourglass had a whole minute in it. In a fight that is worth something.
+	if item.form==2 and saga.arena: let_out(at)
 	game.sound.cue_at("crack",item.p,randf_range(1.5,1.9),-9)
 	game.sound.cue_at("tinkle",item.p,randf_range(1.2,1.6),-15)
 	saga.jar_broken(item)
+
+# --- A minute, let out ----------------------------------------------------
+# It lies where it fell for a while. Whoever stands in it, apart from the
+# hero, has to wait for it to pass.
+func let_out(at):
+	var n = MeshInstance3D.new()
+	n.mesh = PlaneMesh.new()
+	n.mesh.size = Vector2.ONE*LULL_WIDE*2
+	n.material_override = ShaderMaterial.new()
+	n.material_override.shader = preload("res://art/lull.gdshader")
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	n.sorting_offset = -1
+	add_child(n)
+	# Drawn in towards the middle, so that none of it hangs over the edge.
+	var c = saga.arena.center
+	var p = Vector3(c.x,at.y,c.z)+Map.flat(at-c).limit_length(maxf(0,saga.arena.radius-LULL_WIDE*.8))
+	n.position = p+Vector3.UP*(.045+.004*lulls.size())
+	lulls.append({"node":n,"p":p,"age":0.0})
+	if lulls.size()>3: drop_lull(0)
+	if game.flair:
+		game.flair.wave(p,"ffe2a6",LULL_WIDE*1.5,.5)
+		for i in 12:
+			var a = TAU*i/12
+			game.flair.add(game.flair.BEAD,p+Vector3(sin(a)*2.2,.1,cos(a)*2.2),"ffe2a0",.07,1.4,Vector3(0,randf_range(.5,1.2),0),.3,1,-.2)
+	game.sound.cue_at("open",p,.55,-7)
+	if not "lull" in saga.bonds:
+		saga.bonds.append("lull")
+		saga.note("The minute in it is still here. Nobody else can hurry through it",6.0)
+
+func drop_lull(i):
+	lulls[i].node.queue_free()
+	lulls.remove_at(i)
+
+func tick_lulls(dt):
+	for i in range(lulls.size()-1,-1,-1):
+		var l = lulls[i]
+		l.age += dt
+		var over = l.age/LULL_LONG
+		if over>=1 or saga.arena==null and over<.9:
+			if over>=1:
+				drop_lull(i)
+				continue
+			l.age = LULL_LONG*.9
+		l.node.material_override.set_shader_parameter("spent",clampf(over/.93,0,1))
+		l.node.material_override.set_shader_parameter("open",ease(clampf(l.age/.45,0,1),.3)*(1-smoothstep(.93,1.0,over)))
+
+# How fast time runs at a place, for anyone but the hero.
+func slack(at):
+	for l in lulls:
+		if Map.flat(at-l.p).length()<LULL_WIDE and l.age<LULL_LONG*.95: return LULL
+	return 1.0
 
 func washed(): return Color(stain) if stain!="" else Color.WHITE
 
@@ -313,6 +371,8 @@ func mind_the_jars(dt):
 				var gap = Map.flat(item.p-foe.position)
 				if gap.length()<foe.radius+JAR+(.25 if foe.guardian else .1):
 					smash(item,gap.normalized())
+					# Head first into the crockery.
+					if not foe.guardian: game.battle.brawl.dazzle(foe,1.0)
 					break
 
 func shroom(x,y,z,power):
@@ -876,6 +936,7 @@ func tick(dt):
 	for item in props:
 		if item.on: tick_prop(item,dt)
 	mind_the_jars(dt)
+	tick_lulls(dt)
 	for shot in game.battle.shots:
 		if shot.left>0:
 			for item in jars:

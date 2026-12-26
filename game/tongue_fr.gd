@@ -410,6 +410,7 @@ const LINES = {
 	"Enter   Close":"Entrée   Fermer",
 	"# / # letters":"# / # lettres",
 	"# / # stones":"# / # pierres",
+	"The minute in it is still here. Nobody else can hurry through it":"La minute qu’il gardait est encore là. Personne d’autre ne peut s’y presser",
 	"# / # labels":"# / # étiquettes",
 	"On the label: Eleven minutes. Nobody had asked for them":"Sur l’étiquette : Onze minutes. Personne ne les avait demandées",
 	"On the label: One whole tide, less the part where it turns":"Sur l’étiquette : Une marée entière, sauf le moment où elle tourne",

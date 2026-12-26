@@ -556,14 +556,13 @@ func tick(dt,shooting):
 	if game.saga.outing:
 		pace *= game.saga.outing.haste()
 		game.saga.outing.struck("")
-	# Champions are too large to stop altogether.
 	if game.saga.duo.on: game.saga.duo.drive(enemies,pace,dt)
 	else:
-		for foe in enemies: foe.step(maxf(pace,dt*.35) if foe.guardian else pace,enemies)
+		for foe in enemies: foe.step(own_pace(foe,pace,dt),enemies)
 	loose(shooting)
 	for i in range(shots.size()-1,-1,-1):
 		var s = shots[i]
-		advance(pace if s.enemy else dt,s)
+		advance(pace*game.saga.slack(s.node.position) if s.enemy else dt,s)
 		if s.left<=0:
 			s.node.queue_free()
 			shots.remove_at(i)
@@ -588,6 +587,11 @@ func tick(dt,shooting):
 			for s in shots: s.left=0
 			game.cleared()
 	animate(dt)
+
+# Champions are too large to stop altogether.
+func own_pace(foe,pace,dt):
+	var here = game.saga.slack(foe.position)
+	return maxf(pace,dt*.35)*(lerpf(here,1,.45) if here<1 else 1.0) if foe.guardian else pace*here
 
 func animate(dt):
 	motes.tick(dt)
