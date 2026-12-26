@@ -372,7 +372,9 @@ func mind_the_jars(dt):
 				if gap.length()<foe.radius+JAR+(.25 if foe.guardian else .1):
 					smash(item,gap.normalized())
 					# Head first into the crockery.
-					if not foe.guardian: game.battle.brawl.dazzle(foe,1.0)
+					if not foe.guardian:
+						foe.state = "rest"
+						game.battle.brawl.dazzle(foe,1.0)
 					break
 
 func shroom(x,y,z,power):
