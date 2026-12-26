@@ -728,6 +728,13 @@ func hurt_veil():
 
 func fade():
 	draw_rect(Rect2(Vector2.ZERO,MID*2),Color(NIGHT,game.fading*1.85))
+	# Only a slow machine is ever in the dark for long enough to see a hand go round.
+	var wait = smoothstep(.7,1.3,game.rehearsal.since) if game.rehearsal.busy() else 0.0
+	if wait<=0: return
+	var c = Vector2(640,360)
+	var a = game.rehearsal.since*TAU*.5
+	draw_arc(c,17,0,TAU,48,Color(GOLD,.35*wait),1.5,true)
+	draw_line(c,c+Vector2(sin(a),-cos(a))*12,Color(GOLD,.9*wait),2,true)
 
 func settings():
 	draw_rect(Rect2(Vector2.ZERO,MID*2),Color("08080ec2"))

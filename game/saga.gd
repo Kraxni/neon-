@@ -303,6 +303,7 @@ func enter(index,resume=false):
 	respawn()
 	game.attune(power(),false)
 	save()
+	game.rehearsal.hour()
 	if outing: return
 	var info = place()
 	if level>=0 and not resume and not "open%d"%level in bonds:

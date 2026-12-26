@@ -120,10 +120,13 @@ func build(world,index,type,element,p):
 		if game.saga.active: game.flair.entrance(position,Map.COLORS[element],size)
 
 # The point of an arm that a swing is drawn from: a fist, a pin, a pen.
-func furthest(mesh):
+static var ends = {}
+static func furthest(mesh):
+	if ends.has(mesh): return ends[mesh]
 	var best = Vector3.ZERO
 	for v in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		if v.length_squared()>best.length_squared(): best = v
+	ends[mesh] = best
 	return best
 
 func is_husk(): return true

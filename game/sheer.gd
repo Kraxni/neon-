@@ -14,9 +14,18 @@ static func veil(n,amount):
 		n.material_override = n.get_meta("solid")
 		n.remove_meta("solid")
 
+# What each kind of paint can be told, asked once.
+static var words = {}
+
 static func thin(n):
 	var mat = n.material_override
-	if not mat is ShaderMaterial or not TWINS.has(mat.shader.resource_path): return
+	var glass = twin(mat)
+	if glass==null: return
+	n.set_meta("solid",mat)
+	n.material_override = glass
+
+static func twin(mat):
+	if not mat is ShaderMaterial or not TWINS.has(mat.shader.resource_path): return null
 	var glass = mat.get_meta("glass") if mat.has_meta("glass") else null
 	if glass==null:
 		glass = ShaderMaterial.new()
@@ -24,6 +33,10 @@ static func thin(n):
 		# After the marks on the floor, which have to be read straight through it.
 		glass.render_priority = 6
 		mat.set_meta("glass",glass)
-	for u in mat.shader.get_shader_uniform_list(): glass.set_shader_parameter(u.name,mat.get_shader_parameter(u.name))
-	n.set_meta("solid",mat)
-	n.material_override = glass
+	# Most of a figure wears the same paint: it is copied once, not for every part.
+	var now = Engine.get_process_frames()
+	if mat.get_meta("glassed",-1)!=now:
+		mat.set_meta("glassed",now)
+		if not words.has(mat.shader): words[mat.shader] = mat.shader.get_shader_uniform_list().map(func(u): return u.name)
+		for id in words[mat.shader]: glass.set_shader_parameter(id,mat.get_shader_parameter(id))
+	return glass

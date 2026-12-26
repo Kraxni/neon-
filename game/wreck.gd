@@ -48,7 +48,7 @@ static func cut(shape):
 			for c in made[Mesh.ARRAY_COLOR]: lit += int(c.a<.55)
 		var box = n.mesh.get_aabb()
 		var name_ = String(n.name)
-		out.append({"joint":name_.substr(0,name_.rfind("__")),"at":n.position,"mesh":n.mesh,"hull":hull(verts),"size":box.size.length(),"own":lit>verts.size()*.45})
+		out.append({"joint":name_.substr(0,name_.rfind("__")),"at":n.position,"mesh":n.mesh,"hull":hull(verts),"size":box.size.length(),"own":lit>verts.size()*.45,"solids":{}})
 	root.free()
 	# Whatever is lightest is let go first when the room is full.
 	out.sort_custom(func(a,b): return a.size>b.size)
@@ -72,6 +72,24 @@ static func hull(verts):
 	return points
 
 static func fits(shape): return cut(shape)!=null
+
+# The same piece falls many times over, and is only ever worked out once.
+static func solid(part,scale_):
+	if not part.solids.has(scale_):
+		var shape_ = ConvexPolygonShape3D.new()
+		var points = PackedVector3Array()
+		for p in part.hull: points.append(p*scale_)
+		shape_.points = points
+		part.solids[scale_] = shape_
+	return part.solids[scale_]
+
+static var stuffs = {}
+static func matter(bounce):
+	if not stuffs.has(bounce):
+		stuffs[bounce] = PhysicsMaterial.new()
+		stuffs[bounce].bounce = bounce
+		stuffs[bounce].friction = .85
+	return stuffs[bounce]
 
 # The figure lets go of itself. `joints` still hold the pose it had.
 func fall_apart(shape,joints,size,push,where,opts={}):
@@ -98,18 +116,11 @@ func fall_apart(shape,joints,size,push,where,opts={}):
 		body.linear_damp = .15
 		body.angular_damp = .9
 		body.mass = clampf(part.size*part.size*2.0,.2,12.0)
-		var stuff = PhysicsMaterial.new()
-		stuff.bounce = .34 if part.size<.6*1.2 else .16
-		stuff.friction = .85
-		body.physics_material_override = stuff
+		body.physics_material_override = matter(.34 if part.size<.6*1.2 else .16)
 		var basis_ = from.global_basis
 		var scale_ = basis_.get_scale().x*opts.get("scale",1.0)
 		var bulk = CollisionShape3D.new()
-		var shape_ = ConvexPolygonShape3D.new()
-		var points = PackedVector3Array()
-		for p in part.hull: points.append(p*scale_)
-		shape_.points = points
-		bulk.shape = shape_
+		bulk.shape = solid(part,snappedf(scale_,.05))
 		body.add_child(bulk)
 		var skin = MeshInstance3D.new()
 		skin.mesh = part.mesh

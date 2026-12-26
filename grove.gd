@@ -38,6 +38,7 @@ var archive = preload("res://game/archive.gd").new()
 var hollow = preload("res://game/hollow.gd").new()
 var blade = preload("res://game/blade.gd").new()
 var saga = preload("res://game/saga.gd").new()
+var rehearsal = preload("res://game/rehearsal.gd").new()
 var gems = []
 var health = 5
 var element = 0
@@ -72,6 +73,8 @@ var message_time = 0.0
 var hit_pause = 0.0
 var lunge = Vector3.ZERO
 var fading = 0.0
+# How much of it is left when the picture begins to show.
+const DARK = .56
 var last_thud = 0.0
 var last_save = 0.0
 var save_failed = false
@@ -111,6 +114,8 @@ func _ready():
 	add_child(blade)
 	blade.setup(self)
 	add_child(saga)
+	add_child(rehearsal)
+	rehearsal.setup(self)
 	var layer = CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -132,6 +137,7 @@ func _ready():
 	player.position = Map.landing(0)
 	update_runes()
 	saga.foyer.open()
+	rehearsal.effects()
 
 func load_options():
 	config.load(save_path)
@@ -723,6 +729,9 @@ func _physics_process(dt):
 	hold_mouse()
 	flick = move_toward(flick,0,dt*420)
 	hud.queue_redraw()
+	if rehearsal.busy():
+		fading = DARK
+		return
 	fading = maxf(0,fading-dt)
 	if mode=="coats": saga.fitting(dt)
 	if mode=="album": saga.board.album.tick(dt)

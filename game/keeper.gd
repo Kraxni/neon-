@@ -229,6 +229,14 @@ func build(world,index,type,element,p):
 	animate(0)
 
 # Thin out while blocking the view of the hero. Attack warnings stay solid.
+# A sculpted figure leaves the plain one it grew from in the cupboard.
+func worn(n):
+	if not body.is_ancestor_of(n): return true
+	while n!=body:
+		if not n.visible: return false
+		n = n.get_parent()
+	return true
+
 func screen(dt):
 	var lens = game.camera.position
 	var line = game.player.position+Vector3.UP-lens
@@ -239,7 +247,7 @@ func screen(dt):
 	var goal = 1.0 if blocks else 0.0
 	if veil==goal: return
 	if veil==0:
-		screens = find_children("*","GeometryInstance3D",true,false).filter(func(n): return not tell.is_ancestor_of(n) and not trace.is_ancestor_of(n) and n!=trace)
+		screens = find_children("*","GeometryInstance3D",true,false).filter(func(n): return not tell.is_ancestor_of(n) and not trace.is_ancestor_of(n) and n!=trace and worn(n))
 	veil = move_toward(veil,goal,dt*5.5)
 	for n in screens:
 		if is_instance_valid(n): Sheer.veil(n,veil)

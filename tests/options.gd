@@ -16,6 +16,73 @@ func check(ok,what):
 func _initialize(): call_deferred("run")
 
 # Keys meant for the game once went into an open script and stopped it, three times.
+# A machine that cannot keep up is asked for less, one thing at a time.
+func easing():
+	var c = g.options.clarity
+	var held = c.held
+	c.held = false
+	c.use(false)
+	c.use(true)
+	var top = c.step
+	var seen = []
+	for i in 9:
+		c.judge(30.0,31.0)
+		seen.append([c.step,c.tired,c.eased])
+	check(c.step==0 and c.tired and c.eased==c.EASED.size()-1,"a slow card ends at the least")
+	check(seen[top]==[0,true,0],"plain edges come before a smaller picture")
+	check(is_equal_approx(g.get_viewport().scaling_3d_scale,c.EASED[-1]),"and the picture is drawn smaller")
+	c.judge(2.0,8.0)
+	check(c.eased==c.EASED.size()-2,"a bad minute is forgiven")
+	c.judge(30.0,31.0)
+	c.judge(2.0,8.0)
+	check(c.eased==c.EASED.size()-1,"but only once")
+	c.first()
+	c.step = 0
+	c.tired = true
+	c.judge(9.0,10.0)
+	check(c.eased==0,"a card that manages sixty a second is left alone")
+	c.use(false)
+	c.first()
+	c.judge(30.0,31.0)
+	check(c.eased==1 and g.get_viewport().scaling_3d_scale<1,"without smooth edges there is still that to save on")
+	c.first()
+	c.use(g.options.edges and not g.low)
+	c.held = held
+
+# Behind the dark everything is shown once, and then it lets go.
+func dark():
+	var r = g.rehearsal
+	check(not r.busy(),"nothing is rehearsed where nothing is seen")
+	r.forced = true
+	r.known = false
+	r.effects()
+	check(r.busy(),"the first dark is for the effects")
+	var n = 0
+	while r.busy() and n<200:
+		await process_frame
+		n += 1
+	check(n<30 and r.props.is_empty() and not r.lamp.visible,"it is over in a moment and leaves nothing (%d)"%n)
+	g.saga.begin(false)
+	g.saga.done = 6
+	for hour in [0,4]:
+		g.saga.enter(hour)
+		check(r.busy(),"an hour opens in the dark")
+		var at = g.elapsed
+		n = 0
+		while r.busy() and n<300:
+			g._physics_process(1/60.0)
+			await process_frame
+			n += 1
+		check(n<90 and g.elapsed==at and g.fading>.5,"and nobody moves until it is ready (%d)"%n)
+		check(g.camera.current,"the hero's own view is back")
+		var missing = r.faces().filter(func(q): return not load("res://game/wreck.gd").shelf.has(q))
+		check(missing.is_empty(),"whoever is met in hour %d is ready"%hour)
+		g._physics_process(1/60.0)
+		check(g.elapsed>at,"then it begins")
+	r.forced = false
+	var all = Array(DirAccess.get_files_at("res://art")).filter(func(f): return f.ends_with(".gdshader")).map(func(f): return f.get_basename())
+	for id in r.EFFECTS: check(id in all,"%s is there to rehearse"%id)
+
 func desk():
 	var lock = load("res://tools/script_lock.gd").new() if ResourceLoader.exists("res://tools/script_lock.gd") else null
 	check(lock!=null,"scripts can be locked in the editor")
@@ -282,6 +349,8 @@ func run():
 	books()
 	glass()
 	desk()
+	easing()
+	await dark()
 	g.free()
 	for p in [path]: DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	print("%d option checks, %d failed"%[count,failed])
