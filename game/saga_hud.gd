@@ -163,9 +163,11 @@ func margin(h):
 	if saga.margin_time<=0 or saga.margin=="": return
 	var fade = minf(1,minf(saga.margin_time*1.6,1.0))
 	# Above the name of the element, and above whatever else is being said.
-	perch = lerpf(perch,512.0 if game.message_time>0 or saga.letter_time>0 and not saga.arena else 580.0,.2)
+	# Under a champion everything else is said at the side, so it stays low there
+	# and never runs across the one who has to be watched.
+	var beside = is_instance_valid(saga.boss)
+	perch = lerpf(perch,512.0 if (game.message_time>0 and not beside) or saga.letter_time>0 and not saga.arena else 580.0,.2)
 	var y = perch
-	if is_instance_valid(saga.boss): y = 212.0
 	h.words(saga.margin,Vector2(640,y),25,Color(h.PAPER,fade),true,ITALIC,7,1080)
 
 # An envelope in the pocket. It can wait.
