@@ -36,6 +36,24 @@ def gilt(lo='b5722c',hi='ffe08a'):
 def metallic(paint): return paint in GOLD if isinstance(paint,str) else getattr(paint,'metal',False)
 
 from mathutils.geometry import tessellate_polygon
+def eased(pts):
+    """The same way with its corners taken off: more points where it bends most."""
+    P=[Vector(p) if len(p)==4 else Vector((*p[:3],p[3])) for p in pts]; n=len(P)
+    if n<3: return pts
+    way=[(P[i+1]-P[i]).to_3d() for i in range(n-1)]; loop=(P[0]-P[-1]).to_3d().length<1e-5
+    bend=[0]*n
+    for i in range(1,n-1):
+        if way[i-1].length>1e-6 and way[i].length>1e-6: bend[i]=way[i-1].angle(way[i])
+    if loop and way[-1].length>1e-6 and way[0].length>1e-6: bend[0]=bend[-1]=way[-1].angle(way[0])
+    out=[]
+    for i in range(n-1):
+        a=P[i-1] if i else (P[-2] if loop else P[0]*2-P[1]); b,c=P[i],P[i+1]; d=P[i+2] if i+2<n else (P[1] if loop else P[-1]*2-P[-2])
+        k=max(1,min(5,math.ceil(max(bend[i],bend[i+1])/.24)))
+        # Slopes are kept short of the step itself, or a long piece would overshoot a short one.
+        u,v=(c-a)*.5,(d-b)*.5; l=(c-b).length; u*=min(1,1.1*l/max(1e-6,u.length)); v*=min(1,1.1*l/max(1e-6,v.length))
+        for j in range(k):
+            t=j/k; h=t*t*(3-2*t); q=b*(1-h)+c*h+u*(t*(1-t)**2)-v*(t*t*(1-t)); q[3]=max(min(b[3],c[3]),q[3]); out.append(tuple(q))
+    out.append(tuple(P[-1])); return out
 class Sketch:
     """Collects raw triangles in game space before they are finished."""
     def __init__(self): self.bm=bmesh.new()
@@ -77,7 +95,9 @@ class Sketch:
         m=TO@Matrix.Translation(p)@turn(rot)@Matrix.Rotation(-pi/2,4,'X')
         return self._put(lambda b: bmesh.ops.create_cone(b,cap_ends=True,segments=seg,radius1=r0,radius2=r1,depth=h)['verts'],m)
     def lathe(self,rows,p=(0,0,0),rot=(0,0,0),seg=40,squash=1.0,wave=None):
-        # rows: (radius,height); a closed profile turned round local Y
+        # rows: (radius,height); a closed profile turned round local Y. Eight
+        # sides or fewer are meant to be seen; anything else has to look round.
+        if seg>8: seg=max(seg,min(64,round(16+34*max(r for r,_ in rows))))
         m=TO@Matrix.Translation(p)@turn(rot)
         rings=[]
         for r,y in rows:
@@ -92,7 +112,7 @@ class Sketch:
             if sum((ring[0].co-v.co).length for v in ring)>1e-5: self.bm.faces.new(ring[::-1] if flip else ring)
         return self
     def torus(self,p,R,r,rot=(0,0,0),seg=0,sides=0,squash=(1,1)):
-        seg=seg or max(20,min(72,round(20+R*80))); sides=sides or max(8,min(14,round(7+r*110)))
+        seg=max(seg,20,min(96,round(20+R*52))) if R>.12 or not seg else seg; sides=max(sides or round(7+r*110),8 if r>.012 else 5); sides=min(sides,14)
         m=TO@Matrix.Translation(p)@turn(rot); rings=[]
         for i in range(seg):
             a=tau*i/seg; c=Vector((cos(a)*R*squash[0],0,sin(a)*R*squash[1])); d=Vector((cos(a),0,sin(a)))
@@ -113,7 +133,8 @@ class Sketch:
         for i in range(n): self.bm.faces.new((sides[0][i],sides[1][i],sides[1][(i+1)%n],sides[0][(i+1)%n]))
         return self
     def tube(self,pts,sides=10,cap=True):
-        # pts: (x,y,z,radius) one continuous swept tube
+        # pts: (x,y,z,radius) one continuous swept tube, eased round every bend
+        if sides>4: pts=eased(pts); sides=max(sides,8 if max(p[3] for p in pts)>.03 else 6)
         P=[Vector(p[:3]) for p in pts]; prev=None; basis=Vector((1,0,.01)); rings=[]
         for i,p in enumerate(P):
             ax=(P[min(i+1,len(P)-1)]-P[max(0,i-1)]).normalized()
@@ -158,6 +179,19 @@ class Clay:
         for f in self.ops: out=f(p,out)
         return out.reshape(shape)
 
+# How much more of a shape is kept than its description asks for.
+FINE=1.7
+def slopes(full,thin):
+    """Which way the full mesh faces at every point of the thinned one."""
+    from mathutils.kdtree import KDTree
+    tree=KDTree(len(full.vertices)); [tree.insert(v.co,v.index) for v in full.vertices]; tree.balance(); ns=[v.normal.copy() for v in full.vertices]; out=[]
+    for v in thin.vertices:
+        s=Vector((0,0,0))
+        for co,i,d in tree.find_n(v.co,5):
+            # The far side of something thin is near too, but it faces away.
+            if ns[i].dot(v.normal)>.2: s+=ns[i]/(d+1e-4)**2
+        out.append((s if s.length>1e-9 else v.normal).normalized())
+    return out
 class Model:
     """A named tree of pivots, each holding finished and painted meshes."""
     def __init__(self,name):
@@ -183,7 +217,7 @@ class Model:
         def mod(t,**k):
             m=o.modifiers.new(t,t)
             for a,b in k.items(): setattr(m,a,b)
-        if bevel: mod('BEVEL',width=bevel,segments=2,limit_method='ANGLE',angle_limit=.6)
+        if bevel: mod('BEVEL',width=bevel*(2.0 if kind=='stone' else 1.4),segments=3,limit_method='ANGLE',angle_limit=.6); 
         if fuse: mod('REMESH',mode='VOXEL',voxel_size=fuse,use_smooth_shade=True)
         if smooth: mod('SMOOTH',iterations=smooth,factor=.5)
         if sub: mod('SUBSURF',levels=sub,render_levels=sub)
@@ -192,23 +226,31 @@ class Model:
         if mold:
             # Thumb marks: the finished clay is pushed about before it is thinned.
             for v in ev.vertices: v.co=V(mold(Vector((v.co.x,v.co.z,-v.co.y))))
+        lean_=None
         if tris:
-            n=sum(len(p.vertices)-2 for p in ev.polygons)
+            n=sum(len(p.vertices)-2 for p in ev.polygons); tris=int(tris*FINE)
             if n>tris:
-                o.modifiers.clear(); o.data=ev; mod('DECIMATE',ratio=tris/n); dg.update()
-                ev=bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+                # The light copy keeps the slopes of the full one, so no facet shows.
+                full=ev; o.modifiers.clear(); o.data=ev; mod('DECIMATE',ratio=tris/n); dg.update()
+                ev=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); lean_=slopes(full,ev)
         o.modifiers.clear(); o.data=ev
         pv,w=self.pivots[pivot]
         ev.transform(Matrix.Translation(-V(w)))
         o.parent=pv
         for p in ev.polygons: p.use_smooth=not flat
+        if lean_ and not flat and not face: ev.normals_split_custom_set_from_vertices(lean_)
         if face:
             # Thin leaves are lit like the ground or crown they grow on.
             out=[]
             for v in ev.vertices:
                 q=v.co+V(w); out.append(V(face(Vector((q.x,q.z,-q.y)))).normalized())
             ev.normals_split_custom_set_from_vertices(out)
-        if bevel and not flat: ev.set_sharp_from_angle(angle=.7)
+        if bevel and not flat:
+            # Broad faces decide how a corner is lit: they stay calm, only the edge is round.
+            ev.set_sharp_from_angle(angle=.9); sums=[Vector((0,0,0)) for _ in ev.vertices]
+            for p in ev.polygons:
+                for i in p.vertices: sums[i]+=p.normal*p.area
+            ev.normals_split_custom_set_from_vertices([v.normalized() if v.length>1e-12 else Vector((0,0,1)) for v in sums])
         self.parts.append(dict(o=o,w=w,paint=paint,glow=glow,ao=ao,shade=shade,pivot=pivot,name=name))
         uv=ev.uv_layers.get('UVMap') or ev.uv_layers.new(name='UVMap'); k=(KINDS.index(kind)+.5)/8
         for l in list(ev.uv_layers):
@@ -219,7 +261,7 @@ class Model:
         # One unbroken skin from a shape in sculpt.py. The full mesh is ironed
         # first, and the light copy borrows its slopes, so no facet or dent shows.
         from sculpt import carve,settle,solid,data,apply,TO as flip,cKDTree
-        lo,hi=box or shape.reach(step*3); v,t=carve(shape,lo,hi,step); v=settle(shape,v,1)
+        tris=int(tris*FINE); lo,hi=box or shape.reach(step*3); v,t=carve(shape,lo,hi,step); v=settle(shape,v,1)
         if mold: v=np.array([mold(Vector(q)) for q in v.tolist()],'float32')
         o=solid(name or 'form',v,t)
         if even: apply(o,'SMOOTH',factor=.5,iterations=even)
@@ -246,17 +288,21 @@ class Model:
         for q in self.parts:
             me=q['o'].data; off=V(q['w']); paint=q['paint']
             attr=me.color_attributes.new('Color','FLOAT_COLOR','POINT')
-            data=np.ones(len(me.vertices)*4,dtype=np.float32)
+            data=np.ones(len(me.vertices)*4,dtype=np.float32); shade=np.ones(len(me.vertices)); dark=(callable(q['glow']) or q['glow']<.9) and q['ao']>0
+            if dark:
+                for i,v in enumerate(me.vertices):
+                    p=v.co+off; n=v.normal; rot=n.to_track_quat('Z','X'); hit=0
+                    for d in dirs:
+                        h=tree.ray_cast(p+n*.012,rot@d,reach)
+                        if h[0]: hit+=1-h[3]/reach
+                    shade[i]=1-min(1,hit/rays*1.35)*q['ao']
+                shade=even_out(me,shade)
             for i,v in enumerate(me.vertices):
                 p=v.co+off; n=v.normal
                 g=Vector((p.x,p.z,-p.y)); gn=Vector((n.x,n.z,-n.y))
                 c=rgb(paint(g,gn) if callable(paint) else paint)
-                if (callable(q['glow']) or q['glow']<.9) and q['ao']>0:
-                    rot=n.to_track_quat('Z','X'); hit=0
-                    for d in dirs:
-                        h=tree.ray_cast(p+n*.012,rot@d,reach)
-                        if h[0]: hit+=1-h[3]/reach
-                    a=1-min(1,hit/rays*1.35)*q['ao']
+                if dark:
+                    a=shade[i]
                     # Shadowed paint leans violet rather than grey.
                     c=(c[0]*(.38+.62*a),c[1]*(.36+.64*a),c[2]*(.44+.56*a))
                 gl=q['glow'](g,gn) if callable(q['glow']) else q['glow']
@@ -272,6 +318,13 @@ class Model:
                 with bpy.context.temp_override(active_object=obs[0],selected_editable_objects=obs,selected_objects=obs): bpy.ops.object.join()
             obs[0].name=nm or pv+'_mesh'; obs[0].data.name=self.name+'_'+obs[0].name
 
+def even_out(me,a,times=3):
+    """A few rays a point leave blotches; neighbours along the skin settle them."""
+    e=np.empty(len(me.edges)*2,dtype=np.int64); me.edges.foreach_get('vertices',e); e=e.reshape(-1,2); n=len(me.vertices)
+    many=np.bincount(e.ravel(),minlength=n)
+    for _ in range(times):
+        s=np.bincount(e[:,0],a[e[:,1]],n)+np.bincount(e[:,1],a[e[:,0]],n); a=np.where(many>0,.4*a+.6*s/np.maximum(many,1),a)
+    return a
 def fade(lo,hi,y0,y1): # vertical paint
     return lambda p,n: mix(lo,hi,max(0,min(1,(p.y-y0)/(y1-y0))))
 

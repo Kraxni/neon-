@@ -3,6 +3,7 @@ extends Node3D
 ## variations ask the player to break a guard or commit after a wingbeat.
 const Guardian = preload("res://game/guardian.gd")
 const WarningPath = preload("res://game/warning.gd")
+const Sheer = preload("res://game/sheer.gd")
 const SHELL = 4
 const KITE = 5
 const FLIGHT = .32
@@ -241,7 +242,7 @@ func screen(dt):
 		screens = find_children("*","GeometryInstance3D",true,false).filter(func(n): return not tell.is_ancestor_of(n) and not trace.is_ancestor_of(n) and n!=trace)
 	veil = move_toward(veil,goal,dt*5.5)
 	for n in screens:
-		if is_instance_valid(n): n.set_instance_shader_parameter("veil",veil)
+		if is_instance_valid(n): Sheer.veil(n,veil)
 
 # Batted by the blade, or caught in a Fusewick blast. Fusewicks override both.
 func swat(_dir): return false

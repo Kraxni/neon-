@@ -47,11 +47,11 @@ def arch(x,y): # the opening: round below, and a point above
     u=np.abs(x)/OPEN[0]; v=(y-FACE[1])/OPEN[1]; return np.where(v>0,np.maximum(0,u)**1.25+np.maximum(0,v)**1.45,(u**2.1+np.abs(v)**2.1))
 def hood(p,plain=False):
     x,y,z=p; d=crown(p); a=np.arctan2(x,-z)
-    nape=ramp(.03,-.10,z)*ramp(1.60,1.40,y); d=d+.0105*nape*crease(a*4.2+.7*np.sin(y*16)+.6,1.7)-.004*nape
+    nape=ramp(.03,-.10,z)*ramp(1.60,1.40,y); d=d+.0052*nape*crease(a*2.6+.35*np.sin(y*9)+.6,1.2)-.002*nape
     # Folds run back from the point, and two heavy ones hang beside the face.
-    d=d+.0065*ramp(.16,-.02,z)*ramp(1.40,1.54,y)*crease(y*30-z*9+4.0*np.abs(x)+.4,2.2)*ramp(.02,.07,np.abs(x))
+    d=d+.0030*ramp(.16,-.02,z)*ramp(1.40,1.54,y)*crease(y*15-z*7+3.0*np.abs(x)+.4,1.3)*ramp(.02,.09,np.abs(x))
     side=ramp(1.52,1.34,y)*ramp(.0,.10,z); d=d-.012*side*np.exp(-((np.abs(x)-.168+.10*(y-1.40))/.022)**2)
-    e,u,_,b=horn(p,full=True); d=smin(d,e+.0055*crease(b*2.6+u*5,2.0)*ramp(.1,.4,u),.004+.060*ramp(.5,.1,u))
+    e,u,_,b=horn(p,full=True); d=smin(d,e+.0030*crease(b*2.0+u*4,1.4)*ramp(.1,.4,u),.004+.060*ramp(.5,.1,u))
     if plain: return d
     d=smax(d,-smax((arch(x,y)-1)*.085,-.02-z,.02),.010); d=smin(d,wire(p,RIM(),.0125,True),.014)
     t=np.arctan2(x,z); return smax(d,1.232-.020*np.cos(t)+.030*rag(t,1.3,11)-y,.005)

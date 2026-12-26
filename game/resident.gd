@@ -746,4 +746,4 @@ func animate(dt):
 		ringed.visible = ringed.visible and hidden>.5
 		if role==SNUFFER and gloom!=dim:
 			gloom = dim
-			for n in joints.values(): if n is MeshInstance3D: n.set_instance_shader_parameter("veil",dim*.9)
+			for n in joints.values(): if n is MeshInstance3D: Sheer.veil(n,dim*.9)

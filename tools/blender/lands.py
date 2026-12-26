@@ -77,31 +77,32 @@ def relics(m,seed,size,D,lip,radius):
     """What the rock closed over: bells, drums of columns, the hands of clocks."""
     rr=random.Random(seed*7+1); k=1/size; count=max(3,int(.8*size)); a0=rr.random()*tau; brass=Sketch(); st=Sketch()
     for i in range(count):
-        a=a0+tau*(i+.5*rr.random())/count; y=-lip*2-D*(.12+.34*rr.random()); r=radius(a,y); out=-a+pi/2; z=(.8+.6*rr.random())*k*min(1.5,size/4.2); roll=rr.uniform(-.7,.7)
+        a=a0+tau*(i+.5*rr.random())/count; y=-lip*2-D*(.12+.34*rr.random()); r=radius(a,y); out=-a+pi/2; z=(.55+.4*rr.random())*k*min(1.5,size/4.2); roll=rr.uniform(-.7,.7)
         push=lambda d:(cos(a)*(r+d*k),y,sin(a)*(r+d*k))
-        if i%3==0: brass.lathe([(z*.9,-z*.7),(z*.78,-z*.5),(z*.55,z*.2),(z*.3,z*.6),(0,z*.68)],push(.05),(roll+.8,out,roll),seg=14)
+        if i%3==0: brass.lathe([(z*.9,-z*.7),(z*.78,-z*.5),(z*.55,z*.2),(z*.3,z*.6),(0,z*.68)],push(-.28*z*size),(roll+.8,out,roll),seg=20)
         elif i%3==1: st.lathe([(z*.55,-z*.9),(z*.55,z*.9)],push(.1),(pi/2+roll*.4,out,roll*.5),seg=12,wave=lambda b,y:1+.05*cos(b*12))
         else: brass.plate([(-z*.09,-z*.6),(z*.09,-z*.6),(z*.2,z*1.0),(0,z*2.0),(-z*.2,z*1.0)],z*.1,push(.1),(rr.uniform(-.4,.4),out,roll+pi/2))
     m.add('root',brass,gilt(*OLD_BRASS),ao=.7,kind='metal')
     if len(st.bm.verts): m.add('root',st,lambda p,n:mix(L['path2'],L['path'],.4+.5*n.y),ao=.7)
 def isle(name,seed,arena=False,size=1.0,far=False):
     """size: how large the finished isle is, so details keep their scale."""
-    m=Model(name); m.kind='stone'; seg=64 if far else 132; sk=Sketch(); bm=sk.bm; L_=L; h=HOUR
+    m=Model(name); m.kind='stone'; seg=112 if far else 160; sk=Sketch(); bm=sk.bm; L_=L; h=HOUR
     D=1.05 if not arena else .8
     lip=.05/size**.3
     top=[.2,.4,.55,.7,.82,.92,.965] 
     if far: top=[.4,.75,.96]
     # A soft turf cushion rolls over the edge and hangs in rounded folds.
     rings=[(r,0.0,0) for r in top]+[(.995,-lip*.12,1),(1.014,-lip*.45,1),(1.02,-lip*.95,2),(1.008,-lip*1.45,2),(.982,-lip*1.62,2)]
-    N=10 if far else 24
+    N=18 if far else 26
     for i in range(1,N+1): rings.append((None,-lip*1.5-(D-lip*1.5)*(i/N)**1.12,3))
     freq=2.1*size**.45
     def wall(a,y):
-        d=(cos(a),sin(a)); u=(-y)/D; base=(1-u**1.7)*.93+.02
-        p=Vector((d[0]*freq,y*freq*1.6,d[1]*freq))
-        v=noise.voronoi(p+Vector((seed*3.7,0,0)))[0]; chunk=min(1,(v[1]-v[0])*2.2)
-        step=.5+.5*sin(u*17+3*nz((d[0],0,d[1]),1.4,seed))
-        rr=base*(1+.16*nz((d[0]*1.3,y*.8,d[1]*1.3),1.3,seed)+.085*chunk+.055*step*(1-u)-.05)
+        d=(cos(a),sin(a)); u=(-y)/D; base=(1-u**1.55)*.95+.015
+        p=Vector((d[0]*freq,y*freq*.9,d[1]*freq))
+        v=noise.voronoi(p+Vector((seed*3.7,0,0)))[0]; q=clamp((v[1]-v[0])*1.5); round_=q*q*(3-2*q)
+        # Long folds, as if it had once been poured, over boulders with their edges gone.
+        run=abs(sin(a*(3+round(size**.5))+2.2*nz((d[0],y*.35,d[1]),1.5,seed)))**.7
+        rr=base*(1+.13*nz((d[0]*1.3,y*.7,d[1]*1.3),1.1,seed)+.07*round_+.085*run*(.35+.65*u)-.07)
         return rr
     fold=[]
     for j in range(seg):
@@ -112,7 +113,7 @@ def isle(name,seed,arena=False,size=1.0,far=False):
         row=[]
         for j in range(seg):
             a=tau*j/seg; d=(cos(a),sin(a))
-            if t==3: rr=wall(a,y); yy=y+.05*nz((d[0],y,d[1]),2.4,seed+3)
+            if t==3: rr=wall(a,y); yy=y+.035*nz((d[0],y,d[1]),1.6,seed+3)
             elif t==0: rr,yy=r,0
             else: rr=r+.012*nz((d[0],0,d[1]),6,seed)+(.006*fold[j] if t==2 else 0); yy=y*(fold[j] if t==2 else 1)
             row.append(bm.verts.new(V((rr*d[0],yy,rr*d[1]))))
@@ -128,10 +129,16 @@ def isle(name,seed,arena=False,size=1.0,far=False):
             # The fold that catches the light, and the shade under it.
             c=mix(c,L_['leaf'][0],.35*clamp((r-.93)*14)*clamp(1+p.y/lip*2))
             return mix(c,L_['turf2'],clamp(-p.y/lip*.42))
-        u=clamp(-p.y/D); band=.5+.5*sin(p.y*46/D+5*nz((p.x,p.y,p.z),2,seed))
+        u=clamp(-p.y/D); band=.5+.5*sin(p.y*17/D+4*nz((p.x,p.y,p.z),1.3,seed))
         c=mix(L_['rock'],L_['rock2'],clamp(u*1.05+.2*nz((p.x,p.y,p.z),3,seed)))
         c=mix(c,L_['path2'],.26*band*(1-u)); return mix(c,L_['turf'],clamp(n.y-.3)*.7*(1-u))
     o=m.add('root',sk,paint,ao=.9,kind='stone')
+    # Drops, where it ran furthest before it set.
+    rr=random.Random(seed+31); dr=Sketch(); n=7 if far else 11
+    for j in range(n):
+        a=tau*(j+.6*rr.random())/n; y=-D*(.34+.42*rr.random()); q=wall(a,y)*.80; l=D*(.20+.30*rr.random())*(1.25-.5*q); k=(.105+.05*rr.random())*(.55+.6*(1+y/D))
+        x,z=cos(a)*q,sin(a)*q; dr.tube([(x*(1-.10*t),y+l*(.30-1.35*t),z*(1-.10*t),max(.004,k*((1-t)**.62)*(1+.10*sin(t*9+j)))) for t in [i/7 for i in range(8)]],12 if far else 14)
+    m.add('root',dr,paint,ao=.9,kind='stone')
     if h!='5':
         # Rock below, turf wherever something could grow.
         me=o.data; uv=me.uv_layers['UVMap'].data; turf=(KINDS.index('leaf' if h!='hub' else 'stone')+.5)/8
@@ -153,12 +160,12 @@ def isle(name,seed,arena=False,size=1.0,far=False):
                 s=ps[rr.randrange(5)]; y=hh*(.6+.45*rr.random())
                 if ring==0: line=[(r1*cos(tau*k/24),r1*sin(tau*k/24)) for k in range(24)]
                 else:
-                    K=max(2,int(26/n)+1); c=.09/size; A=c/max(.05,r1)
+                    K=max(2,int(26/n)+1); c=.15/size; A=c/max(.05,r1)
                     # Corners are worn round.
                     line=[((r0+gap/2)*cos(a),(r0+gap/2)*sin(a)) for a in [a0+A+(a1-a0-2*A)*k/K for k in range(K+1)]]+[((r0+gap/2+c*.6)*cos(a1),(r0+gap/2+c*.6)*sin(a1)),((r1-gap/2-c)*cos(a1),(r1-gap/2-c)*sin(a1))]
-                    line+=[((r1-gap/2)*cos(a),(r1-gap/2)*sin(a)) for a in [a1-A-(a1-a0-2*A)*k/K for k in range(K+1)]]+[((r1-gap/2-c)*cos(a0),(r1-gap/2-c)*sin(a0)),((r0+gap/2+c*.6)*cos(a0),(r0+gap/2+c*.6)*sin(a0))]
+                    line+=[((r1-gap/2-c*.28)*cos(a1-A*.28),(r1-gap/2-c*.28)*sin(a1-A*.28))]+[((r1-gap/2)*cos(a),(r1-gap/2)*sin(a)) for a in [a1-A-(a1-a0-2*A)*k/K for k in range(K+1)]]+[((r1-gap/2-c*.28)*cos(a0+A*.28),(r1-gap/2-c*.28)*sin(a0+A*.28))]+[((r1-gap/2-c)*cos(a0),(r1-gap/2-c)*sin(a0)),((r0+gap/2+c*.6)*cos(a0),(r0+gap/2+c*.6)*sin(a0))]
                 cx=sum(p[0] for p in line)/len(line); cz=sum(p[1] for p in line)/len(line); far_=max(math.hypot(x-cx,z-cz) for x,z in line); loops=[]
-                for inset,up in ((0,-.18),(0,.5),(.05/size,.9),(.13/size,1.0)):
+                for inset,up in ((0,-.18),(.004/size,.42),(.035/size,.74),(.09/size,.93),(.20/size,1.0)):
                     f=1-inset/far_; loops.append([s.bm.verts.new(V((cx+(x-cx)*f,y*up,cz+(z-cz)*f))) for x,z in line])
                 c=len(line)
                 for A_,B_ in zip(loops,loops[1:]):
@@ -189,13 +196,13 @@ def isle(name,seed,arena=False,size=1.0,far=False):
             s.tube(pts,5)
             for k in range(1,6):
                 x,y,z,_=pts[k]; b=a+(1 if k%2 else -1)*.9; q=.17/size*(1.15-k*.12)
-                lv.sheet([[(x,y,z)],[(x+cos(b)*q*.5-sin(b)*q*.3,y-q*.25,z+sin(b)*q*.5+cos(b)*q*.3),(x+cos(b)*q*.5+sin(b)*q*.3,y-q*.25,z+sin(b)*q*.5-cos(b)*q*.3)],[(x+cos(b)*q,y-q*.8,z+sin(b)*q)]])
+                frond(lv,(x,y,z),b,q*1.15)
         m.add('root',s,lambda p,n:mix(L_['turf2'],L_['leaf'][0],.4+.5*n.y),ao=.4,kind='stone'); m.add('root',lv,lambda p,n:mix(L_['turf2'],L_['leaf'][0],.75),ao=.15,kind='stone')
     return m
 def pillow(s,line,y0,y1,soft=.05):
     """One worn stone or plank: straight sides, a round shoulder, a flat top."""
     cx=sum(p[0] for p in line)/len(line); cz=sum(p[1] for p in line)/len(line); loops=[]; rx=max(abs(x-cx) for x,z in line); rz=max(abs(z-cz) for x,z in line)
-    for inset,up in ((0,0),(0,.62),(soft*.35,.9),(soft,1.0)):
+    for inset,up in ((0,0),(0,.55),(soft*.12,.76),(soft*.45,.93),(soft*1.1,1.0)):
         loops.append([s.bm.verts.new(V((cx+(x-cx)*(1-inset/rx),y0+(y1-y0)*up,cz+(z-cz)*(1-inset/rz)))) for x,z in line])
     c=len(line)
     for A,B_ in zip(loops,loops[1:]):
@@ -232,7 +239,7 @@ def slab(name,kind='',seed=0):
         u.lathe([(1.12,-.36),(1.0,-.55),(.72,-.95),(.42,-1.35),(.2,-1.5),(0,-1.55)],seg=28); m.add('root',u,gilt('2a2622','827454'),bevel=.0)
         u=Sketch(); u.torus((0,-.46,0),1.08,.05,seg=36,sides=6); u.ball((0,-1.62,0),.2,seg=12); m.add('root',u,L['glow'],glow=.7,ao=0,kind='gloss')
     else:
-        u.lathe([(1.4,-.36),(1.25,-.62),(.98,-.85),(.72,-1.25),(.42,-1.75),(.2,-2.3),(.0,-2.6)] if not crack else [(1.3,-.36),(1.0,-.6),(.5,-.9),(0,-1.05)],seg=13,wave=lambda a,y:1+.13*sin(a*3+y*4+seed)+.06*sin(a*7+seed)); m.add('root',u,lambda p,n:mix(mix(L['rock'],L['path2'],.2*(.5+.5*sin(p.y*15))),L['rock2'],clamp(-p.y*.5)),flat=True)
+        u.lathe([(1.4,-.36),(1.34,-.50),(1.22,-.66),(1.05,-.84),(.88,-1.04),(.73,-1.27),(.58,-1.52),(.44,-1.80),(.31,-2.08),(.20,-2.34),(.10,-2.54),(.0,-2.64)] if not crack else [(1.3,-.36),(1.18,-.48),(1.0,-.62),(.76,-.78),(.48,-.93),(.2,-1.03),(0,-1.07)],seg=40,wave=lambda a,y:1+.13*sin(a*3+y*2.4+seed)+.05*sin(a*7+y*3+seed)); m.add('root',u,lambda p,n:mix(mix(L['rock'],L['path2'],.2*(.5+.5*sin(p.y*7))),L['rock2'],clamp(-p.y*.5)))
         if crack:
             c=Sketch()
             for j in range(6): a=tau*j/6+.5; c.tube([(.1*j-.25,-.02,.05*j,.03),(cos(a)*.5,-.02,sin(a)*.6,.03),(cos(a+.35)*.95,-.02,sin(a+.35)*.95,.024),(cos(a+.2)*1.45,-.03,sin(a+.2)*1.45,.01)],4)
@@ -280,8 +287,8 @@ def dial(m,p,r,rot,hands=(.0,.25),rim=.09,face='fff3d8'):
 def rocks(m,seed,n=5,spread=.6,size=.4):
     rr=random.Random(seed); s=Sketch()
     for i in range(n):
-        a=rr.random()*tau; d=spread*rr.random(); z=size*(.5+rr.random()); s.ball((cos(a)*d,z*.25,sin(a)*d),(z*1.3,z,z*1.1),(rr.random(),rr.random()*6,0),seg=9)
-    m.add('root',s,lambda p,n:mix(L['rock2'],L['rock'],clamp(.4+.6*n.y)),flat=True,kind='stone')
+        a=rr.random()*tau; d=spread*rr.random(); z=size*(.5+rr.random()); s.ball((cos(a)*d,z*.25,sin(a)*d),(z*1.3,z,z*1.1),(rr.random(),rr.random()*6,0),seg=18)
+    m.add('root',rough(s,seed,.10*size,2.2/size),lambda p,n:mix(L['rock2'],L['rock'],clamp(.4+.6*n.y)),kind='stone')
 
 # ---- What is left standing -------------------------------------------------
 def worn(seed=0,dust=.75,deep=.9):
@@ -305,10 +312,15 @@ def column(m,h,r=.3,seed=1,broken=True,x=0,z=0,cap=True):
     if broken: s.cut((x,h*.93,z),(.5*(rr.random()-.5),1,.75*(rr.random()-.5))); bmesh.ops.holes_fill(s.bm,edges=[e for e in s.bm.edges if e.is_boundary],sides=0)
     elif cap: s.lathe([(r*.96,h),(r*1.1,h+.08),(r*1.45,h+.2),(r*1.5,h+.24)],(x+off[0],0,z+off[1]),seg=24); s.box((x+off[0],h+.31,z+off[1]),(r*3.1,.16,r*3.1))
     m.add('root',rough(s,seed),worn(seed),bevel=.02); return m
+def boulder(s,p,size,rot=(0,0,0),seed=0,seg=20,square=.42):
+    """A block that has been rained on until only the idea of its corners is left."""
+    M=TO@Matrix.Translation(p)@turn(rot); made_=bmesh.ops.create_uvsphere(s.bm,u_segments=seg,v_segments=max(8,seg*2//3),radius=1)['verts']; e=1-square
+    for v in made_:
+        q=[math.copysign(abs(c)**e,c) for c in v.co]; k=1+.13*nz(q,1.1,seed)+.05*nz(q,2.4,seed+3); v.co=M@Vector([c*k*t*.5*.94 for c,t in zip(q,size)])
 def rubble(m,seed,n=5,spread=.8,size=.3):
     rr=random.Random(seed); s=Sketch()
-    for i in range(n): a=rr.random()*tau; d=spread*(.55+.45*rr.random()); z=size*(.5+rr.random()); s.box((cos(a)*d,z*.22,sin(a)*d),(z*1.2,z*.7,z*.9),(rr.random()*.9,rr.random()*6,rr.random()*.7))
-    m.add('root',rough(s,seed,.06,3),worn(seed+3),bevel=.03)
+    for i in range(n): a=rr.random()*tau; d=spread*(.55+.45*rr.random()); z=size*(.5+rr.random()); boulder(s,(cos(a)*d,z*.24,sin(a)*d),(z*1.25,z*.78,z*.98),(rr.random()*.7,rr.random()*6,rr.random()*.5),seed+i)
+    m.add('root',s,worn(seed+3))
 def twig(s,p,d,l,r,depth,rr,kink=.55,lift=.25,ends=None,shrink=.7):
     pts=[]; q=Vector(p); d=Vector(d).normalized(); n=5
     for i in range(n+1): pts.append((q.x,q.y,q.z,r*(1-.42*i/n))); d=(d+Vector((rr.random()-.5,(rr.random()-.5)*.6+lift*.25,rr.random()-.5))*kink*.6).normalized(); q=q+d*l/n
@@ -457,8 +469,8 @@ def stairs(m,n,w=1.2,seed=1,rise=.24,run=.34,spiral=0,r=.0,y0=0):
     m.add('root',rough(s,seed,.02),worn(seed),bevel=.02)
 def shards(m,seed,n,lo,hi,size,paint=None,glow=0):
     rr=random.Random(seed); s=Sketch()
-    for i in range(n): a=rr.random()*tau; d=(.2+.8*rr.random())*lo; z=size*(.4+rr.random()); s.box((cos(a)*d,hi[0]+(hi[1]-hi[0])*rr.random(),sin(a)*d),(z,z*.7,z*.8),(rr.random()*6,rr.random()*6,rr.random()*6))
-    m.add('root',rough(s,seed,.05,3),paint or worn(seed),bevel=.03,glow=glow)
+    for i in range(n): a=rr.random()*tau; d=(.2+.8*rr.random())*lo; z=size*(.4+rr.random()); boulder(s,(cos(a)*d,hi[0]+(hi[1]-hi[0])*rr.random(),sin(a)*d),(z*1.1,z*.8,z*.9),(rr.random()*6,rr.random()*6,rr.random()*6),seed+i,18)
+    m.add('root',s,paint or worn(seed),glow=glow)
 def fulgur(m,seed,n,h):
     """Lightning that came down and never went out."""
     rr=random.Random(seed); s=Sketch()
@@ -475,15 +487,31 @@ def vines(m,seed,n,R,y0,y1,r=.03,leafy=True):
         s.tube(pts,5)
         for k in range(1,7):
             x,y,z,_=pts[k]; b=math.atan2(z,x)+(rr.random()-.5); w=r*5
-            if leafy: lv.sheet([[(x,y,z)],[(x+cos(b)*w*.6-sin(b)*w*.4,y+w*.2,z+sin(b)*w*.6+cos(b)*w*.4),(x+cos(b)*w*.6+sin(b)*w*.4,y+w*.2,z+sin(b)*w*.6-cos(b)*w*.4)],[(x+cos(b)*w*1.2,y-w*.5,z+sin(b)*w*1.2)]])
+            if leafy: frond(lv,(x,y,z),b,w*1.35,.35)
     m.add('root',s,lambda p,n:mix(L['rock2'],L['leaf'][0],.45+.3*n.y),ao=.6)
     if leafy: m.add('root',lv,lambda p,n:mix(L['turf2'],L['leaf'][0],.4+.5*nz((p.x,p.y,p.z),2,seed)),ao=.3)
+def frond(s,p,b,q,drop=.55,wide=.36):
+    # A leaf on a stalk: narrow, full at a third, drawn out to a point that hangs.
+    ca,sa=cos(b),sin(b); L_=[]; R_=[]; rows=[]
+    for k in range(7):
+        t=k/6; w=q*wide*sin(pi*min(1,t*1.02)**.72)*(1-.35*t); r=q*(t-.10*t*t); y=q*(.16*sin(t*2.2)-drop*t*t); c=(p[0]+ca*r,p[1]+y,p[2]+sa*r)
+        rows.append([c] if k in(0,6) else [(c[0]-sa*w,c[1]-w*.22,c[2]+ca*w),(c[0],c[1]+w*.10,c[2]),(c[0]+sa*w,c[1]-w*.22,c[2]-ca*w)])
+    s.sheet(rows)
 def moss(m,seed,blobs):
-    s=Sketch()
+    # Long threads of it, each one falling from a branch and thinning to nothing.
+    s=Sketch(); tops=[]
     for x,y,z,w,l in blobs:
         rr=random.Random(seed+int(x*50)+int(z*90))
-        for i in range(9): a=rr.random()*tau; d=w*rr.random(); s.sheet([[(x+cos(a)*d-.05,y,z+sin(a)*d),(x+cos(a)*d+.05,y,z+sin(a)*d+.02)],[(x+cos(a)*d*1.1-.035,y-l*.5,z+sin(a)*d*1.1),(x+cos(a)*d*1.1+.035,y-l*.5,z+sin(a)*d*1.1)],[(x+cos(a)*d*1.05,y-l*(.7+.5*rr.random()),z+sin(a)*d*1.05)]])
-    m.add('root',s,lambda p,n:mix(L['turf2'],L['leaf'][0],clamp(.5+.6*nz((p.x,p.y,p.z),2,seed))),ao=.2)
+        for i in range(30):
+            a=rr.random()*tau; d=w*rr.random()**.6; b=rr.random()*tau; fall=l*(.45+.75*rr.random())*(1.1-.5*d/w); wide=.011+.012*rr.random(); lean=.10*rr.random()
+            ox,oz=x+cos(a)*d*.7,z+sin(a)*d*.7; rows=[]
+            for k in range(7):
+                t=k/6; px=ox+cos(a)*(d*.45*sin(t*1.4)+lean*t)+.018*sin(t*5+i); pz=oz+sin(a)*(d*.45*sin(t*1.4)+lean*t)+.018*cos(t*4+i); py=y+.05*(1-d/w)-fall*t; q=wide*(.55+1.1*t*(1-t)*2-.55*t**3)
+                rows.append([(px,py,pz)] if k==6 else [(px-cos(b)*q,py,pz-sin(b)*q),(px+cos(b)*q,py,pz+sin(b)*q)])
+            s.sheet(rows)
+        tops.append((y,l))
+    y1=max(y for y,l in tops); y0=min(y-l for y,l in tops)
+    m.add('root',s,lambda p,n:mix(mix(L['turf2'],'20281c',.35),L['leaf'][0],clamp((p.y-y0)/(y1-y0)*.8+.3*nz((p.x,p.y,p.z),2,seed))),ao=.15,kind='leaf',face=lambda q:(q.x*.4,1,q.z*.4))
 def skull(m,R,seed,p=(0,0,0),rot=(0,0,0),paint=None,cover=0):
     """An enormous head of stone. It has the sea, or the moss, up to the lips."""
     s=Clay(.12*R); s.ball((0,R*.55,0),(R*1.5,R*2.2,R*1.75)); s.ball((0,R*1.25,R*.10),(R*1.55,R*1.4,R*1.7)); s.box((0,R*.72,R*.80),(R*.20,R*.62,R*.34),(-.18,0,0),r=.08*R); s.ball((0,R*.26,R*.76),(R*.52,R*.14,R*.22)); s.ball((0,R*.12,R*.74),(R*.42,R*.13,R*.2)); s.box((0,R*1.12,R*.74),(R*1.15,R*.12,R*.22),(0,0,0),r=.05*R)

@@ -4,7 +4,7 @@ uniform sampler2DArray surfaces : filter_linear_mipmap_anisotropic, repeat_enabl
 // Zero with Light quality, which then never reads the sheets at all.
 global uniform float story_relief;
 const float TILES[8] = { 1.1,1.4,2.2,1.5,1.0,1.4,.9,1.7 };
-const float TILT[8] = { .6,.8,.9,.26,.6,.6,.55,.6 };
+const float TILT[8] = { .5,.6,.45,.22,.5,.5,.5,.55 };
 
 // at: the point where the sculptor put it, px and py its derivatives; vx and vy
 // those of the point on screen. Tilts n and returns slope, tone and polish.

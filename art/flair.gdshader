@@ -12,6 +12,25 @@ float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
 	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
 }
+// The strokes of a dial: long and tapering at the quarters, slight between.
+float strokes(float a,float r,float top,float long_) {
+	float k = a/6.2832*12.0;
+	float n = floor(k+.5);
+	float big = 1.0-step(.5,abs(n-3.0*floor(n/3.0+.5)));
+	float len = long_*mix(.52,1.0,big);
+	float t = clamp((top-r)/len,0.0,1.0);
+	float w = mix(.013,.030,big)*pow(1.0-t,.8)*smoothstep(0.0,.12,t);
+	float d = abs(sin((k-n)*.5236))*r;
+	float soft = fwidth(r)+.002;
+	return smoothstep(w+soft,w-soft*.4,d)*step(r,top)*step(top-len,r)*step(.0005,w);
+}
+// A hand of it: a narrow leaf from the pin to its point.
+float leaf(vec2 q,float reach,float wide) {
+	float t = clamp(q.y/reach,0.0,1.0);
+	float w = wide*(t<.25 ? sin(t*6.2832) : cos((t-.25)*2.0944))+.003;
+	float soft = fwidth(q.y)+.002;
+	return smoothstep(w+soft,w-soft*.4,abs(q.x))*step(0.0,q.y)*step(q.y,reach);
+}
 float fbm(vec2 p) { return noise(p)*.55+noise(p*2.1+7.3)*.3+noise(p*4.3+2.7)*.15; }
 
 void vertex() {
@@ -107,11 +126,11 @@ void fragment() {
 		col = mix(tint.rgb,vec3(1.0),.55*one);
 	} else if (kind==8) {
 		// Clock face, for things that stop.
-		float rim = smoothstep(.10,.05,abs(r-.88));
-		float ticks = step(.92,cos(a*12.0))*step(.66,r)*step(r,.84);
-		float hand = step(abs(p.x),.045)*step(-.62,p.y)*step(p.y,.02);
+		float rim = smoothstep(.045,.012,abs(r-.90));
+		float ticks = strokes(a,r,.82,.26);
+		float hand = leaf(-p,.50,.055);
 		vec2 q = vec2(cos(age*9.0)*p.x-sin(age*9.0)*p.y,sin(age*9.0)*p.x+cos(age*9.0)*p.y);
-		hand = max(hand,step(abs(q.x),.035)*step(-.78,q.y)*step(q.y,.02));
+		hand = max(max(hand,leaf(-q,.70,.040)),smoothstep(.075,.055,r));
 		alpha = max(max(rim,ticks),hand)*smoothstep(0.0,.4,out_);
 	} else if (kind==9) {
 		// Ink spat.
@@ -167,13 +186,13 @@ void fragment() {
 		// A clock face let into the floor, wound to a time that has gone.
 		float open_ = smoothstep(0.0,.22,age);
 		float R = r/max(.05,open_);
-		float rim = smoothstep(.045,.015,abs(R-.92))+smoothstep(.02,.006,abs(R-.78))*.7;
-		float ticks = smoothstep(.10,.05,abs(fract(a/6.2832*12.0+.5)-.5)*R*.52)*step(.60,R)*step(R,.74);
+		float rim = smoothstep(.030,.006,abs(R-.93))+smoothstep(.014,.003,abs(R-.80))*.7;
+		float ticks = strokes(a,R,.74,.24);
 		float spin = age*7.0*(seed>.5 ? 1.0 : -1.0)+seed*6.0;
 		vec2 q = vec2(cos(spin)*p.x-sin(spin)*p.y,sin(spin)*p.x+cos(spin)*p.y)/max(.05,open_);
 		vec2 s = vec2(cos(spin*.2)*p.x-sin(spin*.2)*p.y,sin(spin*.2)*p.x+cos(spin*.2)*p.y)/max(.05,open_);
-		float hand = max(step(abs(q.x),.022)*step(0.0,q.y)*step(q.y,.62),step(abs(s.x),.036)*step(0.0,s.y)*step(s.y,.42));
-		alpha = clamp(rim+ticks+hand,0.0,1.0)*smoothstep(1.0,.62,age)*.95+.20*step(R,.92)*smoothstep(1.0,.3,age);
+		float hand = max(max(leaf(q,.64,.032),leaf(s,.42,.048)),smoothstep(.06,.045,R));
+		alpha = clamp(rim+ticks+hand,0.0,1.0)*smoothstep(1.0,.62,age)*.95+.14*smoothstep(.93,.90,R)*smoothstep(1.0,.3,age);
 		col = mix(tint.rgb,vec3(1.0,.98,.9),clamp(hand+ticks,0.0,1.0)*.6);
 	} else if (kind==20) {
 		// Shockwave along the floor, torn at the back.

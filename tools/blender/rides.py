@@ -78,13 +78,13 @@ def bands(m,y,rs,d=.012): b=S(); [b.torus((0,y,0),r,d,seg=72,sides=5) for r in r
 @piece
 def Turntable(m):
     """Radius one: the floor of something round, turning without it."""
-    s=S(); s.lathe([(0,-.16),(.7,-.14),(.95,-.08),(1.0,-.045),(1.0,-.004),(.985,0),(0,0)],seg=64); m.add('root',s,lambda p,n: mix(L['rock2'],mix(L['path2'],L['path'],clamp(.5+.6*nz((p.x*3,0,p.z*3),2))),clamp(n.y+.25)),kind='stone'); bands(m,.003,(.94,.62,.34)); b=S(); [b.box((sin(tau*i/12)*.78,.003,cos(tau*i/12)*.78),(.02,.012,.26 if i%3==0 else .13),(0,tau*i/12,0)) for i in range(12)]; m.add('root',b,EDGE,kind='metal'); mark(m,(0,.004,0),.2,(0,0,0),3,.5)
+    s=S(); s.lathe([(0,-.16),(.7,-.14),(.93,-.09),(.985,-.055),(1.0,-.028),(.996,-.010),(.978,0),(.8,0),(.6,0),(.4,0),(.2,0),(0,0)],seg=96); m.add('root',s,lambda p,n: mix(L['rock2'],mix(L['path2'],L['path'],clamp(.5+.6*nz((p.x*3,0,p.z*3),2))),clamp(n.y+.25)),kind='stone')
     q=S(); q.lathe([(.8,-.12),(.5,-.24),(.3,-.42),(.12,-.60),(0,-.64)],seg=14); m.add('root',rough(q,3,.05),worn(3)); g=S(); g.torus((0,-.14,0),.84,.014,seg=48,sides=5); m.add('root',g,'cfd8ff',glow=.8,ao=0)
 @piece
 def Liftdeck(m):
-    s=S(); s.lathe([(0,-.12),(.8,-.12),(.97,-.06),(1.0,-.03),(.99,0),(0,0)],seg=64); m.add('root',s,lambda p,n: mix('2c1c22',mix('6a4038','a87a62',clamp(.5+.6*nz((p.x*3,0,p.z*3),2,4))),clamp(n.y+.2)),kind='stone'); bands(m,.003,(.93,.6,.26)); b=S(); [b.box((sin(tau*i/12)*.76,.003,cos(tau*i/12)*.76),(.022,.012,.28 if i%3==0 else .14),(0,tau*i/12,0)) for i in range(12)]; m.add('root',b,EDGE,kind='metal'); c=S()
+    s=S(); s.lathe([(0,-.12),(.8,-.12),(.95,-.075),(.99,-.045),(1.0,-.022),(.995,-.008),(.978,0),(.8,0),(.6,0),(.4,0),(.2,0),(0,0)],seg=96); m.add('root',s,lambda p,n: mix('2c1c22',mix('6a4038','a87a62',clamp(.5+.6*nz((p.x*3,0,p.z*3),2,4))),clamp(n.y+.2)),kind='stone'); c=S()
     for i in range(4): a=tau*i/4+tau/8; chainlet(c,(cos(a)*.97,.0,sin(a)*.97),(cos(a)*.97,.9,sin(a)*.97),0,.03)
-    m.add('root',c,brass(),kind='metal'); mark(m,(0,.004,0),.18,(0,0,0),0,.6)
+    m.add('root',c,brass(),kind='metal')
 @piece
 def Barrier(m):
     s=S(); chainlet(s,(-.5,0,0),(.5,0,0),0,.08); m.add('root',s,brass(),kind='metal')

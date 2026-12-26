@@ -212,6 +212,21 @@ func books():
 	check(g.saga.wallet==41,"the first book is still there")
 	g.saga.close()
 
+# Whatever blocks the view is real glass, and solid again once it is not.
+func glass():
+	var Sheer = load("res://game/sheer.gd")
+	var Cast = load("res://game/saga_cast.gd")
+	for mat in [Cast.skin(),g.kit.material("6b4553",0)]:
+		var n = MeshInstance3D.new()
+		n.material_override = mat
+		Sheer.veil(n,.5)
+		check(n.material_override!=mat and n.material_override.shader.code.contains("SHEER"),"it thins out in the way")
+		check(n.material_override.get_shader_parameter("dye")==mat.get_shader_parameter("dye"),"and keeps its colour")
+		Sheer.veil(n,1.0)
+		Sheer.veil(n,0.0)
+		check(n.material_override==mat and not n.has_meta("solid"),"and is itself again")
+		n.free()
+
 func run():
 	var path = "user://options-%d.cfg"%Time.get_ticks_usec()
 	spawn(path)
@@ -222,6 +237,7 @@ func run():
 	keys()
 	difficulty()
 	books()
+	glass()
 	g.free()
 	for p in [path]: DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	print("%d option checks, %d failed"%[count,failed])

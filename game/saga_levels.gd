@@ -35,11 +35,9 @@ func hall():
 	w.island(0,0,0,12.5)
 	w.spawn = w.O+Vector3(0,0,7.5)
 	# Two rings of worn flags about the bell, and one dark course at the edge.
-	for band in [[7.3,30,.92,[w.look.path,w.look.stones[1],w.look.path]],[8.35,36,.5,[w.look.trim]],[11.55,64,.36,[w.look.trim,w.look.stones[0]]]]:
-		for i in band[1]:
-			var a = TAU*(i+.5*(band[1]%4))/band[1]
-			if band[0]<9 and absf(angle_difference(a,PI))<.1: continue
-			w.put("Tile",w.O+Vector3(sin(a)*band[0],.006,cos(a)*band[0]),Vector3(TAU*band[0]/band[1]*.94,.7,band[2]),band[3][i%band[3].size()],a)
+	var ink = preload("res://game/inlay.gd").new()
+	for band in [[8.5,.05,w.look.trim,false],[8.64,.016,"b79c63",true],[11.4,.10,w.look.trim,false],[11.62,.02,"b79c63",true]]: ink.ring(band[0],band[1],Color(band[2]).to_html(false),band[3])
+	ink.lay(w,w.O+Vector3.UP*.02)
 	for i in 7:
 		var a = lerpf(-1.32,1.32,i/6.0)
 		w.door(i,sin(a)*10.2,0,-cos(a)*10.2,a)
@@ -48,7 +46,7 @@ func hall():
 func foyer():
 	hall()
 	w.tower()
-	w.put("Tile",w.O+Vector3(1.9,.17,4.36),Vector3(1.9,4.6,1.05),w.look.path,.06)
+	w.put("Perch",w.O+Vector3(1.9,.335,4.36),Vector3.ONE,"",.06)
 	for q in [["hall1",-7.4,2.6],["hall2",7.4,2.6]]: w.stone(q[0],q[1],0,q[2],-signf(q[1])*.55)
 
 func hub():

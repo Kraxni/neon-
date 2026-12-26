@@ -15,7 +15,8 @@ def clamp(t,a=0.0,b=1.0): return max(a,min(b,t))
 def lerp_(a,b,t): return a+(b-a)*t
 def two(fn):
     for s,k in((-1,'r'),(1,'l')): fn(s,k)
-def nz(p,k=1.0,s=0): return noise.noise(Vector((p[0]*k+s*7.3,p[1]*k+s*3.1,p[2]*k-s*5.7)))
+# Specks finer than the points that carry them would only come out as dirt.
+def nz(p,k=1.0,s=0): return (1 if k<9 else 9/k*.45)*noise.noise(Vector((p[0]*k+s*7.3,p[1]*k+s*3.1,p[2]*k-s*5.7)))
 
 # --- What they are made of ------------------------------------------------------
 def ash(ac='5a5570',lo=0.0,hi=1.5,deep='1c1a25',top='736d80',dust='a89f99',s=0):
@@ -172,7 +173,15 @@ def strips(m,pv,pts,l,w,paint,seed=1):
         for i in range(7): t=i/6; k=W*(1-.35*t)*(1 if i<6 else .15); o=(x+q*t*2,y-h*t,z+.03*sin(t*5+seed+x*9)); now=[s.bm.verts.new(TO@Vector((o[0]+a*k,o[1],o[2]+.004*b))) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]; prev and [s.bm.faces.new((prev[j],now[j],now[(j+1)%4],prev[(j+1)%4])) for j in range(4)]; prev=now
         m.add(pv,s,paint,kind='cloth',ao=.6)
 def flame(m,pv,p,h,w,ac,core='fff0cf'):
-    x,y,z=p; m.add(pv,Sketch().limb([(x,y,z,w*.45),(x,y+h*.28,z,w),(x+w*.25,y+h*.62,z,w*.55),(x-w*.10,y+h,z,w*.04)],12),ac,kind='gloss',glow=.9); m.add(pv,Sketch().limb([(x,y+h*.10,z+w*.50,w*.30),(x,y+h*.30,z+w*.62,w*.48),(x+w*.1,y+h*.52,z+w*.40,w*.08)],10),core,kind='gloss',glow=1.0)
+    """One teardrop, leaning a little; the light is a colour inside it, not a second shape."""
+    x,y,z=p; s=Sketch(); g=[]; N=24; J=22
+    for j in range(J+1):
+        t=j/J; r=w*1.06*sin(pi*min(1,t*1.02+.0)**.62)**.9*(1-.18*t)+.0012; lean=w*(.42*sin(t*pi*.9)*t-.30*t**3)
+        g.append([s.bm.verts.new(TO@Vector((x+lean+r*cos(tau*i/N),y+h*t,z+r*sin(tau*i/N)))) for i in range(N)])
+    for a_,b_ in zip(g,g[1:]):
+        for i in range(N): s.bm.faces.new((a_[i],b_[i],b_[(i+1)%N],a_[(i+1)%N]))
+    s.bm.faces.new(g[0]); s.bm.faces.new(g[-1])
+    m.add(pv,s,lambda q,n: mix(core,ac,clamp(((q.y-y)/h-.10)*1.9)**.8),kind='gloss',glow=.95)
 
 # --- The first hours -----------------------------------------------------------
 def blot():
@@ -350,7 +359,7 @@ def glass():
         foot(m,k,s_,.12,.2,.05,'17161e',.22)
     two(side); x,y,z=.45,.62,.30   # a lamp with something slow in it
     claws(m,'arm_l',(.44,.96,.27),1,.8,4,bone,(0,-.10,.05)); chain(m,'arm_l',(x,.90,z),(x,.78,z),0,.020)
-    m.add('arm_l',Sketch().lathe([(0,.80),(.05,.78),(.095,.73),(.085,.715),(0,.715)],(x,0,z),seg=8),bronze(),flat=True); m.add('arm_l',Sketch().lathe([(0,.715),(.070,.70),(.078,.62),(.060,.555),(0,.55)],(x,0,z),seg=8),A,glow=.85); m.add('arm_l',Sketch().lathe([(0,.565),(.085,.555),(.075,.53),(0,.50)],(x,0,z),seg=8),bronze(),flat=True)
+    m.add('arm_l',Sketch().lathe([(0,.80),(.05,.78),(.095,.73),(.085,.715),(0,.715)],(x,0,z),seg=16),bronze()); m.add('arm_l',Sketch().lathe([(0,.715),(.070,.70),(.078,.62),(.060,.555),(0,.55)],(x,0,z),seg=16),A,glow=.85); m.add('arm_l',Sketch().lathe([(0,.565),(.085,.555),(.075,.53),(0,.50)],(x,0,z),seg=16),bronze())
     for i in range(4): a=tau*i/4+.4; m.add('arm_l',Sketch().tube([(x+.088*cos(a),.72,z+.088*sin(a),.007),(x+.080*cos(a),.55,z+.080*sin(a),.007)],5),bronze())
     return m
 def fuse():
@@ -358,13 +367,17 @@ def fuse():
     m=Model('fuse'); b=m.pivot; b('body','root',(0,.52,0)); b('flame','body',(.06,1.32,0)); two(lambda s,k: b('foot_'+k,'root',(.2*s,.22,.03)))
     A='ff7a3a'; m.add('body',Sketch().ball((0,.60,0),(.66,.80,.66)),lambda p,n: mix('ff5a26','ffd28a',clamp(.4+.6*nz(p,6))),glow=.85,kind='gloss')
     # Petals of iron closed over it, and not quite meeting.
+    # Each lies round the seed with one edge under its neighbour, like a bud.
     for i in range(7):
         a=tau*i/7+pi/2+tau/14; s=Sketch(); g=[]
-        for j in range(9):
-            t=j/8; ph=-pi/2*.92+pi*.93*t; w=.178*cos(ph)**.8*(1-.10*t)+.004; r=.42*cos(ph)**.85+.012*(i%2); y=.60+.50*sin(ph)+.20*t**4; g.append([s.bm.verts.new(TO@Vector((r*cos(a)-w*u*sin(a)-abs(u)**2*w*.32*cos(a),y,r*sin(a)+w*u*cos(a)-abs(u)**2*w*.32*sin(a)))) for u in(-1,-.5,0,.5,1)])
+        for j in range(25):
+            t=j/24; ph=-pi/2*.92+pi*.93*t; k=.94*cos(ph)**.12*tau/14*(1-.10*t); r=.42*cos(ph)**.85+.004; y=.60+.50*sin(ph)+.20*t**4; row=[]
+            for u in range(13):
+                e=u/6-1; q=a+k*e; o=r*(1+.045*(1-e*e))+.016*e*cos(ph); row.append(s.bm.verts.new(TO@Vector((o*cos(q),y,o*sin(q)))))
+            g.append(row)
         for a_,b_ in zip(g,g[1:]):
-            for u in range(4): s.bm.faces.new((a_[u],b_[u],b_[u+1],a_[u+1]))
-        bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=.045); m.add('body',s,iron(s=i),kind='metal')
+            for u in range(12): s.bm.faces.new((a_[u],b_[u],b_[u+1],a_[u+1]))
+        bmesh.ops.solidify(s.bm,geom=s.bm.faces[:],thickness=.026); m.add('body',s,iron(s=i),kind='metal')
     dial(m,'body',(0,.62,.42),.27,.27,.08,A,-.05,2.3,hole=.26,seed=19)
     m.add('body',Sketch().tube([(0,1.22,0,.050),(.03,1.30,.01,.030),(.06,1.36,0,.016)],8),bronze()); flame(m,'flame',(.06,1.34,0),.34,.075,A)
     def side(s_,k): m.add('foot_'+k,horn([(.18*s_,.30,.02,.055),(.30*s_,.24,.10,.036),(.28*s_,.02,.20,.008)],8),iron(),kind='metal'); m.add('foot_'+k,horn([(.16*s_,.28,-.08,.045),(.26*s_,.20,-.20,.030),(.24*s_,.02,-.26,.006)],8),iron(),kind='metal')
@@ -434,7 +447,7 @@ def popper():
     # The lid has split, and two things stand up in the gap.
     slab(m,'head',(-.02,1.19,.27),(1.10,.09,.16),(0,.03,0),ST); slab(m,'head',(.02,1.19,-.27),(1.10,.09,.16),(0,-.04,0),ST); slab(m,'head',(.48,1.20,0),(.18,.09,.62),(0,0,-.06),ST); slab(m,'head',(-.48,1.20,0),(.18,.09,.62),(0,0,.05),ST)
     for nme,z,q in(('slice_a',.13,.05),('slice_b',-.13,-.06)): m.add(nme,Sketch().plate([(-.27,-.26),(.27,-.26),(.27,.10),(.17,.22),(0,.28),(-.17,.22),(-.27,.10)],.09,(0,1.34,z),(0,q,0)),lambda p,n: mix('2a2022','ff8a48',clamp((1.40-p.y)*2.4+.5*nz(p,7))),bevel=.015,kind='stone',glow=lambda p,n:.8*clamp((1.36-p.y)*2.6+.4*nz(p,7)))
-    chain(m,'tail',(0,.54,-.36),(0,.40,-.90),.10,.045); m.add('tail',Sketch().ball((0,.34,-1.0),(.26,.26,.26),seg=14),iron(s=4),flat=True,kind='metal')
+    chain(m,'tail',(0,.54,-.36),(0,.40,-.90),.10,.045); m.add('tail',Sketch().ball((0,.34,-1.0),(.26,.26,.26),seg=20),iron(s=4),kind='metal')
     def side(s_,k):
         arm(m,k,[(.60*s_,.84,.02,.105),(.80*s_,.68,.12,.085),(.80*s_,.56,.32,.080)],ash('5a3a34',.2,1.0),s_=s_,hand=False)
         c=Clay(.02); c.box((.80*s_,.50,.42),(.27,.26,.28),(.2,.2*s_,0),r=.05); c.op(chip); m.add('arm_'+k,c,ST,kind='stone',step=.018,tris=500,even=1); m.add('arm_'+k,Sketch().torus((.80*s_,.565,.31),.105,.022,(1.1,0,0)),bronze())
@@ -494,7 +507,7 @@ def cock():
         for i in range(n): a=lerp_(a0,a1,i/(n-1)); L=l*(1-.10*(i%2)); m.add(pv,Sketch().plate([(-w*.5,0),(w*.5,0),(w,L*.45),(w*.7,L*.80),(0,L),(-w*.7,L*.80),(-w,L*.45)],.020,(p[0]+.012*s_*i,p[1],p[2]),(0,yaw,a)),lambda q,k: mix(I(q,k),A,clamp((Vector(q)-Vector(p)).length/l*2-1.35)*.8),bevel=.005,kind='metal')
     two(lambda s_,k: fan('arm_'+k,(.27*s_,1.36,.04),6,pi*.62*-s_,pi*1.02*-s_,.70,.055,-.42*s_,s_))
     for i in range(9): a=lerp_(-1.0,1.0,i/8); m.add('tail',Sketch().tube([(.10*sin(a),1.24,-.42,.030),(.34*sin(a),1.62+.10*cos(a*2),-.78,.036),(.62*sin(a),1.86+.18*cos(a*1.4),-1.02,.030),(.80*sin(a),1.78+.22*cos(a*1.4),-1.24,.004)],6),lambda p,n: mix(I(p,n),A,.5*clamp(-p.z-.95)*3),kind='metal')
-    m.add('foot_stand',Sketch().tube([(0,.05,0,.040),(0,.60,0,.030),(0,.98,0,.034)],10),I,kind='metal'); m.add('foot_stand',Sketch().lathe([(0,0),(.36,0),(.35,.08),(.24,.13),(.17,.24),(.06,.28),(0,.28)],seg=9),stone(s=5),flat=True,kind='stone')
+    m.add('foot_stand',Sketch().tube([(0,.05,0,.040),(0,.60,0,.030),(0,.98,0,.034)],10),I,kind='metal'); m.add('foot_stand',Sketch().lathe([(0,0),(.36,0),(.35,.08),(.24,.13),(.17,.24),(.06,.28),(0,.28)],seg=24),stone(s=5),kind='stone')
     broken_ring(m,'foot_cross',(0,.46,0),.40,.018,(pi/2,0,0),(.4,1.0))
     for i in range(4): a=tau*i/4; m.add('foot_cross',Sketch().tube([(0,.46,0,.020),(.52*cos(a),.46,.52*sin(a),.014)],7),I,kind='metal'); m.add('foot_cross',Sketch().cone((.57*cos(a),.46,.57*sin(a)),.14,.050,.002,(0,-a,-pi/2),10),bronze())
     return m

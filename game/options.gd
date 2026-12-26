@@ -14,7 +14,7 @@ const HINTS = ["Choose the height and distance behind the spirit.","Adjust camer
 	"Choose the language of the whole game.","Gentle: more flames, slower blows, sword hits heal. Balanced: heavy blows cost two flames. Fierce: faster, and no help.",
 	"Let the gamepad shake on hits, parries and explosions.","Makes letters and carvings easier to read.",
 	"Adds bright outlines and shapes, so no danger is told by colour alone.","Turn shadows off to gain a lot of speed.",
-	"Softens jagged edges. Costs some speed.","A lower limit keeps the computer cool and quiet.","Stops the picture from tearing.",
+	"Clean, soft edges, as fine as your computer can draw them.","A lower limit keeps the computer cool and quiet.","Stops the picture from tearing.",
 	"Play on the whole screen.","Give every action the key you like.",
 	"When needed: flames, tools and tasks show up as they change, or when you stand still."]
 # Settings drawn as four small bars.
@@ -49,6 +49,7 @@ var edges = true
 var frames = 0
 var vsync = true
 var waiting = -1
+var clarity = preload("res://game/clarity.gd").new()
 
 func terms(): return TERMS[level]
 
@@ -76,8 +77,17 @@ func restore():
 	game.free_look = read("free_look",true)
 	game.camera.still_view = read("still",false)
 	game.camera.preset = clampi(read("camera",0),0,2)
-	if read("full_screen",false) and DisplayServer.get_name()!="headless": game.get_window().mode = Window.MODE_FULLSCREEN
+	if DisplayServer.get_name()!="headless":
+		if read("full_screen",false): game.get_window().mode = Window.MODE_FULLSCREEN
+		elif opens_small(): game.get_window().mode = Window.MODE_MAXIMIZED
+	clarity.setup(game)
 	picture()
+
+# Nobody has chosen a size yet: a window of its own takes the room there is.
+# Inside the editor, and for whoever asked for a size, it is left alone.
+func opens_small():
+	var args = OS.get_cmdline_args()
+	return not Engine.is_embedded_in_editor() and not "-s" in args and not "--resolution" in args and game.get_window().mode==Window.MODE_WINDOWED
 
 func store():
 	for pair in [["language",Tongue.lang],["level",level],["rumble",rumble],["large",large],["colour_aid",aid],["quiet",quiet],["shadows",shadows],["edges",edges],
@@ -97,9 +107,9 @@ func picture():
 	game.island.light_mode = low
 	if game.island.environment.adjustment_enabled:
 		game.island.environment.glow_enabled = not low
-		game.island.environment.ssao_enabled = not low
 	RenderingServer.global_shader_parameter_set("story_relief",0.0 if low else 1.0)
-	game.get_viewport().msaa_3d = Viewport.MSAA_2X if edges and not low else Viewport.MSAA_DISABLED
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if low else RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+	clarity.use(edges and not low)
 	game.camera.far = 58 if low else 99
 	Engine.max_fps = RATES[frames]
 	if DisplayServer.get_name()!="headless": DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)

@@ -154,11 +154,15 @@ def procession():
         for z in(-.44,.02): m.add('body',Sketch().plate([(-.13,-.32),(.13,-.32),(.13,.10),(.085,.24),(0,.33),(-.085,.24),(-.13,.10)],.03,(.585*s_,1.88,z),(0,pi/2,0)),A,glow=.8); m.add('body',Sketch().tube([(.60*s_,1.54,z-.15,.022),(.60*s_,1.98,z-.15,.022),(.60*s_,2.14,z-.09,.022),(.60*s_,2.25,z,.022),(.60*s_,2.14,z+.09,.022),(.60*s_,1.98,z+.15,.022),(.60*s_,1.54,z+.15,.022)],7),bronze()); [m.add('body',Sketch().tube([(.60*s_,1.56,z+q,.012),(.60*s_,2.20-.06*abs(q)*10,z+q,.012)],5),iron(),kind='metal') for q in(-.05,.05)]; m.add('body',Sketch().limb([(.592*s_,1.60,z+.02,.050),(.592*s_,1.86,z+.02,.040),(.592*s_,1.96,z+.02,.052)],8),VOID)
     # Roof upon roof, and a bell too small for it.
     for y,w,h in((2.46,.80,.34),(2.80,.56,.34),(3.14,.34,.44)):
-        s=Sketch(); g=[]
-        for t in(0,.5,1): r=lerp_(w,w*.42,t**.7); g.append([s.bm.verts.new(TO@Vector((r*cos(a)*1.12,y+h*t-(.0 if t else .03)+.07*(1-t)**3*(i%2==0),-.10+r*sin(a)*1.18))) for i,a in enumerate([tau*i/16+tau/16 for i in range(16)])])
+        # Eight hips, each swept up at the hem, over one smooth fall of copper.
+        s=Sketch(); g=[]; N=96
+        def at(i,t):
+            a=tau*i/N; hip=(.5+.5*cos(8*a))**3; r=lerp_(w,w*.42,t**.62)*(1+.075*hip*(1-t)**2)+.016*hip
+            return s.bm.verts.new(TO@Vector((r*cos(a)*1.12,y+h*t-.03*(1-t)+.12*hip*(1-t)**3,-.10+r*sin(a)*1.18)))
+        for t in(0,.04,.12,.24,.38,.54,.70,.86,1): g.append([at(i,t) for i in range(N)])
         for a_,b_ in zip(g,g[1:]):
-            for i in range(16): s.bm.faces.new((a_[i],b_[i],b_[(i+1)%16],a_[(i+1)%16]))
-        s.bm.faces.new(g[0]); s.bm.faces.new(g[-1]); m.add('body',s,patina(int(y*3),'53706a'),kind='metal',flat=True)
+            for i in range(N): s.bm.faces.new((a_[i],b_[i],b_[(i+1)%N],a_[(i+1)%N]))
+        s.bm.faces.new(g[0]); s.bm.faces.new(g[-1]); m.add('body',s,patina(int(y*3),'53706a'),kind='metal')
     m.add('body',Sketch().tube([(0,3.56,-.10,.030),(0,3.86,-.10,.006)],8),bronze()); broken_ring(m,'body',(0,3.98,-.10),.19,.020,(0,0,0),(GAP-.3,GAP+.3))
     for i in range(8): a=tau*i/8+tau/16; bell(m,'body',(.80*cos(a)*1.12,2.44,-.10+.80*sin(a)*1.18),.060,(0,0,0),bronze(),None,False)
     # Its face, hung on the front door between two curtains.

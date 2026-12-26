@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_dis
 instance uniform vec4 what = vec4(0.0);
 instance uniform vec4 tint : source_color = vec4(1.0);
 varying float tall;
+varying flat float slim;
 
 float hash(vec2 p) { p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p) {
@@ -21,12 +22,21 @@ void vertex() {
 	int kind = int(what.x+.5);
 	float age = what.y;
 	tall = UV.y;
+	slim = kind==0 ? smoothstep(.7,1.5,length(MODEL_MATRIX[1].xyz)/max(.01,length(MODEL_MATRIX[0].xyz))) : 0.0;
 	if (kind<4 || kind==6) NORMAL = normalize(vec3(VERTEX.x,0.0,VERTEX.z));
-	if (kind==0) VERTEX.xz *= 1.0+.16*UV.y*UV.y;	// a wall of fire leans out
+	if (kind==0) {
+		// A wall of fire leans out. A single flame has a belly and comes to a point.
+		VERTEX.xz *= mix(1.0+.16*UV.y*UV.y,(.80+.42*sin(min(1.0,UV.y*1.9)*3.1416*.62))*(1.0-.80*pow(UV.y,1.35)),slim);
+		VERTEX.x += slim*.22*UV.y*sin(UV.y*4.6+what.z*17.0-age*9.0);
+		VERTEX.z += slim*.18*UV.y*cos(UV.y*3.9+what.z*11.0-age*8.0);
+	}
 	if (kind==1) VERTEX.xz *= 1.0+.34*UV.y*UV.y;	// a wave opens as it rises
 	if (kind==2) VERTEX.xz *= .34+.66*pow(UV.y,.8)+.05*sin(UV.y*9.0-age*20.0);	// a funnel
 	if (kind==6) { float b = sin(3.1416*pow(UV.y,.42)); VERTEX.xz *= b*(1.0+.10*sin(UV.y*13.0-TIME*31.0)); }	// the tail of a shot
-	if (kind==3) { VERTEX.xz *= 1.0-.55*UV.y; VERTEX.x += .16*sin(UV.y*5.0+what.z*9.0-age*7.0)*UV.y; }	// a jet
+	if (kind==3) {	// a jet, or one tongue of fire on the run
+		VERTEX.xz *= (.62+.52*sin(min(1.0,UV.y*2.1)*3.1416*.60))*(1.0-.78*pow(UV.y,1.2));
+		VERTEX.x += .30*sin(UV.y*5.0+what.z*9.0-age*9.0)*UV.y;
+	}
 }
 void fragment() {
 	// Round things thin out at the sides instead of ending in a line.
@@ -39,17 +49,22 @@ void fragment() {
 	float glow = 0.0; float cover = 0.0;
 	if (kind==0 || kind==3) {
 		// Fire climbs, tears off and turns to smoke.
-		float cells = kind==0 ? 26.0 : 7.0;
+		float cells = kind==0 ? (slim>.5 ? 10.0 : 26.0) : 7.0;
 		float rise = age*(kind==0 ? 3.2 : 4.6);
 		float n = ring(vec2(x*cells,y*2.3-rise*1.4+seed),cells)*.58+ring(vec2(x*cells*2.0,y*5.2-rise*2.6+seed),cells*2.0)*.42;
 		float up = smoothstep(0.0,.16,age);
 		float roof = up*(1.0-age*.30)*(.42+.75*ring(vec2(x*cells*.5+3.0,rise*.7+seed),cells*.5));
+		// Its sides are lower than its middle, so it never shows the cup it is painted on.
+		float belly = smoothstep(.10,.92,abs(dot(normalize(NORMAL),VIEW)));
+		roof *= kind==3 ? mix(.30,1.0,belly) : mix(mix(.62,.30,slim),1.0,mix(round_,belly,slim));
 		float body = smoothstep(roof,roof-.38,y+(.5-n)*.55)*smoothstep(age*1.3-.42,age*1.3-.12,n+.12);
 		float heat = clamp(1.0-y/max(.05,roof)*.92+(n-.5)*1.0-age*.72,0.0,1.0);
 		col = mix(vec3(.055,.018,.03),vec3(.66,.07,.03),smoothstep(.04,.30,heat));
 		col = mix(col,vec3(1.0,.40,.07),smoothstep(.26,.56,heat));
 		col = mix(col,vec3(1.0,.90,.58),smoothstep(.62,.92,heat));
-		body *= kind==3 ? round_ : mix(.45,1.0,round_);
+		body *= kind==3 ? belly : mix(mix(.30,1.0,round_),belly,slim);
+		// Nor does it stand on a hard ring.
+		if (kind==3 || slim>.5) body *= smoothstep(-.02,.13,y);
 		cover = body*mix(.66,.42,heat);
 		glow = body*mix(.66,1.0,heat);
 	} else if (kind==1 || kind==5) {

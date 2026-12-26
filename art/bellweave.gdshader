@@ -15,7 +15,7 @@ uniform sampler2D pattern : repeat_disable, filter_linear_mipmap_anisotropic, hi
 #include "relief.gdshaderinc"
 const int MADE[7] = { 2,2,1,4,2,2,3 };
 const float SIZE[7] = { 7.0,8.0,2.4,1.0,6.5,8.0,3.2 };
-const float GRAIN[7] = { .30,.24,.16,.0,.28,.0,.22 };
+const float GRAIN[7] = { .16,.08,.10,.0,.14,.0,.14 };
 // The face: a dial with no numbers, and two hands that never agree on the
 // hour. What they feel shows in how they lie.
 uniform float opening = 1.;
@@ -122,7 +122,7 @@ void fragment() {
 		color = ink*key;
 		// Light sinks into cloth and comes out warmer at the edge of the shade.
 		float turn = smoothstep(.0,.35,wrap)*smoothstep(.85,.35,wrap);
-		color += ink*ink*vec3(.30,.13,.12)*turn;
+		color += ink*ink*(surface==1 ? vec3(.13,.11,.10) : vec3(.30,.13,.12))*turn;
 		if(surface == 6) { // Leather
 			color += vec3(1.,.90,.78)*(pow(max(0.,dot(n,half_way)),26.)*.30*(.6+made.a)+.10*smoothstep(.2,.8,r.y)*(.3+rim));
 			color += ink*back*.8;
@@ -142,7 +142,7 @@ void fragment() {
 	}
 	color *= 1.0+(made.b-.5)*.30*near*float(surface!=2 && surface!=3);
 	// Whatever is sheltered falls into a violet shade, never into grey.
-	if(surface != 3) color *= mix(vec3(.34,.27,.47),vec3(1.),smoothstep(.02,.86,ao));
+	if(surface != 3) color *= mix(surface==1 ? vec3(.40,.41,.55) : vec3(.34,.27,.47),vec3(1.),smoothstep(.02,.86,ao));
 	ALBEDO = diffuse*ink;
 	EMISSION = color;
 }

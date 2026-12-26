@@ -4,6 +4,7 @@ extends Node3D
 ## trick is a move in the champion's phrase like any other: it comes when the
 ## score says so, and nothing else happens until it is over.
 const Map = preload("res://game/chart.gd")
+const Sheer = preload("res://game/sheer.gd")
 const TRICKS = {"The Gnomon":"hands","The Hush":"book","The Procession":"traffic","The Omission":"squares"}
 const HINTS = {"hands":"The hands are going round. Jump them!","book":"The book is closing. Get to the bright page!","traffic":"They are coming through. Keep out of the red lanes.","squares":"It is striking out the hours. Stand on a clean one!"}
 var game
@@ -86,7 +87,7 @@ func gauze(sheet):
 	var now = move_toward(sheet.get_meta("gauze",0.0),1.0 if hides else 0.0,.09)
 	if now==sheet.get_meta("gauze",0.0): return
 	sheet.set_meta("gauze",now)
-	for n in sheet.get_children(): n.set_instance_shader_parameter("veil",now)
+	for n in sheet.get_children(): Sheer.veil(n,now)
 
 # A mark over the whole floor of the ring, cut out of its real shape.
 func print_on(parent,shape,values={}):
@@ -202,7 +203,7 @@ func turn_page(act,_dt):
 	# read the fight through. The floor does the warning.
 	act.cover.visible = u>.62 and act.age<SHUT+.22
 	act.cover.rotation.z = 1.9*(1-pow(clampf((u-.62)/.38,0,1),1.8))
-	for n in act.cover.get_children(): n.set_instance_shader_parameter("veil",.62+.38*smoothstep(SHUT,SHUT+.22,act.age))
+	for n in act.cover.get_children(): Sheer.veil(n,.82+.36*smoothstep(SHUT,SHUT+.22,act.age))
 	if act.age>=SHUT and not act.hit:
 		act.hit = true
 		act.spent = true

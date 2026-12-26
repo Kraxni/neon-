@@ -1,6 +1,7 @@
 extends Node3D
 ## One story chapter. Platforms are plain records with a top surface, so the
 ## same data drives rendering, footing, walls, carrying and the route tests.
+const Bolt = preload("res://game/bolt.gd")
 const Stages = preload("res://game/stages.gd")
 const Map = preload("res://game/chart.gd")
 const Tricks = preload("res://game/tricks.gd")
@@ -1097,19 +1098,18 @@ func tick_storm(dt):
 		s.age += dt
 		s.ring.scale = Vector3(3,1,3)*(1.3-.3*minf(1,s.age/.95))
 		if was<.95 and s.age>=.95:
-			s.bolt = kit.node(self,s.p)
-			var from = Vector3(rnd(-1.5,1.5),13,0)
-			for j in 5:
-				var to = Vector3(rnd(-.8,.8),13-2.6*(j+1),rnd(-.5,.5)) if j<4 else Vector3.ZERO
-				var rot = Quaternion(Vector3.UP,(to-from).normalized()).get_euler()
-				kit.part(s.bolt,"box",(from+to)*.5,Vector3(.24,from.distance_to(to),.24),"fffbd0",1,rot)
-				from = to
+			s.bolt = Bolt.strike(self,s.p,game.camera.position)
+			if game.flair:
+				game.flair.flash(s.p+Vector3.UP*1.4,"dfe6ff",3.4,.22)
+				game.flair.wave(s.p,"f2f0ff",1.7,.34)
+				game.flair.crack(s.p,"2a2646",.8)
 			game.sound.cue_at("downbeat",s.p,1.4,-2)
 			game.burst(s.p+Vector3.UP*.3,"fff6a0",20,4)
 			saga.duo.all(func():
 				var at = game.player.position
 				if Map.flat(at-s.p).length()<1.45 and absf(at.y+game.spirit.position.y-s.p.y)<2.4: game.hurt_player())
-		if s.age>1.15:
+		if s.bolt: s.bolt.material_override.set_shader_parameter("age",clampf((s.age-.95)/.26,0,1))
+		if s.age>1.21:
 			s.ring.queue_free()
 			if s.bolt: s.bolt.queue_free()
 			strikes.remove_at(i)

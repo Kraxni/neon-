@@ -59,7 +59,9 @@ void vertex() {
 
 void fragment() {
 	float grain = fract(52.982*fract(dot(FRAGCOORD.xy,vec2(0.06711,0.00584))));
-	if (veil>0.01 && grain<veil*.78) discard;
+#ifdef SHEER
+	ALPHA = 1.0-veil*.78;
+#endif
 	// Only what stands between the lens and the hero opens up, never the floor.
 	if (scenery && veil>=0.0 && world.y>story_floor+.12 && -VERTEX.z<view_arm-.42) {
 		float dist = -VERTEX.z;
@@ -94,11 +96,13 @@ void fragment() {
 	float polish = .4;
 	// Plain painted scenery is large and flat: thumb marks there read as dirt.
 	if (scenery && kind==0) near *= .35;
+	// Brushed metal mirrors its horizon: a deep grain would tear that line.
+	if (scenery && kind==1) near *= .28;
 	if (near>.01) {
 		// The true face, not its shading: rounded corners would smear the pattern.
 		vec3 way = normalize(cross(px,py)+vec3(1e-9));
 		vec4 made = relief(kind,way,TILES[kind]*(scenery ? .5 : 1.0),depth*near,local,px,py,dFdx(VERTEX),dFdy(VERTEX),n);
-		col *= 1.0+(made.b-.5)*(kind==7 ? .42 : (kind==6 ? .62 : (kind==3 ? .3 : 1.4)))*near*depth;
+		col *= 1.0+(made.b-.5)*(kind==7 ? .42 : (kind==6 ? .62 : (kind==3 ? .3 : (kind==2 ? .7 : 1.0))))*near*depth;
 		polish = mix(.4,made.a,near);
 	}
 	float broad = noise(local*4.5)-.5;

@@ -34,37 +34,36 @@ def layer(h,tone,gloss,depth):
 def smooth(a,b,v): t=np.clip((v-a)/(b-a),0,1); return t*t*(3-2*t)
 out=[]
 # Matte: modelling clay, with the thumb still in it.
-h=.7*cloud(3,9)+.18*cloud(20,60)+.10*cloud(80,200,.4)
-out.append(layer(h,.10*cloud(3,12)+.05*cloud(60,200,.3),.35+.15*cloud(3,9),.055))
+h=.7*cloud(3,9)+.10*cloud(14,34)
+out.append(layer(h,.09*cloud(3,12),.35+.15*cloud(3,9),.045))
 # Metal: brushed, then dropped a few times.
-s=cloud(4,240,.55,(.06,1)); d1,_,_=cells(64,3); dent=-smooth(.22,0,d1)*(cloud(2,5)>.1)
-out.append(layer(.20*s+.5*dent,.09*s+.05*dent,.72+.25*s,.030))
-# Cloth: a twill, each thread rounded, with slubs.
-T=32; u=x*T; v=y*T
-over=((np.floor(u)+np.floor(v))%4)<2
-tu=np.abs(np.sin(np.pi*u)); tv=np.abs(np.sin(np.pi*v))
-h=np.where(over,.55+.45*tu,.25+.45*tv)*np.where(over,.72+.28*tv,.72+.28*tu)
-slub=cloud(3,20,.6,(1,.2))
-out.append(layer(h*.5+.10*slub,.26*(h-.62)+.06*slub,.22+.1*h,.034))
+s=cloud(4,70,.7,(.06,1)); d1,_,_=cells(36,3); dent=-smooth(.30,0,d1)*smooth(.0,.35,cloud(2,5))
+out.append(layer(.16*s+.42*dent,.07*s+.04*dent,.74+.18*s,.028))
+# Cloth: a close weave seen as one surface, with the weight of it in long folds.
+T=64; u=x*T; v=y*T
+over=.5+.5*np.sin(tau*(u+v)/4)
+slub=cloud(3,26,.7,(1,.12)); hang=cloud(2,9,1.0,(1,.25))
+h=.55*hang+.22*slub+.030*over
+out.append(layer(h,.09*slub+.05*hang+.012*(over-.5),.24+.08*slub,.040))
 # Skin: short soft fur lying one way over fine pores.
 bend=.35*cloud(2,4)
-f=cloud(30,200,.35,(1,.16)); d1,d2,_=cells(400,5)
-h=.55*f+.25*smooth(0,.5,d2-d1)+.5*cloud(3,8)
-out.append(layer(h,.11*f+.07*cloud(2,7),.42+.12*cloud(4,12),.030))
+f=cloud(18,70,.7,(1,.16))
+h=.30*f+.5*cloud(3,8)
+out.append(layer(h,.07*f+.07*cloud(2,7),.42+.12*cloud(4,12),.030))
 # Gloss: glaze, with the faintest orange peel and a few hairline cracks.
 d1,d2,_=cells(36,8); crack=1-smooth(.0,.03,d2-d1+.02*cloud(20,60))
 crack*=smooth(-.1,.25,cloud(2,4))
-out.append(layer(.25*cloud(10,30)-.35*crack,-.16*crack+.04*cloud(2,8),.95-.5*crack,.016))
+out.append(layer(.12*cloud(5,14)-.30*crack,-.12*crack+.04*cloud(2,8),.95-.5*crack,.016))
 # Paper: laid lines, long fibres and a little foxing.
-fib=cloud(8,220,.5,(1,.22))+cloud(8,220,.5,(.22,1))
-laid=np.sin(tau*x*48)
-out.append(layer(.35*fib+.12*laid+.3*cloud(3,8),.07*fib+.025*laid-.10*smooth(.35,.7,cloud(4,14)),.15+.05*fib,.024))
-# Stone: weathered, chipped here and there, pitted, with a little lichen.
-d1,d2,who=cells(81,11); g=np.random.default_rng(4); tint=g.uniform(-1,1,100)[who]
-some=smooth(.05,.45,cloud(2,6)); edge=1-(1-smooth(0,.12,d2-d1+.05*cloud(10,40)))*some
-pit=np.minimum(cloud(30,120,.3)+.12,0); lichen=smooth(.25,.45,cloud(5,18,.6))
-h=.22*edge+.16*cloud(3,14)+.30*pit+.10*cloud(80,220,.2)+.10*lichen
-out.append(layer(h,.05*tint*some-.13*(1-edge)+.08*cloud(3,16)+.14*pit+.10*lichen,.25+.08*tint,.060))
+fib=cloud(6,70,.7,(1,.22))+cloud(6,70,.7,(.22,1))
+laid=np.sin(tau*x*32)
+out.append(layer(.28*fib+.05*laid+.3*cloud(3,8),.06*fib+.010*laid-.10*smooth(.35,.7,cloud(4,14)),.15+.05*fib,.024))
+# Stone: rubbed smooth, with a few long soft chips and a little lichen.
+d1,d2,who=cells(36,11); g=np.random.default_rng(4); tint=g.uniform(-1,1,100)[who]
+some=smooth(.10,.50,cloud(2,6)); edge=1-(1-smooth(0,.22,d2-d1+.10*cloud(6,18)))*some
+pit=np.minimum(cloud(9,26,.8)+.30,0); lichen=smooth(.20,.55,cloud(4,12,.8))
+h=.20*edge+.22*cloud(3,12)+.35*pit+.08*lichen
+out.append(layer(h,.03*tint*some-.09*(1-edge)+.09*cloud(3,14)+.12*pit+.08*lichen,.27+.06*tint,.055))
 # Leaf: overlapping blades, each with its own green.
 h=np.full((N,N),-9.); tone=np.zeros((N,N))
 g=np.random.default_rng(21)

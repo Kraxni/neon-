@@ -76,6 +76,7 @@ func explode():
 func step(dt,others):
 	animate(dt)
 	flame.scale = Vector3.ONE*(1.05+.3*sin(elapsed*31))*(1.6 if fuse>=0 else 1.0)
+	pulse.visible = false
 	shell.rotation.z = .16*sin(elapsed*11)
 	for i in 2:
 		if soles[i]: soles[i].rotation.x = .9*sin(elapsed*22+PI*i)

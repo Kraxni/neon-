@@ -38,6 +38,10 @@ func setup(world,kind_name,tag,ring,from,to,text):
 	add_child(small)
 	small.position = O+from+Vector3(0,.02,-1.6)
 	piece(small,"RideTurntable" if kind=="traffic" else "RideLiftdeck",Vector3.ZERO,Vector3(1.9,5,1.9))
+	var ink = preload("res://game/inlay.gd").new()
+	ink.ring(1.66,.03,"b79c63",true)
+	ink.sign_(3 if kind=="traffic" else 0,Vector2.ZERO,.62,"b79c63")
+	ink.lay(small,Vector3.UP*.012)
 	var rng = RandomNumberGenerator.new()
 	rng.seed = hash(tag)
 	var c = arena.center

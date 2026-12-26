@@ -27,7 +27,7 @@ func _init():
 		for piece in library.find_children("*","MeshInstance3D",true,false):
 			meshes[String(piece.name)] = piece.mesh
 		library.free()
-	for pair in [["orb",16],["bud",8],["pebble",5]]:
+	for pair in [["orb",28],["bud",16],["pebble",10]]:
 		var m = SphereMesh.new()
 		m.radius = 0.5
 		m.height = 1.0
@@ -37,7 +37,7 @@ func _init():
 	for id in ["roseleaf","tidefin"]: meshes[id] = load("res://art/%s.obj"%id)
 	var box = BoxMesh.new()
 	meshes["box"] = box
-	for pair in [["disc",32,0.5],["stone",7,0.39],["bell",16,0.29],["peak",7,0.0],["drop",12,0.1],["needle",4,0.0]]:
+	for pair in [["disc",64,0.5],["stone",18,0.39],["bell",32,0.29],["peak",18,0.0],["drop",24,0.1],["needle",8,0.0]]:
 		var m = CylinderMesh.new()
 		m.radial_segments = pair[1]
 		m.rings = 0
@@ -49,8 +49,8 @@ func _init():
 		var m = TorusMesh.new()
 		m.inner_radius = pair[1]
 		m.outer_radius = 0.5
-		m.rings = 72
-		m.ring_segments = 6
+		m.rings = 128
+		m.ring_segments = 8
 		meshes[pair[0]] = m
 
 func learn(path,prefix):

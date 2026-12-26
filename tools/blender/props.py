@@ -22,11 +22,11 @@ def stone(m,s,seed=1,k=.02,b=.025): m.add('root',rough(s,seed,k),worn(seed,.55),
 def mark(m,p,r,rot=(pi/2,0,0),kind=0,glow=.75,col=None):
     """The four signs: what is over, what returns, what is to come, what passes."""
     q=Matrix.Translation(p)@turn(rot); s=S(); at=lambda x,y: tuple(q@Vector((x*r,.0,y*r)))
-    s.torus(p,r,r*.07,rot,28,5)
-    if kind==0: s.tube([(*at(0,-.62),r*.07),(*at(.30,-.05),r*.07),(*at(0,.55),r*.07),(*at(-.30,-.05),r*.07),(*at(0,-.62),r*.07)],5)
-    elif kind==1: [s.tube([(*at(-.6+1.2*i/8,.22*sin(i/8*tau)+dy),r*.06) for i in range(9)],5) for dy in(-.2,.2)]
-    elif kind==2: s.tube([(*at(0,.6),r*.07),(*at(0,-.6),r*.07)],5); [s.tube([(*at(0,.1),r*.06),(*at(k*.4,-.3),r*.05)],5) for k in(-1,1)]
-    else: s.tube([(*at(-.6+.1*i,.45*cos(i*.62)*(1-i/14)),r*.06) for i in range(12)],5)
+    s.torus(p,r,r*.055,rot,64,10)
+    if kind==0: s.tube([(*at(0,-.62),r*.07),(*at(.30,-.05),r*.07),(*at(0,.55),r*.07),(*at(-.30,-.05),r*.07),(*at(0,-.62),r*.07)],8)
+    elif kind==1: [s.tube([(*at(-.6+1.2*i/8,.22*sin(i/8*tau)+dy),r*.06) for i in range(9)],8) for dy in(-.2,.2)]
+    elif kind==2: s.tube([(*at(0,.6),r*.07),(*at(0,-.6),r*.05)],8); [s.tube([(*at(0,.1),r*.06),(*at(k*.4,-.3),r*.03)],8) for k in(-1,1)]
+    else: s.tube([(*at(-.6+.1*i,.45*cos(i*.62)*(1-i/14)),r*.06) for i in range(12)],8)
     m.add('root',s,col or L['glow'],glow=glow,ao=0,kind='gloss')
 def dialface(m,p,r,rot=(pi/2,0,0),hands=(),deep=.05,broken=False):
     s=S(); s.lathe([(0,0),(r*.98,0),(r,deep*.4),(r*.92,deep),(r*.86,deep*.55),(0,deep*.55)],p,rot,40); m.add('root',rough(s,3,.008),worn(4,.2,.3)); q=Matrix.Translation(p)@turn(rot); b=S()
@@ -154,7 +154,7 @@ def Hand(m):
 def Burner(m):
     s=S(); s.lathe([(1.02,0),(1.03,.12),(.92,.2),(.84,.2),(.8,.08),(0,.08)],seg=12); stone(m,s,4,.02,.02); b=S()
     for i in range(5): z=-.6+.3*i; w=math.sqrt(max(0,.84**2-z*z)); b.box((0,.17,z),(w*2,.05,.07))
-    m.add('root',b,DARK,kind='metal'); g=S(); [g.ball((cos(i*2.4)*.13*(i%6),.1,sin(i*2.4)*.13*(i%6)),(.2,.09,.17),(0,i,0),6) for i in range(16)]; m.add('root',g,lambda p,n: mix('2a1a20','ff7a34',clamp(nz((p.x,p.y,p.z),6)*1.8+.2)),glow=lambda p,n:.8*clamp(nz((p.x,p.y,p.z),6)*1.8+.1),flat=True)
+    m.add('root',b,DARK,kind='metal'); g=S(); [g.ball((cos(i*2.4)*.13*(i%6),.1,sin(i*2.4)*.13*(i%6)),(.2,.09,.17),(0,i,0),10) for i in range(16)]; m.add('root',g,lambda p,n: mix('2a1a20','ff7a34',clamp(nz((p.x,p.y,p.z),6)*1.8+.2)),glow=lambda p,n:.8*clamp(nz((p.x,p.y,p.z),6)*1.8+.1))
 @piece
 def Stand(m):
     s=S(); s.box((0,.07,0),(1.0,.14,1.0)); s.lathe([(.42,.14),(.34,.22),(.30,.56),(.42,.68),(.46,.72),(.46,.78),(0,.78)],seg=8,rot=(0,pi/8,0)); stone(m,s,3,.018,.02)
@@ -191,6 +191,14 @@ def WallDye(m):
 def Tile(m):
     s=S(); s.box((0,0,0),(.98,.07,.98)); m.add('root',s,lambda p,n: mix('a49cac','ffffff',clamp(.55+.5*nz((p.x,p.y,p.z),1.8,3))),bevel=.02,kind='stone')
 @piece
+def Perch(m):
+    """A mounting block by the bell, worn hollow by whoever waits there. Top at nought."""
+    s=S(); s.box((0,-.245,0),(1.60,.20,.80)); s.box((0,-.085,0),(1.88,.17,1.04))
+    bmesh.ops.subdivide_edges(s.bm,edges=[e for e in s.bm.edges if e.calc_length()>.5],cuts=9,use_grid_fill=True)
+    for v in s.bm.verts:
+        if v.co.z>-.02: v.co.z-=.028*max(0,1-(v.co.x/.62)**2)*max(0,1-(v.co.y/.5)**2)
+    stone(m,s,12,.018,.035)
+@piece
 def Shelf(m):
     """A standing stone, tired of it."""
     s=S(); out=[(-1.22,0),(-1.16,2.3),(-.9,2.95),(-.2,3.25),(.6,3.1),(1.08,2.55),(1.2,0)]; s.plate(out,.62,(0,0,0),(0,pi/2,0)); stone(m,s,9,.07,.05); g=S(); rr=random.Random(3)
@@ -200,7 +208,7 @@ def Shelf(m):
 # ---- One thing for each of the four, set down in one hour and found in another ----
 @piece
 def Brazier(m):
-    bowl(m,(0,0,0),.72,1.1,None,3); s=S(); [s.ball((cos(i*2.4)*.13*(i%5),1.02,sin(i*2.4)*.13*(i%5)),(.24,.13,.2),(0,i,0),7) for i in range(12)]; m.add('root',s,'241d28',flat=True); mark(m,(0,.62,.42),.12,(pi/2,0,0),0,.4)
+    bowl(m,(0,0,0),.72,1.1,None,3); s=S(); [s.ball((cos(i*2.4)*.13*(i%5),1.02,sin(i*2.4)*.13*(i%5)),(.24,.13,.2),(0,i,0),12) for i in range(12)]; m.add('root',s,'241d28'); mark(m,(0,.62,.42),.12,(pi/2,0,0),0,.4)
 @piece
 def Basin(m):
     s=S(); s.lathe([(1.25,0),(1.28,.2),(1.18,.46),(1.02,.46),(.95,.18),(0,.14)],seg=30); stone(m,s,4,.03,.03); [mark(m,(sin(a)*1.22,.27,cos(a)*1.22),.12,(pi/2,a,0),1,.4) for a in(0,tau/3,2*tau/3)]
@@ -281,7 +289,7 @@ def Pan(m):
 @piece
 def Yoke(m):
     """It has been holding the same argument apart for a long time."""
-    column(m,3.15,.25,6,broken=False); s=S(); s.lathe([(.70,.02),(.74,-.14),(.58,-.55),(.34,-1.15),(.12,-1.75),(0,-1.95)],seg=9); m.add('root',rough(s,8,.11,1.4),lambda p,n: mix(L['rock2'],L['rock'],clamp(.4+.5*n.y+.5*nz((p.x,p.y,p.z),1.8,3))),flat=True,kind='stone')
+    column(m,3.15,.25,6,broken=False); s=S(); s.lathe([(.70,.02),(.74,-.14),(.58,-.55),(.34,-1.15),(.12,-1.75),(0,-1.95)],seg=28); m.add('root',rough(s,8,.11,1.4),lambda p,n: mix(L['rock2'],L['rock'],clamp(.4+.5*n.y+.5*nz((p.x,p.y,p.z),1.8,3))),kind='stone')
     lift(m,-2.2); s=S(); [s.plate([(-.17,1.30),(.17,1.30),(.13,1.62),(.19,1.86),(.07,1.94),(0,1.84),(-.07,1.94),(-.19,1.86),(-.13,1.62)],.06,(x*.17,0,0),(0,pi/2,0)) for x in(-1,1)]; s.tube([(-.30,1.72,0,.045),(.30,1.72,0,.045)],8); [s.ball((x*.31,1.72,0),.17,seg=10) for x in(-1,1)]; m.add('root',s,brass(),bevel=.012,kind='metal')
 @piece
 def Beam(m):
