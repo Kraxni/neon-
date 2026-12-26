@@ -52,6 +52,9 @@ var room = 0.0
 # learn its name, or to see it go: {p, tall, age, over, from, title, fallen}.
 var sitter = null
 var portrait = 0.0
+# An hour seen for the first time: what hangs over it, and then who is in it.
+var opening = null
+var overture = 0.0
 # Seconds since the player last turned the lens. It only helps when left alone.
 var alone = 9.0
 const VIEWS = ["Adventure","Close","High"]
@@ -90,6 +93,8 @@ func present(p,tall,seconds,title,fallen=false):
 	var from = (focus-p)*Vector3(1,0,1)
 	from = from.normalized()
 	if from==Vector3.ZERO: from = Vector3.BACK
+	opening = null
+	overture = 0.0
 	sitter = {"p":p,"tall":tall,"age":0.0,"over":seconds,"from":from,"title":title,"fallen":fallen}
 
 # Low, close and drifting: a figure is only this big from down here.
@@ -112,6 +117,31 @@ func sit(dt):
 	quaternion = quaternion.slerp(there_.get_rotation_quaternion(),portrait)
 	fov = lerpf(fov,44.0,portrait)
 	RenderingServer.global_shader_parameter_set("view_arm",lerpf(distance,.4,portrait))
+
+func open_on(way,name_,line):
+	if still_view: return
+	opening = {"way":way.normalized(),"age":0.0,"title":name_,"line":line,"rate":1.0}
+	overture = 1.0
+
+# Somebody would rather be playing.
+func hurry():
+	if opening==null or opening.age<.45: return
+	opening.age = maxf(opening.age,2.5)
+	opening.rate = 3.0
+
+func open_up(dt):
+	opening.age += dt*opening.rate
+	if opening.age>=5.4:
+		opening = null
+		overture = 0.0
+		return
+	overture = 1-smoothstep(2.5,5.4,opening.age)
+	var eye = focus+basis.z*(distance*.35)+Vector3.UP*(2.6-.18*opening.age)
+	var way = Basis.looking_at(opening.way)
+	position = position.lerp(eye,overture)
+	quaternion = quaternion.slerp(way.get_rotation_quaternion(),overture)
+	fov = lerpf(fov,35.0+1.2*opening.age,overture)
+	RenderingServer.global_shader_parameter_set("view_arm",lerpf(distance,.4,overture))
 
 func adjust(dx,dy):
 	if absf(dx)+absf(dy)>.0004: alone = 0.0
@@ -174,6 +204,8 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 		squeeze = 0.0
 		sitter = null
 		portrait = 0.0
+		opening = null
+		overture = 0.0
 	var settle = 1.0 if snap else 1-exp(-dt*2.6)
 	brawl = lerpf(brawl,duel,settle)
 	crowd = crowd.lerp(company,1.0 if snap else 1-exp(-dt*(3.4+5.0*standing)))
@@ -266,3 +298,4 @@ func follow(dt,ground,air,burst,boss,snap=false,velocity=Vector3.ZERO,target_gap
 	fov = 54.0 if still_view else 54+fov_boost-5.0*squeeze
 	position = focus+basis.z*distance+basis*Vector3(sin(clock*51),cos(clock*59),0)*shake*.82+kick
 	if sitter: sit(dt)
+	elif opening: open_up(dt)

@@ -26,6 +26,7 @@ func run():
 	endings()
 	jars()
 	bell()
+	openings()
 	steps()
 	saved()
 	finish()
@@ -69,6 +70,26 @@ func long(hud,q):
 	var px = (29 if big else 25) if q[2]=="A" else (33 if big else 29)
 	var rows = hud.fold(g.hud.say(q[1]),hud.HANDS[q[2]],px,588).size()
 	return rows*px*(1.72 if q[2]=="A" else 1.42)*.5+84
+
+# The first look at an hour is a long one, unless somebody is in a hurry.
+func openings():
+	s.bonds = s.bonds.filter(func(q): return not str(q).begins_with("open"))
+	for hour in [0,3,6]:
+		s.enter(hour)
+		check(g.camera.opening!=null and g.message_time<=0,"hour %d opens on what hangs over it"%hour)
+		var frames = 0
+		while g.camera.opening and frames<600:
+			g._physics_process(1/60.0)
+			frames += 1
+			if hour==3 and frames==60: g.camera.hurry()
+		check(frames<(130 if hour==3 else 330),"and gives the lens back after %.1f s"%(frames/60.0))
+		for i in 3: g._physics_process(1/60.0)
+		var hero = g.camera.unproject_position(g.player.position+Vector3.UP)
+		check(not g.camera.is_position_behind(g.player.position) and absf(hero.x/g.camera.get_viewport().get_visible_rect().size.x-.5)<.2,"with the hero in the middle of it")
+		s.enter(hour)
+		check(g.camera.opening==null,"once")
+	s.enter(-1)
+	check(g.camera.opening==null,"and never on the landing")
 
 # The same thing in every sky, out of reach in all of them.
 func bell():

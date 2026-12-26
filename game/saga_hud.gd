@@ -321,6 +321,7 @@ func rush(h):
 func play(h):
 	if saga.rushing(): return rush(h)
 	if game.camera.sitter: return introduce(h)
+	if game.camera.overture>.06: return herald(h)
 	veil(h)
 	h.combat()
 	marker(h)
@@ -356,6 +357,25 @@ func introduce(h):
 		if struck>0: h.draw_line(p+Vector2(-14,-14),p+Vector2(-14+(long+30)*struck,-20),Color(h.GOLD,lit),3.2,true)
 		return
 	h.draw_line(p+Vector2(2,20),p+Vector2(2+long*smoothstep(1.4,2.1,age),20),Color(h.GOLD,.8*lit),1.6,true)
+
+# The hour, and what it says about itself.
+func herald(h):
+	var o = game.camera.opening
+	var bar = 62.0*smoothstep(.06,.5,game.camera.overture)
+	for y in [0.0,720.0-bar]: h.draw_rect(Rect2(-600,y,2480,bar),Color.BLACK)
+	var lit = smoothstep(.55,1.2,o.age)*(1-smoothstep(3.0,3.8,o.age))
+	if lit<=0: return
+	var p = Vector2(96,556)
+	# The one white hour is written in ink.
+	var pale = saga.level==5
+	var under = Color.WHITE if pale else Color.BLACK
+	h.words(o.title,p+Vector2(2,3),76,Color(under,.5*lit),false,h.display)
+	h.words(o.title,p,76,Color(Color("2a2438") if pale else h.PAPER,lit),false,h.display)
+	var long = h.measure(o.title,76,h.display)
+	h.draw_line(p+Vector2(3,22),p+Vector2(3+long*smoothstep(.8,1.9,o.age),22),Color(Color("8a6a34") if pale else h.GOLD,.85*lit),1.8,true)
+	var sub = smoothstep(1.2,1.9,o.age)*lit
+	h.words(o.line,p+Vector2(5,60),29,Color(under,.6*sub),false,h.display)
+	h.words(o.line,p+Vector2(4,58),29,Color(Color("3a3250") if pale else h.PEARL,sub),false,h.display)
 
 # The dark closes in to one lamp's worth of light, or the clock face does.
 static var shade = null

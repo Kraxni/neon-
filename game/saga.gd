@@ -302,7 +302,13 @@ func enter(index,resume=false):
 	save()
 	if outing: return
 	var info = place()
-	game.shout(info.name+"    •    "+info.sub,3.6)
+	if level>=0 and not resume and not "open%d"%level in bonds:
+		bonds.append("open%d"%level)
+		game.camera.open_on(world.knell.heart(),info.name,info.sub)
+	if game.camera.opening==null: game.shout(info.name+"    •    "+info.sub,3.6)
+	else:
+		game.message_time = 0
+		game.sound.cue("chime",.5,-12)
 
 func place():
 	return Script_.CHAPTERS[level] if level>=0 else Script_.HALL
@@ -1126,6 +1132,8 @@ func arena_boss(): return boss if arena and is_instance_valid(boss) and boss.hp>
 func tick(dt):
 	draught = Vector3.ZERO
 	level_time += dt
+	if game.camera.opening:
+		if Input.is_anything_pressed() or not game.move_input().is_zero_approx(): game.camera.hurry()
 	page.glance.attend(dt)
 	if outing and outing.tick(dt): return
 	tick_lamp(dt)
