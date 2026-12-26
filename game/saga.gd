@@ -181,13 +181,22 @@ func save():
 	var c = game.config
 	# Nothing that happens on an outing belongs to the story.
 	var here = [HUB,[],"",0,0.0,0] if outing else [level,flags.keys(),checkpoint,earned,level_time,level_falls]
+	# What such a day held is put aside, not thrown away.
+	if outdated(): c.set_value(section(volume),"before",{"letters":c.get_value(section(volume),"letters",0),"endings":c.get_value(section(volume),"endings",[])})
 	for pair in [["started",true],["done",done],["wallet",wallet],["letters",letters],["falls",falls],["owned",owned],["arms",arms],["forms",forms],
 		["level",here[0]],["flags",here[1]],["checkpoint",here[2]],["trials",trials],["dares",dares],["rush",rush],["encores",encores],["night",night],["tamed",tamed],["coat",coat],["best",best],["queue",queue_best],["bonds",bonds],["corners",corners],["left",left],["keeps",[]],["returned",returned],["endings",endings],["company",[company.chosen,company.charge]],["earned",here[3]],["time",here[4]],["slips",here[5]]]:
 		c.set_value(section(volume),pair[0],pair[1])
 	game.save_failed = c.save(game.save_path)!=OK
 	if not game.save_failed: game.last_save = 1.4
 
+# A day begun before anybody had heard of a fifth corner. Its hours, weapons and
+# seconds still count, but the letters in its pocket are not these letters.
+func outdated():
+	var at = section(volume)
+	return game.config.has_section_key(at,"letters") and not game.config.has_section_key(at,"corners")
+
 func read(key,fallback):
+	if key in ["letters","endings"] and outdated(): return fallback
 	return game.config.get_value(section(volume),key,fallback)
 
 func begin(resume):

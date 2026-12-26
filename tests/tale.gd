@@ -222,6 +222,7 @@ func endings():
 		check(not s.finale and g.mode=="play","and the landing is quiet")
 
 func saved():
+	older()
 	s.left = [1,3]
 	s.corners = 10
 	s.letters = 77
@@ -231,3 +232,26 @@ func saved():
 	check(s.left==[1,3] and s.corners==10 and s.letters==77 and "stone:ash1" in s.bonds and "keep" in s.endings,"everything is remembered")
 	s.begin(false)
 	check(s.left.is_empty() and s.corners==0 and s.letters==0 and s.endings.is_empty(),"and a new day knows nothing of it")
+
+# A day saved by the version before this story: what was earned stays, and the
+# new letters are still out there to be found.
+func older():
+	var at = s.section(s.volume)
+	for hour in [3,s.HUB]:
+		g.config.erase_section(at)
+		for pair in [["started",true],["done",7 if hour==s.HUB else 3],["wallet",321],["letters",268435455],["falls",4],["owned",["heart"]],["arms",[0,1,2,3]],["forms",[-1,-1,-1,-1]],["level",hour],["flags",[]],["checkpoint","nowhere"],["bonds",["hold","met0","found2"]],["keeps",[2]],["returned",[1]],["endings",["mend"]],["company",["nettle",.5]],["coat",3]]:
+			g.config.set_value(at,pair[0],pair[1])
+		check(s.read("letters",0)==0,"an old day shows no letters it has not read")
+		s.begin(true)
+		for i in 30: g._physics_process(1/60.0)
+		check(s.level==hour and s.active,"an old day opens where it was left (%d)"%hour)
+		check(s.wallet==321 and s.done==(7 if hour==s.HUB else 3) and s.arms.size()==4 and 1 in s.returned and 2 in s.returned,"and keeps what it earned")
+		check(s.letters==0 and s.endings.is_empty(),"its letters were other letters")
+		check(s.company.now() in s.company.ORDER and s.company.card()!="","the bell calls somebody who exists")
+		s.letters = 5
+		s.save()
+		check(g.config.get_value(at,"before",{}).get("letters",0)==268435455,"nothing of it is thrown away")
+		s.begin(true)
+		check(s.letters==5 and s.wallet==321,"and from then on it is a day like any other")
+	s.begin(false)
+	s.endings = ["keep"]

@@ -63,7 +63,8 @@ func setup(owner):
 
 # --- Who will come --------------------------------------------------------
 
-func knows(name): return saga.done>=SINCE[name]
+# An older day may still ask for somebody who was never here.
+func knows(name): return name in SINCE and saga.done>=SINCE[name]
 
 func friends(): return ORDER.filter(func(q): return knows(q))
 
