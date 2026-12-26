@@ -35,6 +35,7 @@ def gilt(lo='b5722c',hi='ffe08a'):
     fn=lambda p,n: mix(lo,hi,.5+.5*n.y); fn.metal=True; return fn
 def metallic(paint): return paint in GOLD if isinstance(paint,str) else getattr(paint,'metal',False)
 
+from mathutils.geometry import tessellate_polygon
 class Sketch:
     """Collects raw triangles in game space before they are finished."""
     def __init__(self): self.bm=bmesh.new()
@@ -100,12 +101,15 @@ class Sketch:
             a,b=rings[i],rings[(i+1)%seg]
             for k in range(sides): self.bm.faces.new((a[k],b[k],b[(k+1)%sides],a[(k+1)%sides]))
         return self
-    def plate(self,outline,depth,p=(0,0,0),rot=(0,0,0),bow=0.0):
+    def plate(self,outline,depth,p=(0,0,0),rot=(0,0,0),bow=0.0,cut=False):
         # An outline in local XY given thickness on Z; bow curves it forward.
+        # A deep hollow in the outline has to be cut into triangles first.
         m=TO@Matrix.Translation(p)@turn(rot); sides=[]
         for z in (depth/2,-depth/2): sides.append([self.bm.verts.new(m@Vector((x,y,z+bow*(x*x+y*y)))) for x,y in outline])
         n=len(outline)
-        self.bm.faces.new(sides[0]); self.bm.faces.new(sides[1][::-1])
+        if cut:
+            for a,b,c in tessellate_polygon([[Vector((x,y,0)) for x,y in outline]]): self.bm.faces.new((sides[0][a],sides[0][b],sides[0][c])); self.bm.faces.new((sides[1][c],sides[1][b],sides[1][a]))
+        else: self.bm.faces.new(sides[0]); self.bm.faces.new(sides[1][::-1])
         for i in range(n): self.bm.faces.new((sides[0][i],sides[1][i],sides[1][(i+1)%n],sides[0][(i+1)%n]))
         return self
     def tube(self,pts,sides=10,cap=True):

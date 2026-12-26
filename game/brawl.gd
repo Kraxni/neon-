@@ -158,8 +158,12 @@ func full_stop(foe,dir):
 	if not game.camera.still_view: game.camera.shake = maxf(game.camera.shake,.17)
 	var p = foe.position+Vector3.UP*(1.0+foe.lift)
 	game.battle.ribbons.hit(p,game.element,2.4,true)
-	for i in 3: game.battle.pulse(p+Vector3.UP*.2*i,Map.GOLD if i%2==0 else "ffffff",9.0-2*i)
-	game.burst(p,"fff3cf",34,5.2)
+	var fx = game.flair
+	var way = Map.flat(dir).normalized().cross(Vector3.UP) if Map.flat(dir).length()>.05 else Vector3.RIGHT
+	fx.add(fx.DIAL,foe.position+Vector3.UP*.07,Map.GOLD,2.7,.9,Vector3.ZERO,1.1,0)
+	for k in [-1,1]: fx.slit(p,way*k+Vector3.UP*.62,"fff0cf",4.2,.34)
+	game.battle.pulse(p,Map.GOLD,8.0)
+	fx.sparks(p,dir+Vector3.UP*.4,14,"ffe6b0",14,.8,.05)
 	game.sound.cue("heavy",.86,-5)
 	game.sound.cue("chime",.8,-9)
 	if throwable(foe): throw(foe,dir,19)

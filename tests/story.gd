@@ -885,7 +885,9 @@ func arsenal(foe):
 	s.arms = [0]
 	g.attune(1,false)
 	g.blade.arm()
-	check(g.blade.tool==0,"a school without a weapon borrows the Bellblade")
+	check(g.blade.tool==1 and g.blade.tools[1].visible and not g.blade.tools[0].visible,"every school has a weapon of its own, found or not")
+	g.attune(2)
+	check(2 in s.arms,"and it is yours the first time the school is called")
 	s.arms = [0,1,2,3]
 	for el in 4:
 		g.blade.reset()

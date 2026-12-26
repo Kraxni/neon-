@@ -417,9 +417,14 @@ func max_hearts():
 
 func armed(el): return el in arms
 
+# The weapon of a school comes along the first time the school is called, even
+# when nobody stopped at the stand it was waiting on.
+func claim(el):
+	if not el in arms: arms.append(el)
+	flags["arm%d"%el] = true
+
 func take_weapon(item):
-	if not item.el in arms: arms.append(item.el)
-	flags["arm%d"%item.el] = true
+	claim(item.el)
 	game.attune(item.el,false)
 	game.blade.arm()
 	game.blade.drawn = 2.6

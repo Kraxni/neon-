@@ -50,13 +50,13 @@ func setup(game,tint,weapon=-1):
 	for pair in s.adornments:
 		for root in pair: root.process_mode = Node.PROCESS_MODE_DISABLED
 	for j in 2:
-		var grip = game.kit.node(s.wrists[j],Vector3((2*j-1)*.004,-.055,.012))
-		grip.rotation = Vector3(1.75,0,0)
+		var grip = game.kit.node(s.wrists[j],Figure.PALM*Vector3(2*j-1,1,1))
+		grip.rotation = Vector3(Figure.CANT,0,0)
 		hands.append(grip)
 	s.grips = hands
 	if weapon>=0:
 		for j in ([0,1] if weapon==3 else [1]):
-			var n = game.kit.part(hands[j],Arsenal.MESHES[weapon],Vector3.UP*(.1 if weapon==1 else 0.0),Vector3.ONE*[1.3,1.12,1.3,1.6][weapon],tint)
+			var n = game.kit.part(hands[j],Arsenal.MESHES[weapon],Vector3.ZERO,Vector3.ONE*Figure.LARGE[weapon],tint)
 			n.material_override = paint(tint,2)
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			skins.append(n)
@@ -64,12 +64,13 @@ func setup(game,tint,weapon=-1):
 	fade()
 
 func hold(name,at_once=false):
-	goal = Array(STANCES.get(name,[]))
+	goal = Array(STANCES.get(name,[])) if name!="carry" else Array(Figure.IDLE[maxi(tool,0)])
 	if at_once and not goal.is_empty(): fig.now = goal.duplicate()
 
 # A stroke of the hero's own, `phase` running from nought to two.
 func stroke(stance,phase):
 	fig.now = fig.at(stance,phase)
+	fig.own = 1.0
 	goal = []
 	strength = 1.0
 
@@ -88,7 +89,7 @@ func tick(dt,move=Vector3.ZERO):
 	for p in s.form_motes: p.visible = false
 	if not goal.is_empty(): fig.now = fig.mix(fig.now,goal,1-exp(-dt*12))
 	strength = move_toward(strength,1.0 if not goal.is_empty() or strength==1.0 and tool>=0 else 0.0,dt*5)
-	fig.apply(s,fig.now,strength,maxi(tool,0),1.0,(fig.now if tool==3 and absf(fig.now[Figure.SPIN])>1 else Figure.CARRY[3]) if tool==3 else null)
+	fig.apply(s,fig.now,strength,maxi(tool,0),1.0,(fig.now if absf(fig.now[Figure.SPIN])>1 or fig.own<.5 else Figure.COCK) if tool==3 else null)
 	bow = lerpf(bow,bowing,1-exp(-dt*3.5))
 	if bow>.01:
 		s.body.rotation.x += .55*bow

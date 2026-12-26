@@ -23,7 +23,7 @@ void vertex() {
 	if (kind<20) {
 		vec3 look = normalize(CAMERA_POSITION_WORLD-at);
 		vec3 up; vec3 side;
-		if (kind>=10 && kind<13) {
+		if ((kind>=10 && kind<13) || kind==5) {
 			// Drawn out along the way they fly.
 			up = MODEL_MATRIX[1].xyz;
 			side = normalize(cross(up,look)+vec3(1e-5))*length(MODEL_MATRIX[0].xyz);
@@ -56,48 +56,49 @@ void fragment() {
 		// Soft light.
 		alpha = pow(max(0.0,1.0-r),2.2)*out_;
 	} else if (kind==2) {
-		// Impact star.
-		// Needles of light of unequal length around a hot core.
-		float k = 7.0+floor(seed*3.99);
-		float turn = (a+seed*6.0)/6.2832*k;
-		float cell = floor(turn);
-		float off = abs(fract(turn)-.5)*6.2832/k*r;
-		float len = (.42+.56*hash(vec2(mod(cell,k),seed*7.0)))*(1.0-pow(age,2.0)*.35);
-		float w = .115*pow(max(0.0,1.0-r/len),1.25)*(1.0-age*.7);
-		float ray = smoothstep(w,w*.35,off)*step(r,len);
-		float core = smoothstep(.26,.10,r)*(1.0-age*.6);
-		float halo = pow(max(0.0,1.0-r),3.0)*.35;
-		alpha = max(max(ray,core),halo)*smoothstep(1.0,.65,age);
-		col = mix(tint.rgb,vec3(1.0,.99,.93),max(core,ray*.7));
+		// A glint: two unequal crossed hairlines on a hot point.
+		float lean = (seed-.5)*.5;
+		vec2 q = vec2(cos(lean)*p.x-sin(lean)*p.y,sin(lean)*p.x+cos(lean)*p.y);
+		float shut = 1.0-pow(age,1.6);
+		float w = .055*shut;
+		float a1 = smoothstep(w*pow(max(0.0,1.0-abs(q.x)),1.5)+.002,0.0,abs(q.y))*step(abs(q.x),1.0);
+		float a2 = smoothstep(w*pow(max(0.0,1.0-abs(q.y)/.62),1.5)+.002,0.0,abs(q.x))*step(abs(q.y),.62);
+		float core = smoothstep(.20*shut+.01,.05*shut,r);
+		float halo = pow(max(0.0,1.0-r),3.2)*.40*shut;
+		alpha = max(max(a1,a2),max(core,halo));
+		col = mix(tint.rgb,vec3(1.0,.99,.93),max(core,max(a1,a2)*.8));
 	} else if (kind==3) {
 		// A ring that thins as it leaves.
-		float w = .24*out_*out_+.012;
+		float w = .085*out_*out_+.010;
 		float ring = smoothstep(w,w*.3,abs(r-(.92-w)));
 		alpha = ring*smoothstep(0.0,.25,out_);
 		col = mix(tint.rgb,vec3(1.0),smoothstep(.55,1.0,ring)*.6);
 	} else if (kind==4) {
-		// Flame lick.
-		vec2 q = p; q.x += (noise(vec2(p.y*2.2+age*5.0,seed*31.0))-.5)*.55*(1.0-UV.y);
-		float edge = sqrt(max(0.0,1.0-q.y*q.y))*(.30+.55*UV.y)-.15*noise(q*3.0+vec2(seed*9.0,age*7.0));
-		float body = smoothstep(0.0,.08,edge-abs(q.x));
-		alpha = body*smoothstep(age*1.15-.15,age*1.15,fbm(p*2.2+seed*11.0)+.25*UV.y);
-		float core = smoothstep(.12,.42,edge-abs(q.x));
-		col = mix(tint.rgb,vec3(1.0,.86,.32),core);
-		col = mix(col,vec3(1.0,.98,.82),smoothstep(.35,.6,edge-abs(q.x)));
+		// Flame lick: a hot heart, a red skin and a wisp of black.
+		vec2 q = p; q.x += (noise(vec2(p.y*2.2+age*5.0,seed*31.0))-.5)*.75*(1.0-UV.y);
+		float edge = sqrt(max(0.0,1.0-q.y*q.y))*(.22+.48*UV.y)-.22*noise(q*3.4+vec2(seed*9.0,age*7.0));
+		float inside = edge-abs(q.x);
+		alpha = smoothstep(0.0,.06,inside)*smoothstep(age*1.15-.15,age*1.15,fbm(p*2.2+seed*11.0)+.25*UV.y);
+		float heat = clamp(inside*2.6+.30-age*.55,0.0,1.0);
+		col = mix(vec3(.09,.02,.03),vec3(.80,.10,.03),smoothstep(.04,.24,heat));
+		col = mix(col,tint.rgb,smoothstep(.20,.45,heat));
+		col = mix(col,vec3(1.0,.93,.66),smoothstep(.48,.80,heat));
 	} else if (kind==5) {
-		// Water bead.
-		float body = smoothstep(.86,.78,r);
-		alpha = body*(.45+.55*smoothstep(.45,.85,r))*smoothstep(0.0,.2,out_);
-		col = mix(tint.rgb,vec3(1.0),smoothstep(.26,.16,length(p-vec2(-.3,-.34)))+.35*smoothstep(.6,.86,r));
+		// A drop, drawn out by its own speed.
+		float w = .62*sqrt(max(0.0,1.0-p.y*p.y))*(.45+.55*(1.0-UV.y));
+		alpha = smoothstep(w,w*.72,abs(p.x))*smoothstep(0.0,.2,out_);
+		col = mix(tint.rgb*.55,tint.rgb,smoothstep(-.6,.6,p.x));
+		col = mix(col,vec3(1.0),smoothstep(.30,.10,length((p-vec2(.14,-.35))*vec2(1.6,.8))));
 	} else if (kind==6) {
-		// Leaf.
-		float w = .42*sin(3.1416*clamp(UV.y,0.0,1.0));
-		alpha = smoothstep(w,w-.06,abs(p.x))*smoothstep(0.0,.2,out_);
-		col = tint.rgb*(p.x>0.0 ? 1.08 : .82)+.25*smoothstep(.05,.0,abs(p.x));
+		// A leaf turning over and over as it falls.
+		float flip = cos(age*(9.0+seed*8.0)+seed*6.0);
+		float w = .34*sin(3.1416*pow(clamp(UV.y,0.0,1.0),.8))*(.18+.82*abs(flip));
+		alpha = smoothstep(w,w-.05,abs(p.x+.05*sin(UV.y*4.0)))*smoothstep(0.0,.25,out_);
+		col = tint.rgb*(flip>0.0 ? 1.0 : .52)*(p.x>0.0 ? 1.0 : .72)+.18*smoothstep(.035,.0,abs(p.x))*tint.rgb;
 	} else if (kind==7) {
 		// A curl of wind.
 		float turn = fract(a/6.2832+r*1.35-age*.9+seed);
-		float band = smoothstep(.0,.35,turn)*smoothstep(.62,.40,turn);
+		float band = smoothstep(.0,.40,turn)*smoothstep(.52,.44,turn);
 		alpha = band*smoothstep(1.0,.72,r)*smoothstep(.16,.34,r)*out_;
 		col = mix(tint.rgb,vec3(1.0),.45*band);
 	} else if (kind==8) {
@@ -128,8 +129,11 @@ void fragment() {
 		float along = p.y/max(.05,open_);
 		float w = .30*pow(max(0.0,1.0-along*along),1.4)*(1.0-smoothstep(.25,1.0,age)*.92);
 		float bow = p.x-.16*along*along*(seed>.5 ? 1.0 : -1.0)+.08;
-		alpha = smoothstep(w,w*.45,abs(bow))*step(abs(along),1.0);
-		col = mix(tint.rgb,vec3(1.0,.995,.96),smoothstep(w*.62,w*.22,abs(bow)));
+		float d = abs(bow);
+		alpha = smoothstep(w,w*.80,d)*step(abs(along),1.0);
+		// Black outside, the school next, white inside.
+		col = mix(tint.rgb*.12,tint.rgb,smoothstep(w*.86,w*.60,d));
+		col = mix(col,vec3(1.0,.995,.96),smoothstep(w*.46,w*.26,d));
 	} else if (kind==13) {
 		// One white instant, and thin lines leaving it at uneven lengths.
 		float k = 11.0+floor(seed*3.99);
@@ -169,7 +173,7 @@ void fragment() {
 		col = mix(tint.rgb,vec3(1.0,.98,.9),clamp(hand+ticks,0.0,1.0)*.6);
 	} else if (kind==20) {
 		// Shockwave along the floor, torn at the back.
-		float w = mix(.24,.022,age);
+		float w = mix(.13,.016,age);
 		float back = r-(.97-w);
 		float torn = fbm(vec2(a*3.2+seed*9.0,r*5.0-age*3.0));
 		float body = smoothstep(0.0,w,back)*step(r,.97);

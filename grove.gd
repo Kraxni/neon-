@@ -297,7 +297,8 @@ func attune(next,announce=true):
 		battle.pulse(player.position+Vector3.UP*.15,Map.COLORS[element],2.25)
 		sound.cue("shift",.88+.12*next,-10)
 	if second: return
-	if saga.active and saga.armed(element): shout(Map.ELEMENTS[element]+"    •    "+blade.Arsenal.NAMES[element],1.3)
+	if saga.active: saga.claim(element)
+	if saga.active: shout(Map.ELEMENTS[element]+"    •    "+blade.Arsenal.NAMES[element],1.3)
 	else: shout(TIPS[element],1.6)
 
 func cycle(dir):

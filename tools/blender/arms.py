@@ -1,4 +1,4 @@
-"""The four weapons, one for each corner of the world.
+"""The four weapons, one for each corner of the world, and the roots one of them calls.
 
     python arms.py [--shots folder]
 
@@ -29,11 +29,11 @@ def ember(m,pts,col,glow=1.0): # a crack with something still alight in it
     s=Sketch(); s.tube(pts,6); m.add('root',s,col,glow=glow)
 def edgework(m,outline,depth,body,rim,glow=.55,grow=1.0,bevel=.42):
     """A dark blade with one bright edge all the way round."""
-    a=Sketch(); a.plate(outline,depth*.40); m.add('root',a,rim,bevel=depth*.13,kind='gloss',glow=glow)
+    a=Sketch(); a.plate(outline,depth*.40,cut=True); m.add('root',a,rim,bevel=depth*.13,kind='gloss',glow=glow)
     pts=[Vector(q) for q in outline]; n=len(pts); inner=[]
     area=sum(pts[i].x*pts[(i+1)%n].y-pts[(i+1)%n].x*pts[i].y for i in range(n)); k=-1 if area<0 else 1
     for i,v in enumerate(pts): d=pts[(i+1)%n]-pts[i-1]; nrm=Vector((-d.y,d.x)).normalized()*k; inner.append(v+nrm*.021*grow)
-    b=Sketch(); b.plate([(v.x,v.y) for v in inner],depth); m.add('root',b,body,bevel=depth*bevel,kind='metal')
+    b=Sketch(); b.plate([(v.x,v.y) for v in inner],depth,cut=True); m.add('root',b,body,bevel=depth*bevel,kind='metal')
 
 def last_minute():
     # The long hand of a very large clock. It was pulled off, not unscrewed.
@@ -68,36 +68,65 @@ def undertow():
     for z in (.028,-.028): ember(m,[(0,1.18,z,.003),(.010,1.32,z,.007),(-.009,1.47,z,.007),(.007,1.62,z,.005),(0,1.80,z,.0012)],'c4f4ff',.9)
     return m
 
-def standing_stone():
-    # Something grew through it, and would not let go.
-    m=Model('WpnNature'); s=Sketch(); s.limb([(.012,-.46,0,.030),(.0,-.2,.0,.036),(.0,.1,.0,.035),(-.018,.5,.010,.037),(.0,.92,0,.050),(.0,1.2,0,.060)],14)
-    for k in range(6):
-        a=tau*k/6+.4; s.limb([(.02*cos(a),.80,.02*sin(a),.026),(.095*cos(a+.3),.96,.095*sin(a+.3),.026),(.190*cos(a+.55),1.08,.165*sin(a+.55),.022),(.205*cos(a+.8),1.26,.175*sin(a+.8),.016),(.150*cos(a+1.1),1.42,.150*sin(a+1.1),.009)],8)
-    m.add('root',s,lambda p,n: mix('33281f','7c6a50',max(0,min(1,.45+.7*nz((p.x*3,p.y,p.z*3),5,1)+.2*n.y))),fuse=.016,smooth=3,tris=2600,kind='matte')
-    grip(m,-.24,.18,.044,'5a5a3c')
-    random.seed(9); h=Clay(.012)
-    for x,w,t in ((-.27,.33,.05),(.02,.37,.0),(.30,.31,-.06)): h.box((x,1.20+t*.4,0),(.34,w*1.16,w*1.0),(t*2,t,t*1.6),r=.012)
-    # Struck a great many times, and a flake lost at each.
-    cuts=[]
-    for k in range(26):
-        n=Vector((random.uniform(-.75,.75),random.gauss(0,1),random.gauss(0,1))).normalized(); cuts.append((n,(.415*abs(n.x)+.185*max(abs(n.y),abs(n.z))+.055*min(abs(n.y),abs(n.z)))*random.uniform(.96,1.10)))
-    def chip(p,d):
-        from sculpt import smax
-        for n,k in cuts: d=smax(d,(p[0]-.015)*n.x+(p[1]-1.20)*n.y+p[2]*n.z-k,.006)
-        return d+.0040*np.sin(p[0]*41+3*np.sin(p[1]*23))*np.sin(p[2]*37+p[1]*19)
-    h.op(chip); m.form('root',h,None,.012,3600,lambda p,n: mix('45463f','aaa695',max(0,min(1,.40+.50*nz(p,5,3)+.35*nz(p,19,2)+.20*n.y))),kind='stone',even=1)
+def long_wait():
+    # A scythe nobody made. It was planted, and somebody waited.
+    m=Model('WpnNature'); bark=lambda p,n: mix('2a211a','86765a',max(0,min(1,.40+.62*nz((p.x*3,p.y*.8,p.z*3),7,1)+.30*nz(p,30,4)+.20*n.y)))
+    s=Sketch(); H=[-.95+.075*i for i in range(31)]
+    up=lambda y: max(0,y-.22); lean=lambda y: (-.055*sin(up(y)*2.9),.030*sin(up(y)*4.2))
+    for k in range(3):
+        row=[]
+        for y in H:
+            q=tau*k/3+y*5.2; o=.0200+.016*max(0,y-.75)*2; cx,cz=lean(y); row.append((cx+o*cos(q),y,cz+o*sin(q),(.0175 if k else .0215)*(1-.35*max(0,(-.70-y)*3))))
+        s.limb(row,8)
+    cx,cz=lean(1.30)
+    # Where the strands part, take hold of the blade, and close again.
+    for pts in ([(cx,1.22,cz,.022),(cx-.05,1.34,.035,.020),(cx+.02,1.45,.050,.016),(.13,1.47,.040,.011),(.20,1.41,.034,.005)],[(cx,1.20,cz,.022),(cx+.03,1.30,-.045,.018),(.10,1.36,-.052,.014),(.17,1.31,-.044,.010),(.20,1.24,-.036,.004)],
+                [(cx,1.24,cz,.020),(cx-.07,1.36,-.02,.018),(cx-.13,1.50,-.01,.013),(cx-.12,1.64,.0,.008),(cx-.05,1.74,.0,.003)],[(cx,1.12,cz,.018),(.07,1.18,.045,.013),(.16,1.20,.046,.009),(.24,1.27,.036,.004)]): s.limb(pts,8)
+    # Thorns, wherever a hand is not.
+    random.seed(12)
+    for y,q in ((-.80,.4),(-.70,2.6),(-.28,1.2),(.36,3.9),(.47,.8),(.60,5.2),(.72,2.2),(.84,4.4),(.95,.9),(1.06,3.1)):
+        ox,oz=lean(y); r=random.uniform(.080,.125); s.limb([(ox+.02*cos(q),y,oz+.02*sin(q),.018),(ox+.6*r*cos(q)+.012*cos(q),y+.022,oz+.6*r*sin(q)+.012*sin(q),.0105),(ox+(r+.014)*cos(q),y+.050,oz+(r+.014)*sin(q),.0015)],7)
+    m.add('root',s,bark,fuse=.0068,smooth=1,tris=6200,kind='matte')
+    for y0,y1,r in ((-.17,.17,.038),(-.62,-.38,.036)): grip(m,y0,y1,r,'4c4a34')
     g=Sketch()
-    for x in (-.40,.42): g.torus((x,1.20,0),.178,.017,(0,0,pi/2),seg=36,squash=(1,1))
-    m.add('root',g,bronze())
-    # The sign for what is to come, cut in both faces.
-    for x,f in ((.462,1),(-.442,-1)):
-        ember(m,[(x,1.08,0,.008),(x,1.19,0,.009)],'c8e070',.95)
-        for q in (-1,1): ember(m,[(x,1.17,0,.008),(x,1.24,q*.045,.008),(x,1.31,q*.070,.004)],'c8e070',.95)
-        ember(m,[(x,1.19,0,.008),(x,1.33,0,.004)],'c8e070',.95)
-    for z in (.178,-.178): ember(m,[(-.20,1.09,z,.004),(-.09,1.17,z*1.0,.010),(.02,1.15,z*1.0,.010),(.12,1.27,z,.009),(.22,1.30,z*.98,.003)],'a6d060',.9)
-    t=Sketch(); random.seed(4)
-    for i in range(24): a=random.uniform(-.9,.9); t.ball((random.uniform(-.36,.34),1.385+.03*cos(a*2),.13*sin(a)),(.15,.05,.13),seg=8)
-    m.add('root',t,lambda p,n: mix('3f5232','93a45e',max(0,min(1,.4+.5*n.y+.6*nz(p,14,5)))),fuse=.018,smooth=2,tris=1100,kind='leaf'); return m
+    for y in (-.36,-.64,.19,-.19): g.lathe([(.028,y-.016),(.045,y-.008),(.045,y+.008),(.028,y+.016)],seg=20)
+    g.lathe([(0,-1.10),(.012,-1.04),(.026,-.98),(.032,-.93),(.024,-.90)],seg=18); g.torus((.075,1.335,0),.062,.0125,(pi/2,0,0),seg=28); m.add('root',g,bronze())
+    # The blade is one long thorn, and it has not stopped growing.
+    back=curve([(-.13,1.33),(.06,1.455),(.34,1.545),(.68,1.505),(.98,1.330),(1.20,1.060),(1.30,.740)],7)
+    front=curve([(1.30,.740),(1.10,1.005),(.90,1.165),(.80,1.175),(.62,1.275),(.50,1.262),(.32,1.300),(.12,1.272),(-.02,1.262),(-.13,1.33)],6)
+    edgework(m,back+front[1:-1],.050,lambda p,n: mix('10201a','3f6248',max(0,min(1,.36+.55*nz((p.x*2.2,p.y*4,p.z),4,3)+.30*nz(p,24,6)+.20*n.y))),'c6ea74',.80,.80,.40)
+    at=lambda row,t: Vector(row[min(len(row)-1,int(t*(len(row)-1)+.5))]); mid=lambda t: (at(back,.10+.86*t).lerp(at(front,.90-.86*t),.46)).to_3d()
+    for z in (.0275,-.0275):
+        ember(m,[(mid(t).x,mid(t).y,z,.0068*(1-t)**.6+.0012) for t in [i/16 for i in range(16)]],'d8f58c',.95)
+        for t,l in ((.14,.10),(.28,.115),(.42,.11),(.56,.095),(.70,.07)):
+            c=mid(t); d=(mid(t+.06)-mid(t-.06)).normalized(); up=Vector((-d.y,d.x,0))
+            for sd,k in ((1,.92),(-1,.50)): e=c+up*l*sd*k+d*l*.95; h=c.lerp(e,.5)+up*sd*-.010; ember(m,[(c.x,c.y,z,.0040),(h.x,h.y,z*.99,.0032),(e.x,e.y,z*.90,.0008)],'a8d860',.85)
+    # Leaves at the neck, and one strand of them that hangs.
+    l=Sketch(); random.seed(5)
+    def leaf(p,rot,k): l.plate(curve([(0,0),(.030*k,.035*k),(.036*k,.080*k),(.018*k,.130*k),(0,.165*k)],3)+[(-x,y) for x,y in reversed(curve([(0,0),(.030*k,.035*k),(.036*k,.080*k),(.018*k,.130*k),(0,.165*k)],3)[1:-1])],.006,p,rot,bow=1.4)
+    for i in range(13): a=random.uniform(0,tau); leaf((cx+.045*cos(a),1.13+.022*i,.045*sin(a)),(random.uniform(-.5,.7),a,random.uniform(-1.9,1.9)),random.uniform(.75,1.25))
+    m.add('root',l,lambda p,n: mix('24402a','8fae58',max(0,min(1,.42+.5*nz(p,16,5)+.25*n.y))),kind='leaf',flat=False)
+    v=Sketch(); hang=[(cx-.10,1.44,.0,.007),(cx-.17,1.33,.02,.006),(cx-.18,1.18,.03,.005),(cx-.155,1.02,.02,.004),(cx-.17,.88,.03,.002)]; v.tube(hang,6); m.add('root',v,'3b4a2c',kind='leaf')
+    l=Sketch()
+    for i in range(9): t=i/8; j=min(3,int(t*4)); f=t*4-j; q=Vector(hang[j][:3]).lerp(Vector(hang[j+1][:3]),f); leaf(tuple(q),(random.uniform(-.4,.4),random.uniform(0,tau),pi*.5+(i%2)*pi*.55+random.uniform(-.3,.3)),.78-.28*t)
+    m.add('root',l,lambda p,n: mix('2c4a2e','a3bc66',max(0,min(1,.45+.5*nz(p,16,8)+.25*n.y))),kind='leaf'); return m
+
+def thorn(name,seed,tall,count):
+    # What comes up through the floor when the scythe goes into it.
+    m=Model(name); random.seed(seed); s=Sketch(); veins=[]
+    for j in range(count):
+        h=tall*(1 if j==0 else random.uniform(.42,.70)); q=j*2.3+seed; away=(.16 if j==0 else random.uniform(.42,.62))*h; hook=random.uniform(.10,.22)*h; r0=.052*h**.6; at=(0 if j==0 else .07)
+        spine=lambda t: (at*cos(q)+away*sin(t*pi*.62)*cos(q)-hook*t**3*cos(q+.5)+.022*sin(t*9+j),h*(t**.92)-.08,at*sin(q)+away*sin(t*pi*.62)*sin(q)-hook*t**3*sin(q+.5)+.022*cos(t*8+j))
+        s.limb([(*spine(i/16),r0*(1-i/16)**.8+.0025) for i in range(17)],8)
+        # A thinner one climbs it.
+        s.limb([(*(Vector(spine(i/12*.72))+Vector((cos(i*.95+j),0,sin(i*.95+j)))*(r0*(1-i/17)**.8+.006)),.020*h**.5*(1-i/15)+.003) for i in range(13)],7)
+        for i in range(5 if j==0 else 3):
+            t=.14+.62*i/5+random.uniform(-.04,.04); p=Vector(spine(t)); g=i*2.4+j+seed; r=random.uniform(.10,.16)*(1.2-t)*h**.5; d=Vector((cos(g),.45,sin(g)))
+            s.limb([(*p,.030*(1.1-t)*h**.5),(*(p+d*r*.6),.016*(1.1-t)),(*(p+d*r*1.15+Vector((0,r*.35,0))),.0016)],7)
+        veins.append([(*(Vector(spine(.05+i/10*.80))+Vector((cos(i*.55+j+2),0,sin(i*.55+j+2)))*(r0*(1-i/12.5)**.8+.002)),.0065*(1-i/11)+.0015) for i in range(11)])
+    m.add('root',s,lambda p,n: mix(mix('3c2c22','b09a70',max(0,min(1,.38+.62*nz((p.x*3,p.y,p.z*3),7,1)+.25*n.y))),'c4e077',max(0,min(1,(p.y/tall-.62)*2.2))),fuse=.0125,smooth=1,tris=1900,kind='matte')
+    for v in veins: ember(m,v,'b8e060',.95)
+    return m
 
 def seconds():
     # Sixty of these to the minute. Two is already plenty.
@@ -111,12 +140,13 @@ def seconds():
 
 if __name__=='__main__':
     reset(); made=[]
-    for fn in (last_minute,undertow,standing_stone,seconds):
+    roots=[lambda a=a: thorn(*a) for a in (('RootA',1,1.75,3),('RootB',4,1.30,4),('RootC',7,.95,3))]
+    for fn in (last_minute,undertow,long_wait,seconds,*roots):
         m=fn(); m.bake(24,.35); m.join(); o=[c for c in bpy.data.objects if c.parent==m.root and c.type=='MESH'][0]
         o.parent=None; o.name=m.name; o.data.name=m.name; made.append(o)
     print({o.name:sum(len(p.vertices)-2 for p in o.data.polygons) for o in made},'triangles')
     export(os.path.join(OUT,'arms.glb'),made)
     if '--shots' in sys.argv:
-        for o,x,y in zip(made,(-1.9,-.7,.6,1.8),(-.25,-.1,-.2,.15)): o.location=V((x,y,0)); o.rotation_euler=(0,.12,.25)
+        for o,x,y in zip(made,(-2.3,-1.2,.0,1.9),(-.35,-.1,.0,.15)): o.location=V((x,y,0)); o.rotation_euler=(0,.12,.25)
         lamp('SUN',(-6,9,7),3.4,'fff0d8',.12,(0,0,0)); lamp('AREA',(5,3,5),120,'ffb8d0',4)
-        shoot(os.path.join(sys.argv[sys.argv.index('--shots')+1],'arms.png'),(0,.7,7.2),(0,.62,0),52,(1100,560),24)
+        shoot(os.path.join(sys.argv[sys.argv.index('--shots')+1],'arms.png'),(0,.6,7.6),(0,.52,0),52,(1300,760),24)

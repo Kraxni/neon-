@@ -227,9 +227,12 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 	var n = kit.node(self,p)
 	var tint = "ff3457" if enemy else Map.COLORS[element]
 	var s = .48 if enemy else [.37,.28,.5,.32][element]
-	var core = kit.part(n,"orb",Vector3.ZERO,Vector3(s,s,s*1.28),tint,1 if enemy else 13+element)
 	var hand = enemy and game.saga.active
-	if not hand: kit.part(n,"orb",Vector3(0,0,s*.38),Vector3.ONE*s*.76,"fffbbd",1)
+	# In the story the hero throws the thing itself, not a ball of it.
+	var plain = not enemy and game.saga.active
+	var core = kit.part(n,"orb",Vector3.ZERO,Vector3(s,s,s*1.28)*([.62,.55,.30,.22][element] if plain else 1.0),game.flair.PALE[element] if plain else tint,1 if enemy or plain else 13+element)
+	if plain: game.flair.sheets.shot(n,element,s)
+	if not hand and not plain: kit.part(n,"orb",Vector3(0,0,s*.38),Vector3.ONE*s*.76,"fffbbd",1)
 	if enemy:
 		# In the story they are stolen seconds: a thin hand, thrown point first.
 		if hand:
@@ -237,16 +240,17 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 			kit.part(n,"PropNeedle",Vector3.BACK*s*.5,Vector3(1.25,1.0,1.6),"ffffff",40,Vector3(-PI/2,0,0))
 			kit.part(n,"drop",Vector3.FORWARD*s*1.5,Vector3(s*.30,s*3.2,s*.30),tint,1,Vector3(-PI/2,0,0))
 		else: kit.part(n,"drop",Vector3.FORWARD*s*.89,Vector3(s*.92,s*2,s*.92),tint,1,Vector3(-PI/2,0,0))
-	else:
+	elif not plain:
 		kit.part(n,"drop",Vector3.FORWARD*s*.72,Vector3(s*.75,s*1.32,s*.75),tint,13+element,Vector3(-PI/2,0,0))
 	if enemy:
 		if not hand: kit.part(n,"hoop",Vector3.ZERO,Vector3.ONE*.65,"941e5c",0,Vector3(.9,0,.4))
+	elif plain: pass
 	elif element==3:
 		kit.part(n,"line",Vector3.ZERO,Vector3(1.8,.6,.76),tint,1)
 	elif element==2:
 		for side in [-1,1]:
 			kit.part(n,"bud",Vector3(side*.32,0,0),Vector3(.44,.15,.21),"67c46f",0,Vector3(0,side*.5,0))
-	if not enemy:
+	if not enemy and not plain:
 		if element==0:
 			for j in 3:
 				var a = TAU*j/3
@@ -606,6 +610,7 @@ func pulse(p,tint,size):
 	game.flair.wave(p-Vector3.UP*.06,tint,size*.5,.36)
 
 func mote(p,tint,velocity,size,duration,ratio=1.0):
+	if game.saga.active: size *= .58
 	if game.low and motes.count>=144: return
 	motes.emit(p,tint,velocity,size,duration,ratio)
 

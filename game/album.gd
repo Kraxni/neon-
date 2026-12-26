@@ -32,7 +32,7 @@ const FOES = [
 	{"role":11,"hour":2,"name":"The Shelter","lore":"It carried one for somebody else, every day, in case.","tip":"Nothing under the canopy gets hurt. Beat the one who holds it first"},
 	{"role":10,"hour":2,"name":"The Glass","lore":"There is sand left in it. It will not say how much, or whose.","tip":"It mends the others for as long as it stands. It is always the first to go for"},
 	{"role":5,"hour":2,"name":"The Folded","lore":"A letter that was never sent, folded until it could fly.","tip":"Step off the line when it folds itself up. Its beak stays in the floor for a good while"},
-	{"role":15,"hour":2,"name":"What Is Under","lore":"Root keeps things that have not happened. Not all of them want to be waited for.","tip":"It is under the floor. A plunge, a heavy blow or a hammer shakes it out"},
+	{"role":15,"hour":2,"name":"What Is Under","lore":"Root keeps things that have not happened. Not all of them want to be waited for.","tip":"It is under the floor. A plunge, a heavy blow or a scythe in the ground brings it out"},
 	{"role":16,"hour":3,"name":"The Vane","lore":"It always knew which way the wind was going. It never once went along.","tip":"Run from the pull, then hit it while it is dizzy"},
 	{"role":17,"hour":4,"name":"The Snuffer","lore":"It goes round last, when everything is over, and makes sure.","tip":"You only see it by its candle, and it has to light that to strike. Hit it then"},
 	{"role":18,"hour":5,"name":"The Cut","lore":"A slice of somebody. The rest of them is in the next slice.","tip":"Half way through it comes in two. Keep out of the middle, and finish one half first"},

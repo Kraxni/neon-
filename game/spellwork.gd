@@ -3,7 +3,7 @@ extends MeshInstance3D
 ## projectile's actual path, including homing, a returning gust and dashes.
 const Map = preload("res://game/chart.gd")
 const INSIDE = ["fff194","efffff","fbffc3","fffafa"]
-const OUTSIDE = ["ff531f","26bbeb","82e231","c589ff"]
+const OUTSIDE = ["d8361a","2a9ccc","7fae38","a894de"]
 const MAX_TRAILS = 26
 const MAX_IMPACTS = 14
 var trails = {}
@@ -42,6 +42,9 @@ func track(id,pos,el,width,duration,gold=false):
 	path.pts.push_front([pos,t])
 
 func hit(where,el,size=1.0,glow=false):
+	if game.saga.active:
+		game.flair.release(where,el,size,glow)
+		return
 	if impacts.size()>=MAX_IMPACTS: impacts.pop_front()
 	impacts.append({"p":where,"el":el,"age":0.0,"life":[.41,.5,.63,.46][el],"r":size,"glow":glow})
 
@@ -82,7 +85,7 @@ func swish(id):
 		if direction.length_squared()<.000001: continue
 		var across = direction.cross(eye-p).normalized()
 		if across.dot(span)<0: across *= -1
-		var now = across*path.size*(1.0-phase*phase)
+		var now = across*path.size*(1.0-phase*phase)*(.55 if game.saga.active else 1.0)
 		if path.el==0: p += Vector3.UP*(phase*.29)
 		if path.el==1: p += Vector3.UP*(sin(phase*7.4+t*4)*phase*.086)
 		if path.el==3: p += across*(sin(phase*6.7+t*15)*phase*.15)

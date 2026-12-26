@@ -178,10 +178,10 @@ func weapon(el,x,y,z):
 	var p = O+Vector3(x,y,z)
 	put("Stand",p,Vector3(1.35,1.15,1.35))
 	var node = kit.node(self,p+Vector3.UP*1.45)
-	kit.part(node,["WpnFire","WpnWater","WpnNature","WpnWind"][el],Vector3.ZERO,Vector3.ONE*1.1,"ffffff",kit.CLAY)
+	kit.part(node,["WpnFire","WpnWater","WpnNature","WpnWind"][el],Vector3.ZERO,Vector3.ONE*[1.1,.92,.95,1.3][el],"ffffff",kit.CLAY)
 	var glow = game.effects.halo(node,Vector3.UP*.8,4.6,Map.COLORS[el])
 	prop("weapon",p,{"el":el,"node":node,"glow":glow})
-	goal("arm%d"%el,x,y+2,z,"Take the "+["sword","spear","hammer","two blades"][el],"weapon")
+	goal("arm%d"%el,x,y+2,z,"Take the "+["sword","spear","scythe","two blades"][el],"weapon")
 
 func arena(id,x,y,z,r,waves,rank,opts={}):
 	var p = O+Vector3(x,y,z)
@@ -878,6 +878,10 @@ func tick_prop(item,dt):
 				item.node.queue_free()
 				saga.find_letter(item.index,item.p)
 		"weapon":
+			if saga.armed(item.el):
+				item.on = false
+				item.node.queue_free()
+				return
 			item.node.rotation.y = clock*1.1
 			item.node.rotation.z = .16
 			item.node.position.y = item.p.y+1.45+.12*sin(clock*2)

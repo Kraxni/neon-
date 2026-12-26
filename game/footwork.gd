@@ -28,6 +28,7 @@ func reset():
 	spring = 0.0
 	travel = 0.0
 	contact = 0.0
+	stood = 0.0
 
 func step(s,dt,move,airborne,sprint,tuck,impact):
 	var pace = move.length()
@@ -97,6 +98,22 @@ func brace(s,crouch,lead,amount):
 		var foot = targets[j].lerp(goal,amount*.9)
 		var hip = hips[j].lerp(Vector3(side*APART,HIP-.016-.12*maxf(0,crouch)+.02*maxf(0,-crouch),.07*lead),amount)
 		plant(s,j,hip,foot,Basis.from_euler(Vector3(.45*maxf(0,-front)*amount,.18*side,0)))
+
+# Feet for a blow. One leads and one drives, the hips go down and ahead between
+# them, and whichever foot has to travel is picked up to do it.
+var stood = 0.0
+func stand(s,sink,lead,push,amount):
+	var moved = lead-stood
+	stood = lead
+	if amount<=.001: return
+	for j in 2:
+		var side = j*2-1
+		var front = side*lead
+		var step_ = minf(.11,absf(moved)*.55) if absf(moved)>.03 and side*moved>0 else 0.0
+		var goal = Vector3(side*(.120+.045*absf(lead)),ANKLE+.075*maxf(0,-front)+step_,push+(.27 if front>0 else .30)*front)
+		var foot = targets[j].lerp(goal,amount)
+		var hip = hips[j].lerp(Vector3(side*APART,HIP-.016-sink,push),amount)
+		plant(s,j,hip,foot,Basis.from_euler(Vector3(.62*maxf(0,-front)*amount,side*(.14+.34*maxf(0,-front)),0)))
 
 func plant(s,j,hip,foot,sole):
 	var side = j*2-1
