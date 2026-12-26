@@ -29,7 +29,7 @@ One thing on its own is a place. Two make a distance, three a floor, four an ins
 
 - **Climbing.** Story ground has real edges. Expect crumbling steps, moving and blinking platforms, updrafts and a length of pipe or two. A fall costs one flame, never the last one.
 - **A foe that lives there.** The husks are minutes that have been used too often: cracked clock faces worn over ink. Every hour has one of its own, with its own answer.
-- **A floor with rules.** Scales sink on your side and lift the other. Stone belts carry you. Pages turn over each time you jump. Star stairs last as long as their lamp, and coloured ground holds only the matching element. The last hour uses all six.
+- **A floor with rules.** Scales sink on your side and lift the other. Stone belts carry you. Pages turn over each time you jump. Giant seeds carry a slab up for as long as you stand on it. Star stairs last as long as their lamp, and coloured ground holds only the matching element. The last hour uses all six.
 - **Two big moments an hour.** Rides, chases and moving decks. Lose your way and you start again at the last bend, never with fewer than one flame.
 
 ![Something is wiping out the way behind you](docs/story_chase.jpg)

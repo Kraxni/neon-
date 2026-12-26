@@ -38,12 +38,12 @@ func tiles(piece,wide,deep):
 		for j in nz: kit.add(w.land+piece,Vector3((i+.5)/nx*wide-wide*.5,0,(j+.5)/nz*deep-deep*.5),Vector3(wide/nx/3.2,minf(1.0,wide/nx/3.0),deep/nz/3.2),"ffffff",40)
 
 # One piece from the workshop, drawn for a deck 3.2 wide and stretched to this one.
-func cast(piece,wide,deep,tall=1.0): kit.add("Prop"+piece,Vector3.ZERO,Vector3(wide/3.2,tall,deep/3.2),"ffffff",40)
+func cast(piece,wide,deep,tall=1.0): kit.add(piece,Vector3.ZERO,Vector3(wide/3.2,tall,deep/3.2),"ffffff",40)
 
 # --- Six: scales ----------------------------------------------------------
 
 func pan(plat,wide,deep):
-	ride(plat,func(): cast("Pan",wide,deep))
+	ride(plat,func(): cast("PropPan",wide,deep))
 	plat.weight = 0.0
 
 # Two pans on one beam: whoever stands on this one lifts the other.
@@ -91,7 +91,7 @@ func belt(plat,wide,deep):
 	var bed = kit.node(plat.node)
 	bed.rotation.y = atan2(-way.x,-way.z)
 	ride(plat,func():
-		kit.add("box",Vector3.DOWN*.22,Vector3(broad-.3,.24,span-.1),"221d29",40)
+		kit.add("box",Vector3.DOWN*.135,Vector3(broad-.3,.24,span-.1),"5d5563")
 		for s in [-1,1]:
 			kit.add("PropRail",Vector3(s*(broad*.5-.12),0,0),Vector3(1,1,span/3.2),"ffffff",40)
 			kit.add("PropSill",Vector3(0,0,s*(span*.5-.10)),Vector3((broad-.4)/3.0,1,1),"ffffff",40),bed)
@@ -106,7 +106,7 @@ func run_belt(plat):
 
 func page(plat,wide,deep):
 	plat.hinge = kit.node(plat.node,Vector3(-wide*.5,0,0))
-	var sheet = ride(plat,func(): cast("Leaf%d"%plat.face,wide,deep),plat.hinge)
+	var sheet = ride(plat,func(): cast("PropLeaf%d"%plat.face,wide,deep),plat.hinge)
 	sheet.position = Vector3(wide*.5,0,0)
 	plat.turn = 0.0 if plat.face==leaf%2 else 1.0
 	plat.on = plat.turn==0
@@ -159,7 +159,7 @@ func rise(plat,dt):
 # --- Nearly midnight: starlight -------------------------------------------
 
 func star(plat,wide,deep):
-	ride(plat,func(): cast("Pane",wide,deep))
+	ride(plat,func(): cast("PropPane",wide,deep))
 	# No two of them are the same piece of sky.
 	plat.node.rotation.y = PI*.5*(int(absf(plat.p.z)*.7)%4) if is_equal_approx(wide,deep) else 0.0
 	plat.on = false
@@ -204,8 +204,8 @@ func twinkle(plat,dt):
 # --- Thirteen: one colour at a time ---------------------------------------
 
 func hue(plat,wide,deep):
-	ride(plat,func(): cast("Nook%d"%plat.school,wide,deep))
-	plat.fill = ride(plat,func(): cast("Hue%d"%plat.school,wide,deep))
+	ride(plat,func(): cast("PropNook%d"%plat.school,wide,deep))
+	plat.fill = ride(plat,func(): cast("PropHue%d"%plat.school,wide,deep))
 	plat.badge = kit.node(plat.node,Vector3(wide*.5-.1,.95,-deep*.5+.1))
 	kit.part(plat.badge,"PropSign%d"%plat.school,Vector3.ZERO,Vector3.ONE,"ffffff",kit.CLAY)
 	plat.on = w.game.element==plat.school or w.saga.duo.wields(plat.school)
