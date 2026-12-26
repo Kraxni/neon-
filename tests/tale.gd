@@ -25,6 +25,7 @@ func run():
 	figures()
 	endings()
 	jars()
+	bell()
 	steps()
 	saved()
 	finish()
@@ -68,6 +69,33 @@ func long(hud,q):
 	var px = (29 if big else 25) if q[2]=="A" else (33 if big else 29)
 	var rows = hud.fold(g.hud.say(q[1]),hud.HANDS[q[2]],px,588).size()
 	return rows*px*(1.72 if q[2]=="A" else 1.42)*.5+84
+
+# The same thing in every sky, out of reach in all of them.
+func bell():
+	check(Words.BELL.size()==7,"a line an hour for it")
+	Tongue.choose("fr")
+	for q in Words.BELL: check(Tongue.of(q)!=q,"and in French")
+	Tongue.choose("en")
+	s.done = 7
+	s.bonds = s.bonds.filter(func(q): return not str(q).begins_with("bell"))
+	for hour in 7:
+		s.enter(hour)
+		var k = s.world.knell
+		check(k!=null and k.get_children().any(func(q): return q.name=="Bell"),"hour %d has it"%hour)
+		if k==null: continue
+		check(k.get_child_count()==1+k.card.with.size(),"with what became of it there")
+		check(k.position.length()<98-k.card.size*1.3*.75,"and all of it inside what the lens can see (%.0f)"%k.position.length())
+		g.message_time = 0
+		s.margin_time = 0
+		s.arena = null
+		var to = k.bearing()*k.FAR+Vector3.UP*(k.card.lip+k.card.size*.75)
+		g.camera.global_basis = Basis.looking_at(-to)
+		for i in 200: k.regard(1/60.0)
+		check(not "bell%d"%hour in s.bonds,"nothing is said to somebody looking elsewhere")
+		g.camera.global_basis = Basis.looking_at(to)
+		for i in 200: k.regard(1/60.0)
+		check("bell%d"%hour in s.bonds and s.margin==Words.BELL[hour],"stand and look, and there is a line")
+		s.margin_time = 0
 
 # Seconds, in jars. Out of the way, easily broken, and one of them labelled.
 func jars():

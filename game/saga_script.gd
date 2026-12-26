@@ -42,6 +42,16 @@ const JARS = [
 	"On the label: This one is not here. Kindly do not break it",
 	"On the label: The last minute of the day. It has got out again"]
 
+# Said in the margin the first time somebody stands and looks at it, hour by hour.
+const BELL = [
+	"A bell, a long way off. Nothing is holding it up",
+	"The same bell. The sea got to it first",
+	"The same bell. Something had time to grow",
+	"The same bell. Somebody tried to ring it from outside",
+	"Twelve strokes round the waist, and a space where one was filed off",
+	"There is nothing there, and it is the shape of the bell",
+	"From below you can see right up into it. It has no tongue"]
+
 # Carved, and older than the letters. The hour each one stands in is part of
 # its name.
 const STONES = {

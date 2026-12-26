@@ -636,6 +636,10 @@ func seal():
 		if not a.endless: Stages.new().dress(self,saga.level,a)
 	optional = false
 	scenery()
+	if saga.level>=0:
+		knell = preload("res://game/knell.gd").new()
+		add_child(knell)
+		knell.setup(self)
 	var bands = {}
 	for key in kit.batches:
 		var batch = kit.batches[key]
@@ -681,6 +685,12 @@ func decorate(plat):
 		var pick = (j*5+int(absf(plat.p.z)))%6
 		kit.add(land+"Decor%d"%pick,q,Vector3.ONE*rnd(.95,1.15),"ffffff",40,Vector3(0,atan2(-d.x,-d.z)+rnd(-.3,.3),0))
 
+var knell
+var deepest = -60.0
+
+# How much of the hour is behind the hero, by distance alone.
+func progress(): return clampf((game.player.position.z-O.z)/deepest,0,1) if absf(game.player.position.x-O.x)<45 else knell.near
+
 func scenery():
 	var low = 0.0
 	var levels = []
@@ -688,6 +698,7 @@ func scenery():
 		if absf(plat.p.x-O.x)>45: continue
 		low = minf(low,plat.p.z-O.z)
 		if plat.shape=="disc": levels.append(plat)
+	deepest = minf(low,-20.0)
 	for i in int(-low/7.5)+6:
 		var s = 1 if i%2 else -1
 		var z = 14-i*7.5
@@ -945,6 +956,7 @@ func tick(dt):
 	for item in props:
 		if item.on: tick_prop(item,dt)
 	mind_the_jars(dt)
+	if knell: knell.tick(dt)
 	tick_lulls(dt)
 	for shot in game.battle.shots:
 		if shot.left>0:
