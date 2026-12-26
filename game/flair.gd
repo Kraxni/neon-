@@ -331,11 +331,47 @@ func crescent(path,from,to):
 			cut_mesh.surface_add_vertex(s[0].lerp(s[1],thin) if side==0 else s[1])
 	cut_mesh.surface_end()
 
-func swipe(id,base,tip,tint,strength=.8):
+func swipe(id,base,tip,tint,strength=.8,el=4):
 	if not swipes.has(id): swipes[id] = []
 	var path = swipes[id]
-	path.push_front([base,tip,0.0,Color(tint),4,strength,0.0 if path.is_empty() else path[0][6]+path[0][1].distance_to(tip)*.28])
+	path.push_front([base,tip,0.0,Color(tint),el,strength,0.0 if path.is_empty() else path[0][6]+path[0][1].distance_to(tip)*.28])
 	if path.size()>30: path.pop_back()
+
+# --- The throw -----------------------------------------------------------------
+# Drawn into the palm, from all round, for the few moments it takes.
+func gather(p,el,size):
+	add(GLOW,p,HOT[el],size,.075,Vector3.ZERO,.8,0)
+	for i in 2:
+		var off = Vector3(randf_range(-1,1),randf_range(-1,1),randf_range(-1,1)).normalized()*size*1.5
+		add(SPARK,p+off,PALE[el],.020+.03*size,.075,-off/.075,.5,0,0,2.4)
+
+# The moment it leaves the hand.
+func let_go(p,el,dir,heavy):
+	var s = 1.5 if heavy else 1.0
+	flash(p,HOT[el],1.1*s,.12)
+	add(STAR,p,PALE[el],.34*s,.09,dir*2,1.5,0)
+	add(RING,p+dir*.1,PALE[el],.13*s,.14,dir*3.0,2.1,1.0)
+	match el:
+		0:
+			sheets.show_sheet(sheets.JET,p-dir*.1,Basis(Quaternion(Vector3.UP,dir)).scaled_local(Vector3(.17,.85,.17)*s),.13,"ff7a2e")
+			sparks(p,dir,int(5*s),"ffb14a",9*s,.45,.032)
+		1:
+			for i in int(8*s): add(BEAD,p,"8fdcf2" if i%2 else HOT[1],randf_range(.025,.055),randf_range(.25,.45),(dir+Vector3(randf_range(-.6,.6),randf_range(.1,.8),randf_range(-.6,.6)))*randf_range(2.5,5.0),.7,.9,13,1.0)
+		2:
+			for i in int(4*s): add(LEAF,p,"6f9a34" if i%2 else "b9c25a",randf_range(.07,.11),randf_range(.5,.9),(dir+Vector3(randf_range(-.7,.7),randf_range(.1,.9),randf_range(-.7,.7)))*randf_range(1.5,4.0),.85,2.4,3.2)
+			sparks(p,dir,3,"3c2f24",7,.6,.045)
+		3:
+			sheets.sickle(p-dir*.2,dir,.75*s,randf_range(-.5,.5),3,.18,{"push":dir*6})
+			for i in int(4*s): add(LINE,p,PALE[3],.014,randf_range(.14,.24),(dir+Vector3(randf_range(-.3,.3),randf_range(-.2,.3),randf_range(-.3,.3)))*7,.5,1.5,0,16)
+
+# What a shot leaves in the air behind it.
+func shed(p,el,dir):
+	var v = -dir*1.6+Vector3(randf_range(-.8,.8),randf_range(-.3,.9),randf_range(-.8,.8))
+	match el:
+		0: add(SPARK,p,"ffb14a",randf_range(.020,.036),randf_range(.22,.42),v+Vector3.UP,.4,1.2,5.0,2.4)
+		1: add(BEAD,p,"8fdcf2",randf_range(.022,.046),randf_range(.24,.40),v,.7,.9,12.0,1.0)
+		2: add(LEAF,p,"6f9a34" if randf()<.6 else "b9c25a",randf_range(.05,.09),randf_range(.4,.7),v*.7,.85,2.4,3.0)
+		3: add(LINE,p+Vector3(randf_range(-.3,.3),randf_range(-.4,.4),randf_range(-.3,.3)),PALE[3],.011,randf_range(.12,.2),v,.5,1.5,0,14)
 
 # --- The other side's half of the conversation ---------------------------------
 # Every foe tells the same way: it gathers, it gleams, it goes. The gleam is

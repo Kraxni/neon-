@@ -16,7 +16,7 @@ var coat
 
 func setup(world):
 	game = world
-	shapes = {"wall":wall_mesh(48,5),"crest":crest_mesh(),"sickle":sickle_mesh(),"jet":wall_mesh(14,5)}
+	shapes = {"wall":wall_mesh(48,5),"crest":crest_mesh(),"sickle":sickle_mesh(),"jet":wall_mesh(14,5),"dart":wall_mesh(22,18)}
 	coat = ShaderMaterial.new()
 	coat.shader = preload("res://art/sheet.gdshader")
 	for i in ROOM:
@@ -107,21 +107,46 @@ func worn(parent,kind,shape,basis_,tint,el,age=0.0):
 	parent.add_child(n)
 	return n
 
+# Lying along the flight, head first. "ahead" is where the head is.
+func dart(parent,el,wide,long,tint,ahead):
+	var n = worn(parent,TAIL,"dart",Basis(Vector3.RIGHT,-PI/2).scaled_local(Vector3(wide,long,wide)),tint,el)
+	n.position.z = ahead
+	return n
+
+func thorn(parent,basis_,p,size):
+	var n = MeshInstance3D.new()
+	n.mesh = game.kit.meshes["RootC"]
+	n.material_override = preload("res://game/saga_cast.gd").skin()
+	n.transform = Transform3D(basis_*Basis(Vector3.RIGHT,PI/2)*Basis.from_scale(size),p)
+	parent.add_child(n)
+
 func shot(parent,el,s):
-	var back = Basis(Vector3.RIGHT,-PI/2)
 	match el:
-		4: worn(parent,TAIL,"jet",back.scaled_local(Vector3(s*.27,s*4.8,s*.27)),"c81e34",4)
-		0: worn(parent,TAIL,"jet",back.scaled_local(Vector3(s*.62,s*4.6,s*.62)),"ff7a2e",0)
-		1: worn(parent,TAIL,"jet",back.scaled_local(Vector3(s*.60,s*5.2,s*.60)),game.flair.HOT[1],1)
+		4: worn(parent,TAIL,"dart",Basis(Vector3.RIGHT,-PI/2).scaled_local(Vector3(s*.25,s*4.4,s*.25)),"c81e34",4)
+		0:
+			dart(parent,0,s*.70,s*4.9,"ff7a2e",s*.80)
+			dart(parent,0,s*.36,s*2.3,"ff7a2e",s*.62)
+		1:
+			dart(parent,1,s*.66,s*5.4,game.flair.HOT[1],s*.85)
+			dart(parent,1,s*.36,s*3.0,game.flair.HOT[1],s*.70)
 		2:
-			worn(parent,TAIL,"jet",back.scaled_local(Vector3(s*.40,s*3.2,s*.40)),game.flair.HOT[2],2)
-			for k in 3:
-				var thorn = MeshInstance3D.new()
-				thorn.mesh = game.kit.meshes["RootC"]
-				thorn.material_override = preload("res://game/saga_cast.gd").skin()
-				thorn.transform = Transform3D(Basis(Vector3.BACK,TAU*k/3)*Basis(Vector3.RIGHT,PI/2)*Basis.from_scale(Vector3(.55,.80,.55)*s*1.7),Vector3.FORWARD*s*.7)
-				parent.add_child(thorn)
+			dart(parent,2,s*.30,s*4.2,game.flair.HOT[2],s*.15)
+			# One long thorn with two more wound round it.
+			thorn(parent,Basis.IDENTITY,Vector3.FORWARD*s*.75,Vector3(.95,1.55,.95)*s*1.5)
+			for k in 2: thorn(parent,Basis(Vector3.BACK,PI*k+.6)*Basis(Vector3.UP,.16),Vector3(0,.12*(1-2*k),-1.0)*s,Vector3(.70,1.0,.70)*s*1.5)
 		3: for k in 2: worn(parent,SICKLE,"sickle",Basis(Vector3.BACK,PI*k)*Basis(Vector3.RIGHT,.12)*Basis.from_scale(Vector3.ONE*s*2.5),game.flair.PALE[3],3,.12)
+
+# What the last throw of three has over the other two.
+func crown(parent,el,s):
+	match el:
+		0: for k in 3:
+			var turn = Vector3.UP.rotated(Vector3.BACK,TAU*k/3)
+			dart(parent,0,s*.24,s*2.9,"ff7a2e",-s*.1).position += turn*s*.62
+		1: for k in 3:
+			var turn = Vector3.UP.rotated(Vector3.BACK,TAU*k/3)
+			dart(parent,1,s*.22,s*3.9,game.flair.HOT[1],s*.2).position += turn*s*.66
+		2: for k in 4: thorn(parent,Basis(Vector3.BACK,TAU*k/4)*Basis(Vector3.RIGHT,.34),(Vector3.UP*.30).rotated(Vector3.BACK,TAU*k/4)*s+Vector3.FORWARD*s*.9,Vector3(.60,.85,.60)*s*1.5)
+		3: for k in 2: worn(parent,SICKLE,"sickle",Basis(Vector3.BACK,PI*k+PI*.5)*Basis(Vector3.RIGHT,.12)*Basis.from_scale(Vector3.ONE*s*2.3),game.flair.HOT[3],3,.12)
 
 # --- Roots --------------------------------------------------------------------
 

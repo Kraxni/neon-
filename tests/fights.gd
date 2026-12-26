@@ -275,6 +275,7 @@ func run():
 	floating()
 	manners()
 	price()
+	throws()
 	print("%d fight checks, %d failed"%[checks,failed])
 	g.free()
 	DirAccess.remove_absolute(PATH)
@@ -558,6 +559,92 @@ func crown():
 	var purse = g.saga.wallet
 	g.saga.on_kill(late)
 	check(g.saga.wallet>=purse+12,"and it pays better")
+
+# What is thrown leaves the hand, when the hand lets go of it, and not before.
+func throws():
+	var b = g.battle
+	var s = g.spirit
+	var hurl = s.hurl
+	for armed in [true,false]: for el in 4: for beat in [1,2,3]:
+		ring()
+		g.attune(el,false)
+		g.blade.drawn = 2.6 if armed else 0.0
+		ticks(2)
+		b.cooldown = 0
+		b.combo = beat-1
+		b.chain_time = 1.0
+		var label = "%s %d, %s"%[Map.ELEMENTS[el],beat,"armed" if armed else "bare hands"]
+		g.attack_buffer = true
+		ticks(1)
+		check(b.shots.is_empty() and hurl.order!=null,"%s: the press only winds up"%label)
+		var n = 0
+		var back = INF
+		while b.shots.is_empty() and n<20:
+			ticks(1)
+			n += 1
+			var way = s.wrists[1 if hurl.side>0 else 0].global_position-s.arms[1 if hurl.side>0 else 0].global_position
+			back = minf(back,way.dot(s.facing))
+		check(n>=3 and n<=9,"%s: it takes a moment and no more (%d)"%[label,n])
+		check(hurl.phase()>=.99 and hurl.phase()<1.3,"%s: it goes on the release (%.2f)"%[label,hurl.phase()])
+		if b.shots.is_empty(): continue
+		var shot = b.shots.filter(func(q): return q.primary)[0]
+		var palm = hurl.spot(s,g.blade.armed())
+		var gap = shot.node.position-palm
+		check((gap-gap.project(shot.direction)).length()<.12 and gap.dot(shot.direction)<.62,"%s: from the hand itself (%.2f)"%[label,gap.length()])
+		var j = 1 if hurl.side>0 else 0
+		var reach = s.wrists[j].global_position-s.arms[j].global_position
+		check(reach.dot(s.facing)>.34,"%s: with the arm out (%.2f)"%[label,reach.dot(s.facing)])
+		check(reach.dot(s.facing)-back>.22,"%s: after going back for it (%.2f)"%[label,back])
+		# It comes to rest without a jump.
+		var last = hurl.held(s,j)
+		var jump = 0.0
+		while hurl.on:
+			ticks(1)
+			if hurl.phase()>1.5: jump = maxf(jump,hurl.held(s,j).distance_to(last))
+			last = hurl.held(s,j)
+		ticks(1)
+		check(maxf(jump,hurl.held(s,j).distance_to(last))<.20,"%s: and settles (%.2f)"%[label,jump])
+	# Whatever cuts it short, nothing is lost and nothing goes twice.
+	for cut in ["dodge","strike"]:
+		ring()
+		g.attune(0,false)
+		b.cooldown = 0
+		g.attack_buffer = true
+		ticks(1)
+		if cut=="dodge": g.dodge()
+		else: g.blade.press()
+		ticks(2)
+		check(b.shots.size()==1 and hurl.order==null,"a %s lets it go at once"%cut)
+		ticks(4)
+		check(b.shots.size()<=1,"and only once")
+	ring()
+	b.cooldown = 0
+	g.attack_buffer = true
+	ticks(1)
+	ring()
+	ticks(12)
+	check(b.shots.is_empty(),"a fight that is over throws nothing")
+	# Holding the key is as fast as it ever was.
+	for el in 4:
+		ring()
+		g.attune(el,false)
+		b.cooldown = 0
+		var thrown = 0
+		var seen = {}
+		for i in 240:
+			g.attack_buffer = true
+			ticks(1)
+			for q in b.shots: if q.primary and not seen.has(q.id): seen[q.id] = true
+		thrown = seen.size()
+		var round_ = b.SHOTS[el][3]*(.88+.84+1.32)
+		check(absf(thrown-4.0/round_*3)<=2.0,"%s keeps its pace (%d in four seconds, %.1f before)"%[Map.ELEMENTS[el],thrown,4.0/round_*3])
+	ring()
+	g.battle.surge = 1.0
+	b.nova()
+	ticks(3)
+	check(hurl.on and hurl.both,"the whole body gives the great one")
+	ticks(50)
+	check(not hurl.on,"and gets over it")
 
 func weapons():
 	var s = g.saga

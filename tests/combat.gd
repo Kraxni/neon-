@@ -74,7 +74,7 @@ func run():
 	tick(14)
 	g.attune(1,false)
 	g.attack_buffer = true
-	tick(5)
+	tick(9)
 	check(b.combo==2 and b.shots.back().element==1,"buffer across element switch")
 	g.start(false)
 	g.invincible = 0
@@ -84,8 +84,8 @@ func run():
 	tick(1)
 	check(b.counter>0 and g.health==5 and g.perfect_window==0,"sidestep projectile")
 	g.attack_buffer = true
-	tick(14)
-	check(b.counter==0 and b.combo==3 and b.shots.back().power>2,"queued counter")
+	for i in 24: if b.shots.is_empty() or b.shots.back().enemy: tick(1)
+	check(b.counter==0 and b.combo==3 and not b.shots.is_empty() and b.shots.back().power>2,"queued counter")
 	g.respawn()
 	g.dodge()
 	tick(10)
@@ -198,7 +198,7 @@ func run():
 		root.get_texture().get_image().save_png("res://build/spirit.png")
 		g.hud.show()
 	press_key(KEY_L,false)
-	tick(1)
+	tick(8)
 	check(b.shots.back().power>2.5 and b.heavy_rest>2,"release charged cast")
 	b.begin_charge()
 	check(not b.charging,"heavy cooldown")

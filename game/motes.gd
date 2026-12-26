@@ -18,7 +18,8 @@ func setup(kit):
 	multimesh.mesh = kit.meshes.pebble
 	multimesh.instance_count = CAPACITY
 	multimesh.visible_instance_count = 0
-	material_override = kit.material("ffffff",1)
+	material_override = ShaderMaterial.new()
+	material_override.shader = preload("res://art/mote.gdshader")
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Consecutive occupants of the same slot may be on different islands.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

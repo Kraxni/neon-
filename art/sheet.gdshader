@@ -32,7 +32,13 @@ void vertex() {
 	}
 	if (kind==1) VERTEX.xz *= 1.0+.34*UV.y*UV.y;	// a wave opens as it rises
 	if (kind==2) VERTEX.xz *= .34+.66*pow(UV.y,.8)+.05*sin(UV.y*9.0-age*20.0);	// a funnel
-	if (kind==6) { float b = sin(3.1416*pow(UV.y,.42)); VERTEX.xz *= b*(1.0+.10*sin(UV.y*13.0-TIME*31.0)); }	// the tail of a shot
+	if (kind==6) {	// a shot: a round head, and tongues where the air tears it
+		float nose = 1.0-min(1.0,UV.y/.17);
+		float b = UV.y<.17 ? sqrt(max(0.0,1.0-nose*nose)) : pow(max(0.0,1.0-(UV.y-.17)/.83),.80);
+		VERTEX.xz *= b*(1.0+UV.y*(.22*sin(UV.x*18.8496+UV.y*8.0-TIME*21.0+what.z*20.0)+.12*sin(UV.x*31.416-TIME*34.0)));
+		VERTEX.xz += UV.y*UV.y*.30*vec2(sin(UV.y*6.0-TIME*17.0+what.z*9.0),cos(UV.y*5.0-TIME*14.0));
+		NORMAL = normalize(vec3(NORMAL.x,mix(-2.6,.30,smoothstep(0.0,.17,UV.y)),NORMAL.z));
+	}
 	if (kind==3) {	// a jet, or one tongue of fire on the run
 		VERTEX.xz *= (.62+.52*sin(min(1.0,UV.y*2.1)*3.1416*.60))*(1.0-.78*pow(UV.y,1.2));
 		VERTEX.x += .30*sin(UV.y*5.0+what.z*9.0-age*9.0)*UV.y;
@@ -100,25 +106,34 @@ void fragment() {
 	} else if (kind==6) {
 		// What a shot drags behind it. The school is in the tint's alpha.
 		int el = int(tint.a*8.0+.5);
-		float n = ring(vec2(x*6.0,y*3.0-TIME*7.0+seed),6.0)*.6+ring(vec2(x*12.0,y*6.0-TIME*12.0+seed),12.0)*.4;
-		float body = smoothstep(y*1.15-.22,y*1.15+.08,n*.75+.22)*mix(.35,1.0,round_);
-		float heat = clamp(1.05-y*1.25+(n-.5)*.7,0.0,1.0);
+		// It streams: long along the flight, narrow across it.
+		float n = ring(vec2(x*7.0,y*2.2-TIME*6.0+seed),7.0)*.58+ring(vec2(x*14.0,y*4.6-TIME*11.0+seed),14.0)*.42;
+		float full = smoothstep(.04,.80,abs(dot(normalize(NORMAL),VIEW)));
+		float body = smoothstep(y*1.05-.20,y*1.05+.12,n*.86+.16)*mix(.10,1.0,full);
+		float heat = clamp((1.12-y*1.45)*mix(.62,1.0,full)+(n-.5)*.75,0.0,1.0);
 		if (el==0) {
-			col = mix(vec3(.06,.018,.03),vec3(.74,.08,.03),smoothstep(.05,.30,heat));
-			col = mix(col,vec3(1.0,.44,.09),smoothstep(.28,.56,heat));
-			col = mix(col,vec3(1.0,.93,.64),smoothstep(.64,.92,heat));
+			col = mix(vec3(.05,.015,.025),vec3(.72,.07,.02),smoothstep(.04,.28,heat));
+			col = mix(col,vec3(1.0,.42,.07),smoothstep(.26,.56,heat));
+			col = mix(col,vec3(1.0,.95,.72),smoothstep(.66,.96,heat));
 		} else if (el==4) {
 			// A second somebody has thrown at you: ink outside, a hot wire inside.
 			col = mix(vec3(.035,.0,.012),vec3(.66,.02,.07),smoothstep(.16,.46,heat*round_+.12));
 			col = mix(col,vec3(1.0,.40,.26),smoothstep(.52,.82,heat*round_+.08));
 			body = smoothstep(y-.16,y+.04,n*.55+.42)*mix(.55,1.0,round_);
+		} else if (el==1) {
+			// Water going too fast to be clear: dark glass, threads of light, foam in front.
+			float thread = smoothstep(.055,.0,abs(n-.52))+.7*smoothstep(.045,.0,abs(ring(vec2(x*9.0,y*1.5-TIME*4.6+seed),9.0)-.5));
+			float foam = smoothstep(.20,.02,y-(n-.5)*.22);
+			col = mix(vec3(.01,.11,.26),tint.rgb*.92,heat);
+			col = mix(col,vec3(.88,.99,1.0),clamp(thread*.75*(1.0-y*.6)+foam*.85,0.0,1.0));
+			heat = max(heat,max(foam,thread*.8));
 		} else {
-			float vein = smoothstep(.10,.01,abs(n-.5));
-			col = mix(tint.rgb*.32,tint.rgb,heat);
-			col = mix(col,vec3(.92,1.0,.98),max(vein*.7,smoothstep(.75,.95,heat)));
-			body *= el==1 ? 1.0 : .55;
+			float vein = smoothstep(.09,.0,abs(n-.5));
+			col = mix(tint.rgb*.28,tint.rgb,heat);
+			col = mix(col,vec3(.90,1.0,.86),max(vein*.55,smoothstep(.80,1.0,heat)));
+			body *= .62;
 		}
-		cover = body*mix(.62,.42,heat); glow = body*mix(.62,1.0,heat);
+		cover = body*mix(.66,.40,heat); glow = body*mix(.60,1.0,heat);
 	} else if (kind==4) {
 		// A cut that has left the blade. The school is in the tint's alpha.
 		float taper = sin(3.1416*x);

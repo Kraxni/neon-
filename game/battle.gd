@@ -79,6 +79,7 @@ func cancel_charge():
 func reset_chain():
 	pearl_delay=0.
 	pearl_target=null
+	game.spirit.hurl.reset()
 	cancel_charge()
 	heavy_rest = 0.0
 	combo = 0
@@ -230,8 +231,9 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 	var hand = enemy and game.saga.active
 	# In the story the hero throws the thing itself, not a ball of it.
 	var plain = not enemy and game.saga.active
-	var core = kit.part(n,"orb",Vector3.ZERO,Vector3(s,s,s*1.28)*([.62,.55,.30,.22][element] if plain else 1.0),game.flair.PALE[element] if plain else tint,1 if enemy or plain else 13+element)
+	var core
 	if plain: game.flair.sheets.shot(n,element,s)
+	else: core = kit.part(n,"orb",Vector3.ZERO,Vector3(s,s,s*1.28),tint,1 if enemy else 13+element)
 	if not hand and not plain: kit.part(n,"orb",Vector3(0,0,s*.38),Vector3.ONE*s*.76,"fffbbd",1)
 	if enemy:
 		# In the story they are stolen seconds: a thin hand, thrown point first.
@@ -267,16 +269,23 @@ func bolt(p,dir,element,enemy=false,speed=0.0,target=null):
 	n.rotation.y = atan2(dir.x,dir.z)
 	n.reset_physics_interpolation()
 	var life = 2.6 if enemy else SHOTS[element][1]
-	shots.append({"node":n,"core":core,"direction":dir,"speed":speed if enemy else SHOTS[element][0],
+	shots.append({"node":n,"grown":0.0 if plain else 1.0,"full":Vector3.ONE,"direction":dir,"speed":speed if enemy else SHOTS[element][0],
 		"left":life,"enemy":enemy,"element":element,"target":target,"trail":0.0,"id":serial,"hits":[],"power":1.0,"loft":0.0,"owner":null,"riposte":false,"charged":false,"primary":true,"art":-1,"triggered":false,"finisher":false,"skill":-1,"returning":false})
 
+# A throw has two halves. The press settles what is thrown and the body winds
+# up for it; it leaves when the hand gets there. Asked for outright, both at once.
 func shoot():
 	if cooldown>0: return
+	take_aim()
+	let_fly()
+
+func take_aim():
+	if cooldown>0: return
+	if game.spirit.hurl.order!=null: let_fly()
 	var el = game.element
-	var start = game.player.position+Vector3.UP*(1.06+game.spirit.position.y*.63)
 	var dir = game.spirit.facing
 	if aim:
-		dir = Map.flat(aim.position-start).normalized()
+		dir = Map.flat(aim.position-game.player.position).normalized()
 		if dir==Vector3.ZERO: dir = game.spirit.facing
 		game.spirit.facing = dir
 	last_element = el
@@ -289,50 +298,73 @@ func shoot():
 	counter = 0.0
 	challenger = null
 	combo = 3 if riposte or charged else combo%3+1
-	var heavy = combo==3
 	game.spirit.cast_pose(combo)
 	var power = [1.0,1.1,1.55][combo-1]
 	if charged: power = 2.65
 	if riposte: power = 2.25
-	game.sound.cue(Map.ELEMENTS[el].to_lower(),[1.0,1.14,.83][combo-1],-12)
 	cooldown = SHOTS[el][3]*[.88,.84,1.32][combo-1]
 	chain_time = cooldown+.43
-	if heavy:
-		pulse(start,Map.GOLD if riposte else Map.COLORS[el],2.2)
-		game.sound.cue("shift",.83,-15)
-	var skill = game.mastery.equipped(game,el)
+	if combo==3: game.sound.cue("shift",.83,-15)
+	# The weapon stays out for as long as the other hand is busy.
+	if game.blade.drawn>0: game.blade.drawn = maxf(game.blade.drawn,1.1)
+	# An answer comes back faster than it was sent.
+	game.spirit.hurl.begin(game.spirit,el,combo,game.blade.armed(),{"el":el,"beat":combo,"dir":dir,"target":aim,"power":power,"riposte":riposte,"charged":charged,
+		"skill":game.mastery.equipped(game,el),"art":game.mastery.forge(game,el)},.7 if riposte or charged else 1.0)
+
+func let_fly():
+	var hurl = game.spirit.hurl
+	var o = hurl.order
+	hurl.order = null
+	var el = o.el
+	var heavy = o.beat==3
+	var target = o.target if is_instance_valid(o.target) and o.target.hp>0 else aim
+	var start = game.player.position+Vector3.UP*(1.06+game.spirit.position.y*.63)
+	var palm = hurl.spot(game.spirit,game.blade.armed())
+	var dir = Map.flat(target.position-start).normalized() if target else o.dir
+	if dir==Vector3.ZERO: dir = o.dir
+	game.sound.cue(Map.ELEMENTS[el].to_lower(),[1.0,1.14,.83][o.beat-1],-12)
+	if heavy: pulse(game.player.position+Vector3.UP*(game.spirit.position.y+.1) if game.saga.active else start,Map.GOLD if o.riposte else Map.COLORS[el],2.2)
 	var count = 1
 	if el==1:
-		count = 5 if heavy and skill==1 else 3
-		if heavy and skill==0:
+		count = 5 if heavy and o.skill==1 else 3
+		if heavy and o.skill==0:
 			pulse(start,Map.COLORS[1],7.0)
 			for incoming in shots:
 				if incoming.enemy and incoming.node.position.distance_to(start)<3.5: incoming.left = 0
+	# From the hand itself, unless that is somehow on the far side of the target.
+	var from = palm if Map.flat(palm-start).length()<1.5 else start+dir*.33
 	for i in count:
 		var angle = (i-floori(count*.5))*(.10 if heavy else .23) if el==1 else 0.0
 		var ray = dir.rotated(Vector3.UP,angle)
-		bolt(start+ray*.33,ray,el,false,0.0,aim if angle==0 else null)
+		bolt(from,ray,el,false,0.0,target if angle==0 else null)
 		var shot = shots.back()
-		shot.skill = skill
-		shot.art = game.mastery.forge(game,el)
-		shot.charged = charged
+		shot.skill = o.skill
+		shot.art = o.art
+		shot.charged = o.charged
 		shot.primary = angle==0
-		shot.power = power
+		shot.power = o.power
 		shot.finisher = heavy
 		if heavy:
-			if charged:
+			if o.charged:
 				if shot.primary: game.effects.halo(shot.node,Vector3.ZERO,1.72,Map.COLORS[el])
 				shot.node.scale *= 1.25
 				shot.speed *= 1.17
-			if riposte:
+			if o.riposte:
 				shot.left += .31
 				shot.riposte = true
 				shot.speed *= 1.19
 				kit.part(shot.node,"line",Vector3.ZERO,Vector3.ONE*.94,Map.GOLD,1,Vector3(PI/2,0,0))
 			shot.speed *= 1.25
 			shot.node.scale *= 1.42
-			kit.part(shot.node,"line",Vector3.ZERO,Vector3.ONE*.62,Map.GOLD,1,Vector3(PI/2,0,0))
-	burst(start+dir*.63,Map.COLORS[el],4,.58)
+			if game.saga.active: game.flair.sheets.crown(shot.node,el,[.37,.28,.5,.32][el])
+			else: kit.part(shot.node,"line",Vector3.ZERO,Vector3.ONE*.62,Map.GOLD,1,Vector3(PI/2,0,0))
+	if not game.saga.active:
+		burst(from+dir*.25,Map.COLORS[el],4,.58)
+		return
+	game.flair.let_go(from,el,dir,heavy)
+	if heavy:
+		game.flair.puff(game.player.position+Vector3.UP*game.spirit.position.y,3,2.0)
+		game.camera.shake = maxf(game.camera.shake,.10 if o.charged else .05)
 
 func strike(foe,s):
 	if game.saga.outing: game.saga.outing.struck("riposte" if s.riposte else "cast")
@@ -415,6 +447,11 @@ func advance(dt,s):
 	if s.left<=0 or game.mode!="play": return
 	s.left -= dt
 	var n = s.node
+	if s.grown<1:
+		# It opens as it leaves, so it never stands through whoever threw it.
+		if s.grown==0: s.full = n.scale
+		s.grown = minf(1,s.grown+dt/.11)
+		n.scale = s.full*lerpf(.25,1.0,ease(s.grown,.5))
 	var prior = n.position
 	if s.element==3 and s.finisher and s.skill==1 and s.left<.23:
 		if not s.returning:
@@ -445,7 +482,10 @@ func advance(dt,s):
 		if s.primary or not game.low:
 			ribbons.track(s.id,n.position,s.element,width,.16 if s.finisher else .102,s.riposte)
 	s.trail -= dt
-	if s.trail<0:
+	if s.trail<0 and game.saga.active and not s.enemy:
+		s.trail = .030 if s.finisher else .045
+		game.flair.shed(n.position-s.direction*.3,s.element,s.direction)
+	elif s.trail<0:
 		s.trail = .035
 		var tint = "ff5355" if s.enemy else Map.COLORS[s.element]
 		mote(n.position,tint,-s.direction*1.2+Vector3.UP*.35,.13,.21,1.85)
@@ -539,10 +579,16 @@ func wind(dt):
 	chain_time = maxf(0,chain_time-dt)
 	if chain_time<=0: combo = 0
 	cooldown -= dt
+	game.spirit.hurl.tick(dt)
 
 func loose(shooting):
 	acquire()
-	if (heavy_ready or (shooting and not charging)) and game.mode=="play" and game.dash<=0: shoot()
+	if (heavy_ready or (shooting and not charging)) and game.mode=="play" and game.dash<=0: take_aim()
+	var hurl = game.spirit.hurl
+	if hurl.order==null: return
+	# Whatever cuts the throw short, what was gathered still goes.
+	if game.saga.active: hurl.show(game.spirit,game.flair,game.blade.armed())
+	if hurl.due() or game.dash>0 or game.blade.busy() or game.reel>0: let_fly()
 
 func tick(dt,shooting):
 	echo(dt)
@@ -691,6 +737,7 @@ func nova():
 	var el=game.element
 	var center=game.player.position
 	game.spirit.cast_pose(3)
+	game.spirit.hurl.burst(game.spirit,el)
 	game.camera.shake=.18
 	game.options.shake(.7,1.0,.35)
 	game.invincible=maxf(game.invincible,.58)

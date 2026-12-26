@@ -853,6 +853,9 @@ func leading():
 	# Two swords take turns. One sword always leads.
 	return -1.0 if tool==3 and game.saga.active and stance in [0,1] and step%2==1 else 1.0
 
+# Out of its rest and staying out.
+func armed(): return drawn>PUTTING_AWAY and game.saga.active
+
 func both(): return tool==3 and game.saga.active and (act>=0 or stance in [2,5,8] or plunging)
 
 func edge_kind(): return tool if game.saga.active else 4
@@ -903,7 +906,12 @@ func pose(dt=1.0/60):
 	figure.weight = move_toward(figure.weight,strength,dt*(17 if strength>figure.weight else 6))
 	var two = kind==3 and game.saga.active
 	if two: figure.spare = figure.now.duplicate() if both() or step<0 else figure.mix(figure.spare,figure.COCK,1-exp(-dt*13))
+	var hurl = s.hurl
+	if busy() or stuck>0: hurl.on = false
+	figure.feet = not hurl.on
 	figure.apply(s,figure.now,figure.weight,edge_kind(),figure.leader,figure.spare if two else null)
+	hurl.perform(s,figure,kind,armed(),dt)
+	if game.saga.active: hurl.trace(s,game.flair,armed())
 	if step>=0 or act>=0 or plunging: cut(figure.leader)
 	else: last_spot = Vector3.ZERO
 	if figure.weight<=.01 or not (busy() or stuck>0): s.somersault()

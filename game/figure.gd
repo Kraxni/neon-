@@ -94,6 +94,8 @@ var leader = 1.0
 # carried leaves the legs and the hips to whatever they were doing.
 var own = 0.0
 var rolls = [0.0,0.0]
+# Off while something else decides where the feet go.
+var feet = true
 
 func _init():
 	now = IDLE[0].duplicate()
@@ -262,6 +264,12 @@ static func along(root,hold,way,wanted):
 	var half = sqrt(FAR*FAR-off*off)
 	return clampf(wanted,t-half,t+half)
 
+# How the body moves whatever it carries. A weapon has weight, so it does not
+# wag with every step.
+func carried(s):
+	var tilt = s.body.rotation
+	return Transform3D(Basis.from_euler(Vector3(tilt.x*(.8-.5*s.dodge_weight),tilt.y*.3,tilt.z*.5)),s.body.position)*Transform3D(Basis.IDENTITY,-SEAT)
+
 # Side says which hand leads, "other" is what the second blade is doing.
 func apply(s,p,amount,tool,side=1.0,other=null):
 	if amount<=.001: return
@@ -275,13 +283,10 @@ func apply(s,p,amount,tool,side=1.0,other=null):
 	s.head.rotation.y -= pose.y*.78*amount
 	s.head.rotation.x -= pose.x*.62*amount
 	s.head.rotation.z -= pose.z*.5*amount
-	s.steps.stand(s,maxf(p[CROUCH]*SINK,p[CROUCH]*.06),p[LEAD]*side,p[PUSH],amount*maxf(own,1.0-smoothstep(.0,.35,s.stride_weight)))
+	if feet: s.steps.stand(s,maxf(p[CROUCH]*SINK,p[CROUCH]*.06),p[LEAD]*side,p[PUSH],amount*maxf(own,1.0-smoothstep(.0,.35,s.stride_weight)))
 	var body = s.body.transform
 	# Carried, it goes where the body goes. In a stroke it goes where it is sent.
-	# It has weight, so it does not wag with every step.
-	var tilt = s.body.rotation
-	var trail = Transform3D(Basis.from_euler(Vector3(tilt.x*(.8-.5*s.dodge_weight),tilt.y*.3,tilt.z*.5)),s.body.position)
-	var loose = Transform3D.IDENTITY.interpolate_with(trail*Transform3D(Basis.IDENTITY,-SEAT),1.0-own)
+	var loose = Transform3D.IDENTITY.interpolate_with(carried(s),1.0-own)
 	var lead_j = 1 if side>0 else 0
 	var hold = within(body*s.arms[lead_j].position,loose*Vector3(p[GX]*side,p[GY],p[GZ]))
 	var lie = loose.basis.orthonormalized()*frame(p,side)

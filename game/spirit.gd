@@ -86,7 +86,6 @@ var ribbon_angles = []
 var ribbon_velocity = []
 var ear_swing = 0.0
 var look = Vector2.ZERO
-var flourish = 0.0
 var old_form = 0
 var scarf_material: ShaderMaterial
 var previous_tint = Color.WHITE
@@ -96,6 +95,8 @@ var aim_weight = 0.0
 var dodge_weight = 0.0
 # Whatever the hands hold, and the arms' own rest lengths, for figure.gd.
 var grips = [null,null]
+# How an element is thrown.
+var hurl = preload("res://game/hurl.gd").new()
 var arm_rest = []
 # Somersaults: how far through a turn the whole body is.
 var tumble = 0.0
@@ -342,6 +343,7 @@ func reset_pose():
 	footfall = false
 	steps.reset()
 	acting.reset()
+	hurl.reset()
 	turning = 0.0
 	chime_time = 0.0
 	visible = true
@@ -355,7 +357,6 @@ func reset_pose():
 	stride_weight = 0.0
 	ear_swing = 0.0
 	look = Vector2.ZERO
-	flourish = 0.0
 	leap_time = 0.0
 	lift_strength = 0.0
 	aim_weight = 0.0
@@ -383,7 +384,6 @@ func launch(second):
 func cast_pose(index):
 	beat = index
 	cast = .32 if beat==3 else .20
-	flourish = .48 if beat==3 else .30
 
 func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	elapsed += dt
@@ -413,14 +413,11 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	leap_time = maxf(0,leap_time-dt)
 	var coil = smoothstep(.17,.24,leap_time)*lift_strength
 	var lift = sin(PI*leap_time/.24)*lift_strength
-	flourish = maxf(0,flourish-dt)
 	flips = maxf(0,flips-dt)
 	tumble = 1.0-flips/.42 if flips>0 else 0.0
-	var settle = sin(PI*flourish/(.48 if beat==3 else .30))
 	var t = 1.0-cast/(.32 if beat==3 else .20)
 	var release = smoothstep(0.0,.22,t)*(1.0-smoothstep(.22,1.0,t))
 	var twist = (1.0 if beat==1 else -1.0)*release
-	var heavy = release if beat==3 else 0.0
 	turning = maxf(0,turning-dt)
 	chime_time = maxf(0,chime_time-dt)
 	var salute = sin(PI*chime_time/.68)
@@ -432,9 +429,9 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	var tuck = dodge_weight
 	var shift = sin(PI*turning/.45)
 	aim_weight = lerpf(aim_weight,charge,1-exp(-dt*22))
-	var squash = .101*compress-.045*tuck-.034*heavy+.111*coil-.042*lift+.017*sway_breath()+.08*rise
+	var squash = .101*compress-.045*tuck+.111*coil-.042*lift+.017*sway_breath()+.08*rise
 	body.scale = Vector3(1+squash*.5,1-squash,1+squash*.5)
-	body.rotation.y = twist*.37+.37*aim_weight+.33*sin(TAU*turning/.45)-.15*settle
+	body.rotation.y = .37*aim_weight+.33*sin(TAU*turning/.45)
 	focus_orb.visible = charge>.02
 	focus_orb.rotation = Vector3(elapsed*3.2,elapsed*5,elapsed*2.6)
 	focus_orb.scale = Vector3.ONE*(.01+charge*(.41+.03*sin(elapsed*31)))
@@ -445,7 +442,8 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	var desired_face = atan2(facing.x,facing.z)
 	var turn = clampf(angle_difference(face,desired_face),-.8,.8)
 	bank = lerpf(bank,turn*running,1-exp(-dt*12))
-	face = lerp_angle(face,desired_face,1-exp(-dt*21))
+	# Nobody throws over the shoulder: the turn is over before the hand lets go.
+	face = lerp_angle(face,desired_face,1-exp(-dt*(21.0 if hurl.order==null else 46.0)))
 	rotation.y = face
 	var airborne = smoothstep(.0,.46,air)
 	var up_ = airborne*maxf(0,float_pose)
@@ -467,11 +465,11 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 	var rush = sin(gait+.13*sin(gait*2.))*running
 	var lean = maxf(.0,-sway_speed)
 	body.position = SEAT+Vector3(.026*roll+.014*stand*sin(elapsed*1.64),.014*sway+steps.spring+.067*shift-.028*grounded+.049*rebound_pose-.225*tuck,-.038*lean+.05*running+.10*tuck)
-	body.rotation.x = running*.37+sprint*.17+tuck*1.02-release*.195-heavy*.11-hurt*.92-aim_weight*.18+.11*float_pose+.12*settle-.13*shift+.13*compress+.14*up_-.02*down_+.24*curl+.61*rise-.081*rebound_pose+.124*sway_speed
-	body.rotation.z = -.075*roll+.15*tuck*steps.fore+.13*twist-.34*bank-.029*stand*sin(elapsed*1.64)
+	body.rotation.x = running*.37+sprint*.17+tuck*1.02-hurt*.92-aim_weight*.18+.11*float_pose-.13*shift+.13*compress+.14*up_-.02*down_+.24*curl+.61*rise-.081*rebound_pose+.124*sway_speed
+	body.rotation.z = -.075*roll+.15*tuck*steps.fore-.34*bank-.029*stand*sin(elapsed*1.64)
 	body.rotation.y += .36*rush*(1.-tuck)*(1.-airborne)+.34*tuck*steps.fore+.10*stand-.124*bank+.094*inspect
-	head.rotation.y = .33*bank-.2*twist+.089*sin(elapsed*1.7)*stand+.55*inspect-.30*rush-.30*tuck*steps.fore-.07*stand
-	head.rotation.x = -.23*salute-.046*sway-.30*running-.14*sprint-.80*tuck+.12*release+.15*rise+.096*hello*sin(greeting*TAU*1.75)-.068*sway_speed
+	head.rotation.y = .33*bank+.089*sin(elapsed*1.7)*stand+.55*inspect-.30*rush-.30*tuck*steps.fore-.07*stand
+	head.rotation.x = -.23*salute-.046*sway-.30*running-.14*sprint-.80*tuck+.15*rise+.096*hello*sin(greeting*TAU*1.75)-.068*sway_speed
 	ear_swing = lerpf(ear_swing,compress*.36-.22*float_pose-.22*charge-.41*running-.27*lean,1-exp(-dt*12))
 	look = look.lerp(Vector2(.010*sin(elapsed*1.7)+.029*bank+.031*inspect,.014*salute+.013*float_pose+.012*hello),1-exp(-dt*9))
 	var cycle = fmod(elapsed,9.4)
@@ -491,18 +489,18 @@ func animate(dt,move,air,burst,target_gap=Vector3.ZERO):
 		# Elbows bent and thrown well back: the hands never paw at the air ahead.
 		var swing = (-sign_x*(roll*(.98+.16*sprint)+stride*.30)+.30*running)*(1.-aim_weight)*(1.-airborne)*(1.-tuck)
 		var leads = sign_x*steps.fore<0
-		var reach = .56*twist*sign_x+release*.68+heavy*.41+aim_weight*.76
-		arms[j].rotation.x = swing+tuck*(.46 if leads else .72)-reach-salute*1.63+.21*settle+.37*lift+.12*sway_speed-.1*lean
+		var reach = aim_weight*.76
+		arms[j].rotation.x = swing+tuck*(.46 if leads else .72)-reach-salute*1.63+.37*lift+.12*sway_speed-.1*lean
 		arms[j].rotation.z = sign_x*(.05+.17*running+salute*.59+.22*tuck-.24*aim_weight+.74*shift+.26*hurt+.17*lean)
-		arms[j].rotation.y = -sign_x*(.44*charge+.21*heavy+.24*running*(1.-airborne)*(1.-tuck))
+		arms[j].rotation.y = -sign_x*(.44*charge+.24*running*(1.-airborne)*(1.-tuck))
 		# Up: one arm reaches with the leap, the other drives back. Over the top both
 		# open, and on the way down they are held out against the fall.
 		arms[j].rotation.x += (-2.05 if leads else .92)*up_+(-.62 if leads else .30)*curl-.30*down_
 		arms[j].rotation.z += sign_x*((.16 if leads else .34)*up_+.82*curl+1.28*down_*(1.0+.05*sin(elapsed*24+j*2.4)))
 		elbows[j].rotation.x = -.15-(1.22+.14*sprint)*running*(1.-airborne)*(1.-tuck)-(.22 if leads else .75)*up_-.52*curl-.34*down_-.36*charge-.36*aim_weight-.26*salute+.20*drift*sign_x*(1.-airborne)-.12*tuck-.18*compress
-		elbows[j].rotation.z = sign_x*(.074*airborne-.19*charge-.1*heavy)
-		wrists[j].rotation.x = .15*stand+.23*release+.21*running*sign_x-.36*aim_weight-.3*salute
-		wrists[j].rotation.z = sign_x*(.23*settle-.22*tuck+.137*lift)
+		elbows[j].rotation.z = sign_x*(.074*airborne-.19*charge)
+		wrists[j].rotation.x = .15*stand+.21*running*sign_x-.36*aim_weight-.3*salute
+		wrists[j].rotation.z = sign_x*(-.22*tuck+.137*lift)
 		if j==1 and wave_hand>.001:
 			var wave = sin(greeting*TAU*2.27)
 			arms[j].rotation.z += (1.02+.119*wave)*wave_hand
