@@ -96,11 +96,15 @@ void fragment() {
 		alpha = smoothstep(w,w-.05,abs(p.x+.05*sin(UV.y*4.0)))*smoothstep(0.0,.25,out_);
 		col = tint.rgb*(flip>0.0 ? 1.0 : .52)*(p.x>0.0 ? 1.0 : .72)+.18*smoothstep(.035,.0,abs(p.x))*tint.rgb;
 	} else if (kind==7) {
-		// A curl of wind.
-		float turn = fract(a/6.2832+r*1.35-age*.9+seed);
-		float band = smoothstep(.0,.40,turn)*smoothstep(.52,.44,turn);
-		alpha = band*smoothstep(1.0,.72,r)*smoothstep(.16,.34,r)*out_;
-		col = mix(tint.rgb,vec3(1.0),.45*band);
+		// A crescent of wind: thin at both ends, and a fainter one inside it.
+		float turn = fract(a/6.2832+age*.55+seed);
+		float along = turn/.40;
+		float body = sin(3.1416*pow(clamp(along,0.0,1.0),.75));
+		float w = .085*body*(1.0-.6*age);
+		float one = smoothstep(w,w*.25,abs(r-.86+.20*along))*step(.03,body);
+		float two = smoothstep(w*.6,w*.1,abs(r-.62+.20*along))*step(.03,body)*.5;
+		alpha = max(one,two)*smoothstep(0.0,.35,out_);
+		col = mix(tint.rgb,vec3(1.0),.55*one);
 	} else if (kind==8) {
 		// Clock face, for things that stop.
 		float rim = smoothstep(.10,.05,abs(r-.88));

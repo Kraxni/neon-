@@ -19,6 +19,9 @@ One thing on its own is a place. Two make a distance, three a floor, four an ins
 ![The Landing, with a door for every hour](docs/story_hub.jpg)
 
 - **Four weapons.** Strike with left click, H or pad X, and cast with right click or J. Each element has its own weapon, found hour by hour: the Bellblade for Fire, the spear High Tide for Water, the living scythe The Long Wait for Root (its last stroke calls roots up through the floor) and the paired Two Hands for Wind. Changing element changes weapon, even in the middle of a combo. Hold the strike or press G for the weapon's art. **Settings → Story mouse** brings back the classic buttons.
+
+![One last stroke each: fire runs, water rises, roots come up, wind keeps cutting](docs/story_weapons.jpg)
+
 - **Fighting well.** Dash and strike to thrust, strike in the air to plunge and bounce back up off whatever you hit, and strike just as a blow lands to parry. Launch, juggle and finish dazed enemies. Varied hits raise your rank from On Time to Timeless.
 - **One at a time.** Enemies take turns. Only one of them attacks at any moment, and it always shows where it will land first. In return a mistake costs you: a heavy blow takes two flames, and flames come back only when you earn them.
 - **Ring for another of you.** Good fighting warms a small bell. When it is warm, press Z or D-pad left, and one of the selves you left behind steps out of the hour it is standing in, does the one thing its element knows, and is gone. Choose who comes from the pause menu.

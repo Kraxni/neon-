@@ -157,7 +157,7 @@ void fragment() {
 	ALBEDO = col*(1.0-glow)*(1.0-fog);
 	EMISSION = (col*glow*1.25*ember+lit*(1.0-glow))*(1.0-fog)+story_haze.rgb*fog;
 	// A blow lights the outline and leaves the body solid.
-	EMISSION += flash*vec3(1.0,.52,.24)*(.05+1.9*pow(1.0-facing,2.1));
+	EMISSION += flash*vec3(1.0,.52,.24)*(.05+min(.70,1.9*pow(1.0-facing,2.1)));
 	NORMAL = n;
 	ROUGHNESS = 1.0-polish;
 }

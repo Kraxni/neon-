@@ -161,8 +161,8 @@ func full_stop(foe,dir):
 	var fx = game.flair
 	var way = Map.flat(dir).normalized().cross(Vector3.UP) if Map.flat(dir).length()>.05 else Vector3.RIGHT
 	fx.add(fx.DIAL,foe.position+Vector3.UP*.07,Map.GOLD,2.7,.9,Vector3.ZERO,1.1,0)
-	for k in [-1,1]: fx.slit(p,way*k+Vector3.UP*.62,"fff0cf",4.2,.34)
-	game.battle.pulse(p,Map.GOLD,8.0)
+	for k in [-1,1]: fx.add(fx.CUT,p,"ffd98a",.60,.34,(way*k+Vector3.UP*.62).normalized()*1.4,1.15,1.0,0,4.4)
+	game.battle.pulse(p,Map.GOLD,5.0)
 	fx.sparks(p,dir+Vector3.UP*.4,14,"ffe6b0",14,.8,.05)
 	game.sound.cue("heavy",.86,-5)
 	game.sound.cue("chime",.8,-9)

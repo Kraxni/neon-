@@ -777,8 +777,10 @@ func last_word(size=1.0):
 	var fx = game.flair
 	var flying = game.spirit.position.y>.4
 	if tool==3 and game.saga.active:
-		for k in [-1,1]: fx.sheets.sickle(p+Vector3.UP*(1.05+game.spirit.position.y)+dir*.6,dir,1.9*size,k*.62,3,.34,{"push":dir*11,"grow":Vector3.ONE*1.25})
-		if not flying: fx.puff(p+dir,4,3.0)
+		for k in [-1,1]: fx.sheets.sickle(p+Vector3.UP*(1.05+game.spirit.position.y)+dir*.6,dir,2.3*size,k*.62,3,.38,{"push":dir*11,"grow":Vector3.ONE*1.25})
+		if not flying:
+			fx.sheets.funnel(p+dir*2.3,.95*size,2.1*size,.55,{"grow":Vector3(1.6,1.25,1.6),"turn":-4.0})
+			fx.puff(p+dir,4,3.0)
 		fx.rush(.5)
 		return
 	if flying: return

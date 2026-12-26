@@ -157,7 +157,7 @@ func tire():
 	foe.trace.hide()
 	var top = foe.position+Vector3.UP*2.2
 	game.sound.cue_at("answer",foe.position,.74,-5)
-	game.flair.add(game.flair.CLOCK,top,Map.GOLD,.9,.7,Vector3.ZERO,1.3,0)
+	game.flair.add(game.flair.CLOCK,top,Map.GOLD,.55,.6,Vector3.ZERO,1.3,0)
 	game.flair.puff(foe.position,12,3.6,"f2e6da",.7)
 
 # Back on its feet. Whoever is still standing close is shoved, not hurt.
