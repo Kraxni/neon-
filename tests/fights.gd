@@ -100,6 +100,37 @@ func pieces():
 	check(w.pieces.is_empty(),"a new place starts clean")
 
 # An hourglass broken in a fight leaves its minute on the floor.
+# Behind a jar at the rim, walking in: round one, through a row of them.
+func crockery():
+	for row in [[0.0],[-.45,.45],[-.8,0.0,.8]]:
+		ring()
+		var w = g.saga.world
+		var a = g.saga.arena
+		for j in w.jars.duplicate(): if Map.flat(j.foot-a.center).length()<a.radius+2: w.smash(j,Vector3.FORWARD)
+		for x in row: w.urn(a.center+Vector3(x,0,a.radius-1.15),1,0.0,1.0)
+		var had = w.jars.size()
+		foe(0,0,-9)
+		g.player.position = a.center+Vector3(0,0,a.radius-.56)
+		g.camera.follow(.01,g.player.position,0,false,false,true)
+		var took = 0
+		walk(KEY_W,true)
+		while took<150 and g.player.position.z>a.center.z+a.radius-2.4:
+			g.camera.yaw = 0
+			g.camera.heading = 0
+			g.health = 5
+			ticks(1)
+			took += 1
+		walk(KEY_W,false)
+		check(took<110,"%d jars do not hold anybody up (%.2f s, %d broken)"%[row.size(),took/60.0,had-w.jars.size()])
+		if row.size()==1: check(w.jars.size()==had,"one is walked round, not over")
+
+func walk(key,on):
+	var e = InputEventKey.new()
+	e.physical_keycode = key
+	e.pressed = on
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
 func minutes():
 	ring()
 	var w = g.saga.world
@@ -230,6 +261,7 @@ func run():
 	residents()
 	pieces()
 	minutes()
+	crockery()
 	cues()
 	presented()
 	floating()

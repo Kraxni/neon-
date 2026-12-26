@@ -71,7 +71,7 @@ var wear = SKIN
 var sheet = preload("res://art/spirit_sheet.webp")
 var cloth = FABRIC
 const FABRIC = {
-	"BellIvory":"cfc6b8", "BellShadow":"8d7c6c", "BellGold":"b89a62",
+	"BellIvory":"d2d0d2", "BellShadow":"8d7c6c", "BellGold":"b89a62",
 	"BellMask":"14141f", "BellBoot":"3a3034", "BellCoat":"2b3046",
 	"BellScarf":"ff7848", "BellStitch":"d8cbb0", "BellSleeve":"3b415c",
 	"BellPlum":"5a3038", "BellLining":"171826"

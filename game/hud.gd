@@ -91,6 +91,34 @@ func poly(p,points,color,scale_by=1.0):
 	var pts = PackedVector2Array()
 	for pair in points: pts.append(p+Vector2(pair[0],pair[1])*scale_by)
 	draw_colored_polygon(pts,tone(color))
+	# A filled shape has steps along its edge; a hair of the same colour takes them off.
+	pts.append(pts[0])
+	draw_polyline(pts,tone(color),hair,true)
+
+# The same, for shapes that grew: every blunt corner is taken off, the points stay.
+var hair = .7
+var rounded = {}
+func grown(p,points,color,scale_by=1.0):
+	var key = hash(points)
+	if not rounded.has(key): rounded[key] = round_off(points)
+	poly(p,rounded[key],color,scale_by)
+
+static func round_off(points):
+	var now = points
+	for pass_ in 2:
+		var out = []
+		for i in now.size():
+			var a = Vector2(now[i-1][0],now[i-1][1])
+			var b = Vector2(now[i][0],now[i][1])
+			var c = Vector2(now[(i+1)%now.size()][0],now[(i+1)%now.size()][1])
+			if absf((b-a).angle_to(c-b))>1.25: out.append([b.x,b.y])
+			else:
+				var q = b.lerp(a,.25)
+				var r = b.lerp(c,.25)
+				out.append([q.x,q.y])
+				out.append([r.x,r.y])
+		now = out
+	return now
 
 func line(a,b,c,w=1.4):
 	draw_line(a,b,tone(c),w,true)
@@ -127,17 +155,18 @@ func star(p,r,c):
 
 func emblem(p,r,i,c):
 	draw_set_transform(p,0,Vector2.ONE*r/20.0)
+	hair = 1.1*20.0/r
 	var o = Vector2.ZERO
 	match i:
 		0:
-			poly(o,[[0,-18],[9,-8],[9,-3],[13,-6],[15,5],[11,13],[4,17],[-6,16],[-14,9],[-15,1],[-10,-8],[-8,-2],[-4,-4]],c)
-			poly(o,[[1,-4],[7,5],[6,11],[1,15],[-4,13],[-7,7]],NIGHT)
+			grown(o,[[0,-18],[9,-8],[9,-3],[13,-6],[15,5],[11,13],[4,17],[-6,16],[-14,9],[-15,1],[-10,-8],[-8,-2],[-4,-4]],c)
+			grown(o,[[1,-4],[7,5],[6,11],[1,15],[-4,13],[-7,7]],NIGHT)
 		1:
 			circle(Vector2(0,5),12,c)
 			poly(o,[[-10.7,0],[0,-18],[10.7,0]],c)
 			draw_arc(Vector2(0,5),7,.36,1.98,12,tone(NIGHT),2.6,true)
 		2:
-			poly(o,[[-12,10],[-13,3],[-10,-6],[-4,-11],[16,-16],[13,2],[9,10],[2,13],[-6,13],[9,-9]],c)
+			grown(o,[[-12,10],[-13,3],[-10,-6],[-4,-11],[16,-16],[13,2],[9,10],[2,13],[-6,13],[9,-9]],c)
 			line(Vector2(-14,16),Vector2(1,-3),c,2.7)
 		3:
 			for k in 2:
@@ -147,6 +176,7 @@ func emblem(p,r,i,c):
 			draw_arc(Vector2(0,13),4,-PI/2,PI,20,tone(c),3.1,true)
 			line(Vector2(-9,9),Vector2(0,9),c,3)
 	draw_set_transform(Vector2.ZERO)
+	hair = .7
 
 func logo(p):
 	for side in [-1,1]:
@@ -232,10 +262,12 @@ func menu():
 				for i in keys.size():
 					words(keys[i],Vector2(350,280+i*26),19,GOLD,false,null,0,330)
 					words(lines[i],Vector2(697,280+i*26),19,PEARL,false,null,0,245)
-		for side in [-1,1]: line(Vector2(x+side*14,122),Vector2(x+side*120,122),Color(GOLD,.6),1.2)
-		diamond(Vector2(x,122),6,GOLD)
-		words(caption,Vector2(x,192),56,PAPER,true,display,6,760)
-		words(context,Vector2(x,235),21,PEARL,true,bold,5)
+		# A long list wants the room more than its heading does.
+		var up = 52.0 if game.mode=="pause" and game.menu_items().size()>8 else 0.0
+		for side in [-1,1]: line(Vector2(x+side*14,122-up),Vector2(x+side*120,122-up),Color(GOLD,.6),1.2)
+		diamond(Vector2(x,122-up),6,GOLD)
+		words(caption,Vector2(x,192-up*1.1),56 if up==0 else 50,PAPER,true,display,6,760)
+		words(context,Vector2(x,235-up*1.24),21,PEARL,true,bold,5)
 	var choices = game.menu_items()
 	var pitch = 50 if first or choices.size()>6 else 58
 	if choices.size()>7:
@@ -246,15 +278,18 @@ func menu():
 	if slim:
 		pitch = 39 if choices.size()<11 else 36
 		y = 282 if choices.size()<11 else 278
-	if choices.size()>11:
-		pitch = 33
-		y = 276
+	if game.mode=="pause" and slim:
+		pitch = 36
+		y = 216
+	var gap = 0.0
 	for j in choices.size():
-		var p = Vector2(x,y+j*pitch)
+		# What you have, how it plays, and the ways out.
+		if game.mode=="pause" and slim and choices[j] in ["Controls","Return to lantern","Start again"]: gap += 11
+		var p = Vector2(x,y+j*pitch+gap)
 		var bright = game.slot==j
 		var tall = pitch-1 if slim else 49
 		choice(p,360,tall,choices[j],bright,26 if not slim else 22,300)
-	if game.mode in ["bonus","pause"]: footing(x,690 if choices.size()>11 else 668)
+	if game.mode in ["bonus","pause"]: footing(x,694 if choices.size()>8 else 668)
 
 func footing(x,y=668):
 	var footer = "D-pad    Select      /      A    Confirm" if game.pad else "Arrows    Select      /      Enter    Confirm      /      {M}    "+("Unmute" if game.sound.muted else "Mute")
@@ -263,9 +298,9 @@ func footing(x,y=668):
 # What is left of you is counted in flames.
 func heart(p,full):
 	var c = Color("f08a3c") if full else Color("3a3742")
-	poly(p,[[0,-15],[5,-8],[9,-1],[9,6],[5,11],[0,13],[-5,11],[-9,6],[-9,0],[-5,-5],[-2,-9]],NIGHT,1.12)
-	poly(p,[[0,-13],[4,-7],[7,-1],[7,5],[4,9],[0,11],[-4,9],[-7,5],[-7,0],[-4,-5],[-1,-9]],c)
-	if full: poly(p,[[0,-4],[3,1],[4,5],[2,8],[0,9],[-2,8],[-4,5],[-2,1]],Color("ffe6b4"))
+	grown(p,[[0,-15],[5,-8],[9,-1],[9,6],[5,11],[0,13],[-5,11],[-9,6],[-9,0],[-5,-5],[-2,-9]],NIGHT,1.12)
+	grown(p,[[0,-13],[4,-7],[7,-1],[7,5],[4,9],[0,11],[-4,9],[-7,5],[-7,0],[-4,-5],[-1,-9]],c)
+	if full: grown(p,[[0,-4],[3,1],[4,5],[2,8],[0,9],[-2,8],[-4,5],[-2,1]],Color("ffe6b4"))
 
 func stats():
 	var width = 30*game.max_hearts()+42

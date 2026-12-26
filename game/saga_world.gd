@@ -234,6 +234,14 @@ func crate(x,y,z,tag="crate"):
 # the way, and break under anything: a blade, a spell, a dodge, a careless foe.
 const JAR = .34
 const JAR_TALL = [1.05,.77,1.09]
+# Every hour dips its pots in something of its own. The glass is left alone.
+const GLAZE = {0:["8f3f34","5a4a52"],1:["2f6584","5f9a92"],2:["8a7034","59683e"],3:["56608c","7d7f95"],4:["54428a","2f3a68"],5:["d5cfdc","77737f"],6:["3c2c34","8c4634"]}
+func glaze(form):
+	if form==2 or not GLAZE.has(saga.level): return null
+	var c = Color(GLAZE[saga.level][form])
+	c.a = 2.0
+	return c
+
 func urn(p,form,yaw,k=1.0):
 	var node = own(func(): put(["Urn0","Urn1","Urn2"][form],Vector3.ZERO,Vector3.ONE*k,"ffffff"))
 	node.position = p
@@ -243,6 +251,7 @@ func urn(p,form,yaw,k=1.0):
 			n.visibility_range_end = 60.0
 			# Too low to hide anybody, so it is never cut open for the lens.
 			n.set_instance_shader_parameter("veil",-1.0)
+			if glaze(form)!=null: n.set_instance_shader_parameter("wash",glaze(form))
 	jars.append(prop("urn",p+Vector3.UP*.45,{"node":node,"form":form,"foot":p,"size":k,"count":jars.size()}))
 
 func jars_on(plat,rim):
@@ -296,7 +305,7 @@ func smash(item,dir):
 	jars.erase(item)
 	var at = item.foot
 	if game.flair:
-		game.flair.wreck.fall_apart("urn%d"%item.form,{"root":item.node,"body":item.node},item.size,Map.flat(dir)*3.4,at,{"life":1.5,"force":.85})
+		game.flair.wreck.fall_apart("urn%d"%item.form,{"root":item.node,"body":item.node},item.size,Map.flat(dir)*3.4,at,{"life":1.5,"force":.85}.merged({"wash":glaze(item.form)} if glaze(item.form)!=null else {}))
 		game.flair.add(game.flair.GLOW,item.p,"ffd98a",.5,.35,Vector3.UP*.4,2.0,1)
 		# Whatever was kept inside goes up, a second or two of it.
 		for i in 5: game.flair.add(game.flair.BEAD,item.p+Vector3(randf_range(-.2,.2),randf_range(-.1,.3),randf_range(-.2,.2)),"ffe2a0",randf_range(.05,.09),randf_range(.7,1.3),Vector3(randf_range(-.5,.5),randf_range(1.4,2.8),randf_range(-.5,.5)),.8,1,-1)
@@ -366,6 +375,7 @@ func mind_the_jars(dt):
 	jar_clock -= dt
 	if jars.is_empty() or jar_clock>0: return
 	jar_clock = .06
+	for item in jars: if item.has("lean"): item.lean = maxf(0,item.lean-.018)
 	var heroes = [game.player.position]
 	if saga.duo.on: heroes.append(saga.duo.hero(1).position)
 	for item in jars.duplicate():
@@ -944,10 +954,22 @@ func walls(q,feet):
 			if gx<gz: q.x += gx*(1 if d.x>=0 else -1)
 			else: q.z += gz*(1 if d.z>=0 else -1)
 	if game.dash<=0:
+		var go = Map.flat(game.speed)
+		var tipped = null
 		for item in jars:
 			var d = Map.flat(q-item.p)
 			var near = JAR*item.size+.24
-			if d.length_squared()<near*near and feet<item.foot.y+.7 and feet>item.foot.y-1.0: q += (d.normalized() if d.length()>.01 else Vector3.BACK)*(near-d.length())
+			if d.length_squared()>=near*near or feet>=item.foot.y+.7 or feet<=item.foot.y-1.0: continue
+			var out = d.normalized() if d.length()>.01 else Vector3.BACK
+			q += out*(near-d.length())
+			if go.length()<1.5 or go.normalized().dot(out)>-.45: continue
+			# Straight at it is round it. In a corner it goes over instead:
+			# nobody is ever held up by crockery.
+			var side = out.cross(Vector3.UP)
+			q += side*(1.0 if go.dot(side)>=0 else -1.0)*go.length()*.6/60.0
+			item.lean = item.get("lean",0.0)+1/60.0
+			if item.lean>.42: tipped = item
+		if tipped: smash(tipped,go.normalized())
 	return q
 
 func tick(dt):

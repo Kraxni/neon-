@@ -13,6 +13,7 @@ uniform float magic = 0.;
 uniform vec4 accent : source_color = vec4(1.0);
 uniform sampler2D pattern : repeat_disable, filter_linear_mipmap_anisotropic, hint_default_white;
 #include "relief.gdshaderinc"
+global uniform vec4 story_sky : source_color;
 const int MADE[7] = { 2,2,1,4,2,2,3 };
 const float SIZE[7] = { 7.0,8.0,2.4,1.0,6.5,8.0,3.2 };
 const float GRAIN[7] = { .16,.08,.10,.0,.14,.0,.14 };
@@ -37,6 +38,31 @@ float hand(vec2 p,float turn,float reach,float thick) {
 	float t = clamp(p.y/reach,0.,1.);
 	float w = thick*mix(smoothstep(-.10,.34,t),1.-smoothstep(.30,1.02,t),step(.32,t))+.0010;
 	return length(vec2(max(abs(p.x)-w,0.),p.y-clamp(p.y,.014,reach)))-.0014;
+}
+
+// The back of the hood is what the player looks at all day: one seam from the
+// brow to the nape, laced by hand, and under the crown a dial with a piece
+// missing, sewn in the colour of whatever is awake.
+// Returns seam, thread, dial.
+vec3 sewn(vec3 p) {
+	float behind = smoothstep(.02,-.05,p.z)*smoothstep(1.20,1.24,p.y);
+	float over = smoothstep(1.56,1.62,p.y);
+	float along = atan(p.y-1.40,-p.z)*.20;
+	float aa = max(fwidth(p.x),.0004);
+	vec2 q = vec2(p.x,p.y-1.462);
+	float r = length(q);
+	float turn = atan(q.x,q.y);
+	float clear = smoothstep(.088,.096,r);
+	float seam = smoothstep(.0030+aa,.0030-aa*.5,abs(p.x))*max(behind,over)*clear;
+	float each = abs(fract(along/.026)-.5)*.026;
+	float lace = smoothstep(.0032,.0014,abs(each+(abs(p.x)-.007)*.25))*smoothstep(.0150,.0125,abs(p.x))*max(behind,over)*clear;
+	float ar = max(fwidth(r),.0004);
+	float ring = smoothstep(.0052+ar,.0052-ar,abs(r-.066))*step(.55,abs(turn-.75));
+	float ticks = smoothstep(.0036,.0016,abs(fract(turn*12./TAU+.5)-.5)*TAU/12.*r)*step(.077,r)*step(r,.0870);
+	float d = hand(q,.75,.074,.0100);
+	d = min(d,min(hand(q,-2.35,.036,.0080),r-.0105));
+	float dial = max(max(ring,ticks*.8),smoothstep(ar,-ar,d))*behind;
+	return vec3(seam,lace,dial);
 }
 
 void fragment() {
@@ -69,6 +95,10 @@ void fragment() {
 	vec3 key = mix(vec3(.34,.35,.50),vec3(1.04,.98,.90),clamp(.30*sky+.72*wrap,0.,1.))*(surface==1 ? .93 : 1.);
 	vec3 half_way = normalize(sun+view);
 	vec3 ink = dye.rgb;
+	vec3 sewing = surface==1 ? sewn(at) : vec3(0.);
+	ink = mix(ink,ink*.42,sewing.x*.8);
+	ink = mix(ink,vec3(.20,.17,.20),sewing.y*.85);
+	ink = mix(ink,pow(accent.rgb,vec3(1.7))*.62,sewing.z*.95);
 	// Threadbare edges are lighter, the bottom of a seam is darker.
 	ink *= 1.+worn*(surface==2 ? .35 : .62);
 	vec3 color;
@@ -122,7 +152,7 @@ void fragment() {
 		color = ink*key;
 		// Light sinks into cloth and comes out warmer at the edge of the shade.
 		float turn = smoothstep(.0,.35,wrap)*smoothstep(.85,.35,wrap);
-		color += ink*ink*(surface==1 ? vec3(.13,.11,.10) : vec3(.30,.13,.12))*turn;
+		color += ink*ink*(surface==1 ? vec3(.07,.07,.09) : vec3(.30,.13,.12))*turn;
 		if(surface == 6) { // Leather
 			color += vec3(1.,.90,.78)*(pow(max(0.,dot(n,half_way)),26.)*.30*(.6+made.a)+.10*smoothstep(.2,.8,r.y)*(.3+rim));
 			color += ink*back*.8;
@@ -136,6 +166,7 @@ void fragment() {
 		}
 		if(surface == 1) {
 			color += accent.rgb*(.5*rim+.12)*magic;
+			color += accent.rgb*sewing.z*(.10+1.5*magic);
 			diffuse = .07;
 		}
 		if(surface == 4) color += ink*magic*.34;
@@ -143,6 +174,9 @@ void fragment() {
 	color *= 1.0+(made.b-.5)*.30*near*float(surface!=2 && surface!=3);
 	// Whatever is sheltered falls into a violet shade, never into grey.
 	if(surface != 3) color *= mix(surface==1 ? vec3(.40,.41,.55) : vec3(.34,.27,.47),vec3(1.),smoothstep(.02,.86,ao));
+	// They stand in the same air as everything else.
+	vec3 air = story_sky.rgb/max(.05,dot(story_sky.rgb,vec3(.333)));
+	if(surface != 3) color *= mix(vec3(1.),air,surface==2 ? .25 : .55);
 	ALBEDO = diffuse*ink;
 	EMISSION = color;
 }

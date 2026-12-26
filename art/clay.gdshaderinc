@@ -82,8 +82,11 @@ void fragment() {
 	float body = max(col.r,max(col.g,col.b));
 	col *= 1.0+.75*(1.0-smoothstep(.04,.4,body));
 	// A wash with no alpha dyes the whole piece; with alpha it only tints it.
-	col = mix(vec3(dot(col,vec3(.42,.48,.10))*1.2),col,wash.a);
-	col = (col*.93+vec3(.04,.035,.05))*wash.rgb;
+	// An alpha of two is a glaze: only what shines like pottery takes it.
+	bool glazed = wash.a>1.5;
+	vec3 dip = glazed ? (kind==4 ? wash.rgb*1.7 : vec3(1.0)) : wash.rgb;
+	col = mix(vec3(dot(col,vec3(.42,.48,.10))*1.2),col,glazed ? (kind==4 ? .12 : 1.0) : wash.a);
+	col = (col*.93+vec3(.04,.035,.05))*dip;
 	float glow = 1.0-dye.a;
 	// Surface character, laid on from three sides and fading with distance.
 	// People are smooth: only a trace of what they are made of.

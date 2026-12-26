@@ -124,7 +124,7 @@ func ready(slot):
 
 func board(h):
 	h.draw_rect(Rect2(Vector2.ZERO,h.MID*2),Color("08080eb4"))
-	h.band(h.MID,1180,690,Color("16151ef6"),34)
+	h.band(h.MID,1240,690,Color("16151ef6"),22)
 	h.words("The tallies",Vector2(640,70),44,h.PAPER,true,h.display)
 	var marks = 0
 	for i in 7: marks += Outing.marks(saga,i)
